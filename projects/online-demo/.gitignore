@@ -8,3 +8,6 @@ final/*.mp4
 previews/*.mp4
 .hyperframes/
 __pycache__/
+edit/alpha.mp4
+edit/matte.log
+edit/plate.png
