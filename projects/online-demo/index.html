@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* "Class Notes" (online-class demo, kept quiet on purpose): a ruled index card at the top carries the chapter (drill) with a red margin
+         line; each step the coach names drops in as a ruled line under it with a blue tick. No captions (it is a private class video).
+         Type: Work Sans 800/600 + Noto Color Emoji. Palette: card #fdfcf7, rule blue #9fb4e8, ink #1a2240, margin red #e2483d, tick blue #2747d8.
+         Safe band x 60-930, y 168-1330; head at y ~600-800 (full body) -> card y 190-560. */
+      @font-face { font-family: "Work"; font-weight: 100 900; src: url("assets/fonts/WorkSans-VF.ttf") format("truetype"); font-display: block; }
+      @font-face { font-family: "Noto Color Emoji"; font-weight: 400; src: url("assets/fonts/NotoColorEmoji.ttf") format("truetype"); font-display: block; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; }
+      #aroll { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; z-index: 1; }
+      .ov { position: absolute; opacity: 0; z-index: 6; pointer-events: none; }
+      .emo { font-family: "Noto Color Emoji", sans-serif; font-weight: 400; }
+      .chap { left: 60px; top: 190px; width: 870px; padding: 16px 26px 18px 54px; background: #fdfcf7; border-radius: 10px 10px 0 0; box-shadow: 0 10px 24px rgba(0,0,0,0.28);
+              font-family: "Work"; color: #1a2240; }
+      .chap::before { content: ""; position: absolute; left: 34px; top: 0; bottom: 0; width: 3px; background: #e2483d; }
+      .chap .n { font-weight: 600; font-size: 28px; letter-spacing: 0.08em; color: #e2483d; }
+      .chap .t { font-weight: 800; font-size: 50px; line-height: 1.05; margin-top: 4px; }
+      .step { left: 60px; width: 870px; padding: 10px 26px 12px 54px; background: #fdfcf7; border-top: 2px solid #9fb4e8; font-family: "Work"; font-weight: 600;
+              font-size: 40px; color: #1a2240; box-shadow: 0 10px 24px rgba(0,0,0,0.22); }
+      .step::before { content: ""; position: absolute; left: 34px; top: 0; bottom: 0; width: 3px; background: #e2483d; }
+      .step .k { color: #2747d8; font-weight: 800; margin-right: 12px; }
+      .step.last { border-radius: 0 0 10px 10px; }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-root" id="root" data-composition-id="main" data-start="0" data-duration="194.4" data-width="1080" data-height="1920" data-fps="30">
+      <video data-hf-id="hf-aroll" id="aroll" class="clip" src="assets/aroll.mp4" data-start="0" data-duration="194.4" data-track-index="1" muted playsinline></video>
+      <div id="c0" class="ov chap" style=" opacity:1;"><div class="n">DRILL 1 · TAKEAWAY / BODY SWAY</div><div class="t">Kerusi: pusing hip, bukan slide</div></div>
+      <div id="c1" class="ov chap" style=""><div class="n">DRILL 2 · TAKEAWAY TERLALU PANJANG</div><div class="t">Hanger: takeaway & backswing</div></div>
+      <div id="c2" class="ov chap" style=""><div class="n">OPTION 2 · TRAINING AID</div><div class="t">Rasa backswing yang betul</div></div>
+      <div id="s0" class="ov step" style="top:322px"><span class='k'>1</span>Setup normal, punggung ke kerusi</div>
+      <div id="s1" class="ov step" style="top:392px"><span class='k'>2</span>Pusing hip ke kiri, bukan slide</div>
+      <div id="s2" class="ov step last" style="top:462px"><span class='k'>3</span>Hip kanan belakang · hip kiri depan</div>
+      <div id="s3" class="ov step" style="top:322px"><span class='k'>1</span>Hanger rapat lengan kiri</div>
+      <div id="s4" class="ov step" style="top:392px"><span class='k'>2</span>Takeaway: bagi dia bersentuh</div>
+      <div id="s5" class="ov step" style="top:462px"><span class='k'>3</span>Backswing: rasa pressure</div>
+      <div id="s6" class="ov step last" style="top:532px"><span class='k'>✓</span>Pukul normal, pelan-pelan dulu</div>
+      <div id="s7" class="ov step" style="top:322px"><span class='k'>1</span>Tak overswing, tak cupping</div>
+      <div id="s8" class="ov step last" style="top:392px"><span class='k'>2</span>Pitch shot · power 40–50%</div>
+      <audio data-hf-id="hf-voice" id="voice" class="clip" src="assets/voice.wav" data-start="0" data-duration="194.4" data-track-index="10" data-volume="1" data-audio-group="voiceover"></audio>
+      <audio data-hf-id="hf-s00" id="sfx-00" class="clip" src="assets/sfx/3005.mp3" data-start="0.030" data-duration="0.17" data-track-index="12" data-volume="0.25" data-audio-group="sfx"></audio> <!-- c0 -->
+      <audio data-hf-id="hf-s01" id="sfx-01" class="clip" src="assets/sfx/2568.mp3" data-start="14.660" data-duration="0.12" data-track-index="13" data-volume="0.22" data-audio-group="sfx"></audio> <!-- s0 -->
+      <audio data-hf-id="hf-s02" id="sfx-02" class="clip" src="assets/sfx/2568.mp3" data-start="19.660" data-duration="0.12" data-track-index="14" data-volume="0.22" data-audio-group="sfx"></audio> <!-- s1 -->
+      <audio data-hf-id="hf-s03" id="sfx-03" class="clip" src="assets/sfx/2568.mp3" data-start="57.960" data-duration="0.12" data-track-index="15" data-volume="0.22" data-audio-group="sfx"></audio> <!-- s2 -->
+      <audio data-hf-id="hf-s04" id="sfx-04" class="clip" src="assets/sfx/3005.mp3" data-start="68.230" data-duration="0.17" data-track-index="12" data-volume="0.25" data-audio-group="sfx"></audio> <!-- c1 -->
+      <audio data-hf-id="hf-s05" id="sfx-05" class="clip" src="assets/sfx/2568.mp3" data-start="81.347" data-duration="0.12" data-track-index="13" data-volume="0.22" data-audio-group="sfx"></audio> <!-- s3 -->
+      <audio data-hf-id="hf-s06" id="sfx-06" class="clip" src="assets/sfx/2568.mp3" data-start="94.903" data-duration="0.12" data-track-index="14" data-volume="0.22" data-audio-group="sfx"></audio> <!-- s4 -->
+      <audio data-hf-id="hf-s07" id="sfx-07" class="clip" src="assets/sfx/2568.mp3" data-start="100.103" data-duration="0.12" data-track-index="15" data-volume="0.22" data-audio-group="sfx"></audio> <!-- s5 -->
+      <audio data-hf-id="hf-s08" id="sfx-08" class="clip" src="assets/sfx/2568.mp3" data-start="135.303" data-duration="0.12" data-track-index="12" data-volume="0.22" data-audio-group="sfx"></audio> <!-- s6 -->
+      <audio data-hf-id="hf-s09" id="sfx-09" class="clip" src="assets/sfx/3005.mp3" data-start="149.273" data-duration="0.17" data-track-index="13" data-volume="0.25" data-audio-group="sfx"></audio> <!-- c2 -->
+      <audio data-hf-id="hf-s10" id="sfx-10" class="clip" src="assets/sfx/2568.mp3" data-start="164.003" data-duration="0.12" data-track-index="14" data-volume="0.22" data-audio-group="sfx"></audio> <!-- s7 -->
+      <audio data-hf-id="hf-s11" id="sfx-11" class="clip" src="assets/sfx/2568.mp3" data-start="185.103" data-duration="0.12" data-track-index="15" data-volume="0.22" data-audio-group="sfx"></audio> <!-- s8 -->
+    </div>
+    <script>
+      (function () {
+        window.__timelines = window.__timelines || {};
+        const K = {"ITEMS": [{"id": "c0", "t0": 0.0, "t1": 67.24}, {"id": "c1", "t0": 68.24, "t1": 141.583}, {"id": "c2", "t0": 149.283, "t1": 192.183}, {"id": "s0", "t0": 14.64, "t1": 67.24}, {"id": "s1", "t0": 19.64, "t1": 67.24}, {"id": "s2", "t0": 57.94, "t1": 67.24}, {"id": "s3", "t0": 81.327, "t1": 141.583}, {"id": "s4", "t0": 94.883, "t1": 141.583}, {"id": "s5", "t0": 100.083, "t1": 141.583}, {"id": "s6", "t0": 135.283, "t1": 141.583}, {"id": "s7", "t0": 163.983, "t1": 192.183}, {"id": "s8", "t0": 185.083, "t1": 192.183}], "TOTAL": 194.4};
+        const tl = gsap.timeline({ paused: true });
+        K.ITEMS.forEach((r) => {
+          const el = document.getElementById(r.id);
+          if (r.t0 >= 0.2) {
+            tl.set(el, { opacity: 0 }, 0);
+            tl.fromTo(el, { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out", immediateRender: false }, r.t0);
+          }
+          if (r.t1 < K.TOTAL - 0.05) tl.to(el, { opacity: 0, duration: 0.2 }, r.t1 - 0.2);
+        });
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

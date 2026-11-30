@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* "Class Notes" (online-class demo, kept quiet on purpose): a ruled index card at the top carries the chapter (drill) with a red margin
+         line; each step the coach names drops in as a ruled line under it with a blue tick. No captions (it is a private class video).
+         Type: Work Sans 800/600 + Noto Color Emoji. Palette: card #fdfcf7, rule blue #9fb4e8, ink #1a2240, margin red #e2483d, tick blue #2747d8.
+         Safe band x 60-930, y 168-1330; head at y ~600-800 (full body) -> card y 190-560. */
+      @font-face { font-family: "Work"; font-weight: 100 900; src: url("assets/fonts/WorkSans-VF.ttf") format("truetype"); font-display: block; }
+      @font-face { font-family: "Noto Color Emoji"; font-weight: 400; src: url("assets/fonts/NotoColorEmoji.ttf") format("truetype"); font-display: block; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; }
+      #aroll { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; z-index: 1; }
+      .ov { position: absolute; opacity: 0; z-index: 6; pointer-events: none; }
+      .emo { font-family: "Noto Color Emoji", sans-serif; font-weight: 400; }
+      .chap { left: 60px; top: 190px; width: 870px; padding: 16px 26px 18px 54px; background: #fdfcf7; border-radius: 10px 10px 0 0; box-shadow: 0 10px 24px rgba(0,0,0,0.28);
+              font-family: "Work"; color: #1a2240; }
+      .chap::before { content: ""; position: absolute; left: 34px; top: 0; bottom: 0; width: 3px; background: #e2483d; }
+      .chap .n { font-weight: 600; font-size: 28px; letter-spacing: 0.08em; color: #e2483d; }
+      .chap .t { font-weight: 800; font-size: 50px; line-height: 1.05; margin-top: 4px; }
+      .step { left: 60px; width: 870px; padding: 10px 26px 12px 54px; background: #fdfcf7; border-top: 2px solid #9fb4e8; font-family: "Work"; font-weight: 600;
+              font-size: 40px; color: #1a2240; box-shadow: 0 10px 24px rgba(0,0,0,0.22); }
+      .step::before { content: ""; position: absolute; left: 34px; top: 0; bottom: 0; width: 3px; background: #e2483d; }
+      .step .k { color: #2747d8; font-weight: 800; margin-right: 12px; }
+      .step.last { border-radius: 0 0 10px 10px; }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-root" id="root" data-composition-id="main" data-start="0" data-duration="{{TOTAL}}" data-width="1080" data-height="1920" data-fps="30">
+      <video data-hf-id="hf-aroll" id="aroll" class="clip" src="assets/aroll.mp4" data-start="0" data-duration="{{TOTAL}}" data-track-index="1" muted playsinline></video>
+      {{ITEMS}}
+{{AUDIO}}
+    </div>
+    <script>
+      (function () {
+        window.__timelines = window.__timelines || {};
+        const K = {{CONSTS}};
+        const tl = gsap.timeline({ paused: true });
+        K.ITEMS.forEach((r) => {
+          const el = document.getElementById(r.id);
+          if (r.t0 >= 0.2) {
+            tl.set(el, { opacity: 0 }, 0);
+            tl.fromTo(el, { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out", immediateRender: false }, r.t0);
+          }
+          if (r.t1 < K.TOTAL - 0.05) tl.to(el, { opacity: 0, duration: 0.2 }, r.t1 - 0.2);
+        });
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>
