@@ -90,7 +90,7 @@
     <div class="head">
       <div class="eyebrow">Package clients</div>
       <h1>Book your package lesson</h1>
-      <p>Welcome back! Choose Day or Night, then pick an open date and time below. You'll get a confirmation email straight away.</p>
+      <p>Welcome back! Pick an open date and time below. You'll get a confirmation email straight away.</p>
       <p class="tip"><strong>When you book,</strong> please add your package (4 or 8 lessons) and which lesson this is, for example "3 of 8".</p>
     </div>
 
@@ -122,11 +122,10 @@ const CONFIG = {
   brand: "MIY Golf",
   coachName: "Coach Iqbal",
   whatsapp: "60198728829",
+  // Kalau ada lebih dari satu tab, keluar butang pilihan. Buat masa ni guna kalendar Private Lesson yang sama.
   tabs: [
-    { label: "Package Lesson · Day", when: "Mon–Fri, 8 AM–5 PM", path: "miygolf/private-1gex650-1k2q8q4",
-      note: "Mon–Fri, 8 AM–5 PM (Fri closed 11 AM–3 PM) at XPark PJ South or Semarak Range, Cyberjaya." },
-    { label: "Package Lesson · Night", when: "Tue–Thu, 5 PM–10 PM", path: "miygolf/private-3exwlwp",
-      note: "Tue–Thu, 5 PM–10 PM at XPark Kota Damansara, KWASA Driving Range or Puncak Alam Driving Range." }
+    { label: "Package Lesson", when: "Mon–Fri", path: "miygolf/private-lesson-with-coach-iqbal",
+      note: "Mon–Fri (Fri closed 11 AM–3 PM). XPark Kota Damansara / KWASA: 7 AM – 9 PM. XPark PJ South / Puncak Alam / Semarak: 7 AM – 5 PM, until 9 PM with +RM 25." }
   ]
 };
 /* ============================================================ */
@@ -163,6 +162,7 @@ CONFIG.tabs.forEach(tab => {
   b.addEventListener("click", () => showTab(tab));
   $("lessonTabs").append(b);
 });
+$("lessonTabs").hidden = CONFIG.tabs.length < 2;
 showTab(CONFIG.tabs[0]);
 
 $("footerText").textContent = `© ${new Date().getFullYear()} ${CONFIG.brand}. All rights reserved.`;

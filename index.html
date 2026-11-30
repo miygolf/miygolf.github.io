@@ -123,6 +123,23 @@
   }
   .card button:hover { background: var(--green-700); color: #fff; }
 
+  /* Rate tables */
+  .rates { margin-top: 34px; display: grid; gap: 26px; }
+  .rate h3 { font-size: 1.3rem; }
+  .rate > p { margin: 4px 0 10px; color: var(--muted); font-size: .92rem; }
+  .rate-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+  .rate table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .rate th, .rate td { padding: 11px 12px; text-align: right; white-space: nowrap; }
+  .rate th:first-child, .rate td:first-child { text-align: left; white-space: normal; }
+  .rate thead th { background: var(--green-700); color: #fff; font-weight: 600; }
+  .rate tbody tr + tr td { border-top: 1px solid var(--line); }
+  .rate td { font-weight: 700; color: var(--ink); }
+  .rate td:first-child { font-weight: 400; }
+  @media (max-width: 480px) { .rate table { font-size: .84rem; } .rate th, .rate td { padding: 10px 8px; } .rate th:first-child, .rate td:first-child { min-width: 128px; } }
+  .rate td small { display: block; color: var(--gold); font-weight: 400; font-size: .8rem; }
+  .good { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; color: var(--muted); font-size: .92rem; }
+  .good b { color: var(--ink); }
+
   /* Booking */
   .booking { background: var(--green-900); color: #fff; }
   .booking .section-head p { color: rgba(255,255,255,.75); }
@@ -228,9 +245,10 @@
       <div class="section-head">
         <div class="eyebrow">Lessons &amp; services</div>
         <h2>Lessons &amp; pricing</h2>
-        <p>For package details, message on WhatsApp. Payment by cash, MyDebit or Tap2Pay (Visa / Mastercard). Lessons outside the area carry an extra charge.</p>
+        <p>60-minute coaching lessons. Payment by cash, MyDebit or Tap2Pay (Visa / Mastercard). Prices in Malaysian Ringgit (RM).</p>
       </div>
       <div class="cards" id="serviceCards"></div>
+      <div class="rates" id="rates"></div>
     </div>
   </section>
 
@@ -250,7 +268,7 @@
         <div class="tidy-frame" id="tidyFrame"></div>
         <div class="wa-alt">
           <h3>Prefer to chat first?</h3>
-          <p>Send a request on WhatsApp instead: for 2–3 people, outside the area, questions, or a time you can't see above.</p>
+          <p>Send a request on WhatsApp instead: for a playing lesson, 2–3 people, other locations, questions, or a time you can't see above.</p>
           <button class="btn ghost" type="button" id="showWaForm" aria-expanded="false" aria-controls="bookingForm">Send a request on WhatsApp</button>
         </div>
       </div>
@@ -343,9 +361,9 @@ const CONFIG = {
     "Sessions cover full swing, short game, putting and course management, with clear drills to take away so you keep improving between lessons."
   ],
   facts: [
-    { title: "Lessons & on-course", text: "60-minute lessons, packages and 9-hole playing lessons" },
-    { title: "PJ, Kota Damansara & more", text: "XPark PJ South, XPark Kota Damansara, KWASA, Puncak Alam and Semarak Range (Cyberjaya). Outside the area available with an extra charge" },
-    { title: "Mon – Fri", text: "Mon–Fri 8 AM–5 PM · Tue–Thu evenings 5 PM–10 PM. By appointment only" },
+    { title: "Lessons & on-course", text: "60-minute lessons, 4 and 8-lesson packages, and 9-hole playing lessons" },
+    { title: "PJ, Kota Damansara & more", text: "XPark Kota Damansara, KWASA, XPark PJ South, Puncak Alam and Semarak Range (Cyberjaya). Other locations: please ask on WhatsApp" },
+    { title: "Mon – Fri", text: "XPark Kota Damansara / KWASA: 7 AM–9 PM · XPark PJ South / Puncak Alam / Semarak: 7 AM–5 PM (until 9 PM, +RM 25). Fri closed 11 AM–3 PM. Closed Sat & Sun. By appointment only" },
     { title: "Payment", text: "Cash, MyDebit, Tap2Pay Visa / Mastercard" }
   ],
 
@@ -353,32 +371,55 @@ const CONFIG = {
   // times: id waktu dalam schedule yang dibenarkan untuk lesson ni (kosong = semua waktu).
   // minutes: tempoh lesson (untuk kira slot masa terakhir).
   // extraPax: tambahan harga untuk setiap orang lepas orang pertama. maxPax: had orang dalam borang (lebih = WhatsApp).
-  // prices: harga ikut lokasi (nama lokasi mesti sama macam dalam schedule; "Outside area" = luar kawasan).
+  // prices: harga 1 orang ikut lokasi (nama lokasi mesti sama macam dalam schedule).
   // course: lokasi tetap untuk lesson ni (ganti pilihan lokasi biasa), courseNote: nota bawah lokasi.
   // price: letak "RM 150" dsb. Kosongkan ("") kalau taknak tunjuk harga.
   services: [
     { name: "Single Lesson", duration: "60 min", minutes: 60, price: "From RM 250", extraPax: 90, maxPax: 3,
-      prices: { "XPark Kota Damansara": "RM 250", "KWASA Driving Range": "RM 250", "XPark PJ South": "RM 280", "Puncak Alam Driving Range": "RM 280", "Semarak Range, Cyberjaya": "RM 320", "Outside area": "RM 320" },
+      prices: { "XPark Kota Damansara": "RM 250", "KWASA Driving Range": "RM 250", "XPark PJ South": "RM 280", "Puncak Alam Driving Range": "RM 280", "Semarak Range, Cyberjaya": "RM 280" },
       desc: "One 60-minute coaching lesson, tailored to your swing and your goals. Practice balls are provided for short game only." },
-    { name: "Lesson Packages", dm: true, duration: "Multiple lessons", price: "", desc: "Lesson packages are available. Message on WhatsApp for details." },
-    { name: "Playing Lesson (On Course)", duration: "9 holes · 2 hours", minutes: 120, price: "RM 450", times: ["day"], course: "Golf course (TBC)", courseNote: "The golf course will be arranged with you on WhatsApp.", desc: "Nine holes on the course with Coach Iqbal — strategy, shot selection and scoring. Course arranged on WhatsApp. Green fee not included." }
+    { name: "Lesson Packages", dm: true, duration: "4 or 8 lessons", price: "From RM 950", desc: "4 lessons at 5% off, or 8 lessons at 15% off the single lesson price. Full prices in the rate card below. Message on WhatsApp to buy a package." },
+    { name: "Playing Lesson (On Course)", duration: "9 holes · 2 hours", minutes: 120, price: "RM 450", times: ["day"], course: "Golf course (TBC)", courseNote: "The golf course will be arranged with you on WhatsApp.", desc: "Nine holes on the course with Coach Iqbal — strategy, shot selection and scoring. Mon–Fri daytime. Course arranged on WhatsApp. Green fee not included." }
+  ],
+
+  // Rate card (jadual harga). Harga pakej = harga single x bilangan lesson, tolak diskaun (dibundarkan ke RM terdekat).
+  rateRows: [
+    { label: "XPark Kota Damansara / KWASA Driving Range", location: "XPark Kota Damansara", hours: "7 AM – 9 PM" },
+    { label: "XPark PJ South / Puncak Alam / Semarak Range*", location: "XPark PJ South", hours: "7 AM – 5 PM" }
+  ],
+  packages: [
+    { lessons: 4, off: 5 },
+    { lessons: 8, off: 15 }
+  ],
+  goodToKnow: [
+    ["* Night lessons", "XPark PJ South / Puncak Alam / Semarak Range after 5 PM (until 9 PM): additional RM 25 per lesson."],
+    ["Groups", "Up to 3 people per lesson as listed. 4 or more people, or other locations: please ask on WhatsApp."],
+    ["Closed", "Saturday and Sunday. Friday closed 11 AM–3 PM. By appointment only."]
   ],
 
   // Waktu & lokasi lesson. days: 0 = Ahad, 1 = Isnin ... 6 = Sabtu. start/end: jam, format 24 jam.
-  // Ikut waktu & lokasi dalam TidyCal. breaks: waktu tutup dalam blok (contoh Jumaat 11 AM–3 PM).
+  // breaks: waktu tutup dalam blok (contoh Jumaat 11 AM–3 PM).
+  // surcharge: tambahan harga untuk lokasi tertentu dalam blok ni (contoh malam di PJ South / Puncak Alam / Semarak).
   schedule: [
-    { id: "day", days: [1, 2, 3, 4, 5], start: 8, end: 17, breaks: [{ days: [5], start: 11, end: 15 }], locations: ["XPark PJ South", "Semarak Range, Cyberjaya"] },
-    { id: "night", days: [2, 3, 4], start: 17, end: 22, locations: ["XPark Kota Damansara", "KWASA Driving Range", "Puncak Alam Driving Range"] }
+    { id: "day", days: [1, 2, 3, 4, 5], start: 7, end: 17, breaks: [{ days: [5], start: 11, end: 15 }],
+      locations: ["XPark Kota Damansara", "KWASA Driving Range", "XPark PJ South", "Puncak Alam Driving Range", "Semarak Range, Cyberjaya"] },
+    { id: "night", days: [1, 2, 3, 4, 5], start: 17, end: 21,
+      locations: ["XPark Kota Damansara", "KWASA Driving Range", "XPark PJ South", "Puncak Alam Driving Range", "Semarak Range, Cyberjaya"],
+      surcharge: { amount: 25, locations: ["XPark PJ South", "Puncak Alam Driving Range", "Semarak Range, Cyberjaya"] } }
+  ],
+  // Teks waktu untuk kad "Where & when"
+  hours: [
+    "Mon–Fri (Fri closed 11 AM–3 PM). Closed Sat & Sun.",
+    "XPark Kota Damansara / KWASA: 7 AM – 9 PM.",
+    "XPark PJ South / Puncak Alam / Semarak: 7 AM – 5 PM, until 9 PM with +RM 25."
   ],
 
   // Kalendar TidyCal dalam bahagian Book (path dari kod embed, data-path="..."). Kosongkan [] = guna borang WhatsApp sahaja.
-  // service: nama lesson di atas, time: id waktu dalam schedule.
+  // service: nama lesson di atas. Kalau ada lebih dari satu, keluar butang pilihan.
   tidycal: [
-    { label: "Private Lesson · Day", service: "Single Lesson", time: "day", path: "miygolf/private-1gex650" },
-    { label: "Private Lesson · Night", service: "Single Lesson", time: "night", path: "miygolf/private" },
-    { label: "Playing Lesson · 9 holes", service: "Playing Lesson (On Course)", time: "day", path: "miygolf/private-1rpwol9" }
+    { label: "Private Lesson with Coach Iqbal", service: "Single Lesson", path: "miygolf/private-lesson-with-coach-iqbal" }
   ],
-  outsideArea: "Outside area",         // pilihan lokasi luar kawasan (extra charge). Kosong = takde pilihan ni
+  outsideArea: "Other location",       // pilihan lokasi lain (harga tanya WhatsApp). Kosong = takde pilihan ni
   slotMinutes: 60
 };
 /* ============================================================ */
@@ -429,14 +470,12 @@ function showTidy(tab) {
     document.head.append(el("script", { src: "https://asset-tidycal.b-cdn.net/js/embed.js", async: true }));
   }
 }
-// Nota bawah butang TidyCal: waktu + lokasi & harga (1 orang), atau nota padang untuk Playing Lesson
+// Nota atas kalendar TidyCal: waktu + harga (1 orang), atau nota padang untuk Playing Lesson
 function tabNote(tab) {
   const s = CONFIG.services.find(x => x.name === tab.service) || {};
-  const b = CONFIG.schedule.find(x => x.id === tab.time);
-  const when = b ? whenText(b) : "";
-  if (s.course) return `${when}. ${s.courseNote || ""}`;
-  const where = b ? orList(b.locations.map(l => { const p = lessonPrice(s.name, l, 1); return p ? `${l} (${p})` : l; })) : "";
-  return `${when} at ${where}, for 1 person.`;
+  if (s.course) return `${CONFIG.hours[0]} ${s.courseNote || ""}`;
+  const rows = CONFIG.rateRows.map(r => `${r.label.replace(/\*$/, "")} ${r.hours} (${lessonPrice(s.name, r.location, 1)})`);
+  return `Mon–Fri. ${rows.join(" · ")}. After 5 PM at PJ South / Puncak Alam / Semarak: +RM 25. Prices for 1 person; +${rm(s.extraPax || 0)} per extra person.`;
 }
 function openWaForm() {
   $("bookingForm").hidden = false;
@@ -488,6 +527,24 @@ CONFIG.services.forEach(s => {
     pick
   ));
 });
+
+// --- Rate card ---
+const single = CONFIG.services.find(x => x.prices);
+if (single && CONFIG.rateRows) {
+  const paxCols = Array.from({ length: single.maxPax || 1 }, (_, i) => i + 1);
+  const rateTable = (title, sub, mult, showHours) => el("div", { className: "rate" },
+    el("h3", { textContent: title }), el("p", { textContent: sub }),
+    el("div", { className: "rate-scroll" }, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", { textContent: "Location" }), ...paxCols.map(n => el("th", { textContent: n > 1 ? `${n} people` : "1 person" })))),
+      el("tbody", {}, ...CONFIG.rateRows.map(r => el("tr", {},
+        el("td", {}, r.label, showHours ? el("small", { textContent: r.hours }) : ""),
+        ...paxCols.map(n => el("td", { textContent: rm(Math.round(amt(lessonPrice(single.name, r.location, n)) * mult)) }))))))));
+  $("rates").append(rateTable(`${single.name} · ${single.duration}`, `Per lesson. Each extra person +${rm(single.extraPax)}. Practice balls are provided for short game only.`, 1, true));
+  (CONFIG.packages || []).forEach(p => $("rates").append(rateTable(`Package · ${p.lessons} lessons · ${p.off}% off`,
+    `${p.lessons} × the single lesson price, less ${p.off}%. Total for the package.`, p.lessons * (100 - p.off) / 100, false)));
+  if (CONFIG.goodToKnow) $("rates").append(el("ul", { className: "good" },
+    ...CONFIG.goodToKnow.map(([k, v]) => el("li", {}, el("b", { textContent: k + ": " }), v))));
+}
 
 // --- Date (no past dates) ---
 const pad = n => String(n).padStart(2, "0");
@@ -570,12 +627,13 @@ function applyLocations() {
   const sel = $("location");
   const prev = sel.value;
   const label = l => {
-    const p = s && s.prices ? lessonPrice(s.name, l, paxCount()) : "";
-    return p ? `${l} (${p})` : l === CONFIG.outsideArea ? `${l} (extra charge)` : l;
+    const p = s && s.prices ? lessonPrice(s.name, l, paxCount(), t ? CONFIG.schedule[t.dataset.block] : null) : "";
+    return p ? `${l} (${p})` : l === CONFIG.outsideArea ? `${l} (price on WhatsApp)` : l;
   };
   sel.replaceChildren(...list.map(l => el("option", { value: l, textContent: label(l), selected: l === prev })));
   $("locationField").hidden = !list.length;
-  const hint = course ? (list.length ? s.courseNote || "" : "") : t ? blockText(CONFIG.schedule[t.dataset.block]) + "." : "";
+  const sur = t && CONFIG.schedule[t.dataset.block].surcharge;
+  const hint = course ? (list.length ? s.courseNote || "" : "") : sur ? `After 5 PM: +${rm(sur.amount)} at ${orList(sur.locations)}.` : "";
   $("locationHint").hidden = !hint;
   $("locationHint").textContent = hint;
 }
@@ -598,6 +656,7 @@ if (tidyMode) {
     btn.addEventListener("click", () => showTidy(tab));
     $("lessonTabs").append(btn);
   });
+  $("lessonTabs").hidden = tidyTabs.length < 2;
   showTidy(tidyTabs[0]);
   $("showWaForm").addEventListener("click", () => {
     const opening = $("bookingForm").hidden;
@@ -606,11 +665,12 @@ if (tidyMode) {
   });
 }
 
-function lessonPrice(name, location, pax = 1) {
+function lessonPrice(name, location, pax = 1, block = null) {
   const s = CONFIG.services.find(x => x.name === name);
   const base = s && (s.prices ? s.prices[location] : s.price);
   if (!base || !amt(base)) return "";
-  return rm(amt(base) + (s.extraPax || 0) * (pax - 1));
+  const sur = s.prices && block && block.surcharge && block.surcharge.locations.includes(location) ? block.surcharge.amount : 0;
+  return rm(amt(base) + sur + (s.extraPax || 0) * (pax - 1));
 }
 
 // --- Booking submit -> WhatsApp ---
@@ -650,7 +710,9 @@ $("bookingForm").addEventListener("submit", e => {
     `Time: ${v("time")}`,
     v("location") ? `Location: ${v("location")}` : null,
     $("paxField").hidden ? null : `People: ${paxCount()}`,
-    lessonPrice(v("service"), v("location"), paxCount()) ? `Price: ${lessonPrice(v("service"), v("location"), paxCount())}` : null,
+    (() => { const t = document.querySelector('input[name="time"]:checked');
+      const p = lessonPrice(v("service"), v("location"), paxCount(), t ? CONFIG.schedule[t.dataset.block] : null);
+      return p ? `Price: ${p}` : null; })(),
     `Name: ${v("name")}`,
     `Phone: ${v("phone")}`,
     v("notes") ? `Notes: ${v("notes")}` : null
@@ -672,8 +734,8 @@ contacts.forEach(([title, text, href]) => {
 });
 if (CONFIG.schedule.length) {
   $("contactCards").append(el("div", { className: "card where" }, el("h3", { textContent: "Where & when" }),
-    ...CONFIG.schedule.map(b => el("p", { textContent: blockText(b) })),
-    CONFIG.outsideArea ? el("p", { textContent: `${CONFIG.outsideArea}: extra charge` }) : ""));
+    ...(CONFIG.hours || CONFIG.schedule.map(blockText)).map(t => el("p", { textContent: t })),
+    CONFIG.outsideArea ? el("p", { textContent: `${CONFIG.outsideArea}s: please ask on WhatsApp` }) : ""));
 }
 
 $("footerText").textContent = `© ${now.getFullYear()} ${CONFIG.brand}. All rights reserved.`;
