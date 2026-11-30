@@ -35,3 +35,4 @@ takeaway → top (2.9 s) → chair drill hip turn (2.0 s) → training aid takea
 ONLINE CLASS · DEMO / "Takeaway terlalu panjang?", then 1 Drill hanger / 2 Drill kerusi / 3 Training aid; end "3 drill takeaway, buat kat rumah".
 His own sound per shot (no student name heard), Mixkit ticks, no music. Preview `intro/previews/online-demo-intro_10s_preview_v1.mp4` (10.0 s, −14 LUFS).
 The full demo was not final-rendered (owner: "tak perlu render").
+Intro delivered (owner: "ok render intro", 2026-11-30): `intro/final/online-demo-intro_10s_1080x1920.mp4`, 10.0 s, 1080×1920, 30 fps, H.264, AAC 256k, no music.
