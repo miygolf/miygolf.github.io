@@ -2,7 +2,7 @@
 """Studio background for the online-class demo, keeping the club. RVM (tools/matte.py) mattes the coach well but drops thin things (the club shaft at
 the top, parts of the hanger and the training aid). The camera is locked off, so a clean plate of the empty room is built from the frames themselves
 (per-pixel median of samples where the matte says "room"), and anything that differs from that plate near the coach (club, hanger, aid) is kept too:
-  keep = max(RVM alpha, diff-from-plate mask)   (diff only within 420 px of the coach; on the rug only where brighter than the plate, so his shadow
+  keep = max(RVM alpha, diff-from-plate mask)   (diff only within 420 px of the coach and only pieces attached to him; on the rug only where brighter than the plate, so his shadow
   on the floor is not kept), per-frame exposure matched to the plate (the backlit window makes the phone's exposure drift).
 Then: out = frame * keep + backdrop * (1 - keep), plus a soft contact shadow under the feet.
 Usage: python3 tools/composite.py <aroll.mp4> <alpha.mp4> <out.mp4> [--plate edit/plate.png] [--start S --dur D]
@@ -76,12 +76,19 @@ def main():
         d = F - P
         D = np.abs(d).max(axis=2)
         bright = d.mean(axis=2)
-        m = np.clip((D - 26) / 30, 0, 1)
-        m = np.where(yy < FLOOR_Y, m, m * np.clip((bright - 20) / 25, 0, 1))      # on the rug keep only brighter-than-room (club head), not his shadow
+        m_wall = np.clip((D - 44) / 30, 0, 1)                                        # curtains sway: a higher bar on the wall
+        m_floor = np.clip((D - 26) / 30, 0, 1)
+        thin = m_floor - cv2.morphologyEx(m_floor, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)))
+        m_floor = np.maximum(thin, m_floor * np.clip((bright - 20) / 25, 0, 1))      # rug: thin things (shaft) or brighter (club head), not his broad shadow
+        m = np.where(yy < FLOOR_Y, m_wall, m_floor)
         m *= near
         mb = (m > 0.35).astype(np.uint8)
         cnt, lab, stats, _ = cv2.connectedComponentsWithStats(mb, 8)
-        keepc = np.zeros(cnt, bool); keepc[1:] = stats[1:, cv2.CC_STAT_AREA] >= 80
+        # keep only pieces attached to the coach (club in his hands, hanger on his arm, the aid): the curtains sway and the window light
+        # flickers, and those patches float free of him
+        touch = cv2.dilate((al > 40).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+        att = np.bincount(lab[touch & (mb > 0)], minlength=cnt) > 0
+        keepc = np.zeros(cnt, bool); keepc[1:] = (stats[1:, cv2.CC_STAT_AREA] >= 80) & att[1:]
         m = m * keepc[lab]
         m = cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3), np.uint8)), (5, 5), 0)
         K = np.maximum(A, m)[..., None]

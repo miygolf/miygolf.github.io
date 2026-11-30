@@ -19,3 +19,12 @@ A ruled index card at the top with a red margin line: chapter (DRILL 1 kerusi ·
 training aid) and the steps he names, in his words, dropping in as ruled lines with a blue number/tick. No captions (private class video).
 Work Sans 800/600 + Noto Color Emoji. Card #fdfcf7, ink #1a2240, margin red #e2483d, tick blue #2747d8. Card y 190-600 (his head is y ~600-800);
 cleared before he walks up to the phone at the end. Soft Mixkit tick (2568) per line, pop (3005) per chapter. No music. −14 LUFS.
+
+## v2 background (owner: "tukar background video tu … janji tak nampak, ataupun bagi cantik sikit … nampak macam premium")
+- Tried a full studio replacement first: Robust Video Matting (ResNet50, ONNX, `tools/matte.py`) mattes him well but drops thin things (the club shaft at
+  the top of the backswing vanished). Adding back what differs from a clean plate of the empty room (`tools/composite.py`: the camera is locked off,
+  plate = per-pixel median of room-only samples) kept the club, but swaying curtains left shards around him: not premium.
+- Delivered look, "spotlight studio" (`tools/dimroom.py`): the room is kept but sunk into the dark (desaturated, ~18% brightness, cool tint,
+  vignette) with a soft spotlight following him; he stays at full brightness (RVM alpha), and so do thin pieces attached to him that differ from the
+  plate (club shaft, hanger). Nothing is cut out, so the club can never disappear and there are no cut-out shards.
+- The overlays now sit on `assets/aroll_studio.mp4`.
