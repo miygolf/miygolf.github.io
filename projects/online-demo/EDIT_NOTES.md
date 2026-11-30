@@ -28,3 +28,10 @@ cleared before he walks up to the phone at the end. Soft Mixkit tick (2568) per 
   vignette) with a soft spotlight following him; he stays at full brightness (RVM alpha), and so do thin pieces attached to him that differ from the
   plate (club shaft, hanger). Nothing is cut out, so the club can never disappear and there are no cut-out shards.
 - The overlays now sit on `assets/aroll_studio.mp4`.
+
+## 10 s story intro (owner: "tak perlu render just buat versi intro je untuk story ig & tiktok 10s")
+`projects/online-demo/intro/` (`tools/build.py` builds the cut, the voice and index.html from the spotlight-studio A-roll): hanger drill address →
+takeaway → top (2.9 s) → chair drill hip turn (2.0 s) → training aid takeaway → top (3.1 s) → freeze on the top + end card (2 s). Card on frame 0:
+ONLINE CLASS · DEMO / "Takeaway terlalu panjang?", then 1 Drill hanger / 2 Drill kerusi / 3 Training aid; end "3 drill takeaway, buat kat rumah".
+His own sound per shot (no student name heard), Mixkit ticks, no music. Preview `intro/previews/online-demo-intro_10s_preview_v1.mp4` (10.0 s, −14 LUFS).
+The full demo was not final-rendered (owner: "tak perlu render").
