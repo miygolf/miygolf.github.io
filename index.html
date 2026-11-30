@@ -143,6 +143,7 @@
   /* Booking */
   .booking { background: var(--green-900); color: #fff; }
   .booking .section-head p { color: rgba(255,255,255,.75); }
+  .form { scroll-margin-top: 76px; }
   .form {
     background: var(--paper); color: var(--ink); border-radius: 20px; padding: 24px;
     display: grid; gap: 18px; max-width: 720px;
@@ -477,6 +478,14 @@ function tabNote(tab) {
   const rows = CONFIG.rateRows.map(r => `${r.label.replace(/\*$/, "")} ${r.hours} (${lessonPrice(s.name, r.location, 1)})`);
   return `Mon–Fri. ${rows.join(" · ")}. After 5 PM at PJ South / Puncak Alam / Semarak: +RM 25. Prices for 1 person; +${rm(s.extraPax || 0)} per extra person.`;
 }
+// Scroll terus ke borang WhatsApp (bawah bar atas). Ulang sekali kalau kalendar TidyCal di atas berubah tinggi.
+function scrollToForm() {
+  const form = $("bookingForm");
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => {
+    if (Math.abs(form.getBoundingClientRect().top - 76) > 40) form.scrollIntoView({ block: "start" });
+  }, 900);
+}
 function openWaForm() {
   $("bookingForm").hidden = false;
   $("showWaForm").setAttribute("aria-expanded", "true");
@@ -516,7 +525,7 @@ CONFIG.services.forEach(s => {
     serviceSelect.value = s.name;
     renderSlots();
     if (tidyMode) openWaForm();
-    $("book").scrollIntoView();
+    scrollToForm();
     $("date").focus({ preventScroll: true });
   });
   $("serviceCards").append(el("article", { className: "card" },
