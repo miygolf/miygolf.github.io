@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+        <style>
+      /* The owner's own poll design ("MIY GOLF Poll: Masalah Amateur"), rebuilt in HyperFrames with B-roll behind it:
+         deep green #0c3a2b -> #062018, cream #f1ece0, gold #e2b241, card #164d3b, Inter 900/800 + Poppins, golf-ball dimple disc bottom-left.
+         B-roll sits under a green wash; on each problem the wash opens on that problem's footage. Layout kept inside the TikTok/IG safe band
+         (x 60-930, y 168-1330): the six cards are 138 px tall from y 340 (the original ran to y 1540, under the caption zone). */
+      @font-face { font-family: "Inter"; font-weight: 100 900; src: url("assets/fonts/Inter-VF.ttf") format("truetype"); font-display: block; }
+      @font-face { font-family: "Poppins"; font-weight: 400; src: url("assets/fonts/Poppins-Regular.ttf") format("truetype"); font-display: block; }
+      @font-face { font-family: "Poppins"; font-weight: 500; src: url("assets/fonts/Poppins-Medium.ttf") format("truetype"); font-display: block; }
+      @font-face { font-family: "Noto Color Emoji"; font-weight: 400; src: url("assets/fonts/NotoColorEmoji.ttf") format("truetype"); font-display: block; }
+      :root { --g1: #0c3a2b; --g2: #062018; --cream: #f1ece0; --gold: #e2b241; --card: #164d3b; --mint: #9fbfb0; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #062018; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #062018; }
+      #broll { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; z-index: 1; }
+      #wash { position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, var(--g1) 0%, #0a3022 55%, var(--g2) 100%); opacity: 0.82; }
+      #dimples { position: absolute; left: -110px; top: 1330px; width: 660px; height: 660px; border-radius: 50%; z-index: 3; opacity: 0.55;
+                 background: radial-gradient(circle, rgba(3,20,14,0.85) 13px, transparent 14px) 0 0 / 46px 46px, rgba(255,255,255,0.05); }
+      .ov { position: absolute; z-index: 5; opacity: 0; pointer-events: none; }
+      .emo { font-family: "Noto Color Emoji", sans-serif; font-weight: 400; }
+      #rule { position: absolute; left: 60px; top: 190px; width: 120px; height: 9px; background: var(--gold); z-index: 5; }
+
+      #hook { left: 60px; top: 470px; width: 900px; opacity: 1; }
+      #hook .eb { font-family: "Inter"; font-weight: 800; font-size: 38px; color: var(--gold); letter-spacing: 0.01em; }
+      #hook .t { font-family: "Inter"; font-weight: 900; font-size: 132px; line-height: 0.95; color: var(--cream); margin-top: 26px; letter-spacing: -0.02em; }
+      #hook .t span { display: inline-block; }
+      #hook .t .gold { color: var(--gold); }
+
+      #head { left: 60px; top: 222px; width: 870px; font-family: "Inter"; font-weight: 900; font-size: 52px; line-height: 1.02; color: var(--cream); letter-spacing: -0.01em; }
+      .card { left: 60px; width: 870px; height: 138px; border-radius: 18px; background: rgba(22,77,59,0.94); display: flex; align-items: center; gap: 26px;
+              padding: 0 28px; box-shadow: 0 10px 26px rgba(0,0,0,0.25); border-left: 0 solid var(--gold); }
+      .card .n { flex: none; width: 74px; height: 74px; border-radius: 50%; background: var(--gold); color: #0b2a1f; font-family: "Inter"; font-weight: 900;
+                 font-size: 42px; display: flex; align-items: center; justify-content: center; }
+      .card .t { font-family: "Inter"; font-weight: 800; font-size: 48px; color: var(--cream); line-height: 1; }
+      .card .d { font-family: "Poppins"; font-weight: 400; font-size: 29px; color: var(--mint); margin-top: 8px; }
+
+      svg.tracer { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 4; opacity: 0; pointer-events: none; overflow: visible; }
+
+      #cta { left: 60px; top: 440px; width: 960px; text-align: center; }
+      #cta .t { font-family: "Inter"; font-weight: 900; font-size: 128px; line-height: 0.95; color: var(--cream); letter-spacing: -0.02em; }
+      #pill { display: inline-block; margin-top: 30px; padding: 6px 66px 10px; border-radius: 80px; background: var(--gold); color: #0b2a1f;
+              font-family: "Inter"; font-weight: 900; font-size: 108px; line-height: 1.1; }
+      #cta .s { font-family: "Poppins"; font-weight: 500; font-size: 42px; line-height: 1.55; color: var(--mint); margin-top: 34px; }
+      #arrow { left: 510px; top: 1150px; width: 60px; height: 84px; z-index: 6; }
+      #arrow i { position: absolute; left: 18px; top: 0; width: 24px; height: 46px; border-radius: 12px 12px 0 0; background: var(--gold); }
+      #arrow b { position: absolute; left: 0; top: 40px; width: 0; height: 0; border-left: 30px solid transparent; border-right: 30px solid transparent; border-top: 44px solid var(--gold); }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-root" id="root" data-composition-id="main" data-start="0" data-duration="20.9" data-width="1080" data-height="1920" data-fps="30">
+      <video data-hf-id="hf-broll" id="broll" class="clip" src="assets/broll.mp4" data-start="0" data-duration="20.9" data-track-index="1" muted playsinline></video>
+      <div id="wash"></div>
+      <div id="dimples" data-layout-ignore></div>
+      <div id="rule"></div>
+      <div id="hook" class="ov"><div class="eb">SOALAN UNTUK GOLFER AMATEUR</div>
+        <div class="t"><span>MASALAH</span><br><span>GOLF</span> <span>KAU</span><br><span>YANG</span> <span>MANA</span><br><span class="gold">SATU?</span></div></div>
+      <div id="head" class="ov">MASALAH GOLF KAU<br>YANG MANA SATU?</div>
+      <div id="c0" class="ov card" style="top:340px"><div class="n">1</div><div><div class="t">Slice</div><div class="d">Bola asyik belok ke kanan</div></div></div>
+      <div id="c1" class="ov card" style="top:496px"><div class="n">2</div><div><div class="t">Fat / Thin</div><div class="d">Kena tanah dulu, atau kepala bola</div></div></div>
+      <div id="c2" class="ov card" style="top:652px"><div class="n">3</div><div><div class="t">Chip tak menjadi</div><div class="d">Tak sampai, atau terlebih jauh</div></div></div>
+      <div id="c3" class="ov card" style="top:808px"><div class="n">4</div><div><div class="t">Bunker</div><div class="d">Bola tak keluar</div></div></div>
+      <div id="c4" class="ov card" style="top:964px"><div class="n">5</div><div><div class="t">3-putt</div><div class="d">Jarak putt tak konsisten</div></div></div>
+      <div id="c5" class="ov card" style="top:1120px"><div class="n">6</div><div><div class="t">Driver</div><div class="d">Tee shot tak lurus</div></div></div>
+      <svg class="tracer" id="tr" viewBox="0 0 1080 1920"><path id="trp" d="M 520 1240 C 560 980 640 760 900 560" fill="none" stroke="#f1ece0" stroke-width="9" stroke-linecap="round"
+        style="filter: drop-shadow(0 0 10px rgba(226,178,65,0.9))"/><path id="trh" d="M 868 552 L 902 558 L 890 592" fill="none" stroke="#f1ece0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div id="cta" class="ov"><div class="t">COMMENT<br>NOMBOR</div><div id="pill">1 – 6</div>
+        <div class="s">Yang paling banyak vote,<br>aku buat video drill dulu.</div></div>
+      <div id="arrow" class="ov"><i></i><b></b></div>
+      <audio data-hf-id="hf-strikes" id="strikes" class="clip" src="assets/strikes.wav" data-start="0" data-duration="20.9" data-track-index="10" data-volume="1" data-audio-group="voiceover"></audio>
+      <audio data-hf-id="hf-s00" id="sfx-00" class="clip" src="assets/sfx/3005.mp3" data-start="0.020" data-duration="0.17" data-track-index="12" data-volume="0.45" data-audio-group="sfx"></audio> <!-- title on frame 0 -->
+      <audio data-hf-id="hf-s01" id="sfx-01" class="clip" src="assets/sfx/2364.mp3" data-start="3.630" data-duration="0.14" data-track-index="12" data-volume="0.55" data-audio-group="sfx"></audio> <!-- card 1 -->
+      <audio data-hf-id="hf-s02" id="sfx-02" class="clip" src="assets/sfx/2364.mp3" data-start="5.380" data-duration="0.14" data-track-index="12" data-volume="0.55" data-audio-group="sfx"></audio> <!-- card 2 -->
+      <audio data-hf-id="hf-s03" id="sfx-03" class="clip" src="assets/sfx/2364.mp3" data-start="7.130" data-duration="0.14" data-track-index="12" data-volume="0.55" data-audio-group="sfx"></audio> <!-- card 3 -->
+      <audio data-hf-id="hf-s04" id="sfx-04" class="clip" src="assets/sfx/2364.mp3" data-start="8.880" data-duration="0.14" data-track-index="12" data-volume="0.55" data-audio-group="sfx"></audio> <!-- card 4 -->
+      <audio data-hf-id="hf-s05" id="sfx-05" class="clip" src="assets/sfx/2364.mp3" data-start="10.630" data-duration="0.14" data-track-index="12" data-volume="0.55" data-audio-group="sfx"></audio> <!-- card 5 -->
+      <audio data-hf-id="hf-s06" id="sfx-06" class="clip" src="assets/sfx/2364.mp3" data-start="12.380" data-duration="0.14" data-track-index="12" data-volume="0.55" data-audio-group="sfx"></audio> <!-- card 6 -->
+      <audio data-hf-id="hf-s07" id="sfx-07" class="clip" src="assets/sfx/1489.mp3" data-start="14.340" data-duration="0.9" data-track-index="12" data-volume="0.45" data-audio-group="sfx"></audio> <!-- list out, CTA in -->
+      <audio data-hf-id="hf-s08" id="sfx-08" class="clip" src="assets/sfx/3005.mp3" data-start="15.570" data-duration="0.17" data-track-index="12" data-volume="0.5" data-audio-group="sfx"></audio> <!-- 1-6 pill -->
+    </div>
+    <script>
+      (function () {
+        window.__timelines = window.__timelines || {};
+        const K = {"T0":3.6,"ITEMS":[{"t0":3.6,"t1":5.35,"imp":4.25},{"t0":5.35,"t1":7.1,"imp":6.0},{"t0":7.1,"t1":8.85,"imp":7.75},{"t0":8.85,"t1":10.6,"imp":9.5},{"t0":10.6,"t1":12.35,"imp":null},{"t0":12.35,"t1":15.0,"imp":null}],"SLICE_IMP":4.25,"CTA":15.3,"TOTAL":20.9};
+        const tl = gsap.timeline({ paused: true });
+        const $ = (s) => document.querySelector(s);
+        // HOOK: words punch in, SATU? lands gold
+        const $$ = (s) => document.querySelectorAll(s);
+        $$("#hook .t span").forEach((w, i) => {
+          if (i === 0) return;
+          tl.set(w, { opacity: 0 }, 0);
+          tl.fromTo(w, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.22, ease: "power3.out", immediateRender: false }, 0.15 + i * 0.22);
+        });
+        tl.fromTo("#hook .t .gold", { scale: 1.25, transformOrigin: "0% 50%" }, { scale: 1, duration: 0.3, ease: "back.out(3)", immediateRender: false }, 0.15 + 5 * 0.22);
+        tl.to("#hook", { opacity: 0, y: -40, duration: 0.25, ease: "power2.in" }, K.T0 - 0.3);
+        tl.set("#head", { opacity: 0 }, 0);
+        tl.fromTo("#head", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out", immediateRender: false }, K.T0 - 0.1);
+        // the wash opens on the B-roll at the start and on each problem, then settles
+        tl.fromTo("#wash", { opacity: 0.55 }, { opacity: 0.82, duration: 1.4, ease: "power1.in", immediateRender: false }, 0.6);
+        K.ITEMS.forEach((it, i) => {
+          const c = $("#c" + i);
+          tl.set(c, { opacity: 0 }, 0);
+          tl.fromTo(c, { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, it.t0);
+          tl.fromTo(c.querySelector(".n"), { scale: 0.4 }, { scale: 1, duration: 0.35, ease: "back.out(3)", immediateRender: false }, it.t0 + 0.08);
+          tl.to(c, { borderLeftWidth: 10, background: "rgba(30,96,73,0.97)", duration: 0.2 }, it.t0);
+          tl.to(c, { borderLeftWidth: 0, background: "rgba(22,77,59,0.94)", duration: 0.25 }, it.t1 - 0.1);
+          const flash = it.imp != null ? it.imp - 0.25 : it.t0 + 0.2;
+          tl.to("#wash", { opacity: 0.42, duration: 0.25, ease: "power2.out" }, flash);
+          tl.to("#wash", { opacity: 0.82, duration: 0.7, ease: "power1.in" }, flash + 0.75);
+        });
+        // slice tracer: draws on after the strike, bending right
+        const p = $("#trp"), L = p.getTotalLength();
+        tl.set("#tr", { opacity: 0 }, 0);
+        tl.set("#tr", { opacity: 1 }, K.SLICE_IMP + 0.05);
+        tl.fromTo(p, { attr: { "stroke-dasharray": `${L} ${L}`, "stroke-dashoffset": L } }, { attr: { "stroke-dashoffset": 0 }, duration: 0.6, ease: "power2.out", immediateRender: false }, K.SLICE_IMP + 0.05);
+        tl.set("#trh", { opacity: 0 }, 0); tl.set("#trh", { opacity: 1 }, K.SLICE_IMP + 0.62);
+        tl.to("#tr", { opacity: 0, duration: 0.2 }, K.ITEMS[1].t0 - 0.1);
+        // list out, CTA in
+        tl.to(["#head"].concat(K.ITEMS.map((_, i) => "#c" + i)), { opacity: 0, y: -24, duration: 0.25, stagger: 0.03, ease: "power2.in" }, K.CTA - 0.3);
+        tl.set("#cta", { opacity: 0 }, 0);
+        tl.fromTo("#cta", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, K.CTA);
+        tl.fromTo("#pill", { scale: 0.5 }, { scale: 1, duration: 0.4, ease: "back.out(3)", immediateRender: false }, K.CTA + 0.25);
+        tl.fromTo("#pill", { scale: 1 }, { scale: 1.08, duration: 0.18, yoyo: true, repeat: 3, ease: "sine.inOut", immediateRender: false }, K.TOTAL - 1.6);
+        tl.set("#arrow", { opacity: 0 }, 0);
+        tl.fromTo("#arrow", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.3, immediateRender: false }, K.CTA + 1.0);
+        tl.to("#arrow", { y: 14, duration: 0.35, yoyo: true, repeat: 7, ease: "sine.inOut" }, K.CTA + 1.35);
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>
