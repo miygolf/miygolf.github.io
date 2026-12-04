@@ -383,7 +383,7 @@ const CONFIG = {
     { name: "Junior Single Lesson", duration: "60 min", minutes: 60, price: "RM 150",
       prices: { "XPark Kota Damansara": "RM 150", "KWASA Driving Range": "RM 150", "XPark PJ South": "RM 150", "Puncak Alam Driving Range": "RM 150", "Semarak Range, Cyberjaya": "RM 150" },
       desc: "A 60-minute lesson for junior golfers — fundamentals, fun drills and building good habits early." },
-    { name: "Junior Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 713", desc: "5 junior lessons at 5% off, or 10 junior lessons at 15% off. Full prices in the rate card below. Message on WhatsApp to buy a package." },
+    { name: "Junior Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 710", desc: "5 junior lessons at 5% off, or 10 junior lessons at 15% off. Full prices in the rate card below. Message on WhatsApp to buy a package." },
     { name: "Playing Lesson (On Course)", duration: "9 holes · 2 hours", minutes: 120, price: "RM 450", times: ["day"], course: "Golf course (TBC)", courseNote: "The golf course will be arranged with you on WhatsApp.", desc: "Nine holes on the course with Coach Iqbal — strategy, shot selection and scoring. Mon–Fri daytime. Course arranged on WhatsApp. Green fee not included." }
   ],
 
@@ -397,7 +397,7 @@ const CONFIG = {
     { lessons: 8, off: 15 }
   ],
   // Junior: harga single + pakej (harga pakej = single x bilangan, tolak diskaun, dibundarkan)
-  junior: { service: "Junior Single Lesson", packages: [ { lessons: 5, off: 5 }, { lessons: 10, off: 15 } ] },
+  junior: { service: "Junior Single Lesson", packages: [ { lessons: 5, off: 5, price: 710 }, { lessons: 10, off: 15 } ] },
   goodToKnow: [
     ["Groups", "Up to 3 people per lesson as listed. 4 or more people, or other locations: please ask on WhatsApp."],
     ["Closed", "Saturday and Sunday. Friday closed 11 AM–3 PM. By appointment only."]
@@ -565,7 +565,7 @@ if (single && CONFIG.rateRows) {
           el("tr", {}, el("td", { textContent: "Single lesson" }), el("td", { textContent: rm(base) })),
           ...CONFIG.junior.packages.map(p => el("tr", {},
             el("td", { textContent: `${p.lessons} lessons · ${p.off}% off` }),
-            el("td", { textContent: rm(Math.round(base * p.lessons * (100 - p.off) / 100)) }))))))));
+            el("td", { textContent: rm(p.price || Math.round(base * p.lessons * (100 - p.off) / 100)) }))))))));
   }
   if (CONFIG.goodToKnow) $("rates").append(el("ul", { className: "good" },
     ...CONFIG.goodToKnow.map(([k, v]) => el("li", {}, el("b", { textContent: k + ": " }), v))));
