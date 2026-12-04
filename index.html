@@ -397,7 +397,7 @@ const CONFIG = {
     { lessons: 8, off: 15 }
   ],
   // Junior: harga single + pakej (harga pakej = single x bilangan, tolak diskaun, dibundarkan ke RM10)
-  junior: { service: "Junior Single Lesson", packages: [ { lessons: 5, off: 5 }, { lessons: 10, off: 15 } ] },
+  junior: { service: "Junior Single Lesson", packages: [ { lessons: 5, off: 5 }, { lessons: 10, off: 15, price: 1270 } ] },   // price: harga tetap (ganti kiraan)
   goodToKnow: [
     ["Groups", "Up to 3 people per lesson as listed. 4 or more people, or other locations: please ask on WhatsApp."],
     ["Closed", "Saturday and Sunday. Friday closed 11 AM–3 PM. By appointment only."]
@@ -566,7 +566,7 @@ if (single && CONFIG.rateRows) {
           el("tr", {}, el("td", { textContent: "Single lesson" }), el("td", { textContent: rm(base) })),
           ...CONFIG.junior.packages.map(p => el("tr", {},
             el("td", { textContent: `${p.lessons} lessons · ${p.off}% off` }),
-            el("td", { textContent: rm(round10(base * p.lessons * (100 - p.off) / 100)) }))))))));
+            el("td", { textContent: rm(p.price || round10(base * p.lessons * (100 - p.off) / 100)) }))))))));
   }
   if (CONFIG.goodToKnow) $("rates").append(el("ul", { className: "good" },
     ...CONFIG.goodToKnow.map(([k, v]) => el("li", {}, el("b", { textContent: k + ": " }), v))));
