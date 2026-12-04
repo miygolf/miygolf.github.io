@@ -377,7 +377,7 @@ const CONFIG = {
   // price: letak "RM 150" dsb. Kosongkan ("") kalau taknak tunjuk harga.
   services: [
     { name: "Single Lesson", duration: "60 min", minutes: 60, price: "From RM 250", extraPax: 90, maxPax: 3,
-      prices: { "XPark Kota Damansara": "RM 250", "KWASA Driving Range": "RM 250", "XPark PJ South": "RM 280", "Puncak Alam Driving Range": "RM 280", "Semarak Range, Cyberjaya": "RM 280" },
+      prices: { "XPark Kota Damansara": "RM 250", "KWASA Driving Range": "RM 250", "XPark PJ South": "RM 250", "Puncak Alam Driving Range": "RM 250", "Semarak Range, Cyberjaya": "RM 280" },
       desc: "One 60-minute coaching lesson, tailored to your swing and your goals. Practice balls are provided for short game only." },
     { name: "Lesson Packages", dm: true, duration: "4 or 8 lessons", price: "From RM 950", desc: "4 lessons at 5% off, or 8 lessons at 15% off the single lesson price. Full prices in the rate card below. Message on WhatsApp to buy a package." },
     { name: "Playing Lesson (On Course)", duration: "9 holes · 2 hours", minutes: 120, price: "RM 450", times: ["day"], course: "Golf course (TBC)", courseNote: "The golf course will be arranged with you on WhatsApp.", desc: "Nine holes on the course with Coach Iqbal — strategy, shot selection and scoring. Mon–Fri daytime. Course arranged on WhatsApp. Green fee not included." }
@@ -386,7 +386,8 @@ const CONFIG = {
   // Rate card (jadual harga). Harga pakej = harga single x bilangan lesson, tolak diskaun (dibundarkan ke RM terdekat).
   rateRows: [
     { label: "XPark Kota Damansara / KWASA Driving Range", location: "XPark Kota Damansara", hours: "7 AM – 9 PM" },
-    { label: "XPark PJ South / Puncak Alam / Semarak Range*", location: "XPark PJ South", hours: "7 AM – 5 PM" }
+    { label: "XPark PJ South / Puncak Alam Driving Range*", location: "XPark PJ South", hours: "7 AM – 5 PM" },
+    { label: "Semarak Range, Cyberjaya*", location: "Semarak Range, Cyberjaya", hours: "7 AM – 5 PM" }
   ],
   packages: [
     { lessons: 4, off: 5 },
