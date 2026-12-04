@@ -362,7 +362,7 @@ const CONFIG = {
     "Sessions cover full swing, short game, putting and course management, with clear drills to take away so you keep improving between lessons."
   ],
   facts: [
-    { title: "Lessons & on-course", text: "60-minute lessons for adults and juniors, lesson packages, and 9-hole playing lessons" },
+    { title: "Lessons & on-course", text: "60-minute lessons for adults and juniors (under 17), lesson packages, and 9-hole playing lessons" },
     { title: "PJ, Kota Damansara & more", text: "XPark Kota Damansara, KWASA, XPark PJ South, Puncak Alam and Semarak Range (Cyberjaya). Other locations: please ask on WhatsApp" },
     { title: "Mon – Fri", text: "All locations: 7 AM–9 PM. Fri closed 11 AM–3 PM. Closed Sat & Sun. By appointment only" },
     { title: "Payment", text: "Cash, MyDebit, Tap2Pay Visa / Mastercard" }
@@ -382,8 +382,8 @@ const CONFIG = {
     { name: "Lesson Packages", dm: true, duration: "4 or 8 lessons", price: "From RM 950", desc: "4 lessons at 5% off, or 8 lessons at 15% off the single lesson price. Full prices in the rate card below. Message on WhatsApp to buy a package." },
     { name: "Junior Single Lesson", duration: "60 min", minutes: 60, price: "RM 150",
       prices: { "XPark Kota Damansara": "RM 150", "KWASA Driving Range": "RM 150", "XPark PJ South": "RM 150", "Puncak Alam Driving Range": "RM 150", "Semarak Range, Cyberjaya": "RM 150" },
-      desc: "A 60-minute lesson for junior golfers — fundamentals, fun drills and building good habits early." },
-    { name: "Junior Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 710", desc: "5 junior lessons at 5% off, or 10 junior lessons at 15% off. Full prices in the rate card below. Message on WhatsApp to buy a package." },
+      desc: "For golfers under 17. A 60-minute lesson for junior golfers — fundamentals, fun drills and building good habits early." },
+    { name: "Junior Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 710", desc: "For golfers under 17. 5 junior lessons at 5% off, or 10 junior lessons at 15% off. Full prices in the rate card below. Message on WhatsApp to buy a package." },
     { name: "Playing Lesson (On Course)", duration: "9 holes · 2 hours", minutes: 120, price: "RM 450", times: ["day"], course: "Golf course (TBC)", courseNote: "The golf course will be arranged with you on WhatsApp.", desc: "Nine holes on the course with Coach Iqbal — strategy, shot selection and scoring. Mon–Fri daytime. Course arranged on WhatsApp. Green fee not included." }
   ],
 
@@ -559,7 +559,7 @@ if (single && CONFIG.rateRows) {
   if (jr) {
     const base = amt(jr.price);
     $("rates").append(el("div", { className: "rate" },
-      el("h3", { textContent: `Junior · ${jr.duration}` }), el("p", { textContent: "Same price at all locations. Packages are the total for all lessons." }),
+      el("h3", { textContent: `Junior (under 17) · ${jr.duration}` }), el("p", { textContent: "For golfers under 17 years old. Same price at all locations. Packages are the total for all lessons." }),
       el("div", { className: "rate-scroll" }, el("table", {},
         el("thead", {}, el("tr", {}, el("th", { textContent: "Option" }), el("th", { textContent: "Price" }))),
         el("tbody", {},
