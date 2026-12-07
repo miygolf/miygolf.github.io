@@ -364,7 +364,7 @@ const CONFIG = {
   facts: [
     { title: "Lessons & on-course", text: "60-minute lessons for adults and juniors (under 17), lesson packages, and 9-hole playing lessons" },
     { title: "PJ, Kota Damansara & more", text: "XPark Kota Damansara, KWASA, XPark PJ South, Puncak Alam and Semarak Range (Cyberjaya). Other locations: please ask on WhatsApp" },
-    { title: "Mon – Fri", text: "All locations: 7 AM–9 PM. Fri closed 11 AM–3 PM. Closed Sat & Sun. By appointment only" },
+    { title: "Hours", text: "Tue–Thu 7 AM–9 PM. Fri 9 AM–12 PM. Sat 8 AM–3 PM. Sun 8 AM–12 PM. Closed Monday. All locations, by appointment only" },
     { title: "Payment", text: "Cash, MyDebit, Tap2Pay Visa / Mastercard" }
   ],
 
@@ -384,12 +384,12 @@ const CONFIG = {
       prices: { "XPark Kota Damansara": "RM 150", "KWASA Driving Range": "RM 150", "XPark PJ South": "RM 150", "Puncak Alam Driving Range": "RM 150", "Semarak Range, Cyberjaya": "RM 150" },
       desc: "For golfers under 17. A 60-minute lesson for junior golfers — fundamentals, fun drills and building good habits early." },
     { name: "Junior Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 750", desc: "For golfers under 17. 5 junior lessons at the single lesson price, or 10 junior lessons at 5% off. Full prices in the rate card below. Message on WhatsApp to buy a package." },
-    { name: "Playing Lesson (On Course)", duration: "9 holes · 2 hours", minutes: 120, price: "RM 450", times: ["day"], course: "Golf course (TBC)", courseNote: "The golf course will be arranged with you on WhatsApp.", desc: "Nine holes on the course with Coach Iqbal — strategy, shot selection and scoring. Mon–Fri daytime. Course arranged on WhatsApp. Green fee not included." }
+    { name: "Playing Lesson (On Course)", duration: "9 holes · 2 hours", minutes: 120, price: "RM 450", times: ["day", "fri"], course: "Golf course (TBC)", courseNote: "The golf course will be arranged with you on WhatsApp.", desc: "Nine holes on the course with Coach Iqbal — strategy, shot selection and scoring. Tue–Fri daytime. Course arranged on WhatsApp. Green fee not included." }
   ],
 
   // Rate card (jadual harga). Harga pakej = harga single x bilangan lesson, tolak diskaun (dibundarkan ke RM10 terdekat).
   rateRows: [
-    { label: "All locations", location: "XPark Kota Damansara", hours: "7 AM – 9 PM" }
+    { label: "All locations", location: "XPark Kota Damansara", hours: "Tue–Thu 7 AM – 9 PM · Fri 9 AM – 12 PM · Sat 8 AM – 3 PM · Sun 8 AM – 12 PM" }
   ],
   packages: [
     { lessons: 4, off: 0 },
@@ -399,22 +399,29 @@ const CONFIG = {
   junior: { service: "Junior Single Lesson", packages: [ { lessons: 5, off: 0 }, { lessons: 10, off: 5 } ] },   // price: harga tetap (ganti kiraan)
   goodToKnow: [
     ["Groups", "Up to 3 people per lesson as listed. 4 or more people, or other locations: please ask on WhatsApp."],
-    ["Closed", "Saturday and Sunday. Friday closed 11 AM–3 PM. By appointment only."]
+    ["Hours", "Tuesday–Thursday 7 AM–9 PM. Friday 9 AM–12 PM. Saturday 8 AM–3 PM. Sunday 8 AM–12 PM. Closed Monday. By appointment only."]
   ],
 
   // Waktu & lokasi lesson. days: 0 = Ahad, 1 = Isnin ... 6 = Sabtu. start/end: jam, format 24 jam.
-  // breaks: waktu tutup dalam blok (contoh Jumaat 11 AM–3 PM).
+  // breaks: waktu tutup dalam blok, contoh: breaks: [{ days: [5], start: 11, end: 15 }].
   // surcharge: tambahan harga untuk lokasi tertentu dalam blok ni (contoh malam di PJ South / Puncak Alam / Semarak).
   schedule: [
-    { id: "day", days: [1, 2, 3, 4, 5], start: 7, end: 17, breaks: [{ days: [5], start: 11, end: 15 }],
+    { id: "day", days: [2, 3, 4], start: 7, end: 17,
       locations: ["XPark Kota Damansara", "KWASA Driving Range", "XPark PJ South", "Puncak Alam Driving Range", "Semarak Range, Cyberjaya"] },
-    { id: "night", days: [1, 2, 3, 4, 5], start: 17, end: 21,
+    { id: "night", days: [2, 3, 4], start: 17, end: 21,
+      locations: ["XPark Kota Damansara", "KWASA Driving Range", "XPark PJ South", "Puncak Alam Driving Range", "Semarak Range, Cyberjaya"] },
+    { id: "fri", days: [5], start: 9, end: 12,
+      locations: ["XPark Kota Damansara", "KWASA Driving Range", "XPark PJ South", "Puncak Alam Driving Range", "Semarak Range, Cyberjaya"] },
+    { id: "sat", days: [6], start: 8, end: 15,
+      locations: ["XPark Kota Damansara", "KWASA Driving Range", "XPark PJ South", "Puncak Alam Driving Range", "Semarak Range, Cyberjaya"] },
+    { id: "sun", days: [0], start: 8, end: 12,
       locations: ["XPark Kota Damansara", "KWASA Driving Range", "XPark PJ South", "Puncak Alam Driving Range", "Semarak Range, Cyberjaya"] }
   ],
   // Teks waktu untuk kad "Where & when"
   hours: [
-    "Mon–Fri (Fri closed 11 AM–3 PM). Closed Sat & Sun.",
-    "All locations: 7 AM – 9 PM."
+    "Tue–Thu: 7 AM – 9 PM. Fri: 9 AM – 12 PM.",
+    "Sat: 8 AM – 3 PM. Sun: 8 AM – 12 PM.",
+    "Closed Monday. All locations."
   ],
 
   // Kalendar TidyCal dalam bahagian Book (path dari kod embed, data-path="..."). Kosongkan [] = guna borang WhatsApp sahaja.
@@ -478,7 +485,7 @@ function tabNote(tab) {
   const s = CONFIG.services.find(x => x.name === tab.service) || {};
   if (s.course) return `${CONFIG.hours[0]} ${s.courseNote || ""}`;
   const rows = CONFIG.rateRows.map(r => `${r.label.replace(/\*$/, "")} ${r.hours} (${lessonPrice(s.name, r.location, 1)})`);
-  return `Mon–Fri. ${rows.join(" · ")}. Prices for 1 person; +${rm(s.extraPax || 0)} per extra person.`;
+  return `${rows.join(" · ")}. Prices for 1 person; +${rm(s.extraPax || 0)} per extra person.`;
 }
 // Scroll terus ke borang WhatsApp (bawah bar atas). Ulang sekali kalau kalendar TidyCal di atas berubah tinggi.
 function scrollToForm() {
@@ -585,7 +592,7 @@ const fmtTime = mins => {
   return `${h % 12 || 12}:${pad(m)} ${h < 12 ? "AM" : "PM"}`;
 };
 const fmtHour = h => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
-const fmtDays = days => days.length > 2 && days.every((d, i) => i === 0 || d === days[i - 1] + 1)
+const fmtDays = days => days.length > 2 && days.every((d, i) => i === 0 || d === (days[i - 1] + 1) % 7)
   ? `${DAYS[days[0]]}–${DAYS[days[days.length - 1]]}` : days.map(d => DAYS[d]).join(", ");
 const orList = a => a.length > 1 ? `${a.slice(0, -1).join(", ")} or ${a[a.length - 1]}` : a.join("");
 const whenText = b => `${fmtDays(b.days)}, ${fmtHour(b.start)}–${fmtHour(b.end)}` +
@@ -594,7 +601,7 @@ const blockText = b => `${whenText(b)}: ${orList(b.locations)}`;
 // Waktu yang dibenarkan untuk lesson s (ikut s.times), pada hari `day` (kosong = semua hari)
 const blocksFor = (s, day) => CONFIG.schedule.filter(b =>
   (day === undefined || b.days.includes(day)) && (!s || !s.times || s.times.includes(b.id)));
-const openDaysFor = s => [...new Set(blocksFor(s).flatMap(b => b.days))].sort();
+const openDaysFor = s => [...new Set(blocksFor(s).flatMap(b => b.days))].sort((a, b) => (a + 6) % 7 - (b + 6) % 7);   // Isnin dulu, Ahad last
 const currentService = () => CONFIG.services.find(x => x.name === serviceSelect.value);
 const dayOf = dateStr => new Date(`${dateStr}T00:00`).getDay();
 
