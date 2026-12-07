@@ -376,8 +376,8 @@ const CONFIG = {
   // course: lokasi tetap untuk lesson ni (ganti pilihan lokasi biasa), courseNote: nota bawah lokasi.
   // price: letak "RM 150" dsb. Kosongkan ("") kalau taknak tunjuk harga.
   services: [
-    { name: "Single Lesson", duration: "60 min", minutes: 60, price: "From RM 250", extraPax: 90, maxPax: 3,
-      prices: { "XPark Kota Damansara": "RM 250", "KWASA Driving Range": "RM 250", "XPark PJ South": "RM 250", "Puncak Alam Driving Range": "RM 250", "Semarak Range, Cyberjaya": "RM 280" },
+    { name: "Single Lesson", duration: "60 min", minutes: 60, price: "RM 250", extraPax: 90, maxPax: 3,
+      prices: { "XPark Kota Damansara": "RM 250", "KWASA Driving Range": "RM 250", "XPark PJ South": "RM 250", "Puncak Alam Driving Range": "RM 250", "Semarak Range, Cyberjaya": "RM 250" },
       desc: "One 60-minute coaching lesson, tailored to your swing and your goals. Practice balls are provided for short game only." },
     { name: "Lesson Packages", dm: true, duration: "4 or 8 lessons", price: "From RM 1,000", desc: "4 lessons at the single lesson price, or 8 lessons at 5% off. Full prices in the rate card below. Message on WhatsApp to buy a package." },
     { name: "Junior Single Lesson", duration: "60 min", minutes: 60, price: "RM 150",
@@ -389,8 +389,7 @@ const CONFIG = {
 
   // Rate card (jadual harga). Harga pakej = harga single x bilangan lesson, tolak diskaun (dibundarkan ke RM10 terdekat).
   rateRows: [
-    { label: "XPark Kota Damansara / XPark PJ South / KWASA / Puncak Alam", location: "XPark Kota Damansara", hours: "7 AM – 9 PM" },
-    { label: "Semarak Range, Cyberjaya", location: "Semarak Range, Cyberjaya", hours: "7 AM – 9 PM" }
+    { label: "All locations", location: "XPark Kota Damansara", hours: "7 AM – 9 PM" }
   ],
   packages: [
     { lessons: 4, off: 0 },
@@ -503,7 +502,7 @@ function priceList(s) {
   const groups = new Map();
   Object.entries(s.prices).forEach(([l, p]) => groups.set(p, [...(groups.get(p) || []), l]));
   return el("ul", { className: "price-list" },
-    ...[...groups].map(([p, ls]) => el("li", {}, el("span", { textContent: ls.join(" / ") }), el("b", { textContent: p }))),
+    ...[...groups].map(([p, ls]) => el("li", {}, el("span", { textContent: groups.size === 1 ? "All locations" : ls.join(" / ") }), el("b", { textContent: p }))),
     s.extraPax ? el("li", {}, el("span", { textContent: `Each extra person (up to ${s.maxPax} people)` }), el("b", { textContent: `+${rm(s.extraPax)}` })) : "");
 }
 
