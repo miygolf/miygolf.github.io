@@ -16,17 +16,20 @@ App: **https://miygolf.github.io/practice/**
 Gred skor: 90+ Elite · 75+ Advanced · 60+ Solid · 40+ Developing · bawah 40 Building.
 Drill sendiri boleh tambah dalam **Settings › Drills & scoring**.
 
-## 3. Cloud sync (supaya parent dapat update live) — buat sekali je, ±5 minit
-1. Buka **sheets.new** › buat Google Sheet baru, nama "MIY Practice Data".
-2. Dalam Sheet: **Extensions › Apps Script**. Padam kod yang ada, paste semua kod dari
-   [`backend/Code.gs`](backend/Code.gs) (dalam app ada butang *copy code*). Tekan Save.
-3. **Deploy › New deployment** › pilih **Web app**.
+## 3. Cloud sync (supaya parent dapat update live) — buat sekali je, ±10 minit, boleh dari phone
+1. Buka Chrome › pergi **script.google.com** › login akaun Google.
+   Tick **Desktop site** (menu ⋮). iPhone Safari: **aA › Request Desktop Website**.
+2. Tekan **New project**.
+3. Padam kod yang ada, paste semua kod dari [`backend/Code.gs`](backend/Code.gs)
+   (dalam app: Settings › Cloud sync › *copy code*). Tekan Save 💾.
+4. **Deploy › New deployment** › ⚙ › pilih **Web app**.
    - Execute as: **Me**
    - Who has access: **Anyone**
-   - Tekan Deploy › Authorize (pilih akaun Google › Advanced › Go to project › Allow).
-4. Copy **Web app URL** (hujung `/exec`) › paste dalam app: **Settings › Cloud sync › Connect**.
+   - Tekan Deploy › Authorize (pilih akaun Google › Advanced › Go to Untitled project › Allow).
+5. Copy **Web app URL** (hujung `/exec`) › paste dalam app: **Settings › Cloud sync › Connect**.
 
-Semua data duduk dalam Google Sheet coach sendiri (tab `records`). Jangan ubah tab tu.
+Google Sheet **"MIY Practice Data"** akan dibuat sendiri dalam Google Drive coach (tab `records`). Jangan ubah tab tu.
+Nota: jangan guna *sheets.new* kat phone — dia buka app Google Sheets dan keluar "Document look-up failed".
 
 ## 4. Share ke student / parent
 Buka student › **Share** › **Send link on WhatsApp**.
