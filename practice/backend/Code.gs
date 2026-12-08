@@ -1,9 +1,9 @@
 /**
  * MIY Golf Practice — cloud sync backend (Google Apps Script + Google Sheet)
  *
- * Setup (5 minit) — tengok juga practice/SETUP.md:
- *  1. Buat Google Sheet baru (nama apa-apa, contoh "MIY Practice Data").
- *  2. Extensions > Apps Script. Padam semua kod, paste SEMUA fail ni. Save.
+ * Setup (boleh buat dari phone) — tengok juga practice/SETUP.md:
+ *  1. Buka script.google.com (Chrome: tick "Desktop site") > New project.
+ *  2. Padam semua kod, paste SEMUA fail ni. Save.
  *  3. Deploy > New deployment > Type: Web app
  *       Execute as: Me
  *       Who has access: Anyone
@@ -11,7 +11,9 @@
  *  4. Copy "Web app URL" (hujung dia /exec) dan paste dalam app:
  *     Settings > Cloud sync > Connect.
  *
- * Data disimpan dalam tab "records" dalam Sheet ni. Jangan ubah nama kolum.
+ * Google Sheet "MIY Practice Data" dibuat sendiri dalam Google Drive anda bila
+ * app connect kali pertama (atau guna Sheet yang script ni attach, kalau buka
+ * dari Extensions > Apps Script). Data dalam tab "records". Jangan ubah nama kolum.
  * Bila update kod ni nanti: Deploy > Manage deployments > Edit > Version: New version.
  */
 
@@ -55,14 +57,30 @@ function claim_(req) {
   if (!req.coachKey || String(req.coachKey).length < 16) return { ok: false, error: 'Coach key too short' };
   if (!current) {
     props.setProperty('COACH_KEY', String(req.coachKey));
+    sheet_(); // make the Sheet now so it shows up in Drive straight away
     return { ok: true, claimed: true };
   }
   if (current === String(req.coachKey)) return { ok: true, claimed: false };
   return { ok: false, error: 'This sheet is already connected to another coach key. Use the coach device link from your first phone.' };
 }
 
+/** The Sheet this script is attached to, or one it made itself in the owner's Drive. */
+function spreadsheet_() {
+  var ss = null;
+  try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (err) { ss = null; }
+  if (ss) return ss;
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('SHEET_ID');
+  if (id) {
+    try { return SpreadsheetApp.openById(id); } catch (err) { /* deleted: make a new one */ }
+  }
+  ss = SpreadsheetApp.create('MIY Practice Data');
+  props.setProperty('SHEET_ID', ss.getId());
+  return ss;
+}
+
 function sheet_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = spreadsheet_();
   var sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SHEET_NAME);

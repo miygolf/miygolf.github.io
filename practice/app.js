@@ -678,10 +678,10 @@ function settingsView() {
       <div class="card"><h2>Cloud sync <span class="badge">Off</span></h2>
         <p>Turn this on so parents can open a link and see their child's scores update after every session — and you see the practice they log at home.</p>
         <ol class="steps">
-          <li>Open <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> to make a new Google Sheet (name it “MIY Practice Data”).</li>
-          <li>In the Sheet: <b>Extensions › Apps Script</b>. Delete what is there and paste the code from <a href="backend/Code.gs" target="_blank" rel="noopener">this file</a> <button class="link" data-act="copyCode">(copy code)</button>. Save.</li>
-          <li><b>Deploy › New deployment</b> › type <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Deploy and allow access.</li>
-          <li>Copy the <b>Web app URL</b> (ends with <code>/exec</code>) and paste it below.</li>
+          <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> and sign in. On a phone, turn on <b>Desktop site</b> (Chrome menu ⋮) or <b>Request Desktop Website</b> (Safari aA). Make a <b>New project</b>.</li>
+          <li>Delete the code that is there and paste the code from <a href="backend/Code.gs" target="_blank" rel="noopener">this file</a> <button class="link" data-act="copyCode">(copy code)</button>. Tap Save 💾.</li>
+          <li><b>Deploy › New deployment</b> › ⚙ › <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Deploy › Authorize › Advanced › Go to project › Allow.</li>
+          <li>Copy the <b>Web app URL</b> (ends with <code>/exec</code>) and paste it below. A Google Sheet called “MIY Practice Data” is made in your Drive for the data.</li>
         </ol>
         <label class="field"><span>Web app URL</span><input id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
         <button class="btn green" data-act="connect">Connect</button>
