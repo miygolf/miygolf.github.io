@@ -1,6 +1,6 @@
 {
-  "name": "MIY Golf Claims",
-  "short_name": "MIY Claims",
+  "name": "Riise Claim",
+  "short_name": "Riise Claim",
   "description": "Log lessons, submit monthly claims and make payslips.",
   "id": "/claim/",
   "start_url": "/claim/",
