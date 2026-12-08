@@ -1,0 +1,17 @@
+{
+  "name": "MIY Golf Outsource",
+  "short_name": "MIY Outsource",
+  "description": "Outsource coaching: students, lesson packs, invoices and payslips.",
+  "id": "/outsource/",
+  "start_url": "/outsource/",
+  "scope": "/outsource/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f4a34",
+  "theme_color": "#0f4a34",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
