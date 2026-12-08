@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MIY Golf Claims</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f4a34">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MIY Claims">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, quick, like a coach's pocket book — work tool, no fluff
+   IDEA: a golf scorecard — month header like the card's top, each week a "nine", each lesson a hole row
+   PICTURE: the live month total and pending claim, large on the fairway-green card head
+   COLOUR and TYPE: fairway green #0f4a34 dominant, white card, flag yellow #f2c230 accent; Barlow Semi Condensed + Inter
+   LAYOUT: one column, card head, filters, week groups, sticky add button; dialogs as bottom sheets */
+:root{color-scheme:light dark;--bg:light-dark(#eef2ee,#0b1410);--card:light-dark(#fff,#13201a);--ink:light-dark(#0e1a14,#e8efe9);--mute:light-dark(#5d6d64,#93a59a);--line:light-dark(#dfe6e0,#24352c);--green:#0f4a34;--green2:#16634a;--flag:#f2c230;--pend:light-dark(#fff1c4,#4a3d0f);--clm:light-dark(#dbe8ff,#1c2f52);--paid:light-dark(#d3f2df,#163f2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Semi Condensed",Inter,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:0 0 120px}
+.head{background:var(--green);color:#fff;padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px) 22px;border-radius:0 0 22px 22px;position:relative;overflow:hidden}
+.head svg.flag{pointer-events:none;z-index:0;position:absolute;right:-10px;top:8px;width:150px;height:150px;opacity:.16}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font:600 13px Inter;opacity:.85}
+.mnav{display:flex;align-items:center;gap:6px;margin-top:10px}
+.mnav h1{cursor:pointer;margin:0;font-size:32px;line-height:1.05;flex:1}
+.ib{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;cursor:pointer}
+.ib:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+.big{margin-top:14px;display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.big .num{font-size:clamp(40px,11vw,60px);line-height:1;font-weight:700}
+.big small{display:block;font:500 13px Inter;opacity:.8;margin-bottom:4px}
+.pendbox{background:var(--flag);color:#1d1a08;border-radius:14px;padding:8px 14px}
+.pendbox .num{font-size:28px;line-height:1.1;font-weight:700}
+.cycle{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:14px}
+.cycle span{background:rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;white-space:nowrap}
+.cycle .warn{background:var(--flag);color:#1d1a08;font-weight:600}.cycle .late{background:#e5533d;color:#fff;font-weight:600}
+.tool.main{background:var(--green);color:#fff;border-color:var(--green);font-weight:600}
+.hb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.hb button{height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:600 15px Inter;cursor:pointer}
+.hb button#allPaid{background:#fff;color:#0f4a34;border-color:#fff}
+.hb button:disabled{opacity:.45;cursor:default}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.stats div{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 10px}
+.stats b{display:block;font:700 20px "Barlow Semi Condensed"}
+.stats span{font-size:12px;opacity:.8;white-space:nowrap}
+.bar{display:flex;gap:8px;overflow-x:auto;padding:14px max(4vw,16px) 4px}
+.chip{flex:none;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 14px Inter;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding:6px max(4vw,16px) 0}
+.tool{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 14px Inter;cursor:pointer}
+.week{margin:16px max(4vw,16px) 0;background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.week h2{margin:0;padding:10px 14px;font-size:18px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line)}
+.week h2 span{font:500 14px Inter;color:var(--mute)}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.row:hover{background:light-dark(#f6f9f6,#18271f)}
+.d{text-align:center;background:var(--bg);border-radius:10px;padding:4px 0}
+.d b{display:block;font:700 22px/1 "Barlow Semi Condensed"}.d i{font:normal 500 11px Inter;color:var(--mute)}
+.who{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--mute)}
+.amt{text-align:right}.amt b{font:700 18px "Barlow Semi Condensed";white-space:nowrap}
+.pill{display:inline-block;margin-top:2px;border:0;border-radius:999px;padding:3px 10px;font:600 12px Inter;cursor:pointer;color:var(--ink)}
+.Pending{background:var(--pend)}.Claimed{background:var(--clm)}.Paid{background:var(--paid)}
+.empty{margin:24px max(4vw,16px);padding:28px;text-align:center;color:var(--mute);background:var(--card);border-radius:16px;border:1px dashed var(--line)}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));height:54px;padding:0 26px;border-radius:27px;border:0;background:var(--flag);color:#1d1a08;font:700 17px Inter;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
+.note{font-size:12px;color:var(--mute);text-align:center;margin:14px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.open{display:flex}
+.panel{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.panel h2{margin:0 0 12px;font-size:24px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g .full{grid-column:1/-1}
+.rr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,.8fr);gap:8px;align-items:end}.rr b{padding-bottom:12px;font-size:14px}
+@media(max-width:440px){.rr{grid-template-columns:repeat(3,minmax(0,1fr))}.rr b{grid-column:1/-1;padding:6px 0 0}}
+label{font-size:13px;color:var(--mute);display:block}
+input,select,textarea{width:100%;height:46px;margin-top:4px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Inter}
+textarea{height:auto;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,monospace}
+.acts{display:flex;gap:8px;margin-top:16px}
+.btn{flex:1;height:48px;border-radius:12px;border:0;font:600 16px Inter;cursor:pointer;background:var(--green);color:#fff}
+.btn.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.btn.del{flex:none;padding:0 16px;background:transparent;color:#c0392b;border:1px solid var(--line)}
+.slip{background:#fff;color:#14201a;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18);overflow:hidden;font-size:13px}
+.slip .sh{background:#0f4a34;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.slip .sh b{font:700 18px "Barlow Semi Condensed"}.slip .sh .k{font:700 22px "Barlow Semi Condensed";text-align:right}
+.slip .sb{padding:12px 16px}.slip table{width:100%;border-collapse:collapse;margin-top:8px}
+.slip th{background:#eef2ee;text-align:left;padding:5px 6px;font-size:11px}.slip td{padding:5px 6px;border-bottom:1px solid #e3e8e4;font-size:12px;vertical-align:top}
+.slip .a{text-align:right;white-space:nowrap}.slip .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:12px}
+.slip .tot{display:flex;justify-content:space-between;font:700 18px "Barlow Semi Condensed";margin-top:10px;border-top:2px solid #14201a;padding-top:6px}
+.slip .row2{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #e3e8e4}
+.slip .sec{font:700 13px Inter;letter-spacing:.3px;margin:14px 0 4px;color:#0f4a34}
+.slip .sub{display:flex;justify-content:space-between;font-weight:700;padding:6px 0}
+.slip .row2 span:last-child,.slip .sub span:last-child{white-space:nowrap}
+.slip .net{display:flex;justify-content:space-between;align-items:center;background:#0f4a34;color:#fff;border-radius:8px;padding:10px 12px;margin-top:14px;font:700 22px "Barlow Semi Condensed"}
+.slip .stamp{display:inline-block;border:3px solid #16634a;color:#16634a;font:700 20px "Barlow Semi Condensed";padding:2px 12px;border-radius:8px;transform:rotate(-5deg)}
+.auto{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:14px;color:var(--ink);margin:4px 0 10px}
+.auto input[type=checkbox]{width:22px;height:22px;margin:0 6px 0 0}
+.ib.dk{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.et{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.et th,.et td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.et th{font:600 12px Inter;color:var(--mute)}.et th:first-child,.et td:first-child{text-align:left}
+.et tr.tot td{font-weight:700;border-bottom:0}.et td.z{color:var(--mute)}.et tr.m{cursor:pointer}
+.ebig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+.ebig div{background:var(--bg);border-radius:12px;padding:10px 12px}.ebig b{display:block;font:700 24px "Barlow Semi Condensed"}.ebig span{font-size:12px;color:var(--mute)}
+.bk{background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:10px}
+.bk h3{margin:0 0 4px;font:700 18px "Barlow Semi Condensed"}
+.bk .btn{width:100%;margin-top:8px}
+#sync{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#sync.due{background:var(--flag);color:#1d1a08;border-radius:999px;padding:2px 10px;text-decoration:none;opacity:1}
+.toast{top:calc(16px + env(safe-area-inset-top));position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <svg class="flag" viewBox="0 0 100 100" aria-hidden="true"><line x1="30" y1="10" x2="30" y2="92" stroke="#fff" stroke-width="4"/><path d="M32 12 L80 26 L32 40 Z" fill="#f2c230"/><ellipse cx="30" cy="93" rx="22" ry="5" fill="#fff"/></svg>
+    <div class="top"><span class="brand">MIY GOLF · Lesson claims</span><span class="brand" id="sync">Loading…</span></div>
+    <div class="mnav">
+      <button class="ib" id="prev" aria-label="Previous month">‹</button>
+      <h1 id="mname">—</h1>
+      <button class="ib" id="next" aria-label="Next month">›</button>
+    </div>
+    <div class="big">
+      <div><small>Total this month</small><span class="num" id="tTotal">RM 0</span></div>
+      <div class="pendbox"><small style="opacity:.75">Not claimed yet</small><span class="num" id="tPend">RM 0</span></div>
+    </div>
+    <div class="cycle" id="cycle"></div>
+    <div class="stats">
+      <div><b id="sN">0</b><span>Sessions</span></div>
+      <div><b id="sH">0</b><span>Hours</span></div>
+      <div><b id="sC">RM 0</b><span>Claimed</span></div>
+      <div><b id="sP">RM 0</b><span>Paid</span></div>
+    </div>
+    <div class="hb">
+      <button type="button" id="allClaimed">Mark all Claimed</button>
+      <button type="button" id="allPaid">Mark all Paid ✓</button>
+    </div>
+  </header>
+
+  <div class="bar" id="filters"></div>
+  <div class="tools">
+    <button class="tool main" id="submit">Submit claim</button>
+    <button class="tool" id="markPaid">Mark claimed → Paid</button>
+    <button class="tool" id="copyClaim">Copy claim text</button>
+    <button class="tool" id="csv">Copy CSV</button>
+    <button class="tool" id="slipBtn">Payslip</button>
+    <button class="tool" id="epfBtn">EPF</button>
+    <button class="tool" id="ratesBtn">Default fees</button>
+    <button class="tool" id="backupBtn">Backup</button>
+  </div>
+  <main id="list"></main>
+  <p class="note">Claims due on the 30th (last day in February) · paid on the 2nd of the next month.<br>Tap a session to edit · tap its status to move it Pending → Claimed → Paid</p>
+</div>
+<button class="fab" id="add">+ Add session</button>
+
+<div class="sheet" id="formSheet" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <form class="panel" id="form">
+    <h2 id="fTitle">New session</h2>
+    <div class="g">
+      <div><label for="fDate">Date</label><input type="date" id="fDate" required></div>
+      <div><label for="fTime">Time</label><input type="time" id="fTime"></div>
+      <div class="full"><label for="fClient">Client</label><input id="fClient" list="clients" required autocomplete="off" placeholder="e.g. Amjad"><datalist id="clients"></datalist></div>
+      <div><label for="fType">Type</label><select id="fType"></select></div>
+      <div><label for="fHrs">Hours</label><input type="number" id="fHrs" step="0.5" min="0" inputmode="decimal"></div>
+      <div class="full" id="paxWrap"><label for="fPax">How many pax</label><input type="number" id="fPax" min="1" step="1" inputmode="numeric" placeholder="e.g. 4"><span class="meta" id="paxNote"></span></div>
+      <div class="full" id="coachWrap"><label for="fCoach">Coaches on this group</label><select id="fCoach"><option value="1">Just me — full fee</option><option value="2">2 coaches — fee split in half</option><option value="3">3 coaches — fee split in 3</option></select></div>
+      <div><label for="fNo">Claim #</label><input type="number" id="fNo" min="0" inputmode="numeric"></div>
+      <div><label for="fStatus">Status</label><select id="fStatus"><option>Pending</option><option>Claimed</option><option>Paid</option></select></div>
+      <div><label for="fFee">Fee (RM)</label><input type="number" id="fFee" step="0.01" min="0" inputmode="decimal" required></div>
+      <div><label for="fExtra">Extra, e.g. balls (RM)</label><input type="number" id="fExtra" step="0.01" min="0" inputmode="decimal"></div>
+      <div class="full"><label for="fNotes">Notes</label><input id="fNotes" placeholder="e.g. with Michael"></div>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn del" id="fDel">Delete</button>
+      <button type="button" class="btn alt" id="fCancel">Cancel</button>
+      <button type="submit" class="btn">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="sheet" id="ratesSheet" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+  <form class="panel" id="ratesForm">
+    <h2 id="rTitle">Default fees</h2>
+    <p class="meta" style="margin-top:0" id="rFrom"></p><p class="meta">Filled in automatically when you pick a type and hours. You can still change the fee on any session.</p>
+    <div class="g" id="ratesGrid"></div>
+    <h3 style="margin:16px 0 6px;font:700 18px 'Barlow Semi Condensed'">Group classes: extra pax</h3>
+    <div class="g"><div><label for="xOver">Extra charged above (pax)</label><input type="number" id="xOver" min="0" step="1" inputmode="numeric"></div><div><label for="xRm">Extra per pax (RM)</label><input type="number" id="xRm" min="0" step="0.01" inputmode="decimal"></div></div>
+    <div class="acts"><button type="button" class="btn alt" id="rCancel">Cancel</button><button type="submit" class="btn">Save fees</button></div>
+  </form>
+</div>
+
+<div class="sheet" id="slipSheet" role="dialog" aria-modal="true" aria-labelledby="slTitle">
+  <div class="panel">
+    <h2 id="slTitle">Payslip</h2>
+    <p class="meta" style="margin-top:-6px">Coaching commission comes from this month's sessions. Key in the deductions from the academy — leave blank if none.</p>
+    <label class="auto"><input type="checkbox" id="epfAuto"> Auto-calculate EPF at <input type="number" id="epfRate" min="0" max="100" step="0.5" inputmode="decimal" style="width:70px;height:36px;display:inline-block;margin:0 4px">% of gross</label>
+    <div class="g">
+      <div><label for="dEpf">EPF (employee)</label><input type="number" id="dEpf" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+      <div><label for="dSocso">SOCSO</label><input type="number" id="dSocso" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+      <div><label for="dEis">EIS</label><input type="number" id="dEis" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+      <div><label for="dPcb">PCB</label><input type="number" id="dPcb" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+    </div>
+    <div style="margin-top:14px" id="slipDoc"></div>
+    <details style="margin-top:12px"><summary class="meta" style="cursor:pointer">Edit name, position &amp; payment details</summary>
+      <div class="g" style="margin-top:8px">
+        <div class="full"><label for="slCoach">Employee</label><input id="slCoach"></div>
+        <div><label for="slPos">Position</label><input id="slPos"></div>
+        <div><label for="slTin">Tax No. (TIN)</label><input id="slTin"></div>
+        <div><label for="slEpf">EPF No.</label><input id="slEpf" inputmode="numeric"></div>
+        <div><label for="slAcad">Employer</label><input id="slAcad"></div>
+        <div><label for="slMethod">Payment method</label><input id="slMethod"></div>
+        <div><label for="slBank">Bank / account (optional)</label><input id="slBank" placeholder="e.g. Maybank ••• 9012"></div>
+      </div>
+      <div class="acts"><button type="button" class="btn alt" id="slSave">Save details</button></div>
+    </details>
+    <div class="acts" id="slActs"></div>
+    <p class="meta" id="slTip"></p>
+  </div>
+</div>
+<div class="sheet" id="epfSheet" role="dialog" aria-modal="true" aria-labelledby="epTitle">
+  <div class="panel">
+    <div style="display:flex;align-items:center;gap:8px"><button type="button" class="ib dk" id="epPrev" aria-label="Previous year">‹</button><h2 id="epTitle" style="margin:0;flex:1;text-align:center">EPF 2026</h2><button type="button" class="ib dk" id="epNext" aria-label="Next year">›</button></div>
+    <p class="meta" id="epNote"></p>
+    <div id="epBody"></div>
+    <div class="acts"><button type="button" class="btn alt" id="epCopy">Copy text</button><button type="button" class="btn alt" id="epClose">Close</button></div>
+  </div>
+</div>
+<div class="sheet" id="textSheet" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+  <div class="panel">
+    <h2 id="tTitle">Copy this text</h2>
+    <textarea id="textOut" readonly></textarea>
+    <div class="acts"><button type="button" class="btn" id="tClose">Done</button></div>
+  </div>
+</div>
+<div class="sheet" id="backupSheet" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
+  <div class="panel">
+    <h2 id="bkTitle">Backup</h2>
+    <p class="meta" style="margin-top:-6px">Your sessions are saved on this phone only. Save a backup file now and then — if the phone is lost or reset, restore it here.</p>
+    <div class="bk"><h3>Save a backup</h3><p class="meta" style="margin:0" id="bkInfo"></p><button type="button" class="btn" id="bkSave">Save backup file</button></div>
+    <div class="bk"><h3>Restore from a backup</h3><p class="meta" style="margin:0">Replaces everything in this app with what's in the file.</p><input type="file" id="bkFile" accept=".json,application/json" hidden><button type="button" class="btn alt" id="bkPick">Choose backup file</button></div>
+    <div class="acts"><button type="button" class="btn alt" id="bkClose">Close</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const TYPES=["Private Range","On-Course","Short Game","Trial","Group – Adult","Group – Junior","Corporate"];
+/* each rate: [RM, per (1 = per hour, 0 = per session), default hours]. A set applies to sessions on or after its date. */
+const DEF_SETS=[
+ {from:"2000-01-01",rates:{"Private Range":[150,1,1],"On-Course":[150,1,1],"Short Game":[150,1,1],"Trial":[111,0,1],"Group – Adult":[220,0,2],"Group – Junior":[220,0,2],"Corporate":[220,0,2]}},
+ {from:"2026-12-01",rates:{"Private Range":[180,1,1],"On-Course":[360,0,4],"Short Game":[180,1,1],"Trial":[111,0,1],"Group – Adult":[150,1,2],"Group – Junior":[150,1,2],"Corporate":[150,1,2]},pax:{over:2,rm:20}}];
+let rows=[],sets=DEF_SETS,db=null,local=false,filter="All",editId=null;
+const setFor=date=>sets.filter(s=>s.from<=date).sort((a,b)=>a.from.localeCompare(b.from)).pop()||sets[0];
+const rateFor=(t,date)=>(setFor(date).rates[t])||[0,1,1];
+const defHrs=(t,date)=>{const x=rateFor(t,date);return x[2]??(x[1]||1)};
+/* only adult & junior groups split between coaches; corporate is always full fee */
+const isGroup=t=>/^Group/.test(t||"");
+/* adult, junior and corporate groups take a pax count; each pax above the limit adds the extra fee */
+const isPaxType=t=>/^Group|Corporate/.test(t||"");
+const paxRule=d=>setFor(d||"9999").pax||{over:0,rm:0};
+const paxExtra=(t,d,p)=>{if(!isPaxType(t))return 0;const r=paxRule(d);if(!r.rm)return 0;return Math.max(0,(Number(p)||0)-(Number(r.over)||0))*r.rm};
+const calcFee=()=>{const t=$("fType").value,d=$("fDate").value,c=isGroup(t)?Number($("fCoach").value)||1:1;const x=paxExtra(t,d,$("fPax").value);const r=paxRule(d);$("paxNote").textContent=r.rm?(x?` +${rm(x)} for ${Number($("fPax").value)-r.over} extra pax`:` RM${r.rm} extra for each pax above ${r.over}`):"";return Math.round((feeFor(t,d,$("fHrs").value)+x)/c*100)/100};
+const syncCoach=()=>{$("coachWrap").style.display=isGroup($("fType").value)?"":"none";$("paxWrap").style.display=isPaxType($("fType").value)?"":"none"};
+const feeFor=(t,date,h)=>{const[r,per]=rateFor(t,date);if(!per)return r;return Math.round(r*((Number(h)||defHrs(t,date))/per)*100)/100};
+const now=new Date();let ym=[now.getFullYear(),now.getMonth()];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rm=n=>"RM "+(Number(n)||0).toLocaleString("en-MY",{minimumFractionDigits:Number(n)%1?2:0,maximumFractionDigits:2});
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const pad=n=>String(n).padStart(2,"0");
+const total=r=>(Number(r.fee)||0)+(Number(r.extra)||0);
+const parse=s=>{const[y,m,d]=String(s).split("-").map(Number);return new Date(y,m-1,d)};
+/* week of month: Mon–Sun weeks counted from the first Monday; days before it join week 1 */
+function weekLabel(s){const d=parse(s);const fm=new Date(d.getFullYear(),d.getMonth(),1);while(fm.getDay()!==1)fm.setDate(fm.getDate()+1);if(d<fm)return 1;return Math.floor(Math.round((d-fm)/864e5)/7)+1}
+const fmtTime=t=>{if(!t)return"";const[h,m]=t.split(":").map(Number);const ap=h<12?"am":"pm",hh=h%12||12;return m?`${hh}:${pad(m)}${ap}`:`${hh}${ap}`};
+const inMonth=r=>{const d=parse(r.date);return d.getFullYear()===ym[0]&&d.getMonth()===ym[1]};
+const sortRows=a=>a.slice().sort((x,y)=>(x.date+(x.time||"")).localeCompare(y.date+(y.time||"")));
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),2200)}
+
+function cycleDates(y,m){const last=new Date(y,m+1,0).getDate();return{due:new Date(y,m,Math.min(30,last)),pay:new Date(y,m+1,2)}}
+const dfmt=d=>`${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}`;
+function renderCycle(m){const{due,pay}=cycleDates(ym[0],ym[1]);const t=new Date(now.getFullYear(),now.getMonth(),now.getDate());const days=Math.round((due-t)/864e5);const pend=m.filter(r=>r.status==="Pending").length,claimed=m.filter(r=>r.status==="Claimed").length,paid=m.length&&m.every(r=>r.status==="Paid");let a,cls="";
+ if(!m.length)a=`Claim due ${dfmt(due)}`;
+ else if(paid)a="All paid ✓";
+ else if(!pend)a=`Submitted · payday ${dfmt(pay)}`;
+ else if(days<0){a=`${pend} not submitted · was due ${dfmt(due)}`;cls="late"}
+ else if(days===0){a=`Claim due today · ${pend} to submit`;cls="warn"}
+ else{a=`Claim due ${dfmt(due)} · ${days} day${days>1?"s":""} left`;if(days<=3)cls="warn"}
+ $("cycle").innerHTML=`<span class="${cls}">${esc(a)}</span>${paid?"":`<span>Payday ${esc(dfmt(pay))}</span>`}`;
+ $("submit").disabled=!pend;$("submit").style.opacity=pend?1:.5;$("markPaid").style.display=claimed?"":"none"}
+function render(){
+  $("mname").textContent=MONTHS[ym[1]]+" "+ym[0];
+  const mrows=sortRows(rows.filter(inMonth));
+  const sum=f=>mrows.filter(f).reduce((a,r)=>a+total(r),0);
+  $("tTotal").textContent=rm(sum(()=>true));
+  $("tPend").textContent=rm(sum(r=>r.status==="Pending"));
+  $("sN").textContent=mrows.length;
+  renderCycle(mrows);
+  $("sH").textContent=mrows.reduce((a,r)=>a+(Number(r.hrs)||0),0);
+  $("sC").textContent=rm(sum(r=>r.status==="Claimed"));
+  $("sP").textContent=rm(sum(r=>r.status==="Paid"));
+  $("filters").innerHTML=["All","Pending","Claimed","Paid"].map(f=>`<button class="chip${f===filter?" on":""}" data-f="${f}">${f} · ${f==="All"?mrows.length:mrows.filter(r=>r.status===f).length}</button>`).join("");
+  const shown=mrows.filter(r=>filter==="All"||r.status===filter);
+  if(!shown.length){$("list").innerHTML=`<div class="empty">${mrows.length?"No "+esc(filter.toLowerCase())+" sessions this month.":"No sessions this month yet.<br>Tap <b>+ Add session</b> after each lesson."}</div>`;return}
+  const weeks={};shown.forEach(r=>{(weeks[weekLabel(r.date)]??=[]).push(r)});
+  $("list").innerHTML=Object.keys(weeks).sort((a,b)=>a-b).map(w=>{const ws=weeks[w];return `<section class="week"><h2>Week ${w}<span>${ws.length} · ${rm(ws.reduce((a,r)=>a+total(r),0))}</span></h2>${ws.map(r=>{const d=parse(r.date);const meta=[fmtTime(r.time),r.hrs?r.hrs+"hr":"",esc(r.type),r.no?"#"+esc(r.no):"",Number(r.extra)?"+"+rm(r.extra)+" extra":"",r.pax?esc(r.pax)+" pax":"",r.coaches>1?"split ÷"+r.coaches:""].filter(Boolean).join(" · ");return `<div class="row" data-id="${esc(r.id)}"><div class="d"><b>${pad(d.getDate())}</b><i>${DAYS[d.getDay()]}</i></div><div><div class="who">${esc(r.client)}</div><div class="meta">${meta}${r.notes?" · "+esc(r.notes):""}</div></div><div class="amt"><b>${rm(total(r))}</b><br><button class="pill ${esc(r.status)}" data-cycle="${esc(r.id)}" aria-label="Status ${esc(r.status)}, tap to change">${esc(r.status)}</button></div></div>`}).join("")}</section>`}).join("");
+}
+
+/* ---- storage ---- */
+function lsSave(){setTimeout(()=>{try{syncLabel()}catch(e){}});try{localStorage.setItem("miyClaims",JSON.stringify({rows,sets,slip,ded}))}catch(e){toast("Phone storage is full — couldn't save")}}
+function lsLoad(){try{const v=JSON.parse(localStorage.getItem("miyClaims")||"null");if(v){rows=v.rows||[];if(v.sets)sets=v.sets;if(v.slip)slip=v.slip;if(v.ded)ded=v.ded}}catch(e){}}
+const clean=r=>({date:r.date,time:r.time||"",client:r.client,type:r.type,hrs:r.hrs===""||r.hrs==null?null:Number(r.hrs),no:r.no===""||r.no==null?null:Number(r.no),fee:Number(r.fee)||0,extra:Number(r.extra)||0,status:r.status||"Pending",notes:r.notes||"",coaches:Number(r.coaches)||1,pax:r.pax===""||r.pax==null?null:Number(r.pax)});
+async function saveRow(id,r){
+  if(local){if(id){rows=rows.map(x=>x.id===id?{id,...clean(r)}:x)}else rows.push({id:"l"+Date.now(),...clean(r)});lsSave();render();return}
+  try{if(id)await db.collection("sessions").doc(id).set(clean(r));else await db.collection("sessions").add(clean(r))}catch(e){toast(e&&e.code==="invalid_argument"?"Only the owner can save changes":"Couldn't save — try again")}
+}
+async function delRow(id){
+  if(local){rows=rows.filter(x=>x.id!==id);lsSave();render();return}
+  try{await db.collection("sessions").doc(id).delete()}catch(e){toast("Couldn't delete — try again")}
+}
+
+/* ---- form ---- */
+$("fType").innerHTML=TYPES.map(t=>`<option>${t}</option>`).join("");
+function nextNo(date){const d=parse(date);const nums=rows.filter(r=>{const x=parse(r.date);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()}).map(r=>Number(r.no)||0);return nums.length?Math.max(...nums)+1:1}
+function openForm(r){
+  editId=r?r.id:null;$("fTitle").textContent=r?"Edit session":"New session";$("fDel").style.display=r?"":"none";
+  const today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  const defDate=(ym[0]===now.getFullYear()&&ym[1]===now.getMonth())?today:`${ym[0]}-${pad(ym[1]+1)}-01`;
+  const v=r||{date:defDate,time:"",client:"",type:"Private Range",hrs:1,no:nextNo(defDate),fee:feeFor("Private Range",defDate,1),extra:"",status:"Pending",notes:""};
+  $("fDate").value=v.date;$("fTime").value=v.time||"";$("fClient").value=v.client;$("fType").value=v.type;$("fHrs").value=v.hrs??"";$("fNo").value=v.no??"";$("fFee").value=v.fee;$("fExtra").value=v.extra||"";$("fStatus").value=v.status;$("fNotes").value=v.notes||"";$("fCoach").value=String(v.coaches||1);$("fPax").value=v.pax??"";syncCoach();if(isPaxType(v.type))calcFee();
+  const names=[...new Set(rows.map(x=>x.client))].sort();$("clients").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
+  $("formSheet").classList.add("open");setTimeout(()=>$(r?"fFee":"fClient").focus(),50);
+}
+const close=id=>$(id).classList.remove("open");
+$("fType").addEventListener("change",()=>{const t=$("fType").value,d=$("fDate").value;if(!editId)$("fHrs").value=defHrs(t,d);$("fFee").value=calcFee();syncCoach()});
+$("fCoach").addEventListener("change",()=>{$("fFee").value=calcFee()});
+$("fPax").addEventListener("input",()=>{$("fFee").value=calcFee()});
+$("fHrs").addEventListener("change",()=>{$("fFee").value=calcFee()});
+$("fClient").addEventListener("change",()=>{if(editId)return;const prev=sortRows(rows).filter(x=>x.client.toLowerCase()===$("fClient").value.trim().toLowerCase()).pop();if(prev){if(TYPES.includes(prev.type))$("fType").value=prev.type;$("fHrs").value=prev.hrs??defHrs($("fType").value,$("fDate").value);$("fPax").value=prev.pax??"";$("fCoach").value=String(prev.coaches||1)}syncCoach();$("fFee").value=calcFee()});
+$("fDate").addEventListener("change",()=>{if(!editId){$("fNo").value=nextNo($("fDate").value);$("fFee").value=calcFee()}});
+$("form").addEventListener("submit",async e=>{e.preventDefault();const r={date:$("fDate").value,time:$("fTime").value,client:$("fClient").value.trim(),type:$("fType").value,hrs:$("fHrs").value,no:$("fNo").value,fee:$("fFee").value,extra:$("fExtra").value,status:$("fStatus").value,notes:$("fNotes").value.trim(),coaches:isGroup($("fType").value)?Number($("fCoach").value)||1:1,pax:isPaxType($("fType").value)?$("fPax").value:null};const id=editId;close("formSheet");const d=parse(r.date);ym=[d.getFullYear(),d.getMonth()];await saveRow(id,r);toast(id?"Session updated":"Session added")});
+$("fCancel").onclick=()=>close("formSheet");
+let delArm=0;$("fDel").onclick=async()=>{if(Date.now()-delArm>3000){delArm=Date.now();$("fDel").textContent="Tap again";setTimeout(()=>$("fDel").textContent="Delete",3000);return}$("fDel").textContent="Delete";const id=editId;close("formSheet");await delRow(id);toast("Session deleted")};
+
+/* ---- list actions ---- */
+$("list").addEventListener("click",async e=>{const c=e.target.closest("[data-cycle]");if(c){e.stopPropagation();const r=rows.find(x=>x.id===c.dataset.cycle);if(!r)return;const nx={Pending:"Claimed",Claimed:"Paid",Paid:"Pending"}[r.status]||"Pending";await saveRow(r.id,{...r,status:nx});return}const row=e.target.closest(".row");if(row){const r=rows.find(x=>x.id===row.dataset.id);if(r)openForm(r)}});
+$("filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){filter=b.dataset.f;render()}});
+$("prev").onclick=()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];render()};
+$("mname").onclick=()=>{ym=[now.getFullYear(),now.getMonth()];render()};
+$("mname").title="Back to this month";
+$("next").onclick=()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];render()};
+$("add").onclick=()=>openForm(null);
+let subArm=0,paidArm=0;
+/* bulk: every session this month that isn't already at that status */
+async function bulk(btn,to,label){const order={Pending:0,Claimed:1,Paid:2};const xs=rows.filter(r=>inMonth(r)&&order[r.status]<order[to]);if(!xs.length){toast(`All sessions this month are already ${to}`);return}if(!btn._arm||Date.now()-btn._arm>3000){btn._arm=Date.now();btn.textContent=`Tap again: ${xs.length} → ${to}`;setTimeout(()=>{btn.textContent=label},3000);return}btn._arm=0;btn.textContent=label;btn.disabled=true;for(const r of xs)await saveRow(r.id,{...r,status:to});btn.disabled=false;toast(`${xs.length} sessions marked ${to}`)}
+$("allClaimed").onclick=()=>bulk($("allClaimed"),"Claimed","Mark all Claimed");
+$("allPaid").onclick=()=>bulk($("allPaid"),"Paid","Mark all Paid ✓");
+$("submit").onclick=async()=>{const p=rows.filter(r=>inMonth(r)&&r.status==="Pending");if(!p.length)return;if(Date.now()-subArm>3000){subArm=Date.now();toast(`Tap again: copy claim text and mark ${p.length} sessions Claimed`);return}subArm=0;await copyText(claimText(),`Claim copied & ${p.length} sessions marked Claimed — paste it to the academy`);for(const r of p)await saveRow(r.id,{...r,status:"Claimed"})};
+$("markPaid").onclick=async()=>{const c=rows.filter(r=>inMonth(r)&&r.status==="Claimed");if(!c.length)return;if(Date.now()-paidArm>3000){paidArm=Date.now();toast(`Tap again to mark ${c.length} sessions Paid`);return}paidArm=0;for(const r of c)await saveRow(r.id,{...r,status:"Paid"});toast(`${c.length} sessions marked Paid`)};
+/* ---- payslip ---- */
+let slip={coach:"Mohamad Iqbal Yusoff",position:"Golf Coach",academy:"Rise Golf Academy",method:"Bank Transfer",bank:""},ded={},dl=null;
+const DED=[["epf","EPF Employee Contribution","dEpf"],["socso","SOCSO","dSocso"],["eis","EIS","dEis"],["pcb","PCB","dPcb"]];
+const mKey=()=>`${ym[0]}-${pad(ym[1]+1)}`;
+const dotD=d=>`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
+const f2=n=>(+n||0).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2});
+const epfRate=()=>Number(slip.epfRate??13)||0;
+const epfOf=g=>Math.round(g*epfRate())/100;
+const grossOf=(y,mo)=>rows.filter(r=>{const d=parse(r.date);return d.getFullYear()===y&&d.getMonth()===mo}).reduce((a,r)=>a+total(r),0);
+function slipData(){const m=sortRows(rows.filter(inMonth));const gross=m.reduce((a,r)=>a+total(r),0);const dd={...(ded[mKey()]||{})};if(slip.epfAuto)dd.epf=epfOf(gross);const items=DED.map(([k,l])=>[k==="epf"&&slip.epfAuto?`${l} (${epfRate()}%)`:l,+dd[k]||0]);const tded=items.reduce((a,[,v])=>a+v,0);const{due,pay}=cycleDates(ym[0],ym[1]);
+  const by={};m.forEach(r=>{const k=r.type||"Other";(by[k]??={n:0,h:0,amt:0});by[k].n++;by[k].h+=Number(r.hrs)||0;by[k].amt+=total(r)});
+  return{m,by,gross,items,tded,net:gross-tded,pay,last:new Date(ym[0],ym[1]+1,0).getDate(),period:MONTHS[ym[1]]+" "+ym[0],allPaid:m.length&&m.every(r=>r.status==="Paid"),hrs:m.reduce((a,r)=>a+(Number(r.hrs)||0),0)}}
+const sessLine=r=>{const d=parse(r.date);return{date:`${pad(d.getDate())}.${pad(d.getMonth()+1)}`,client:r.client,detail:[r.type,r.hrs?r.hrs+"hr":"",r.pax?r.pax+" pax":"",r.coaches>1?"÷"+r.coaches:"",Number(r.extra)?"+"+rm(r.extra)+" extra":""].filter(Boolean).join(" · "),amt:total(r)}};
+function renderSlip(){const S=slipData();$("slTitle").textContent="Payslip "+S.period;
+  const R=(l,v,b)=>`<div class="${b?"sub":"row2"}"><span>${esc(l)}</span><span>RM ${f2(v)}</span></div>`;
+  $("slipDoc").innerHTML=`<div class="slip"><div class="sh"><div><b>${esc(slip.academy||"")}</b><div style="opacity:.85;font-size:12px">Salary statement</div></div><div class="k">PAYSLIP</div></div>
+  <div class="sb"><div class="kv"><span>Employee</span><b>${esc(slip.coach||"")}</b><span>Position</span><span>${esc(slip.position||"")}</span>${slip.tin?`<span>Tax No. (TIN)</span><span>${esc(slip.tin)}</span>`:""}${slip.epfNo?`<span>EPF No.</span><span>${esc(slip.epfNo)}</span>`:""}<span>Pay period</span><span>1–${S.last} ${esc(S.period)}</span><span>Pay date</span><span>${dotD(S.pay)}</span></div>
+  <div class="sec">EARNINGS</div>${R(`Coaching Commission (${S.m.length} sessions, ${S.hrs} hrs)`,S.gross)}${R("Gross Salary",S.gross,1)}
+  <div class="sec">STATUTORY DEDUCTIONS</div>${S.items.map(([l,v])=>R(l,v)).join("")}${R("Total Deduction",S.tded,1)}
+  <div class="net"><span>NET SALARY</span><span>RM ${f2(S.net)}</span></div>
+  <div class="kv" style="margin-top:10px"><span>Payment method</span><span>${esc(slip.method||"")}${slip.bank?" · "+esc(slip.bank):""}</span></div>
+  ${S.allPaid?`<div style="text-align:right;margin-top:8px"><span class="stamp">PAID ${dotD(S.pay)}</span></div>`:""}
+  ${S.m.length?`<div class="sec" style="margin-top:18px">COMMISSION BREAKDOWN</div><table><thead><tr><th>Date</th><th>Client</th><th>Details</th><th class="a">RM</th></tr></thead><tbody>${S.m.map(r=>{const x=sessLine(r);return `<tr><td>${x.date}</td><td>${esc(x.client)}</td><td>${esc(x.detail)}</td><td class="a">${f2(x.amt)}</td></tr>`}).join("")}</tbody></table>`:""}</div></div>`;
+  $("slActs").innerHTML=`${dl?'<button type="button" class="btn" id="slPdf">Download PDF</button>':""}<button type="button" class="btn alt" id="slCopy">Copy text</button><button type="button" class="btn alt" id="slClose">Close</button>`;
+  $("slTip").textContent=dl?"The PDF has the payslip on page 1 and the session breakdown on page 2.":"PDF download isn't available here — take a screenshot, or use Copy text.";}
+function slipText(){const S=slipData();return `SALARY STATEMENT / PAYSLIP\n${slip.academy||""}\n\nEmployee: ${slip.coach||""}\nPosition: ${slip.position||""}\n${slip.tin?"Tax No. (TIN): "+slip.tin+"\n":""}${slip.epfNo?"EPF No.: "+slip.epfNo+"\n":""}Pay Period: 1–${S.last} ${S.period}\nPay Date: ${dotD(S.pay)}\n\nEARNINGS\nCoaching Commission (${S.m.length} sessions): RM ${f2(S.gross)}\nGross Salary: RM ${f2(S.gross)}\n\nSTATUTORY DEDUCTIONS\n${S.items.map(([l,v])=>`${l}: RM ${f2(v)}`).join("\n")}\nTotal Deduction: RM ${f2(S.tded)}\n\nNET SALARY: RM ${f2(S.net)}\n\nPayment Method: ${slip.method||""}${slip.bank?" ("+slip.bank+")":""}`}
+function loadPdf(){if(window.jspdf)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function slipPdf(){try{await loadPdf()}catch(e){toast("Couldn't load the PDF maker — check your internet");return}
+  const S=slipData(),d=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),L=20,R=190;
+  d.setFillColor(15,74,52);d.rect(0,0,210,32,"F");d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(16);d.text(slip.academy||"",L,15);
+  d.setFont("helvetica","normal");d.setFontSize(9);d.text("SALARY STATEMENT / PAYSLIP",L,22);d.setFont("helvetica","bold");d.setFontSize(20);d.text("PAYSLIP",R,18,{align:"right"});
+  d.setTextColor(20,32,26);let y=44;d.setFontSize(10);
+  [["Employee",slip.coach||""],["Position",slip.position||""],...(slip.tin?[["Tax No. (TIN)",slip.tin]]:[]),...(slip.epfNo?[["EPF No.",slip.epfNo]]:[]),["Pay Period",`1-${S.last} ${S.period}`],["Pay Date",dotD(S.pay)]].forEach(([k,v])=>{d.setFont("helvetica","normal");d.setTextColor(93,109,100);d.text(k,L,y);d.setTextColor(20,32,26);d.setFont("helvetica",k==="Employee"?"bold":"normal");d.text(String(v),L+30,y);y+=6});
+  const sec=(t)=>{y+=6;d.setFillColor(238,242,238);d.rect(L,y,R-L,8,"F");d.setFont("helvetica","bold");d.setFontSize(10);d.setTextColor(15,74,52);d.text(t,L+3,y+5.5);d.setTextColor(20,32,26);d.text("Amount (RM)",R-3,y+5.5,{align:"right"});y+=8};
+  const row=(l,v,b)=>{d.setFont("helvetica",b?"bold":"normal");d.setFontSize(10);d.text(l,L+3,y+5.5);d.text(f2(v),R-3,y+5.5,{align:"right"});y+=8;d.setDrawColor(b?20:227,b?32:232,b?26:228);d.line(L,y,R,y)};
+  sec("EARNINGS");row(`Coaching Commission (${S.m.length} sessions, ${S.hrs} hrs)`,S.gross);row("Gross Salary",S.gross,1);
+  sec("STATUTORY DEDUCTIONS");S.items.forEach(([l,v])=>row(l,v));row("Total Deduction",S.tded,1);
+  y+=8;d.setFillColor(15,74,52);d.rect(L,y,R-L,14,"F");d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(14);d.text("NET SALARY",L+4,y+9.3);d.text("RM "+f2(S.net),R-4,y+9.3,{align:"right"});
+  y+=24;d.setTextColor(20,32,26);d.setFont("helvetica","normal");d.setFontSize(10);d.setTextColor(93,109,100);d.text("Payment Method",L,y);d.setTextColor(20,32,26);d.text((slip.method||"")+(slip.bank?"  ("+slip.bank+")":""),L+30,y);
+  if(S.allPaid){y+=14;d.setDrawColor(22,99,74);d.setTextColor(22,99,74);d.setLineWidth(0.8);d.roundedRect(R-62,y-9,62,14,2,2);d.setFont("helvetica","bold");d.setFontSize(15);d.text("PAID "+dotD(S.pay),R-31,y,{align:"center"});d.setLineWidth(0.2);d.setTextColor(20,32,26)}
+  d.setFont("helvetica","normal");d.setFontSize(8);d.setTextColor(93,109,100);d.text("This is a computer-generated statement.",105,287,{align:"center"});
+  if(S.m.length){d.addPage();d.setTextColor(20,32,26);d.setFont("helvetica","bold");d.setFontSize(13);d.text(`Commission breakdown - ${S.period}`,L,20);y=28;
+    d.setFillColor(238,242,238);d.rect(L,y,R-L,7,"F");d.setFontSize(9);d.text("Date",L+2,y+5);d.text("Client",L+16,y+5);d.text("Details",L+60,y+5);d.text("RM",R-2,y+5,{align:"right"});y+=7;d.setFont("helvetica","normal");
+    S.m.forEach(r=>{const x=sessLine(r);const det=d.splitTextToSize(x.detail.replace(/·/g,"-").replace(/÷/g,"/"),88),cl=d.splitTextToSize(x.client,42);const hh=Math.max(det.length,cl.length)*4.5+2;if(y+hh>275){d.addPage();y=20}d.text(x.date,L+2,y+4.5);d.text(cl,L+16,y+4.5);d.text(det,L+60,y+4.5);d.text(f2(x.amt),R-2,y+4.5,{align:"right"});y+=hh;d.setDrawColor(227,232,228);d.line(L,y,R,y)});
+    y+=7;d.setFont("helvetica","bold");d.setFontSize(10);d.text(`Total: ${S.m.length} sessions, ${S.hrs} hrs`,L+2,y);d.text("RM "+f2(S.gross),R-2,y,{align:"right"})}
+  try{await dl.save({filename:`Payslip ${S.period}.pdf`,data:d.output("blob")});toast("PDF saved")}catch(err){const msg={declined:"Download cancelled",host_unavailable:"Open this in Chrome to save PDFs",rate_limited:"Wait a moment, then try again"};toast(msg[err&&err.code]||"Couldn't save the PDF")}}
+function fillDed(){const dd=ded[mKey()]||{};DED.forEach(([k,,id])=>$(id).value=dd[k]??"");$("epfAuto").checked=!!slip.epfAuto;$("epfRate").value=epfRate();syncEpf()}
+function syncEpf(){const on=$("epfAuto").checked;$("dEpf").readOnly=on;$("dEpf").style.opacity=on?.6:1;if(on)$("dEpf").value=epfOf(slipData().gross).toFixed(2)}
+async function saveSlipCfg(){if(local){lsSave();return}try{await db.doc("config/slip").set(slip)}catch(e){toast("Couldn't save")}}
+$("epfAuto").addEventListener("change",()=>{slip={...slip,epfAuto:$("epfAuto").checked,epfRate:Number($("epfRate").value)||13};syncEpf();renderSlip();saveSlipCfg()});
+let rateTimer=null;$("epfRate").addEventListener("input",()=>{slip={...slip,epfRate:Number($("epfRate").value)||0};syncEpf();renderSlip();clearTimeout(rateTimer);rateTimer=setTimeout(saveSlipCfg,800)});
+/* ---- EPF page ---- */
+let epY=new Date().getFullYear();
+function epfRows(){return MONTHS.map((n,i)=>{const g=grossOf(epY,i);const dd=ded[`${epY}-${pad(i+1)}`]||{};const e=slip.epfAuto?epfOf(g):(+dd.epf||0);return{n,i,g,e}})}
+function renderEpf(){const R=epfRows();let run=0;const T=R.reduce((a,x)=>({g:a.g+x.g,e:a.e+x.e}),{g:0,e:0});
+  $("epTitle").textContent="EPF "+epY;
+  $("epNote").textContent=slip.epfAuto?`Your own contribution at ${epfRate()}% of each month's gross. Change the rate or turn it off in Payslip.`:"Showing the EPF you keyed in on each payslip. Turn on auto-calculate in Payslip to use a fixed %.";
+  $("epBody").innerHTML=`<div class="ebig"><div><span>EPF ${epY} total</span><b>${rm(T.e)}</b></div><div><span>Gross ${epY}</span><b>${rm(T.g)}</b></div></div>
+  <table class="et"><thead><tr><th>Month</th><th>Gross</th><th>EPF${slip.epfAuto?" "+epfRate()+"%":""}</th><th>Running</th></tr></thead><tbody>${R.map(x=>{run+=x.e;return `<tr class="m" data-mo="${x.i}"><td>${x.n.slice(0,3)}</td><td class="${x.g?"":"z"}">${x.g?f2(x.g):"–"}</td><td class="${x.e?"":"z"}">${x.e?f2(x.e):"–"}</td><td class="${x.e||run?"":"z"}">${run?f2(run):"–"}</td></tr>`}).join("")}<tr class="tot"><td>Total</td><td>${f2(T.g)}</td><td>${f2(T.e)}</td><td>${f2(T.e)}</td></tr></tbody></table>`}
+function epfText(){const R=epfRows();let run=0;return `EPF contribution ${epY}${slip.epfAuto?" ("+epfRate()+"% of gross)":""}\n${slip.coach||""}${slip.epfNo?" · EPF No. "+slip.epfNo:""}\n\n${R.filter(x=>x.g||x.e).map(x=>{run+=x.e;return `${x.n}: gross RM ${f2(x.g)} → EPF RM ${f2(x.e)} (running RM ${f2(run)})`}).join("\n")}\n\nTotal EPF ${epY}: RM ${f2(R.reduce((a,x)=>a+x.e,0))}`}
+$("epfBtn").onclick=()=>{epY=ym[0];renderEpf();$("epfSheet").classList.add("open")};
+$("epPrev").onclick=()=>{epY--;renderEpf()};$("epNext").onclick=()=>{epY++;renderEpf()};
+$("epClose").onclick=()=>$("epfSheet").classList.remove("open");
+$("epCopy").onclick=()=>copyText(epfText(),"EPF summary copied");
+$("epfSheet").addEventListener("click",e=>{if(e.target===$("epfSheet"))$("epfSheet").classList.remove("open");const r=e.target.closest("[data-mo]");if(r){ym=[epY,+r.dataset.mo];$("epfSheet").classList.remove("open");render();$("slipBtn").click()}});
+$("slipBtn").onclick=()=>{$("slCoach").value=slip.coach||"";$("slPos").value=slip.position||"";$("slTin").value=slip.tin||"";$("slEpf").value=slip.epfNo||"";$("slAcad").value=slip.academy||"";$("slMethod").value=slip.method||"";$("slBank").value=slip.bank||"";fillDed();renderSlip();$("slipSheet").classList.add("open")};
+let dedTimer=null;
+DED.forEach(([k,,id])=>$(id).addEventListener("input",()=>{const o={};DED.forEach(([kk,,ii])=>{const v=$(ii).value;if(v!=="")o[kk]=Number(v)});ded[mKey()]=o;renderSlip();clearTimeout(dedTimer);const key=mKey();dedTimer=setTimeout(async()=>{if(local){lsSave();return}try{await db.doc("payslips/"+key).set(o)}catch(e){toast("Couldn't save deductions")}},800)}));
+$("slipSheet").addEventListener("click",e=>{const id=e.target.id;if(e.target===$("slipSheet")||id==="slClose")$("slipSheet").classList.remove("open");else if(id==="slCopy")copyText(slipText(),"Payslip copied");else if(id==="slPdf")slipPdf()});
+$("slSave").onclick=async()=>{slip={...slip,coach:$("slCoach").value.trim(),position:$("slPos").value.trim(),tin:$("slTin").value.trim(),epfNo:$("slEpf").value.trim(),academy:$("slAcad").value.trim(),method:$("slMethod").value.trim(),bank:$("slBank").value.trim()};renderSlip();if(local)lsSave();else{try{await db.doc("config/slip").set(slip)}catch(e){toast("Couldn't save");return}}toast("Details saved")};
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){$("textOut").value=t;$("textSheet").classList.add("open");$("textOut").select()}}
+function claimText(){const m=sortRows(rows.filter(inMonth));let out=`MIY GOLF – Claim ${MONTHS[ym[1]]} ${ym[0]}\n`,lw=0,ld="";m.forEach(r=>{const w=weekLabel(r.date);if(w!==lw){out+=`\nWeek #${w}\n`;lw=w;ld=""}const d=parse(r.date),ds=`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;if(ds!==ld){out+=(ld?"\n":"")+ds+"\n";ld=ds}out+=[r.client+" -",fmtTime(r.time),r.hrs?r.hrs+"hr":"",r.type!=="Private Range"?r.type:"",r.no?"#"+r.no:"",rm(r.fee),Number(r.extra)?"+ extra "+rm(r.extra):"",r.pax?r.pax+"pax":"",r.coaches>1?"(split, "+r.coaches+" coaches)":"",r.notes?"("+r.notes+")":""].filter(Boolean).join(" ")+"\n"});out+=`\nTotal: ${m.length} sessions · ${rm(m.reduce((a,r)=>a+total(r),0))}`;return out};
+$("copyClaim").onclick=()=>{if(!rows.some(inMonth)){toast("No sessions this month");return}copyText(claimText(),"Claim text copied — paste into WhatsApp")};
+$("csv").onclick=()=>{const m=sortRows(rows.filter(inMonth));const q=v=>{const s=String(v??"");return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const out=["Date,Week,Client,Time,Hours,Type,Claim #,Fee,Extra,Total,Status,Notes",...m.map(r=>[r.date,weekLabel(r.date),r.client,r.time,r.hrs,r.type,r.no,r.fee,r.extra,total(r),r.status,r.notes].map(q).join(","))].join("\n");copyText(out,"CSV copied — paste into Excel or Sheets")};
+$("tClose").onclick=()=>close("textSheet");
+
+const cur=()=>sets.slice().sort((x,y)=>x.from.localeCompare(y.from)).pop();
+const rid=t=>t.replace(/[^A-Za-z]/g,"");
+$("ratesBtn").onclick=()=>{const c=cur(),d=parse(c.from);$("xOver").value=(c.pax||{}).over??2;$("xRm").value=(c.pax||{}).rm??0;$("rFrom").textContent=`Rates for sessions from ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}. Earlier sessions keep the fee they were saved with.`;$("ratesGrid").innerHTML=TYPES.map(t=>{const[r,p,dh]=c.rates[t]||[0,1,1];const i=rid(t);return `<div class="full rr"><b>${t}</b><div><label for="r_${i}">RM</label><input type="number" step="0.01" min="0" id="r_${i}" value="${esc(r)}"></div><div><label for="p_${i}">Charged</label><select id="p_${i}"><option value="1"${p?" selected":""}>per hour</option><option value="0"${p?"":" selected"}>per session</option></select></div><div><label for="h_${i}">Usual hrs</label><input type="number" step="0.5" min="0" id="h_${i}" value="${esc(dh??1)}"></div></div>`}).join("");$("ratesSheet").classList.add("open")};
+$("rCancel").onclick=()=>close("ratesSheet");
+$("ratesForm").addEventListener("submit",async e=>{e.preventDefault();const c=cur(),n={};TYPES.forEach(t=>n[t]=[Number($("r_"+rid(t)).value)||0,Number($("p_"+rid(t)).value),Number($("h_"+rid(t)).value)||1]);const px={over:Number($("xOver").value)||0,rm:Number($("xRm").value)||0};sets=sets.map(s=>s===c?{from:c.from,rates:n,pax:px}:s);close("ratesSheet");if(local)lsSave();else{try{await db.doc("config/rateSets").set({sets})}catch(err){toast("Couldn't save fees")}}toast("Default fees saved")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["formSheet","ratesSheet","textSheet","slipSheet","epfSheet","backupSheet"].forEach(close)});
+
+/* ---- saving files on the phone (PDF, backup) ---- */
+const localDl={save:async({filename,data})=>{const file=new File([data],filename,{type:data.type||"application/octet-stream"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){try{await navigator.share({files:[file],title:filename})}catch(e){if(e&&e.name==="AbortError")throw{code:"declined"};throw e}return}
+  const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+
+/* ---- backup & restore ---- */
+const BK_KEY="miyClaimsBackupAt";
+const lastBk=()=>{const v=localStorage.getItem(BK_KEY);return v?new Date(v):null};
+const daysSince=d=>d?Math.floor((Date.now()-d)/864e5):null;
+function syncLabel(){if(!local)return;const d=lastBk(),n=daysSince(d),el=$("sync");const due=rows.length&&(n===null||n>=14);el.className="brand"+(due?" due":"");el.textContent=due?(n===null?"Back up your data ›":`Last backup ${n} days ago ›`):"On this phone · Backup ›"}
+function renderBk(){const d=lastBk();$("bkInfo").textContent=`${rows.length} sessions in this app. `+(d?`Last backup: ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}.`:"No backup saved yet.")}
+$("sync").onclick=()=>{if(local)$("backupBtn").click()};
+$("backupBtn").onclick=()=>{renderBk();$("backupSheet").classList.add("open")};
+$("bkClose").onclick=()=>close("backupSheet");
+$("bkSave").onclick=async()=>{const t=new Date(),name=`MIY Claims backup ${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.json`;
+  const blob=new Blob([JSON.stringify({app:"miy-claims",v:1,savedAt:t.toISOString(),rows,sets,slip,ded},null,1)],{type:"application/json"});
+  try{await (dl||localDl).save({filename:name,data:blob});localStorage.setItem(BK_KEY,t.toISOString());renderBk();syncLabel();toast("Backup saved")}catch(e){toast(e&&e.code==="declined"?"Backup cancelled":"Couldn't save the backup")}};
+$("bkPick").onclick=()=>{$("bkFile").value="";$("bkFile").click()};
+let bkPending=null;
+$("bkFile").addEventListener("change",async()=>{const f=$("bkFile").files[0];if(!f)return;let v;try{v=JSON.parse(await f.text())}catch(e){toast("That file isn't a backup");return}
+  if(!v||v.app!=="miy-claims"||!Array.isArray(v.rows)){toast("That file isn't a MIY Claims backup");return}
+  bkPending=v;$("bkPick").textContent=`Tap to restore ${v.rows.length} sessions (replaces ${rows.length})`;$("bkPick").onclick=restoreNow;setTimeout(()=>{if(bkPending===v){bkPending=null;resetPick()}},8000)});
+function resetPick(){$("bkPick").textContent="Choose backup file";$("bkPick").onclick=()=>{$("bkFile").value="";$("bkFile").click()}}
+function restoreNow(){const v=bkPending;if(!v)return;bkPending=null;resetPick();
+  rows=v.rows.map((r,i)=>({id:String(r.id||("r"+Date.now()+i)),...clean(r)}));if(Array.isArray(v.sets)&&v.sets.length)sets=v.sets;if(v.slip)slip={...slip,...v.slip};ded=v.ded&&typeof v.ded==="object"?v.ded:{};
+  lsSave();localStorage.setItem(BK_KEY,new Date().toISOString());close("backupSheet");
+  const last=sortRows(rows).pop();if(last){const d=parse(last.date);ym=[d.getFullYear(),d.getMonth()]}render();syncLabel();toast(`Restored ${rows.length} sessions`)}
+document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s)s.classList.remove("open")}));
+
+/* ---- start ---- */
+render();
+(async()=>{
+  try{db=window.claude&&claude.use?await claude.use("db"):null}catch(e){db=null}
+  try{dl=window.claude&&claude.use?await claude.use("downloads"):null}catch(e){dl=null}
+  if(!db){local=true;dl=dl||localDl;lsLoad();render();syncLabel();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}return}
+  const timer=setTimeout(()=>{$("sync").textContent="Can't reach data yet…"},10000);
+  db.collection("sessions").onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);rows=s.docs.map(d=>({id:d.id,...d.data()}));$("sync").textContent=s.metadata.fromCache?"Syncing…":"Synced";render()},err=>{clearTimeout(timer);$("sync").textContent="Offline — changes may not save"});
+  db.collection("payslips").onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());ded=o;if($("slipSheet").classList.contains("open")&&document.activeElement&&!DED.some(([,,id])=>document.activeElement.id===id)){fillDed();renderSlip()}},()=>{});
+  db.doc("config/slip").onSnapshot(s=>{const v=s.exists&&s.data();if(v)slip={...slip,...v}},()=>{});
+  db.doc("config/rateSets").onSnapshot(s=>{const v=s.exists&&s.data().sets;if(Array.isArray(v)&&v.length)sets=v},()=>{});
+})();
+}
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
