@@ -344,7 +344,9 @@ function render(scrollTop = true) {
   if (scrollTop) window.scrollTo(0, 0);
   drawCharts();
   updateTop();
+  if (parts[0] === 'settings' && !backendCode) fetch('backend/Code.gs').then(r => r.ok ? r.text() : null).then(t => { backendCode = t; }).catch(() => {});
 }
+let backendCode = null;
 
 /* ---------------- views ---------------- */
 function installBanner() {
@@ -823,7 +825,7 @@ function shareStudent(sid) {
     <button class="btn link full" data-act="close">Close</button>`);
 }
 async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); toast('Copied'); }
+  try { await navigator.clipboard.writeText(text); toast(text.length > 500 ? 'Code copied' : 'Copied'); }
   catch (e) { prompt('Copy this:', text); }
 }
 
@@ -921,7 +923,10 @@ const actions = {
     put(Object.assign({}, d, { deleted: true })); render(false);
   },
   copyCode() {
-    fetch('backend/Code.gs').then(r => r.text()).then(copyText).catch(() => toast('Open the file and copy it'));
+    // Copy straight away inside the tap (iPhone blocks copying after a download).
+    if (backendCode) { copyText(backendCode); return; }
+    window.open('backend/Code.gs', '_blank');
+    toast('Long-press the code › Select all › Copy');
   },
   async connect() {
     const url = ($('#apiUrl').value || '').trim();
