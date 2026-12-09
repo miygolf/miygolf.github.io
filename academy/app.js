@@ -1771,7 +1771,28 @@ setInterval(() => { if (document.visibilityState === 'visible') syncAll(); else 
 let resizeT; window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(drawCharts, 150); });
 
 /* ---------------- start ---------------- */
+// The academy can be switched off in index.html (ACADEMY_OPEN). The owner's phone gets in with ?owner.
+function academyClosed() {
+  if (window.ACADEMY_OPEN !== false) return false;
+  try {
+    if (/[?&]owner\b/.test(location.search)) localStorage.setItem('miyAcademy.owner', '1');
+    return localStorage.getItem('miyAcademy.owner') !== '1';
+  } catch (e) { return true; }
+}
+function closedView() {
+  $('.top-right').hidden = true;
+  app.innerHTML = `<section class="welcome">
+    <img src="icons/icon-192.png" alt="" class="welcome-logo">
+    <h1>MIY Golf Academy</h1>
+    <div class="card"><h2>Not open right now</h2>
+      <p class="muted">This app is switched off at the moment. Please check again later, or ask your coach.</p>
+      <a class="btn green" href="/">Go to MIY Golf</a>
+    </div>
+  </section>`;
+}
+
 (function start() {
+  if (academyClosed()) { closedView(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); return; }
   const token = new URLSearchParams(location.search).get('join');
   if (token) {
     const r = applyJoin(token);
