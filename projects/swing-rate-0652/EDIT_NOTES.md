@@ -20,5 +20,8 @@ Look: **Card Grade, reused on request** (owner said "ya" to a "Rate this swing" 
 ## Sound
 Real strike played ~0.2 s early (phone audio lag), Card Grade SFX (Mixkit ids in `assets/sfx/CREDITS.md`), no music; mastered to −14 LUFS, ≤ −1 dBTP.
 
+## Render gotcha
+Preview v1 first came out with no text: the iPhone HLG tag on the a-roll made HyperFrames auto-promote to HDR, which composites the video over the overlays. `build_aroll.py` now tags the a-roll bt709; re-rendered and checked frames of the mp4.
+
 ## Status
 Preview v1 (`previews/swing-rate-0652_preview_v1.mp4`). Final only on "render".

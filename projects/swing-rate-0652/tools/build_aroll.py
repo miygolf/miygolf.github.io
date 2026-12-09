@@ -43,7 +43,8 @@ def build(i, s):
         cmd = ["ffmpeg", "-v", "error", "-y", "-ss", f"{s['a']:.3f}", "-i", SRC, "-vf", vf]
     else:
         cmd = ["ffmpeg", "-v", "error", "-y", "-ss", f"{s['a']:.3f}", "-t", f"{s['b'] - s['a'] + 0.3:.3f}", "-i", SRC, "-vf", f"setpts=PTS/{s.get('speed', 1.0)},fps={FPS},{SC}"]
-    run(cmd + ["-frames:v", str(n), "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", "-g", "15", out])
+    run(cmd + ["-frames:v", str(n), "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p",
+                 "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-g", "15", out])  # iPhone HLG tagged SDR: HDR auto-promotion composites video over the overlays)
     return out
 
 
