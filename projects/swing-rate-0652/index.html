@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ms">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* "Card Grade" (reused on request, from projects/swing-rating on ccr-beb826e1-xrjzst): one swing graded like a collectible card.
+         Slab label plates flick in, a rounded card edge + foil glint snaps round each freeze, the frame shrinks into an acrylic grading slab
+         (card art left, six stat rows right, grade rolls up), diagonal foil sweeps between sections. Measured hip lines on the impact freeze.
+         Rubik Mono One + Schibsted Grotesk 800/700 + Chivo Mono 600. Ink #101014, stock #f6f5f0, rust #ff5b24, holo gradient.
+         Safe band x 60-930, y 168-1330. Head: x ~300-420, y ~396-540 (cap top 396) on every key frame -> plates stay above y 340,
+         callouts sit right of x 500 or below y 1150 (legs). */
+      @font-face { font-family: "RubikMono"; font-weight: 400; src: url("assets/fonts/RubikMonoOne-Regular.ttf") format("truetype"); font-display: block; }
+      @font-face { font-family: "Schibsted"; font-weight: 400 900; src: url("assets/fonts/SchibstedGrotesk-VF.ttf") format("truetype"); font-display: block; }
+      @font-face { font-family: "ChivoMono"; font-weight: 100 900; src: url("assets/fonts/ChivoMono-VF.ttf") format("truetype"); font-display: block; }
+      @font-face { font-family: "Noto Color Emoji"; font-weight: 400; src: url("assets/fonts/NotoColorEmoji.ttf") format("truetype"); font-display: block; }
+      :root { --ink: #101014; --stock: #f6f5f0; --rust: #ff5b24; --mute: #4c4c55;
+              --holo: linear-gradient(115deg, #7cf3ff 0%, #b18cff 28%, #ff8fd0 52%, #ffe27a 76%, #7cf3ff 100%);
+              --holo-deep: linear-gradient(115deg, #0093b8 0%, #5b2cff 30%, #d42682 55%, #c27a00 78%, #0093b8 100%); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(120% 70% at 50% 40%, #1c1c24 0%, #101014 70%); }
+      #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; z-index: 1; }
+      #aroll { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+      #draw { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+      .ov { position: absolute; z-index: 6; opacity: 0; pointer-events: none; }
+      .emo { font-family: "Noto Color Emoji", sans-serif; font-weight: 400; }
+      .mono { font-family: "ChivoMono", monospace; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+      .holo-bg { background: var(--holo); background-size: 220% 100%; }
+      .holo-tx { background: var(--holo-deep); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+      .plate { left: 60px; top: 196px; display: flex; align-items: stretch; background: var(--stock); color: var(--ink); border-radius: 14px;
+               box-shadow: 0 0 0 3px rgba(255,255,255,0.35), 0 18px 40px rgba(0,0,0,0.38); overflow: hidden; transform-origin: 0 50%; }
+      .plate .strip { flex: 0 0 18px; }
+      .plate .strip.rust { background: var(--rust); }
+      .plate .pb { padding: 14px 26px 16px 22px; }
+      .plate .cert { font-size: 28px; color: var(--mute); }
+      .plate .hd { font-family: "Schibsted"; font-weight: 800; font-size: 52px; line-height: 1.0; letter-spacing: -0.02em; margin-top: 4px; white-space: nowrap; }
+      .plate .num { font-family: "RubikMono"; font-size: 54px; line-height: 1; align-self: center; padding: 0 20px 0 14px; letter-spacing: -0.1em; }
+      #title .big { font-family: "RubikMono"; font-size: 84px; line-height: 0.95; letter-spacing: -0.03em; margin-top: 4px; }
+      .qbox { width: 210px; padding: 10px 0 12px; border-radius: 14px; background: var(--stock); color: var(--ink); text-align: center;
+              box-shadow: 0 0 0 3px rgba(255,255,255,0.4), 0 12px 30px rgba(0,0,0,0.35); }
+      .qbox .mono { font-size: 28px; color: var(--mute); display: block; }
+      .qbox b { font-family: "RubikMono"; font-weight: 400; font-size: 64px; line-height: 1.05; display: block; }
+
+      .call { background: var(--stock); color: var(--ink); border-radius: 18px; padding: 18px 26px 20px 32px; box-shadow: 0 0 0 3px rgba(255,255,255,0.35), 0 18px 40px rgba(0,0,0,0.4); overflow: hidden; }
+      .call::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: var(--rust); }
+      .call.ok::before { background: var(--holo); }
+      .call .big { font-family: "RubikMono"; font-size: 78px; line-height: 0.95; letter-spacing: -0.1em; color: #c2380c; }
+      .call.ok .big { color: var(--ink); }
+      .call .hd { font-family: "Schibsted"; font-weight: 800; font-size: 42px; line-height: 1.02; letter-spacing: -0.02em; margin-top: 8px; }
+      .call .ln { font-size: 28px; color: var(--mute); margin-top: 10px; line-height: 1.25; }
+      .note { padding: 12px 20px 13px; border-radius: 12px; background: rgba(16,16,20,0.84); color: #fff; font-family: "Schibsted"; font-weight: 700;
+              font-size: 36px; white-space: nowrap; box-shadow: 0 10px 26px rgba(0,0,0,0.3); }
+
+      /* tempo bar */
+      #tempo { left: 60px; top: 1150px; width: 870px; padding: 18px 24px 20px; border-radius: 18px; background: rgba(246,245,240,0.96); color: var(--ink);
+               box-shadow: 0 18px 40px rgba(0,0,0,0.4); }
+      #tempo .row { display: flex; justify-content: space-between; align-items: baseline; }
+      #tempo .row b { font-family: "Schibsted"; font-weight: 800; font-size: 38px; }
+      #tempo .row .mono { font-size: 28px; color: var(--mute); }
+      #tempo .bar { position: relative; height: 26px; margin-top: 12px; border-radius: 13px; background: rgba(16,16,20,0.12); overflow: hidden; }
+      #tempo .bar i { position: absolute; top: 0; bottom: 0; transform-origin: 0 50%; transform: scaleX(0); }
+      #tb { left: 0; width: 65.5%; background: var(--ink); }
+      #td { left: 65.5%; width: 34.5%; background: var(--rust); }
+      #tempo .ratio { font-family: "RubikMono"; font-size: 46px; letter-spacing: -0.08em; margin-top: 12px; }
+      #tempo .ratio small { font-family: "ChivoMono"; font-weight: 600; font-size: 28px; color: var(--mute); letter-spacing: 0; text-transform: uppercase; }
+
+      /* grading slab */
+      .slab { left: 46px; top: 178px; width: 898px; height: 1144px; border-radius: 36px; z-index: 5; border: 3px solid rgba(255,255,255,0.55);
+              box-shadow: inset 0 0 0 10px rgba(255,255,255,0.06), inset 0 2px 0 rgba(255,255,255,0.5), 0 30px 80px rgba(0,0,0,0.55);
+              background: linear-gradient(160deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02) 40%, rgba(255,255,255,0.08)); }
+      .slab .lab { position: absolute; left: 22px; top: 20px; right: 22px; height: 196px; border-radius: 16px; background: var(--stock); color: var(--ink); display: flex; overflow: hidden; }
+      .slab .lab .strip { flex: 0 0 22px; }
+      .slab .lab .l { flex: 1; padding: 20px 10px 0 24px; }
+      .slab .lab .l .mono { font-size: 28px; color: var(--mute); }
+      .slab .lab .l .hd { font-family: "Schibsted"; font-weight: 800; font-size: 54px; line-height: 1; letter-spacing: -0.02em; margin-top: 10px; white-space: nowrap; }
+      .slab .lab .l .wd { font-family: "Schibsted"; font-weight: 800; font-size: 32px; margin-top: 12px; white-space: nowrap; }
+      .slab .lab .r { flex: 0 0 250px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding-right: 26px; }
+      .slab .lab .r .g { font-family: "RubikMono"; font-size: 120px; line-height: 0.9; letter-spacing: -0.14em; }
+      .slab .lab .r .mono { font-size: 28px; color: var(--mute); margin-top: 6px; }
+      .slab .art { position: absolute; left: 22px; top: 240px; width: 489px; height: 870px; border-radius: 18px; box-shadow: 0 0 0 3px rgba(255,255,255,0.85), 0 14px 34px rgba(0,0,0,0.45); }
+      .slab .stats { position: absolute; left: 536px; top: 240px; width: 340px; height: 870px; display: flex; flex-direction: column; justify-content: space-between; }
+      .srow { background: rgba(246,245,240,0.96); color: var(--ink); border-radius: 14px; padding: 12px 16px 12px; display: grid; grid-template-columns: 1fr auto;
+              row-gap: 9px; box-shadow: 0 10px 26px rgba(0,0,0,0.3); }
+      .srow .sn b { display: block; font-family: "Schibsted"; font-weight: 800; font-size: 34px; line-height: 1; }
+      .srow .sn small { display: block; font-family: "ChivoMono"; font-weight: 600; font-size: 28px; color: var(--mute); text-transform: uppercase; margin-top: 5px; white-space: nowrap; letter-spacing: -0.03em; }
+      .srow .sv { font-family: "RubikMono"; font-size: 38px; line-height: 1; align-self: center; letter-spacing: -0.14em; padding-right: 4px; }
+      .srow .sbar { grid-column: 1 / 3; height: 10px; border-radius: 5px; background: rgba(16,16,20,0.12); overflow: hidden; }
+      .srow .sbar i { display: block; height: 100%; border-radius: 5px; transform-origin: 0 50%; background: var(--holo); }
+      .srow.low .sbar i { background: var(--rust); }
+      .srow.low .sv { color: #b3330a; }
+
+      /* end */
+      .fix { left: 60px; width: 870px; display: flex; align-items: center; gap: 20px; }
+      .fix i { flex: 0 0 66px; height: 66px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-style: normal;
+               font-family: "RubikMono"; font-size: 32px; color: var(--ink); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+      .fix b { font-family: "Schibsted"; font-weight: 800; font-size: 44px; color: #fff; white-space: nowrap; text-shadow: 0 2px 0 rgba(0,0,0,0.35), 0 6px 22px rgba(0,0,0,0.6); }
+      #cta { left: 60px; top: 1040px; width: 870px; padding: 22px 26px 24px 34px; border-radius: 20px; background: var(--stock); color: var(--ink);
+             box-shadow: 0 0 0 3px rgba(255,255,255,0.4), 0 20px 46px rgba(0,0,0,0.45); overflow: hidden; }
+      #cta .hd { font-family: "Schibsted"; font-weight: 800; font-size: 48px; line-height: 1.05; letter-spacing: -0.02em; }
+      #cta .ln { font-family: "Schibsted"; font-weight: 700; font-size: 34px; color: var(--mute); margin-top: 10px; }
+      #cta::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: var(--holo); }
+      #dim { position: absolute; inset: 0; z-index: 2; background: rgba(16,16,20,0.55); opacity: 0; }
+
+      #edge { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 4; opacity: 0; pointer-events: none; overflow: visible; }
+      #foil { position: absolute; top: -200px; left: 0; width: 760px; height: 2320px; z-index: 9; opacity: 0; transform: translateX(-1100px) skewX(-16deg);
+              background: linear-gradient(90deg, rgba(124,243,255,0) 0%, rgba(124,243,255,0.55) 16%, rgba(177,140,255,0.85) 34%, rgba(255,143,208,0.9) 52%,
+                          rgba(255,226,122,0.85) 70%, rgba(255,255,255,0.95) 80%, rgba(255,255,255,0) 100%); mix-blend-mode: screen; }
+      #flash { position: absolute; inset: 0; z-index: 8; background: #fff; opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-root" id="root" data-composition-id="main" data-start="0" data-duration="23.333" data-width="1080" data-height="1920" data-fps="30">
+      <div id="stage">
+        <video data-hf-id="hf-aroll" id="aroll" class="clip" src="assets/aroll.mp4" data-start="0" data-duration="23.333" data-track-index="1" muted playsinline></video>
+        <svg id="draw" viewBox="0 0 1080 1920">
+          <defs><marker id="ahr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#ff5b24"/></marker></defs>
+          <!-- measured back-of-hips lines (trouser edge, rows y 1050-1150): address x 285 (dashed), impact x 304 (solid) -->
+          <g id="g-hip" opacity="0">
+            <line id="lA" x1="285" y1="930" x2="285" y2="1260" stroke="#fff" stroke-width="5" stroke-dasharray="14 10"/>
+            <line id="lI" x1="304" y1="930" x2="304" y2="1260" stroke="#ff5b24" stroke-width="6"/>
+            <line id="lArr" x1="285" y1="1245" x2="304" y2="1245" stroke="#ff5b24" stroke-width="5" marker-end="url(#ahr)"/>
+          </g>
+        </svg>
+      </div>
+      <div id="dim"></div>
+
+      <svg id="edge" viewBox="0 0 1080 1920">
+        <defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf3ff"/><stop offset="0.35" stop-color="#b18cff"/><stop offset="0.65" stop-color="#ff8fd0"/><stop offset="1" stop-color="#ffe27a"/></linearGradient></defs>
+        <rect x="22" y="22" width="1036" height="1876" rx="44" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="5"/>
+        <rect id="glint" x="22" y="22" width="1036" height="1876" rx="44" fill="none" stroke="url(#eg)" stroke-width="9" stroke-linecap="round"/>
+      </svg>
+
+      <div id="title" class="ov plate" style="opacity:1"><div class="strip holo-bg"></div><div class="pb">
+        <div class="cert mono">swing grade · tee shot</div><div class="big">RATE SWING</div></div></div>
+      <div id="q" class="ov qbox" style="left:60px; top:372px; opacity:1"><span class="mono">grade</span><b>?.?</b></div>
+      <div id="qq" class="ov note" style="left:540px; top:1190px; transform:translateX(-50%);">berapa markah swing ni? <span class="emo">🤔</span></div>
+
+      <div id="p1" class="ov plate"><div class="strip holo-bg"></div><div class="num">01</div><div class="pb"><div class="cert mono">full speed · 1×</div><div class="hd">SWING PENUH</div></div></div>
+      <div id="p2" class="ov plate"><div class="strip rust"></div><div class="num">02</div><div class="pb"><div class="cert mono">fault</div><div class="hd">BREAKDOWN</div></div></div>
+      <div id="spd" class="ov note mono" style="left:700px; top:196px; font-size:28px;">0.5× replay</div>
+
+      <div id="cTop" class="ov call" style="left:570px; top:345px; width:360px;"><div class="big">¾</div><div class="hd">TOP: BACKSWING PENDEK</div>
+        <div class="ln mono">club tak sampai parallel</div></div>
+      <div id="cImp" class="ov call" style="left:560px; top:410px; width:370px;"><div class="big">+19PX</div><div class="hd">PINGGUL KE BOLA</div>
+        <div class="ln mono">early extension ringan</div></div>
+      <div id="nHead" class="ov note" style="left:520px; top:820px;">kepala turun sikit <span style="color:#ff5b24">↓</span></div>
+      <div id="tempo" class="ov"><div class="row"><b>TEMPO</b><span class="mono">backswing · downswing</span></div>
+        <div class="bar"><i id="tb"></i><i id="td"></i></div>
+        <div class="row" style="margin-top:8px"><span class="mono" id="tbs">0.57 s</span><span class="mono">0.30 s</span></div>
+        <div class="ratio">1.9 : 1 <small>· target ~3 : 1 · transition laju</small></div></div>
+      <div id="cFin" class="ov call ok" style="left:520px; top:560px; width:410px;"><div class="big">✓</div><div class="hd">FINISH SEIMBANG</div>
+        <div class="ln mono">contact bersih</div></div>
+
+      <div id="slab" class="ov slab">
+        <div class="lab"><div class="strip holo-bg"></div>
+          <div class="l"><div class="mono">cert 0652 · tee shot</div><div class="hd">SWING GRADE</div><div class="wd">“solid, tapi transition laju”</div></div>
+          <div class="r"><div class="g holo-tx" id="g">7.1</div><div class="mono">/ 10</div></div></div>
+        <div class="art"></div>
+        <div class="stats"><div class="srow"><div class="sn"><b>SETUP</b><small>posture</small></div><div class="sv">8.0</div><div class="sbar"><i></i></div></div><div class="srow"><div class="sn"><b>TAKEAWAY</b><small>one piece</small></div><div class="sv">7.5</div><div class="sbar"><i></i></div></div><div class="srow low"><div class="sn"><b>TOP</b><small>¾ backswing</small></div><div class="sv">6.5</div><div class="sbar"><i></i></div></div><div class="srow low"><div class="sn"><b>TEMPO</b><small>1.9 : 1</small></div><div class="sv">6.0</div><div class="sbar"><i></i></div></div><div class="srow low"><div class="sn"><b>IMPACT</b><small>hip maju</small></div><div class="sv">6.5</div><div class="sbar"><i></i></div></div><div class="srow"><div class="sn"><b>FINISH</b><small>seimbang</small></div><div class="sv">8.0</div><div class="sbar"><i></i></div></div></div>
+      </div>
+
+      <div id="f0" class="ov plate" style="top:196px;"><div class="strip rust"></div><div class="pb"><div class="cert mono">fix no. 1</div><div class="hd">PINGGUL STAY BELAKANG</div></div></div>
+      <div id="f1" class="ov fix" style="top:370px;"><i class="holo-bg">1</i><b>transition slow, jangan rush</b></div>
+      <div id="f2" class="ov fix" style="top:456px;"><i class="holo-bg">2</i><b>drill: pegang pendek / kerusi</b></div>
+      <div id="cta" class="ov"><div class="hd">Nak aku rate swing korang? Comment <span style="font-family:RubikMono;font-size:44px">RATE</span> <span class="emo">👇</span></div>
+        <div class="ln">Save dulu, try kat range <span class="emo">📌</span></div></div>
+
+      <div id="foil"></div>
+      <div id="flash"></div>
+      <audio data-hf-id="hf-voice" id="voice" class="clip" src="assets/voice.wav" data-start="0" data-duration="23.333" data-track-index="10" data-volume="1" data-audio-group="voiceover"></audio>
+      <audio data-hf-id="hf-golf" id="golf" class="clip" src="assets/sfx/2126.mp3" data-start="3.675" data-duration="0.64" data-track-index="11" data-volume="0.18" data-audio-group="sfx"></audio> <!-- quiet layer under the 1x strike -->
+      <audio data-hf-id="hf-s00" id="sfx-00" class="clip" src="assets/sfx/2925.mp3" data-start="0.040" data-duration="0.3" data-track-index="12" data-volume="0.4" data-audio-group="sfx"></audio> <!-- title on frame 0 -->
+      <audio data-hf-id="hf-s01" id="sfx-01" class="clip" src="assets/sfx/772.mp3" data-start="0.850" data-duration="0.5" data-track-index="12" data-volume="0.5" data-audio-group="sfx"></audio> <!-- impact freeze -->
+      <audio data-hf-id="hf-s02" id="sfx-02" class="clip" src="assets/sfx/1133.mp3" data-start="0.900" data-duration="0.3" data-track-index="13" data-volume="0.35" data-audio-group="sfx"></audio> <!-- card edge -->
+      <audio data-hf-id="hf-s03" id="sfx-03" class="clip" src="assets/sfx/2357.mp3" data-start="0.860" data-duration="0.32" data-track-index="14" data-volume="0.35" data-audio-group="sfx"></audio> <!-- question -->
+      <audio data-hf-id="hf-s04" id="sfx-04" class="clip" src="assets/sfx/3115.mp3" data-start="2.200" data-duration="0.6" data-track-index="12" data-volume="0.35" data-audio-group="sfx"></audio> <!-- foil sweep -->
+      <audio data-hf-id="hf-s05" id="sfx-05" class="clip" src="assets/sfx/2002.mp3" data-start="2.530" data-duration="0.35" data-track-index="13" data-volume="0.4" data-audio-group="sfx"></audio> <!-- plate 01 -->
+      <audio data-hf-id="hf-s06" id="sfx-06" class="clip" src="assets/sfx/3115.mp3" data-start="4.033" data-duration="0.6" data-track-index="12" data-volume="0.35" data-audio-group="sfx"></audio> <!-- foil sweep -->
+      <audio data-hf-id="hf-s07" id="sfx-07" class="clip" src="assets/sfx/1133.mp3" data-start="4.333" data-duration="0.3" data-track-index="13" data-volume="0.35" data-audio-group="sfx"></audio> <!-- top freeze -->
+      <audio data-hf-id="hf-s08" id="sfx-08" class="clip" src="assets/sfx/2002.mp3" data-start="4.363" data-duration="0.35" data-track-index="14" data-volume="0.4" data-audio-group="sfx"></audio> <!-- plate 02 -->
+      <audio data-hf-id="hf-s09" id="sfx-09" class="clip" src="assets/sfx/1994.mp3" data-start="4.663" data-duration="0.4" data-track-index="12" data-volume="0.4" data-audio-group="sfx"></audio> <!-- top callout -->
+      <audio data-hf-id="hf-s10" id="sfx-10" class="clip" src="assets/sfx/166.mp3" data-start="6.633" data-duration="0.5" data-track-index="12" data-volume="0.3" data-audio-group="sfx"></audio> <!-- into 0.5x -->
+      <audio data-hf-id="hf-s11" id="sfx-11" class="clip" src="assets/sfx/1133.mp3" data-start="7.533" data-duration="0.3" data-track-index="12" data-volume="0.35" data-audio-group="sfx"></audio> <!-- impact freeze -->
+      <audio data-hf-id="hf-s12" id="sfx-12" class="clip" src="assets/sfx/1489.mp3" data-start="6.973" data-duration="0.9" data-track-index="13" data-volume="0.25" data-audio-group="sfx"></audio> <!-- push-in -->
+      <audio data-hf-id="hf-s13" id="sfx-13" class="clip" src="assets/sfx/2364.mp3" data-start="8.323" data-duration="0.14" data-track-index="12" data-volume="0.4" data-audio-group="sfx"></audio> <!-- address hip line -->
+      <audio data-hf-id="hf-s14" id="sfx-14" class="clip" src="assets/sfx/2364.mp3" data-start="8.673" data-duration="0.14" data-track-index="12" data-volume="0.45" data-audio-group="sfx"></audio> <!-- impact hip line -->
+      <audio data-hf-id="hf-s15" id="sfx-15" class="clip" src="assets/sfx/1994.mp3" data-start="9.113" data-duration="0.4" data-track-index="12" data-volume="0.45" data-audio-group="sfx"></audio> <!-- hip callout -->
+      <audio data-hf-id="hf-s16" id="sfx-16" class="clip" src="assets/sfx/2357.mp3" data-start="9.593" data-duration="0.32" data-track-index="12" data-volume="0.3" data-audio-group="sfx"></audio> <!-- head note -->
+      <audio data-hf-id="hf-s17" id="sfx-17" class="clip" src="assets/sfx/1994.mp3" data-start="11.263" data-duration="0.4" data-track-index="12" data-volume="0.35" data-audio-group="sfx"></audio> <!-- tempo card -->
+      <audio data-hf-id="hf-s18" id="sfx-18" class="clip" src="assets/sfx/1133.mp3" data-start="12.733" data-duration="0.3" data-track-index="12" data-volume="0.35" data-audio-group="sfx"></audio> <!-- finish freeze -->
+      <audio data-hf-id="hf-s19" id="sfx-19" class="clip" src="assets/sfx/1994.mp3" data-start="12.913" data-duration="0.4" data-track-index="13" data-volume="0.4" data-audio-group="sfx"></audio> <!-- finish callout -->
+      <audio data-hf-id="hf-s20" id="sfx-20" class="clip" src="assets/sfx/3115.mp3" data-start="14.633" data-duration="0.6" data-track-index="12" data-volume="0.35" data-audio-group="sfx"></audio> <!-- foil sweep -->
+      <audio data-hf-id="hf-s21" id="sfx-21" class="clip" src="assets/sfx/166.mp3" data-start="14.683" data-duration="0.5" data-track-index="13" data-volume="0.35" data-audio-group="sfx"></audio> <!-- frame into the slab -->
+      <audio data-hf-id="hf-s22" id="sfx-22" class="clip" src="assets/sfx/2364.mp3" data-start="15.623" data-duration="0.14" data-track-index="12" data-volume="0.32" data-audio-group="sfx"></audio> <!-- stat row 1 -->
+      <audio data-hf-id="hf-s23" id="sfx-23" class="clip" src="assets/sfx/2364.mp3" data-start="15.843" data-duration="0.14" data-track-index="12" data-volume="0.32" data-audio-group="sfx"></audio> <!-- stat row 2 -->
+      <audio data-hf-id="hf-s24" id="sfx-24" class="clip" src="assets/sfx/2364.mp3" data-start="16.063" data-duration="0.14" data-track-index="12" data-volume="0.32" data-audio-group="sfx"></audio> <!-- stat row 3 -->
+      <audio data-hf-id="hf-s25" id="sfx-25" class="clip" src="assets/sfx/2364.mp3" data-start="16.283" data-duration="0.14" data-track-index="12" data-volume="0.32" data-audio-group="sfx"></audio> <!-- stat row 4 -->
+      <audio data-hf-id="hf-s26" id="sfx-26" class="clip" src="assets/sfx/2364.mp3" data-start="16.503" data-duration="0.14" data-track-index="12" data-volume="0.32" data-audio-group="sfx"></audio> <!-- stat row 5 -->
+      <audio data-hf-id="hf-s27" id="sfx-27" class="clip" src="assets/sfx/2364.mp3" data-start="16.723" data-duration="0.14" data-track-index="12" data-volume="0.32" data-audio-group="sfx"></audio> <!-- stat row 6 -->
+      <audio data-hf-id="hf-s28" id="sfx-28" class="clip" src="assets/sfx/772.mp3" data-start="17.783" data-duration="0.5" data-track-index="12" data-volume="0.55" data-audio-group="sfx"></audio> <!-- grade slams -->
+      <audio data-hf-id="hf-s29" id="sfx-29" class="clip" src="assets/sfx/2002.mp3" data-start="20.413" data-duration="0.35" data-track-index="12" data-volume="0.4" data-audio-group="sfx"></audio> <!-- fix plate -->
+      <audio data-hf-id="hf-s30" id="sfx-30" class="clip" src="assets/sfx/2364.mp3" data-start="20.773" data-duration="0.14" data-track-index="12" data-volume="0.35" data-audio-group="sfx"></audio> <!-- fix 1 -->
+      <audio data-hf-id="hf-s31" id="sfx-31" class="clip" src="assets/sfx/2364.mp3" data-start="21.073" data-duration="0.14" data-track-index="12" data-volume="0.35" data-audio-group="sfx"></audio> <!-- fix 2 -->
+      <audio data-hf-id="hf-s32" id="sfx-32" class="clip" src="assets/sfx/2925.mp3" data-start="21.433" data-duration="0.3" data-track-index="12" data-volume="0.4" data-audio-group="sfx"></audio> <!-- CTA -->
+    </div>
+    <script>
+      (function () {
+        window.__timelines = window.__timelines || {};
+        const K = {"TL": {"hook": [0.0, 0.9], "hookfz": [0.9, 2.5], "full": [2.5, 4.333], "topfz": [4.333, 6.933], "down": [6.933, 7.533], "impfz": [7.533, 11.333], "tempo": [11.333, 12.733], "finfz": [12.733, 14.933], "slab": [14.933, 20.333], "end": [20.333, 23.333], "_total": 23.333, "_imp_full": 3.725, "_top_full": 3.42, "_tempo": {"start": 11.483, "top": 12.053, "imp": 12.358}}, "Z": {"s": 1.7, "x": -130.0, "y": -910.0}, "STATS": [8.0, 7.5, 6.5, 6.0, 6.5, 8.0], "GRADE": 7.1, "TEMPO": {"start": 11.483, "top": 12.053, "imp": 12.358}};
+        const T = K.TL;
+        const tl = gsap.timeline({ paused: true });
+        const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
+        const S = (n) => T[n][0], E = (n) => T[n][1];
+        function hide(el) { tl.set(el, { opacity: 0 }, 0); }
+        function flick(sel, t, t1) { const el = $(sel); hide(el);
+          tl.fromTo(el, { opacity: 0, rotationY: -70, x: -40 }, { opacity: 1, rotationY: 0, x: 0, duration: 0.32, ease: "back.out(2)", immediateRender: false }, t);
+          if (t1 != null) tl.to(el, { opacity: 0, x: -30, duration: 0.18 }, t1 - 0.18); }
+        function land(sel, t, t1) { const el = $(sel); hide(el);
+          tl.fromTo(el, { opacity: 0, y: 30, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2)", immediateRender: false }, t);
+          if (t1 != null) tl.to(el, { opacity: 0, y: -16, duration: 0.18 }, t1 - 0.18); }
+        function edge(t, t1) { tl.set("#edge", { opacity: 1 }, t); const g = $("#glint"), L = 5600;
+          tl.fromTo(g, { attr: { "stroke-dasharray": `600 ${L}`, "stroke-dashoffset": 0 } }, { attr: { "stroke-dashoffset": -L }, duration: 0.9, ease: "power1.inOut", immediateRender: false }, t);
+          tl.fromTo("#flash", { opacity: 0.35 }, { opacity: 0, duration: 0.2, immediateRender: false }, t);
+          tl.set("#edge", { opacity: 0 }, t1); }
+        function foil(t) { tl.set("#foil", { opacity: 1 }, t - 0.25);
+          tl.fromTo("#foil", { x: -1100 }, { x: 1300, duration: 0.5, ease: "power2.inOut", immediateRender: false }, t - 0.25); tl.set("#foil", { opacity: 0 }, t + 0.26); }
+        hide("#edge");
+        // HOOK: title + ?.? on frame 0, impact freeze
+        tl.to(["#title", "#q"], { opacity: 0, y: -16, duration: 0.2 }, E("hookfz") - 0.2);
+        edge(S("hookfz"), E("hookfz"));
+        land("#qq", S("hookfz") - 0.35, E("hookfz"));
+        // 01 full swing
+        foil(S("full")); flick("#p1", S("full") + 0.05, E("full"));
+        // 02 breakdown: top freeze, 0.5x down, impact freeze with hip lines + push-in, tempo, finish
+        foil(S("topfz")); flick("#p2", S("topfz") + 0.05, E("finfz"));
+        edge(S("topfz"), E("topfz")); land("#cTop", S("topfz") + 0.35, E("topfz"));
+        land("#spd", S("down"), S("impfz") + 0.9);
+        edge(S("impfz"), E("impfz"));
+        tl.to("#stage", { scale: K.Z.s, x: K.Z.x, y: K.Z.y, duration: 0.6, ease: "power2.inOut" }, S("impfz") + 0.15);
+        tl.to("#stage", { scale: 1, x: 0, y: 0, duration: 0.35, ease: "power2.inOut" }, E("impfz") - 0.35);
+        tl.set("#g-hip", { opacity: 1 }, S("impfz") + 0.8);
+        ["#lA", "#lI"].forEach((s, i) => tl.fromTo(s, { attr: { "stroke-dashoffset": 0 }, scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, S("impfz") + 0.8 + i * 0.35));
+        tl.fromTo("#lArr", { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, S("impfz") + 1.5);
+        tl.set("#g-hip", { opacity: 0 }, E("impfz") - 0.35);
+        land("#cImp", S("impfz") + 1.6, E("impfz") - 0.3);
+        land("#nHead", S("impfz") + 2.3, E("impfz") - 0.3);
+        // tempo bar fills in real time on the 1x replay
+        land("#tempo", S("tempo") - 0.05, E("finfz"));
+        tl.fromTo("#tb", { scaleX: 0 }, { scaleX: 1, duration: K.TEMPO.top - K.TEMPO.start, ease: "none", immediateRender: false }, K.TEMPO.start);
+        tl.fromTo("#td", { scaleX: 0 }, { scaleX: 1, duration: K.TEMPO.imp - K.TEMPO.top, ease: "none", immediateRender: false }, K.TEMPO.top);
+        edge(S("finfz"), E("finfz")); land("#cFin", S("finfz") + 0.2, E("finfz"));
+        // SLAB: the frame shrinks into the card art, stats count in, grade rolls up
+        foil(S("slab"));
+        tl.to("#stage", { x: 68, y: 418, scale: 0.4528, duration: 0.55, ease: "power3.inOut" }, S("slab") + 0.05);
+        land("#slab", S("slab") + 0.1, E("slab"));
+        $$(".srow").forEach((r, i) => { tl.fromTo(r, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.25, ease: "power3.out", immediateRender: false }, S("slab") + 0.7 + i * 0.22);
+          tl.set(r, { opacity: 0 }, 0);
+          tl.fromTo(r.querySelector(".sbar i"), { scaleX: 0 }, { scaleX: K.STATS[i] / 10, duration: 0.4, ease: "power2.out", immediateRender: false }, S("slab") + 0.8 + i * 0.22); });
+        const gEl = $("#g"), gv = { v: 0 };
+        tl.fromTo(gv, { v: 0 }, { v: K.GRADE, duration: 0.8, ease: "power2.out", immediateRender: false, onUpdate: () => { gEl.textContent = gv.v.toFixed(1); } }, S("slab") + 2.1);
+        tl.fromTo("#g", { scale: 1.3 }, { scale: 1, duration: 0.3, ease: "back.out(3)", immediateRender: false }, S("slab") + 2.9);
+        tl.to("#stage", { x: 0, y: 0, scale: 1, duration: 0.45, ease: "power3.inOut" }, E("slab") - 0.2);
+        // END
+        tl.set("#dim", { opacity: 0 }, 0); tl.to("#dim", { opacity: 1, duration: 0.3 }, S("end"));
+        flick("#f0", S("end") + 0.1); land("#f1", S("end") + 0.45); land("#f2", S("end") + 0.6); land("#cta", S("end") + 0.8);
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>
