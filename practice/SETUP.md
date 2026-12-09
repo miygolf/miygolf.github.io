@@ -11,7 +11,14 @@ App: **https://miygolf.github.io/practice/**
 ## 2. Guna hari-hari
 1. **+ Add student** — nama, level, handicap, no WhatsApp parent.
 2. Lepas lesson: buka student › **+ Practice** › tekan **+ / −** untuk setiap drill (berapa bola masuk daripada 10). App kira *session score* /100.
-3. Main course? **+ Round** — score, fairways, GIR, putts, up & down.
+3. Main course? **+ Round**:
+   - **Hole by hole** (dapat *strokes gained*): isi par & jarak hole. Lepas setiap shot, pilih bola berhenti kat mana
+     (Fairway / Rough / Sand / Trees / Green) dan berapa jauh dari hole › **Add shot**. Masuk lubang › **⛳ Holed**.
+     Kena air / OB › tick **+1 penalty**. Kalau main course sama lagi, par & jarak keluar sendiri.
+   - **Totals only**: isi score, fairways, GIR, putts, up & down je (tak ada strokes gained).
+   - Strokes gained dibanding dengan pemain tour (anggaran PGA Tour). Hampir semua orang negatif — tengok bahagian mana
+     paling banyak hilang pukulan (Off the tee / Approach / Around green / Putting), itulah fokus latihan.
+   - Jarak dalam meter (tukar ke yard & kaki dalam Settings › Distances).
 4. Lepas save, boleh terus **Send result on WhatsApp** ke parent.
 
 Gred skor: 90+ Elite · 75+ Advanced · 60+ Solid · 40+ Developing · bawah 40 Building.

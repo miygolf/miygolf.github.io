@@ -33,7 +33,7 @@ const GRADES = [
 /* ---------------- storage ---------------- */
 function blank() {
   return { mode: null, coachName: 'Coach Iqbal', coach: { api: '', key: '', cursor: 0, lastSync: 0, error: '' },
-    links: [], records: {}, dirty: {}, seen: {}, hideIosHint: false };
+    links: [], records: {}, dirty: {}, seen: {}, hideIosHint: false, units: 'm' };
 }
 function load() {
   try {
@@ -155,31 +155,282 @@ function practiceStats(sid) {
     cats, drillRows
   };
 }
+const has = v => v !== '' && v != null;
 function roundCalc(r) {
-  const holes = num(r.holes) || 18;
-  const toPar = num(r.score) && num(r.par) ? num(r.score) - num(r.par) : null;
+  const card = r.mode === 'card' ? cardSummary(r) : null;
+  const t = card || r;
+  const holes = card ? card.holes : (num(r.holes) || 18);
+  const toPar = num(t.score) && num(t.par) ? num(t.score) - num(t.par) : null;
+  const sg18 = card && card.sg && card.holes ? Object.fromEntries(Object.entries(card.sg).map(([k, v]) => [k, v * 18 / card.holes])) : null;
   return {
-    holes, toPar,
-    fir: num(r.firOf) > 0 ? num(r.fir) / num(r.firOf) * 100 : null,
-    gir: num(r.girOf) > 0 ? num(r.gir) / num(r.girOf) * 100 : null,
-    putts18: num(r.putts) > 0 ? num(r.putts) * 18 / holes : null,
-    ud: num(r.udOf) > 0 ? num(r.ud) / num(r.udOf) * 100 : null
+    holes, toPar, card, sg18, score: num(t.score) || null,
+    fir: has(t.fir) && num(t.firOf) > 0 ? num(t.fir) / num(t.firOf) * 100 : null,
+    gir: has(t.gir) && num(t.girOf) > 0 ? num(t.gir) / num(t.girOf) * 100 : null,
+    putts18: num(t.putts) > 0 && holes > 0 ? num(t.putts) * 18 / holes : null,
+    ud: has(t.ud) && num(t.udOf) > 0 ? num(t.ud) / num(t.udOf) * 100 : null
   };
 }
 function roundStats(sid) {
   const rs = roundsOf(sid), c = rs.map(roundCalc);
   const pick = k => c.map(x => x[k]).filter(x => x != null);
-  const per18 = c.filter(x => x.toPar != null).map(x => x.toPar * 18 / x.holes);
+  const per18 = c.filter(x => x.toPar != null && x.holes).map(x => x.toPar * 18 / x.holes);
   let best = null;
-  rs.forEach((r, i) => { if (c[i].toPar != null && (!best || c[i].toPar * 18 / c[i].holes < best.v)) best = { r, v: c[i].toPar * 18 / c[i].holes }; });
+  rs.forEach((r, i) => { if (c[i].toPar != null && c[i].holes && (!best || c[i].toPar * 18 / c[i].holes < best.v)) best = { r, v: c[i].toPar * 18 / c[i].holes }; });
+  // shot-by-shot numbers from hole-by-hole rounds
+  const cards = c.map(x => x.card).filter(x => x && x.holes);
+  let card = null;
+  if (cards.length) {
+    const H = cards.reduce((t, x) => t + x.holes, 0);
+    const add = k => cards.reduce((t, x) => t + x[k], 0);
+    const flat = k => [].concat(...cards.map(x => x[k]));
+    const sg = {};
+    ['ott', 'app', 'arg', 'putt', 'total'].forEach(k => { sg[k] = cards.reduce((t, x) => t + x.sg[k], 0) * 18 / H; });
+    const dist = { eagle: 0, birdie: 0, par: 0, bogey: 0, dbl: 0 };
+    cards.forEach(x => { for (const k in dist) dist[k] += x.dist[k]; });
+    const byPar = {};
+    [3, 4, 5].forEach(p => { byPar[p] = mean([].concat(...cards.map(x => x.byPar[p] || []))); });
+    card = {
+      rounds: cards.length, holes: H, sg, dist, byPar,
+      threePutts18: add('threePutts') * 18 / H, penalties18: add('penalties') * 18 / H,
+      puttsGir: mean(flat('puttsGir')), drive: mean(flat('drives')), prox: mean(flat('prox')),
+      sand: add('sandOf') ? add('sand') / add('sandOf') * 100 : null
+    };
+  }
   return { rounds: rs, n: rs.length, toPar18: per18.length ? Math.round(mean(per18) * 10) / 10 : null,
     fir: round(mean(pick('fir'))), gir: round(mean(pick('gir'))), putts18: pick('putts18').length ? Math.round(mean(pick('putts18')) * 10) / 10 : null,
-    ud: round(mean(pick('ud'))), best: best && best.r };
+    ud: round(mean(pick('ud'))), best: best && best.r, card };
 }
 function isNew(rec) {
   return rec.by && rec.by !== myRole() && (rec.createdAt || 0) > (S.seen[rec.studentId] || 0);
 }
 const hasNew = sid => sessionsOf(sid).concat(roundsOf(sid)).some(isNew);
+
+/* ---------------- on the course: hole by hole & strokes gained ---------------- */
+const LIES = [{ id: 'T', name: 'Tee' }, { id: 'F', name: 'Fairway' }, { id: 'R', name: 'Rough' }, { id: 'S', name: 'Sand' }, { id: 'X', name: 'Trees / trouble' }, { id: 'G', name: 'Green' }];
+const lieName = id => (LIES.find(l => l.id === id) || { name: id }).name;
+const SG_CATS = [{ id: 'ott', name: 'Off the tee', skill: 'full' }, { id: 'app', name: 'Approach', skill: 'full' }, { id: 'arg', name: 'Around green', skill: 'short' }, { id: 'putt', name: 'Putting', skill: 'putting' }];
+const sgCatName = id => (SG_CATS.find(c => c.id === id) || { name: id }).name;
+// Average strokes to hole out from a spot: approximate PGA Tour benchmark (after Mark Broadie).
+// Off the green the distance is in yards, on the green in feet.
+const SG_BASE = {
+  T: [[100, 2.92], [120, 2.99], [140, 2.97], [160, 2.99], [180, 3.05], [200, 3.12], [220, 3.17], [240, 3.25], [260, 3.45], [280, 3.65], [300, 3.71], [320, 3.79], [340, 3.86], [360, 3.92], [380, 3.96], [400, 3.99], [420, 4.02], [440, 4.08], [460, 4.17], [480, 4.28], [500, 4.41], [520, 4.54], [540, 4.65], [560, 4.74], [580, 4.79], [600, 4.82]],
+  F: [[5, 2.10], [10, 2.18], [20, 2.40], [40, 2.60], [60, 2.70], [80, 2.75], [100, 2.80], [120, 2.85], [140, 2.91], [160, 2.98], [180, 3.08], [200, 3.19], [220, 3.32], [240, 3.45], [260, 3.58], [280, 3.69], [300, 3.78], [320, 3.84], [340, 3.88], [360, 3.95], [380, 4.03], [400, 4.11], [420, 4.15], [440, 4.20], [460, 4.29], [480, 4.40], [500, 4.53], [520, 4.66], [540, 4.78], [560, 4.86], [580, 4.94], [600, 5.01]],
+  R: [[5, 2.30], [10, 2.40], [20, 2.59], [40, 2.78], [60, 2.91], [80, 2.96], [100, 3.02], [120, 3.08], [140, 3.15], [160, 3.23], [180, 3.31], [200, 3.42], [220, 3.53], [240, 3.64], [260, 3.74], [280, 3.83], [300, 3.90], [320, 3.95], [340, 4.02], [360, 4.11], [380, 4.21], [400, 4.30], [420, 4.34], [440, 4.39], [460, 4.48], [480, 4.59], [500, 4.70], [520, 4.81], [540, 4.92], [560, 5.02], [580, 5.10], [600, 5.18]],
+  S: [[5, 2.40], [10, 2.43], [20, 2.53], [40, 2.82], [60, 3.15], [80, 3.24], [100, 3.23], [120, 3.21], [140, 3.22], [160, 3.28], [180, 3.40], [200, 3.55], [220, 3.70], [240, 3.84], [260, 3.93], [280, 4.00], [300, 4.04], [320, 4.12], [340, 4.26], [360, 4.41], [380, 4.55], [400, 4.69], [420, 4.73], [440, 4.78], [460, 4.87], [480, 4.98], [500, 5.09], [520, 5.20], [540, 5.30], [560, 5.40], [580, 5.48], [600, 5.56]],
+  X: [[20, 3.20], [60, 3.50], [100, 3.80], [120, 3.78], [140, 3.80], [160, 3.81], [180, 3.82], [200, 3.87], [220, 3.92], [240, 3.97], [260, 4.03], [280, 4.10], [300, 4.20], [320, 4.31], [340, 4.44], [360, 4.56], [380, 4.66], [400, 4.75], [420, 4.84], [440, 4.94], [460, 5.03], [480, 5.13], [500, 5.22], [520, 5.32], [540, 5.41], [560, 5.51], [580, 5.60], [600, 5.70]],
+  G: [[1, 1.00], [2, 1.01], [3, 1.04], [4, 1.13], [5, 1.23], [6, 1.34], [7, 1.42], [8, 1.50], [9, 1.56], [10, 1.61], [15, 1.78], [20, 1.87], [30, 1.98], [40, 2.06], [50, 2.14], [60, 2.21], [90, 2.40]]
+};
+function expected(lie, d) {
+  if (lie === 'T' && d < 100) lie = 'F';
+  const t = SG_BASE[lie] || SG_BASE.F;
+  if (d <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) {
+    if (d <= t[i][0]) { const [x0, y0] = t[i - 1], [x1, y1] = t[i]; return y0 + (y1 - y0) * (d - x0) / (x1 - x0); }
+  }
+  const [x0, y0] = t[t.length - 2], [x1, y1] = t[t.length - 1];
+  return y1 + (y1 - y0) / (x1 - x0) * (d - x1);
+}
+function units() {
+  return S.units === 'yd'
+    ? { long: 'yd', short: 'ft', toLong: v => v, fromLong: v => v, toShort: v => v, fromShort: v => v }
+    : { long: 'm', short: 'm', toLong: v => v * 0.9144, fromLong: v => v / 0.9144, toShort: v => v * 0.3048, fromShort: v => v / 0.3048 };
+}
+const fmtLong = y => `${Math.round(units().toLong(y))} ${units().long}`;
+function fmtShort(ft) { const u = units(), v = u.toShort(ft); return `${u.short === 'm' ? (Math.round(v * 10) / 10) : Math.round(v)} ${u.short}`; }
+const fmtD = (lie, d) => lie === 'G' ? fmtShort(d) : fmtLong(d);
+function fmtSG(v, dp = 1) { const r = Number(v.toFixed(dp)); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(dp); }
+function scoreName(d) {
+  return d <= -3 ? 'Albatross' : d === -2 ? 'Eagle' : d === -1 ? 'Birdie' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : signed(d);
+}
+const scoreCls = d => d <= -2 ? 'eagle' : d === -1 ? 'birdie' : d === 0 ? 'par' : d === 1 ? 'bogey' : 'dbl';
+
+// One hole: what happened, and strokes gained for each shot.
+function holeInfo(h) {
+  const shots = h.shots || [], par = num(h.par) || 4;
+  let strokes = 0, firstGreen = null, putts = 0, pens = 0;
+  const sg = { ott: 0, app: 0, arg: 0, putt: 0 };
+  const per = shots.map((s, i) => {
+    const before = strokes, pen = num(s.pen) || 0;
+    strokes += 1 + pen; pens += pen;
+    if (s.lie === 'G') { putts++; if (firstGreen == null) firstGreen = before; }
+    const cat = s.lie === 'G' ? 'putt' : (s.lie === 'T' && par >= 4) ? 'ott' : (num(s.d) <= 30 ? 'arg' : 'app');
+    const next = shots[i + 1];
+    const end = next ? expected(next.lie, num(next.d)) : (h.holed ? 0 : null);
+    const v = end == null ? null : expected(s.lie, num(s.d)) - end - 1 - pen;
+    if (v != null) sg[cat] += v;
+    return { cat, sg: v };
+  });
+  const holed = !!h.holed && shots.length > 0;
+  const score = holed ? strokes : null;
+  const tee = shots[0], after = shots[1];
+  const fir = par >= 4 && holed ? (shots.length === 1 || (!num(tee.pen) && (after.lie === 'F' || after.lie === 'G'))) : null;
+  const gir = !holed ? null : firstGreen != null ? firstGreen <= par - 2 : score <= par - 1;
+  const ud = holed && gir === false ? score <= par : null;
+  const sand = holed && shots.some(s => s.lie === 'S' && num(s.d) <= 30) ? score <= par : null;
+  const drive = par >= 4 && tee && tee.lie === 'T' && after && !num(tee.pen) && after.lie !== 'T' && after.lie !== 'G' && num(tee.d) - num(after.d) > 0 ? num(tee.d) - num(after.d) : null;
+  const prox = [];
+  shots.forEach((s, i) => { if (per[i].cat === 'app' && shots[i + 1] && shots[i + 1].lie === 'G') prox.push(num(shots[i + 1].d)); });
+  return { par, score, putts: holed ? putts : null, pens, fir, gir, ud, sand, drive, prox, per, sg: holed ? sg : null };
+}
+function cardSummary(rec) {
+  const hs = (rec.card || []).map(holeInfo).filter(i => i.score != null);
+  const sum = f => hs.reduce((t, i) => t + (f(i) || 0), 0);
+  const cnt = f => hs.filter(f).length;
+  const sg = { ott: 0, app: 0, arg: 0, putt: 0 };
+  hs.forEach(i => { for (const k in sg) sg[k] += i.sg[k]; });
+  sg.total = sg.ott + sg.app + sg.arg + sg.putt;
+  const dist = { eagle: 0, birdie: 0, par: 0, bogey: 0, dbl: 0 };
+  const byPar = { 3: [], 4: [], 5: [] };
+  hs.forEach(i => { dist[scoreCls(i.score - i.par)]++; (byPar[i.par] = byPar[i.par] || []).push(i.score - i.par); });
+  return {
+    holes: hs.length, score: sum(i => i.score), par: sum(i => i.par), putts: sum(i => i.putts),
+    fir: cnt(i => i.fir === true), firOf: cnt(i => i.fir != null), gir: cnt(i => i.gir === true), girOf: hs.length,
+    ud: cnt(i => i.ud === true), udOf: cnt(i => i.ud != null), sand: cnt(i => i.sand === true), sandOf: cnt(i => i.sand != null),
+    penalties: sum(i => i.pens), threePutts: cnt(i => i.putts >= 3), onePutts: cnt(i => i.putts === 1),
+    puttsGir: hs.filter(i => i.gir).map(i => i.putts),
+    drives: hs.map(i => i.drive).filter(v => v != null), prox: [].concat(...hs.map(i => i.prox)),
+    sg: hs.length ? sg : null, dist, byPar
+  };
+}
+function sgBars(sg) {
+  const rows = SG_CATS.map(c => [c.name, sg[c.id]]).concat([['Total', sg.total]]);
+  const max = Math.max(0.5, ...rows.map(r => Math.abs(r[1])));
+  return `<div class="dbars">${rows.map(([name, v], i) => `<div class="dbar-row${i === rows.length - 1 ? ' total' : ''}"><span class="bar-label">${esc(name)}</span><div class="dbar-track"><div class="dbar-fill ${v < 0 ? 'neg' : 'pos'}" style="${v < 0 ? 'right' : 'left'}:50%;width:${Math.abs(v) / max * 50}%"></div></div><span class="bar-val">${fmtSG(v)}</span></div>`).join('')}</div>`;
+}
+function sgFocus(sg) {
+  const worst = SG_CATS.slice().sort((a, b) => sg[a.id] - sg[b.id])[0];
+  if (sg[worst.id] >= 0) return '';
+  const ds = drills().filter(d => d.cat === worst.skill).slice(0, 3).map(d => d.name);
+  return `<p class="callout">Most strokes lost: <b>${esc(worst.name)}</b> (${fmtSG(sg[worst.id])}). ${ds.length ? `Practise: ${esc(ds.join(', '))}.` : ''}</p>`;
+}
+function scorecardHtml(card) {
+  const chunks = [];
+  for (let i = 0; i < card.length; i += 9) chunks.push(card.slice(i, i + 9));
+  return chunks.map(ch => {
+    const inf = ch.map(holeInfo);
+    const tot = k => inf.reduce((t, x) => t + (x[k] || 0), 0);
+    return `<div class="table-wrap"><table class="sc">
+      <tr><th>Hole</th>${ch.map(h => `<td>${h.n}</td>`).join('')}<td><b>Tot</b></td></tr>
+      <tr><th>Par</th>${ch.map(h => `<td>${h.par}</td>`).join('')}<td>${ch.reduce((t, h) => t + num(h.par), 0)}</td></tr>
+      <tr><th>Score</th>${inf.map(x => `<td>${x.score != null ? `<span class="sc-s ${scoreCls(x.score - x.par)}">${x.score}</span>` : ''}</td>`).join('')}<td><b>${tot('score') || ''}</b></td></tr>
+      <tr><th>Putts</th>${inf.map(x => `<td>${x.putts != null ? x.putts : ''}</td>`).join('')}<td>${tot('putts') || ''}</td></tr>
+    </table></div>`;
+  }).join('');
+}
+function makeCard(plan, start, course) {
+  const first = plan === 9 ? (num(start) || 1) : 1;
+  const key = (course || '').trim().toLowerCase();
+  const prev = key ? all('round').filter(r => r.mode === 'card' && r.id !== (F && F.id) && (r.course || '').trim().toLowerCase() === key).sort(byDateDesc)[0] : null;
+  const out = [];
+  for (let n = first; n < first + plan; n++) {
+    const p = prev && (prev.card || []).find(h => h.n === n);
+    const len = p && p.len ? p.len : null;
+    out.push({ n, par: p ? p.par : 4, len, shots: len ? [{ lie: 'T', d: len }] : [], holed: false });
+  }
+  return out;
+}
+const cardProgress = () => F.card.some(h => h.holed || h.shots.length > 1);
+const firstOpenHole = () => { const i = F.card.findIndex(h => !h.holed); return i < 0 ? F.card.length - 1 : i; };
+function defaultLie(h) {
+  const last = h.shots[h.shots.length - 1];
+  if (!last) return 'F';
+  if (last.lie === 'T' && num(h.par) >= 4) return 'F';
+  return 'G';
+}
+function cardAreaHtml() {
+  const sum = cardSummary(F);
+  return `<div class="card round-sum">
+      <div class="rs-top">
+        <div><span class="t-label">${sum.holes ? 'Thru ' + sum.holes : 'Not started'}</span><b class="t-value">${sum.holes ? sum.score : '–'}</b><span class="t-sub">${sum.holes ? `${signed(sum.score - sum.par)} · ${sum.putts} putts` : 'Score each hole below'}</span></div>
+        ${sum.sg ? `<div class="rs-right"><span class="t-label">Strokes gained</span><b class="t-value">${fmtSG(sum.sg.total)}</b><span class="t-sub">vs tour benchmark</span></div>` : ''}
+      </div>
+      ${sum.sg ? sgBars(sum.sg) : ''}
+    </div>
+    <div class="hole-strip" role="tablist">${F.card.map((h, i) => { const x = holeInfo(h); return `<button type="button" class="hole-chip${i === F.cur ? ' on' : ''}${x.score != null ? ' done' : ''}" data-act="goHole" data-i="${i}" aria-label="Hole ${h.n}"><small>${h.n}</small><b class="${x.score != null ? 'sc-s ' + scoreCls(x.score - x.par) : ''}">${x.score != null ? x.score : '·'}</b></button>`; }).join('')}</div>
+    <div class="card hole" id="holePanel">${holePanelHtml()}</div>
+    <details class="card"><summary><b>Scorecard</b></summary>${scorecardHtml(F.card)}</details>`;
+}
+function holePanelHtml() {
+  const h = F.card[F.cur], x = holeInfo(h), u = units(), ro = F.readOnly;
+  if (!F.next || F.next.hole !== F.cur) F.next = { hole: F.cur, lie: defaultLie(h), d: '', pen: false };
+  return `<div class="hole-head"><h2>Hole ${h.n}</h2>${x.score != null ? `<span class="badge res ${scoreCls(x.score - x.par)}">${x.score} · ${scoreName(x.score - x.par)}</span>` : ''}</div>
+    <div class="two">
+      <div class="field"><span>Par</span><div class="seg">${[3, 4, 5].map(p => `<button type="button" class="segbtn${num(h.par) === p ? ' on' : ''}" data-act="holePar" data-v="${p}" ${ro ? 'disabled' : ''}>${p}</button>`).join('')}</div></div>
+      <label class="field"><span>Length (${u.long})</span><input id="holeLen" inputmode="numeric" pattern="[0-9]*" value="${h.len ? Math.round(u.toLong(h.len)) : ''}" placeholder="e.g. ${u.long === 'm' ? 320 : 350}" ${ro ? 'disabled' : ''}></label>
+    </div>
+    <ol class="shots" id="shotList">${shotListHtml(h)}</ol>
+    <div id="entry">${entryHtml(h)}</div>`;
+}
+function shotListHtml(h) {
+  const x = holeInfo(h);
+  return h.shots.map((s, i) => `<li><span class="shot-n">${i + 1}</span><span class="shot-main"><b>${esc(lieName(s.lie))}</b> · ${fmtD(s.lie, num(s.d))}<small>${sgCatName(x.per[i].cat)}${num(s.pen) ? ` · <span class="down">+${s.pen} penalty</span>` : ''}</small></span><span class="shot-sg" title="Strokes gained">${x.per[i].sg != null ? fmtSG(x.per[i].sg, 2) : ''}</span></li>`).join('')
+    + (h.holed ? '<li class="holed"><span class="shot-n">⛳</span><span class="shot-main"><b>Holed</b></span></li>' : '');
+}
+function entryHtml(h) {
+  if (F.readOnly) return '';
+  const u = units(), n = F.next;
+  const hasNext = F.cur < F.card.length - 1;
+  if (!h.shots.length) return '<p class="muted small">Enter the hole length to start. The tee shot is shot 1.</p>';
+  if (h.holed) {
+    return `<div class="row-btns"><button class="btn ghost-dark" data-act="undoShot">Undo</button>${hasNext ? `<button class="btn" data-act="goHole" data-i="${F.cur + 1}">Next hole ›</button>` : '<button class="btn" data-act="finishRound">Finish round</button>'}</div>`;
+  }
+  return `<div class="entry">
+      <p class="entry-q">Where did shot ${h.shots.length} finish?</p>
+      <div class="lie-chips">${LIES.map(l => `<button type="button" class="chip${n.lie === l.id ? ' on' : ''}" data-act="pickLie" data-lie="${l.id}">${l.name}</button>`).join('')}</div>
+      <div class="entry-row">
+        <label class="field"><span>Distance to hole (${n.lie === 'G' ? u.short : u.long})</span><input id="nextD" inputmode="decimal" value="${esc(n.d)}" placeholder="${n.lie === 'G' ? (u.short === 'm' ? 'e.g. 3.5' : 'e.g. 12') : 'e.g. 140'}" autocomplete="off"></label>
+        <label class="pen"><input type="checkbox" id="nextPen" ${n.pen ? 'checked' : ''}><span>+1 penalty<small>water, OB, unplayable</small></span></label>
+      </div>
+      <div class="row-btns"><button class="btn" data-act="addShot">Add shot</button><button class="btn green" data-act="holeOut">⛳ Holed</button></div>
+      ${h.shots.length > 1 ? '<button class="btn link" data-act="undoShot">Undo last shot</button>' : ''}
+    </div>`;
+}
+function refreshCard(scrollPanel) {
+  const area = $('#cardArea'); if (!area) return;
+  area.innerHTML = cardAreaHtml();
+  const lr = $('#liveRound'); if (lr) lr.innerHTML = liveRoundHtml();
+  if (scrollPanel) { const p = $('#holePanel'); if (p) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  const chip = $('.hole-chip.on'); if (chip) chip.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+let persistT = null;
+function persistCard(now) {
+  if (!F || F.readOnly || F.mode !== 'card') return;
+  clearTimeout(persistT);
+  if (now) doPersist(); else persistT = setTimeout(doPersist, 700);
+}
+function doPersist() {
+  if (!F || F.kind !== 'round' || F.mode !== 'card') return;
+  const sum = cardSummary(F);
+  const old = F.id !== 'new' ? S.records[F.id] : null;
+  const rec = Object.assign({}, old || {}, {
+    id: old ? old.id : uid(), type: 'round', studentId: F.studentId, by: old ? old.by : myRole(), deleted: false,
+    date: F.date || today(), course: (F.course || '').trim(), notes: (F.notes || '').trim(),
+    mode: 'card', plan: F.plan, start: F.start, card: JSON.parse(JSON.stringify(F.card)),
+    holes: sum.holes, par: sum.par, score: sum.score, putts: sum.putts, fir: sum.fir, firOf: sum.firOf,
+    gir: sum.gir, girOf: sum.girOf, ud: sum.ud, udOf: sum.udOf, penalties: sum.penalties
+  });
+  put(rec);
+  if (F.id === 'new') { F.id = rec.id; history.replaceState(null, '', '#/round/' + rec.id); }
+}
+function roundSummaryText(rec) {
+  const s = S.records[rec.studentId] || {};
+  const c = roundCalc(rec), t = c.card || rec;
+  const lines = [`⛳ MIY Golf — round update for ${s.name}`, `${fmtDate(rec.date)}${rec.course ? ' · ' + rec.course : ''}`, '',
+    `Score: ${c.score || '–'}${c.toPar != null ? ` (${signed(c.toPar)})` : ''} · ${c.holes} holes`];
+  if (has(t.fir) && num(t.firOf)) lines.push(`Fairways: ${t.fir}/${t.firOf}`);
+  if (has(t.gir) && num(t.girOf)) lines.push(`Greens in regulation: ${t.gir}/${t.girOf}`);
+  if (num(t.putts)) lines.push(`Putts: ${t.putts}`);
+  if (has(t.ud) && num(t.udOf)) lines.push(`Up & down: ${t.ud}/${t.udOf}`);
+  if (c.card && c.card.sg) {
+    lines.push('', 'Strokes gained (vs tour benchmark):');
+    SG_CATS.forEach(k => lines.push(`• ${k.name}: ${fmtSG(c.card.sg[k.id])}`));
+    lines.push(`• Total: ${fmtSG(c.card.sg.total)}`);
+  }
+  if (rec.notes) lines.push('', 'Notes: ' + rec.notes);
+  if (S.mode === 'coach' && S.coach.api && s.key) lines.push('', 'Full progress: ' + joinLinkFor(s));
+  lines.push('', '— ' + (S.coachName || 'MIY Golf'));
+  return lines.join('\n');
+}
 
 /* ---------------- sync ---------------- */
 let syncing = false, syncTimer = null, online = navigator.onLine;
@@ -454,9 +705,10 @@ function studentView(sid, tab) {
     body = st.sessions.length ? `<div class="list">${st.sessions.map(sessionRow).join('')}</div>` : emptyPractice(sid);
   } else if (tab === 'rounds') {
     body = rs.n ? `
+      ${rs.card ? roundsDeepHtml(sid, rs) : ''}
       <div class="card"><h3>Score to par</h3><p class="muted small">Each round, as played. Lower is better.</p><div class="chart" data-chart="rounds" data-sid="${esc(sid)}"></div></div>
       <div class="list">${rs.rounds.map(roundRow).join('')}</div>` :
-      `<div class="empty"><p><b>No rounds yet.</b></p><p class="muted">Log a 9 or 18 hole round to track fairways, greens, putts and up & downs.</p></div>`;
+      `<div class="empty"><p><b>No rounds yet.</b></p><p class="muted">Score a round hole by hole to get strokes gained, or just enter the totals.</p><a class="btn" href="#/round/new?s=${esc(sid)}">+ Score a round</a></div>`;
   } else {
     body = st.sessions.length ? `
       <div class="tiles">
@@ -482,8 +734,10 @@ function studentView(sid, tab) {
           ${tile('Greens (GIR)', rs.gir != null ? rs.gir + '%' : null, 'in regulation')}
           ${tile('Putts', rs.putts18, 'per 18 holes')}
           ${tile('Up & down', rs.ud != null ? rs.ud + '%' : null, 'saved par')}
-          ${tile('Best round', rs.best ? rs.best.score : null, rs.best ? `${signed(roundCalc(rs.best).toPar)} · ${esc(rs.best.course || fmtDate(rs.best.date, true))}` : '')}
-        </div></div>`;
+          ${tile('Best round', rs.best ? roundCalc(rs.best).score : null, rs.best ? `${signed(roundCalc(rs.best).toPar)} · ${esc(rs.best.course || fmtDate(rs.best.date, true))}` : '')}
+        </div>
+        ${rs.card ? `<h3 class="sub-h">Strokes gained <span class="muted small">per 18 holes, vs tour benchmark</span></h3>${sgBars(rs.card.sg)}${sgFocus(rs.card.sg)}` : ''}
+        <a class="btn link" href="#/s/${esc(sid)}?t=rounds">All round stats ›</a></div>`;
     }
   }
   return `<section>
@@ -501,6 +755,40 @@ function studentView(sid, tab) {
       <a class="btn ghost-dark" href="#/round/new?s=${esc(sid)}">+ Round</a>
     </div>
   </section>`;
+}
+function roundsDeepHtml(sid, rs) {
+  const k = rs.card, n = k.rounds;
+  const pctOf = v => k.holes ? Math.round(v / k.holes * 100) : 0;
+  const mix = [['Birdie or better', k.dist.eagle + k.dist.birdie], ['Par', k.dist.par], ['Bogey', k.dist.bogey], ['Double or worse', k.dist.dbl]];
+  const avgPar = v => v == null ? null : fmtSG(v, 2).replace('−', '-');
+  const sgRounds = rs.rounds.filter(r => r.mode === 'card' && roundCalc(r).holes).length;
+  return `<div class="card"><h3>Strokes gained <span class="muted small">per 18 holes</span></h3>
+      <p class="muted small">Compared with a tour pro (approximate PGA Tour benchmark). Almost every golfer is below zero — what matters is which area loses the most, and whether that gets smaller. From ${n} hole-by-hole round${n > 1 ? 's' : ''} (${k.holes} holes).</p>
+      ${sgBars(k.sg)}${sgFocus(k.sg)}
+    </div>
+    ${sgRounds >= 2 ? `<div class="card"><h3>Strokes gained per round</h3><p class="muted small">Total for each hole-by-hole round, per 18 holes. Higher is better.</p><div class="chart" data-chart="sg" data-sid="${esc(sid)}"></div></div>` : ''}
+    <div class="card"><h3>Scoring</h3>
+      <div class="tiles three">
+        ${tile('Par 3s', avgPar(k.byPar[3]), 'average to par')}
+        ${tile('Par 4s', avgPar(k.byPar[4]), 'average to par')}
+        ${tile('Par 5s', avgPar(k.byPar[5]), 'average to par')}
+      </div>
+      <p class="muted small" style="margin-top:12px">Share of holes</p>
+      <div class="bars">${mix.map(([l, v]) => `<div class="bar-row"><span class="bar-label">${l}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(pctOf(v), v ? 1 : 0)}%"></div></div><span class="bar-val">${pctOf(v)}%</span></div>`).join('')}</div>
+    </div>
+    <div class="card"><h3>Shot stats</h3>
+      <div class="tiles">
+        ${tile('Driving', k.drive != null ? fmtLong(k.drive) : null, 'average (approx.)')}
+        ${tile('Fairways', rs.fir != null ? rs.fir + '%' : null, 'hit')}
+        ${tile('Greens (GIR)', rs.gir != null ? rs.gir + '%' : null, 'in regulation')}
+        ${tile('Approach', k.prox != null ? fmtShort(k.prox) : null, 'left to the hole')}
+        ${tile('Putts per GIR', k.puttsGir != null ? k.puttsGir.toFixed(2) : null, 'on greens hit')}
+        ${tile('3-putts', k.threePutts18.toFixed(1), 'per 18 holes')}
+        ${tile('Up & down', rs.ud != null ? rs.ud + '%' : null, 'saved par')}
+        ${tile('Sand saves', k.sand != null ? Math.round(k.sand) + '%' : null, 'from greenside sand')}
+        ${tile('Penalties', k.penalties18.toFixed(1), 'per 18 holes')}
+      </div>
+    </div>`;
 }
 function emptyPractice(sid) {
   return `<div class="empty"><p><b>No practice sessions yet.</b></p><p class="muted">Score a set of drills (for example 10 putts from 1 m) and the app works out a practice score out of 100.</p><a class="btn" href="#/session/new?s=${esc(sid)}">+ Score a practice session</a></div>`;
@@ -520,10 +808,11 @@ function sessionRow(x) {
 function roundRow(r) {
   const c = roundCalc(r);
   const isN = (studentView.newIds || []).includes(r.id);
-  const bits = [c.fir != null ? `FIR ${Math.round(c.fir)}%` : '', c.gir != null ? `GIR ${Math.round(c.gir)}%` : '', num(r.putts) ? `${r.putts} putts` : ''].filter(Boolean).join(' · ');
+  const partial = r.mode === 'card' && c.holes < num(r.plan || 18);
+  const bits = [c.sg18 ? `SG ${fmtSG(c.card.sg.total)}` : '', c.fir != null ? `FIR ${Math.round(c.fir)}%` : '', c.gir != null ? `GIR ${Math.round(c.gir)}%` : '', c.card ? (c.card.putts ? `${c.card.putts} putts` : '') : (num(r.putts) ? `${r.putts} putts` : '')].filter(Boolean).join(' · ');
   return `<a class="row" href="#/round/${esc(r.id)}">
-    <div><b>${fmtDate(r.date)}</b> ${isN ? '<span class="badge new">New</span>' : ''}<div class="muted small">${esc([r.course, c.holes + ' holes', byLabel(r)].filter(Boolean).join(' · '))}</div><div class="muted small">${esc(bits)}</div></div>
-    <div class="row-score"><b>${esc(r.score || '–')}</b><span>${c.toPar != null ? signed(c.toPar) : ''}</span></div></a>`;
+    <div><b>${fmtDate(r.date)}</b> ${isN ? '<span class="badge new">New</span>' : ''}${partial ? ` <span class="badge">Thru ${c.holes}</span>` : ''}<div class="muted small">${esc([r.course, (r.mode === 'card' ? num(r.plan || 18) : c.holes) + ' holes', r.mode === 'card' ? 'Hole by hole' : '', byLabel(r)].filter(Boolean).join(' · '))}</div><div class="muted small">${esc(bits)}</div></div>
+    <div class="row-score"><b>${esc(c.score || '–')}</b><span>${c.toPar != null ? signed(c.toPar) : ''}</span></div></a>`;
 }
 
 function studentFormView(sid) {
@@ -635,35 +924,60 @@ function roundFormView(id, sidParam) {
   const s = S.records[sid];
   if (!s) return '<section><p class="muted">Student not found.</p><a class="btn" href="#/">Back</a></section>';
   if (!F || F.kind !== 'round' || F.id !== (rec ? rec.id : 'new') || F.studentId !== sid) {
-    F = Object.assign({ kind: 'round', id: 'new', studentId: sid, date: today(), course: '', holes: 18, par: 72, score: '', fir: '', firOf: 14, gir: '', girOf: 18, putts: '', ud: '', udOf: '', penalties: '', notes: '', by: myRole() },
-      rec ? JSON.parse(JSON.stringify(rec)) : {}, { kind: 'round', id: rec ? rec.id : 'new', touched: false, readOnly: !!(rec && S.mode === 'family' && rec.by !== 'family') });
+    F = Object.assign({ kind: 'round', id: 'new', studentId: sid, date: today(), course: '', mode: 'card', plan: 18, start: 1, card: null,
+      holes: 18, par: 72, score: '', fir: '', firOf: 14, gir: '', girOf: 18, putts: '', ud: '', udOf: '', penalties: '', notes: '', by: myRole() },
+      rec ? JSON.parse(JSON.stringify(rec)) : {}, { kind: 'round', id: rec ? rec.id : 'new', touched: false, next: null, readOnly: !!(rec && S.mode === 'family' && rec.by !== 'family') });
+    if (rec && rec.mode !== 'card') F.mode = 'quick';
+    if (F.mode === 'card') { if (!F.card) F.card = makeCard(F.plan, F.start, F.course); F.cur = firstOpenHole(); }
   }
   const ro = F.readOnly, dis = ro ? 'disabled' : '';
+  const canSwitch = !ro && !rec;
   const n = (f, label, ph) => `<label class="field"><span>${label}</span><input inputmode="numeric" pattern="[0-9]*" data-f="${f}" value="${esc(F[f])}" placeholder="${ph || ''}" ${dis}></label>`;
   const pair = (a, b, label, hint) => `<div class="field"><span>${label}</span><div class="pair"><input inputmode="numeric" pattern="[0-9]*" data-f="${a}" value="${esc(F[a])}" placeholder="hit" aria-label="${label} hit" ${dis}><span>of</span><input inputmode="numeric" pattern="[0-9]*" data-f="${b}" value="${esc(F[b])}" aria-label="${label} chances" ${dis}></div>${hint ? `<small class="muted">${hint}</small>` : ''}</div>`;
-  return `<section class="form-page">
-    <div class="student-head"><a href="#/s/${esc(sid)}?t=rounds" class="back" aria-label="Back">‹</a><div class="sh-title"><h1>${rec ? 'Round' : 'New round'}</h1><div class="muted">${esc(s.name)}${rec ? ' · ' + esc(byLabel(rec)) : ''}</div></div></div>
-    ${ro ? '<div class="banner soft"><div><b>Logged by your coach</b><span>Only the coach can change it.</span></div></div>' : ''}
-    <div class="card form">
-      <div class="two">
-        <label class="field"><span>Date</span><input type="date" data-f="date" value="${esc(F.date)}" ${dis}></label>
-        <label class="field"><span>Course</span><input data-f="course" value="${esc(F.course)}" placeholder="e.g. KGPA" ${dis}></label>
-      </div>
+  const locked = F.mode === 'card' && cardProgress();
+  const setup = F.mode === 'card' ? `
+      <div class="field"><span>Holes</span><div class="seg">${[9, 18].map(h => `<label><input type="radio" name="plan" data-f="plan" value="${h}" ${num(F.plan) === h ? 'checked' : ''} ${dis || (locked ? 'disabled' : '')}><span>${h} holes</span></label>`).join('')}</div></div>
+      ${num(F.plan) === 9 ? `<div class="field"><span>Start on</span><div class="seg">${[1, 10].map(h => `<label><input type="radio" name="start" data-f="start" value="${h}" ${num(F.start) === h ? 'checked' : ''} ${dis || (locked ? 'disabled' : '')}><span>Hole ${h}</span></label>`).join('')}</div></div>` : ''}
+      ${!ro && !locked ? '<p class="muted small">Tip: type the course name first — pars and lengths from your last round there fill in by themselves.</p>' : ''}` : `
       <div class="field"><span>Holes</span><div class="seg">${[9, 18].map(h => `<label><input type="radio" name="holes" data-f="holes" value="${h}" ${num(F.holes) === h ? 'checked' : ''} ${dis}><span>${h} holes</span></label>`).join('')}</div></div>
       <div class="two">${n('par', 'Par', '72')}${n('score', 'Score', 'strokes')}</div>
       ${pair('fir', 'firOf', 'Fairways hit', 'Tee shots on par 4 and par 5 holes')}
       ${pair('gir', 'girOf', 'Greens in regulation', 'On the green in par minus 2 strokes')}
       <div class="two">${n('putts', 'Total putts', '')}${n('penalties', 'Penalty strokes', '0')}</div>
-      ${pair('ud', 'udOf', 'Up & down', 'Missed greens where par was still made')}
-      <label class="field"><span>Notes</span><textarea data-f="notes" rows="3" placeholder="Best moments, what cost shots" ${dis}>${esc(F.notes)}</textarea></label>
+      ${pair('ud', 'udOf', 'Up & down', 'Missed greens where par was still made')}`;
+  return `<section class="form-page">
+    <div class="student-head"><a href="#/s/${esc(sid)}?t=rounds" class="back" aria-label="Back">‹</a><div class="sh-title"><h1>${rec ? 'Round' : 'New round'}</h1><div class="muted">${esc(s.name)}${rec ? ' · ' + esc(byLabel(rec)) : ''}</div></div></div>
+    ${ro ? '<div class="banner soft"><div><b>Logged by your coach</b><span>Only the coach can change it.</span></div></div>' : ''}
+    <div class="card form">
+      ${canSwitch ? `<div class="field"><span>How to score it</span><div class="seg">${[['card', 'Hole by hole'], ['quick', 'Totals only']].map(([v, l]) => `<label><input type="radio" name="mode" data-f="mode" value="${v}" ${F.mode === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div><small class="muted">${F.mode === 'card' ? 'Every shot: where it finished and how far from the hole. Gives strokes gained.' : 'Just the round totals. Quick, but no strokes gained.'}</small></div>` : ''}
+      <div class="two">
+        <label class="field"><span>Date</span><input type="date" data-f="date" value="${esc(F.date)}" ${dis}></label>
+        <label class="field"><span>Course</span><input data-f="course" value="${esc(F.course)}" placeholder="e.g. KGPA" ${dis}></label>
+      </div>
+      ${setup}
     </div>
+    ${F.mode === 'card' ? `<div id="cardArea">${cardAreaHtml()}</div>` : ''}
+    <div class="card form"><label class="field"><span>Notes</span><textarea data-f="notes" rows="3" placeholder="Best moments, what cost shots" ${dis}>${esc(F.notes)}</textarea></label></div>
+    ${rec && S.mode === 'coach' ? `<a class="btn ghost-dark full" target="_blank" rel="noopener" href="${esc(waUrl(roundSummaryText(rec), s.phone))}">Send round on WhatsApp</a>` : ''}
     ${rec && !ro ? `<button class="btn danger-link" data-act="delRecord" data-id="${esc(rec.id)}">Delete round</button>` : ''}
-    <div class="save-bar"><div class="live-score" id="liveRound">${liveRoundHtml()}</div>${ro ? '' : '<button class="btn" data-act="saveRound">Save</button>'}</div>
+    <div class="save-bar"><div class="live-score" id="liveRound">${liveRoundHtml()}</div>${ro ? '' : F.mode === 'card' ? '<button class="btn" data-act="finishRound">Done</button>' : '<button class="btn" data-act="saveRound">Save</button>'}</div>
   </section>`;
 }
 function liveRoundHtml() {
+  if (F.mode === 'card') {
+    const c = cardSummary(F);
+    return `<span class="muted">${c.holes ? 'Thru ' + c.holes : 'To par'}</span><b>${c.holes ? signed(c.score - c.par) : '–'}</b><em>${c.sg ? 'SG ' + fmtSG(c.sg.total) : ''}</em>`;
+  }
   const c = roundCalc(F);
   return `<span class="muted">To par</span><b>${c.toPar != null ? signed(c.toPar) : '–'}</b><em>${[c.fir != null ? 'FIR ' + Math.round(c.fir) + '%' : '', c.gir != null ? 'GIR ' + Math.round(c.gir) + '%' : ''].filter(Boolean).join(' · ')}</em>`;
+}
+function offerRoundSummary(rec) {
+  const s = S.records[rec.studentId], c = roundCalc(rec);
+  openModal(`<h2>Round saved · ${c.score || '–'} <small class="muted">${c.toPar != null ? signed(c.toPar) : ''}</small></h2>
+    ${c.card && c.card.sg ? sgBars(c.card.sg) : ''}
+    <p class="muted">${syncConfigured() ? `${esc(s.name)}'s parent link is already updated.` : 'Send the round to the parent?'}</p>
+    <a class="btn green full" target="_blank" rel="noopener" href="${esc(waUrl(roundSummaryText(rec), s.phone))}" data-act="close">Send round on WhatsApp</a>
+    <button class="btn link full" data-act="close">Done</button>`);
 }
 
 /* ----- settings ----- */
@@ -711,6 +1025,10 @@ function settingsView() {
         <label class="field"><span>How to score it</span><input name="how" placeholder="What counts as a make"></label>
         <button class="btn" type="submit">Add drill</button></form>` : ''}
     </div>
+    <div class="card"><h2>Distances</h2>
+      <p class="muted small">Used when scoring rounds hole by hole. Only changes this phone.</p>
+      <div class="seg">${[['m', 'Metres'], ['yd', 'Yards & feet']].map(([v, l]) => `<label><input type="radio" name="units" value="${v}" ${(S.units || 'm') === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+    </div>
     <div class="card"><h2>Backup</h2>
       <p class="muted small">Save a copy of all data on this phone, or load one back.</p>
       <div class="row-btns"><button class="btn ghost-dark" data-act="export">Export backup</button><label class="btn ghost-dark file-btn">Import<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
@@ -730,14 +1048,18 @@ function drawCharts() {
       const pts = practiceStats(sid).scored.slice(0, 20).reverse().map(x => ({ v: x.score, date: x.s.date, tip: `${fmtDate(x.s.date)} · <b>${x.score}</b> ${grade(x.score)}` }));
       lineChart(el, pts, { min: 0, max: 100, ticks: [0, 25, 50, 75, 100], fmt: v => v });
     } else {
-      const pts = roundsOf(sid).slice(0, 20).reverse().map(r => ({ r, c: roundCalc(r) })).filter(x => x.c.toPar != null)
-        .map(x => ({ v: x.c.toPar, date: x.r.date, tip: `${fmtDate(x.r.date)} · <b>${esc(x.r.score)}</b> (${signed(x.c.toPar)}) · ${x.c.holes} holes${x.r.course ? ' · ' + esc(x.r.course) : ''}` }));
+      const isSG = el.dataset.chart === 'sg';
+      const pts = roundsOf(sid).slice(0, 20).reverse().map(r => ({ r, c: roundCalc(r) })).filter(x => isSG ? x.c.sg18 : x.c.toPar != null)
+        .map(x => isSG
+          ? ({ v: Math.round(x.c.sg18.total * 10) / 10, date: x.r.date, tip: `${fmtDate(x.r.date)} · <b>${fmtSG(x.c.sg18.total)}</b> per 18${x.r.course ? ' · ' + esc(x.r.course) : ''}` })
+          : ({ v: x.c.toPar, date: x.r.date, tip: `${fmtDate(x.r.date)} · <b>${esc(x.c.score)}</b> (${signed(x.c.toPar)}) · ${x.c.holes} holes${x.r.course ? ' · ' + esc(x.r.course) : ''}` }));
       if (!pts.length) { el.innerHTML = '<p class="muted small">Add score and par to see this chart.</p>'; return; }
-      let lo = Math.min(0, ...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v), 1);
+      let lo = Math.min(0, ...pts.map(p => p.v)), hi = Math.max(0, ...pts.map(p => p.v), isSG ? 0 : 1);
+      if (hi === lo) hi = lo + 1;
       const step = niceStep((hi - lo) / 4);
       lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
       const ticks = []; for (let t = lo; t <= hi + 1e-9; t += step) ticks.push(t);
-      lineChart(el, pts, { min: lo, max: hi, ticks, fmt: signed });
+      lineChart(el, pts, { min: lo, max: hi, ticks, fmt: isSG ? (v => fmtSG(v, Math.abs(v) < 10 && v % 1 ? 1 : 0)) : signed });
     }
   });
 }
@@ -900,12 +1222,61 @@ const actions = {
     if (!num(F.score)) { toast('Enter the score'); return; }
     const old = F.id !== 'new' ? S.records[F.id] : null;
     const fields = ['date', 'course', 'holes', 'par', 'score', 'fir', 'firOf', 'gir', 'girOf', 'putts', 'ud', 'udOf', 'penalties', 'notes'];
-    const rec = Object.assign({}, old || {}, { id: old ? old.id : uid(), type: 'round', studentId: F.studentId, by: old ? old.by : myRole() });
+    const rec = Object.assign({}, old || {}, { id: old ? old.id : uid(), type: 'round', studentId: F.studentId, by: old ? old.by : myRole(), mode: 'quick' });
     fields.forEach(f => { rec[f] = typeof F[f] === 'string' ? F[f].trim() : F[f]; });
     put(rec);
     const sid = F.studentId; F = null;
     toast('Round saved');
     location.hash = '#/s/' + sid + '?t=rounds';
+    if (S.mode === 'coach' && !old) setTimeout(() => offerRoundSummary(rec), 350);
+  },
+  goHole(el) { F.cur = +el.dataset.i; F.next = null; refreshCard(true); },
+  holePar(el) { F.card[F.cur].par = +el.dataset.v; F.next = null; F.touched = true; persistCard(true); refreshCard(); },
+  pickLie(el) {
+    const d = $('#nextD'); if (d) F.next.d = d.value;
+    F.next.lie = el.dataset.lie;
+    $('#entry').innerHTML = entryHtml(F.card[F.cur]);
+    const inp = $('#nextD'); if (inp) inp.focus();
+  },
+  addShot() {
+    const h = F.card[F.cur], inp = $('#nextD');
+    const v = num(inp ? inp.value : F.next.d);
+    if (!(v > 0)) { toast('Enter how far the ball is from the hole'); if (inp) inp.focus(); return; }
+    const u = units();
+    const d = F.next.lie === 'G' ? u.fromShort(v) : u.fromLong(v);
+    if (F.next.pen) { const last = h.shots[h.shots.length - 1]; last.pen = (num(last.pen) || 0) + 1; }
+    h.shots.push({ lie: F.next.lie, d: Math.round(d * 10) / 10 });
+    F.next = null; F.touched = true;
+    persistCard(true); refreshCard();
+    const ni = $('#nextD'); if (ni) ni.focus();
+  },
+  holeOut() {
+    const h = F.card[F.cur];
+    if (!h.shots.length) { toast('Enter the hole length first'); return; }
+    if (F.next && F.next.pen) { const last = h.shots[h.shots.length - 1]; last.pen = (num(last.pen) || 0) + 1; }
+    h.holed = true; F.touched = true;
+    persistCard(true);
+    const x = holeInfo(h);
+    toast(`Hole ${h.n}: ${x.score} · ${scoreName(x.score - x.par)}`);
+    const nx = F.card.findIndex((y, i) => i > F.cur && !y.holed);
+    if (nx >= 0) F.cur = nx;
+    F.next = null;
+    refreshCard(true);
+  },
+  undoShot() {
+    const h = F.card[F.cur];
+    if (h.holed) h.holed = false;
+    else if (h.shots.length > 1) { h.shots.pop(); h.shots[h.shots.length - 1].pen = 0; }
+    F.next = null; F.touched = true;
+    persistCard(true); refreshCard();
+  },
+  finishRound() {
+    if (!cardSummary(F).holes) { toast('Finish at least one hole first'); return; }
+    persistCard(true);
+    const rec = S.records[F.id], sid = F.studentId;
+    F = null;
+    location.hash = '#/s/' + sid + '?t=rounds';
+    if (S.mode === 'coach') setTimeout(() => offerRoundSummary(rec), 350);
   },
   delRecord(el) {
     const r = S.records[el.dataset.id];
@@ -1012,6 +1383,21 @@ function onField(el) {
     return;
   }
   if (el.id === 'coachName') { S.coachName = el.value; save(); return; }
+  if (F && F.kind === 'round' && F.mode === 'card') {
+    if (el.id === 'nextD') { F.next.d = el.value; return; }
+    if (el.id === 'nextPen') { F.next.pen = el.checked; return; }
+    if (el.id === 'holeLen') {
+      const h = F.card[F.cur], v = num(el.value);
+      h.len = v > 0 ? Math.round(units().fromLong(v)) : null;
+      if (h.len) { if (!h.shots.length) h.shots = [{ lie: 'T', d: h.len }]; else if (h.shots[0].lie === 'T') h.shots[0].d = h.len; }
+      else if (h.shots.length === 1 && !h.holed) h.shots = [];
+      F.touched = true;
+      $('#shotList').innerHTML = shotListHtml(h);
+      if (!F.next || h.shots.length <= 1) { F.next = { hole: F.cur, lie: defaultLie(h), d: F.next ? F.next.d : '', pen: false }; $('#entry').innerHTML = entryHtml(h); }
+      persistCard();
+      return;
+    }
+  }
   if (!F || !el.dataset.f) return;
   F.touched = true;
   const f = el.dataset.f;
@@ -1023,6 +1409,23 @@ function onField(el) {
     return;
   }
   F[f] = el.value;
+  if (F.kind === 'round' && (f === 'mode' || f === 'plan' || f === 'start')) {
+    if (f !== 'mode') F[f] = num(el.value);
+    if (F.mode === 'card' && (f !== 'mode' || !F.card)) { F.card = makeCard(num(F.plan), num(F.start), F.course); F.cur = 0; F.next = null; }
+    render(false);
+    return;
+  }
+  if (F.kind === 'round' && F.mode === 'card') {
+    if (f === 'course' && !cardProgress()) {
+      const key = el.value.trim().toLowerCase();
+      if (key && key !== F.loadedFrom) {
+        const fresh = makeCard(num(F.plan), num(F.start), el.value);
+        if (fresh.some(h => h.len)) { F.card = fresh; F.loadedFrom = key; F.cur = 0; F.next = null; refreshCard(); toast('Pars & lengths loaded from the last round here'); }
+      }
+    }
+    if (F.id !== 'new') persistCard();
+    return;
+  }
   if (F.kind === 'round') {
     if (f === 'holes') {
       const h = num(el.value);
@@ -1036,6 +1439,7 @@ function onField(el) {
   }
 }
 document.addEventListener('focusin', e => { if (e.target.matches('.made, .att')) e.target.select(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nextD') { e.preventDefault(); actions.addShot(); } });
 document.addEventListener('submit', e => {
   e.preventDefault();
   const form = e.target, fd = new FormData(form);
@@ -1058,6 +1462,8 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.type === 'radio' && e.target.dataset.f) { onField(e.target); return; }
+  if (e.target.id === 'nextPen') { onField(e.target); return; }
+  if (e.target.name === 'units') { S.units = e.target.value; save(); toast('Distances in ' + (S.units === 'yd' ? 'yards & feet' : 'metres')); return; }
   if (e.target.id !== 'importFile' || !e.target.files[0]) return;
   e.target.files[0].text().then(t => {
     const data = JSON.parse(t);
