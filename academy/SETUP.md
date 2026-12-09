@@ -11,16 +11,16 @@ Link app: https://miygolf.github.io/academy/
 
 ## Buka / tutup app (ON / OFF)
 
-Sekarang app ini **OFF** (tersembunyi). Sesiapa yang buka link nampak "Not open right now".
+Sekarang app ini **ON** (terbuka untuk coach dan parent). Bila **OFF**, sesiapa yang buka link nampak "Not open right now".
 
-- Head coach masih boleh guna di phone sendiri: buka **https://miygolf.github.io/academy/?owner** sekali. Phone itu akan diingat.
+- Bila OFF, head coach masih boleh guna di phone sendiri: buka **https://miygolf.github.io/academy/?owner** sekali. Phone itu akan diingat.
 - Untuk **ON**: di GitHub, buka fail `academy/index.html` › ✎ Edit › tukar `window.ACADEMY_OPEN = false;` jadi `true` › Commit. Atau minta Claude "on academy".
 - Untuk **OFF** semula: tukar balik jadi `false`.
 - Data tidak hilang bila OFF. Ia cuma sembunyi app.
 
 ## 1. Head coach: buat akademi (sekali sahaja)
 
-1. Buka **https://miygolf.github.io/academy/?owner&setup** di phone anda (`?owner` perlu selagi app OFF).
+1. Buka **https://miygolf.github.io/academy/?setup** di phone anda (kalau app OFF, guna `?owner&setup`).
 2. Isi nama akademi (contoh: RISE Golf Academy) dan nama anda. Tekan **I'm the head coach**.
 3. Tekan **Install** (Android) atau Share › **Add to Home Screen** (iPhone).
 
