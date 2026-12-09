@@ -1,9 +1,9 @@
-// MIY Golf Academy - cloud sync backend (Google Apps Script + Google Sheet)
+// RIISE Academy - cloud sync backend (Google Apps Script + Google Sheet)
 // For an academy with several coaches: the head coach sees everyone, each coach sees only their own students.
 // Setup: academy/SETUP.md. Paste ALL of this into a new project at script.google.com,
 // Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone,
 // then paste the Web app URL (ends with /exec) in the app: Settings > Cloud sync > Connect.
-// A Google Sheet "MIY Academy Data" is made in your Drive for the data (tab "records").
+// A Google Sheet "RIISE Academy Data" is made in your Drive for the data (tab "records").
 // To update this code later: Deploy > Manage deployments > Edit > Version: New version.
 var SHEET_NAME = 'records';
 var HEADERS = ['id', 'type', 'studentId', 'coachId', 'updatedAt', 'seq', 'deleted', 'json'];
@@ -93,7 +93,7 @@ function spreadsheet_() {
   if (id) {
     try { return SpreadsheetApp.openById(id); } catch (err) { id = null; } // deleted: make a new one
   }
-  ss = SpreadsheetApp.create('MIY Academy Data');
+  ss = SpreadsheetApp.create('RIISE Academy Data');
   props.setProperty('SHEET_ID', ss.getId());
   return ss;
 }

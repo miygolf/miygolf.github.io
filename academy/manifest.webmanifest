@@ -1,7 +1,7 @@
 {
   "id": "/academy/",
-  "name": "MIY Golf Academy",
-  "short_name": "MIY Academy",
+  "name": "RIISE Academy",
+  "short_name": "RIISE Academy",
   "description": "Practice scores, rounds and progress for every coach and student in a golf academy.",
   "start_url": "./",
   "scope": "./",

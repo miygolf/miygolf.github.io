@@ -1,4 +1,4 @@
-/* MIY Golf Academy — practice scoring & stats PWA for an academy with several coaches.
+/* RIISE Academy — practice scoring & stats PWA for an academy with several coaches.
    Separate from /practice/ (the single-coach app): its own data on the phone and its own Google Sheet.
    Head coach sees every coach and student; each coach sees only their own students; parents see their child.
    Sync backend: backend/Code.gs. */
@@ -120,7 +120,7 @@ function students(coachId) {
   return list.sort(byName);
 }
 const academy = () => S.records.academy || { name: '' };
-const academyName = () => academy().name || 'MIY Golf Academy';
+const academyName = () => academy().name || 'RIISE Academy';
 // Logo: the head coach picks one in Settings; every coach and parent sees it.
 const LOGOS = [{ id: 'riise', name: 'RIISE', src: 'icons/icon-192.png' }, { id: 'miy', name: 'MIY Golf', src: 'logos/miy-192.png' }];
 function logoUrl() {
@@ -627,7 +627,7 @@ function updateTop() {
   if (!pill) return;
   let cls = 'idle', txt = 'Local only';
   const bn = $('#brandName');
-  if (bn) bn.textContent = S.mode === 'coach' || S.records.academy ? academyName() : 'MIY Golf Academy';
+  if (bn) bn.textContent = S.mode === 'coach' || S.records.academy ? academyName() : 'RIISE Academy';
   const logo = logoUrl(), bi = $('.brand img');
   if (bi && bi.getAttribute('src') !== logo) {
     bi.src = logo;
@@ -679,7 +679,7 @@ let backendCode = null;
 function installBanner() {
   if (isStandalone()) return '';
   if (deferredPrompt) {
-    return `<div class="banner"><div><b>Install the app</b><span>Keep MIY Academy on your home screen. Works offline.</span></div><button class="btn small" data-act="install">Install</button></div>`;
+    return `<div class="banner"><div><b>Install the app</b><span>Keep RIISE Academy on your home screen. Works offline.</span></div><button class="btn small" data-act="install">Install</button></div>`;
   }
   if (isIOS && !S.hideIosHint) {
     return `<div class="banner"><div><b>Add to Home Screen</b><span>In Safari, tap the Share button <span aria-hidden="true">⬆︎</span>, then “Add to Home Screen”.</span></div><button class="icon-btn" data-act="hideIos" aria-label="Hide">✕</button></div>`;
@@ -694,7 +694,7 @@ function welcomeView() {
   return `
   <section class="welcome">
     <img src="${esc(logoUrl())}" alt="" class="welcome-logo">
-    <h1>MIY Golf Academy</h1>
+    <h1>RIISE Academy</h1>
     <p class="lead">Practice scores, rounds and progress for every coach and student in your academy.</p>
     <div class="card">
       <h2>Coach, parent or student</h2>
@@ -899,7 +899,7 @@ function moveView(sid) {
 }
 function inviteModal(c, key) {
   const link = inviteLink(c, key);
-  const msg = `Hi ${c.name}! You're added as a coach in ${academyName()} on the MIY Golf Academy app.\n\nOpen this link on your phone, then tap "Install" (Android) or Share › "Add to Home Screen" (iPhone). You will see your own students there.\n\n${link}\n\nKeep this link private — it's your coach access.\n\n— ${me().name}`;
+  const msg = `Hi ${c.name}! You're added as a coach in ${academyName()} on the RIISE Academy app.\n\nOpen this link on your phone, then tap "Install" (Android) or Share › "Add to Home Screen" (iPhone). You will see your own students there.\n\n${link}\n\nKeep this link private — it's your coach access.\n\n— ${me().name}`;
   openModal(`<h2>Invite link for ${esc(c.name)}</h2>
     <p class="muted">Send it to ${esc(c.name)} only. It gives coach access to their own students.</p>
     <div class="linkbox">${esc(link)}</div>
@@ -1235,7 +1235,7 @@ function settingsView() {
           <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> and sign in with the academy's Google account. On a phone, turn on <b>Desktop site</b> (Chrome menu ⋮) or <b>Request Desktop Website</b> (Safari aA). Make a <b>New project</b>.</li>
           <li>Delete the code that is there and paste the code from <a href="backend/Code.gs" target="_blank" rel="noopener">this file</a> <button class="link" data-act="copyCode">(copy code)</button>. Tap Save 💾. <b>Use this academy code</b>, not the code from the single-coach app.</li>
           <li><b>Deploy › New deployment</b> › ⚙ › <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Deploy › Authorize › Advanced › Go to project › Allow.</li>
-          <li>Copy the <b>Web app URL</b> (ends with <code>/exec</code>) and paste it below. A Google Sheet called “MIY Academy Data” is made in your Drive for the data.</li>
+          <li>Copy the <b>Web app URL</b> (ends with <code>/exec</code>) and paste it below. A Google Sheet called “RIISE Academy Data” is made in your Drive for the data.</li>
         </ol>
         <label class="field"><span>Web app URL</span><input id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
         <button class="btn green" data-act="connect">Connect</button>
@@ -1284,7 +1284,7 @@ function settingsView() {
       <div class="row-btns"><button class="btn ghost-dark" data-act="export">Export backup</button><label class="btn ghost-dark file-btn">Import<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
     </div>` : ''}
     <div class="card"><h2>This phone</h2>
-      <p class="muted small">Mode: ${admin ? 'Head coach' : S.mode === 'coach' ? 'Coach' : 'Parent / student'} · MIY Golf Academy ${VERSION}</p>
+      <p class="muted small">Mode: ${admin ? 'Head coach' : S.mode === 'coach' ? 'Coach' : 'Parent / student'} · RIISE Academy ${VERSION}</p>
       <button class="btn danger-link" data-act="reset">Reset this phone</button>
     </div>
   </section>`;
@@ -1648,7 +1648,7 @@ const actions = {
     const data = { app: 'miy-academy', version: VERSION, exportedAt: new Date().toISOString(), records: Object.values(S.records) };
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
-    a.download = `miy-academy-backup-${today()}.json`;
+    a.download = `riise-academy-backup-${today()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
   },
   reset() {
@@ -1806,7 +1806,7 @@ document.addEventListener('change', e => {
       if (!local || (r.updatedAt || 0) > (local.updatedAt || 0)) { S.records[r.id] = r; S.dirty[r.id] = 1; n++; }
     });
     save(); queueSync(); toast(`Imported ${n} item${n === 1 ? '' : 's'}`); render(false);
-  }).catch(() => toast('That file is not an MIY Golf Academy backup'));
+  }).catch(() => toast('That file is not a RIISE Academy backup'));
 });
 window.addEventListener('hashchange', () => { closeModal(); render(); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(false); });
@@ -1830,7 +1830,7 @@ function closedView() {
   $('.top-right').hidden = true;
   app.innerHTML = `<section class="welcome">
     <img src="${esc(logoUrl())}" alt="" class="welcome-logo">
-    <h1>MIY Golf Academy</h1>
+    <h1>RIISE Academy</h1>
     <div class="card"><h2>Not open right now</h2>
       <p class="muted">This app is switched off at the moment. Please check again later, or ask your coach.</p>
       <a class="btn green" href="/">Go to MIY Golf</a>

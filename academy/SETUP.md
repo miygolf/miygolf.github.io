@@ -1,4 +1,4 @@
-# MIY Golf Academy — panduan setup
+# RIISE Academy — panduan setup
 
 App untuk akademi yang ada ramai coach (contoh: RIISE Golf Academy).
 Ini app **berasingan** daripada MIY Golf Practice (`/practice/`). Data, link dan Google Sheet dia lain. App lama tak terusik.
@@ -35,7 +35,7 @@ Perlu sebelum boleh tambah coach atau share dengan parent.
 4. **Deploy › New deployment › Web app**. Execute as: **Me**. Who has access: **Anyone**. Deploy › Authorize › Allow.
 5. Copy **Web app URL** (hujung `/exec`), paste dalam app, tekan **Connect**.
 
-Sheet "MIY Academy Data" akan dibuat dalam Google Drive akaun itu.
+Sheet "RIISE Academy Data" akan dibuat dalam Google Drive akaun itu.
 
 Tip phone: kalau script.google.com susah, hidupkan **Desktop site** (Chrome ⋮), atau buat langkah ini di laptop.
 Kalau keluar "Request access", buka dalam tetingkap Incognito dengan satu akaun Google sahaja.
