@@ -5,7 +5,8 @@ App: **https://miygolf.github.io/practice/**
 ## 1. Install kat phone coach
 - **Android (Chrome):** buka link, tekan **Install** (atau menu ⋮ › *Install app*).
 - **iPhone (Safari):** buka link, tekan butang Share ⬆︎ › **Add to Home Screen**.
-- Buka app › **I'm the coach**.
+- Buka link coach (rahsia, jangan share): **https://miygolf.github.io/practice/?coach** › tekan **I'm the coach**.
+  Parent/student tak nampak butang ni — diorang cuma nampak kotak untuk paste link dari coach.
 
 ## 2. Guna hari-hari
 1. **+ Add student** — nama, level, handicap, no WhatsApp parent.

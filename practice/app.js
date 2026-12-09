@@ -360,6 +360,9 @@ function installBanner() {
   return '';
 }
 
+// The coach button only shows on the coach's own link: miygolf.github.io/practice/?coach
+// (parents and students only see the box for their link).
+const coachEntry = () => /[?&]coach\b/.test(location.search);
 function welcomeView() {
   return `
   <section class="welcome">
@@ -372,11 +375,11 @@ function welcomeView() {
       <label class="field"><span>Link from coach</span><input id="pasteLink" placeholder="https://miygolf.github.io/practice/?join=…" autocomplete="off"></label>
       <div class="row-btns"><button class="btn" data-act="joinPaste">Open link</button><button class="btn ghost" data-act="pasteClip">Paste</button></div>
     </div>
-    <div class="card">
+    ${coachEntry() ? `<div class="card">
       <h2>Coach</h2>
       <p class="muted">Keep scores for all your students on this phone. Turn on cloud sync later to share live progress with parents.</p>
       <button class="btn green" data-act="beCoach">I'm the coach</button>
-    </div>
+    </div>` : ''}
     ${installBanner()}
   </section>`;
 }
@@ -831,7 +834,7 @@ async function copyText(text) {
 
 /* ---------------- actions ---------------- */
 const actions = {
-  beCoach() { S.mode = 'coach'; save(); location.hash = '#/'; render(); },
+  beCoach() { S.mode = 'coach'; save(); history.replaceState(null, '', appBase() + '#/'); render(); },
   async pasteClip() {
     try { const t = await navigator.clipboard.readText(); $('#pasteLink').value = t; } catch (e) { toast('Long-press the box and choose Paste'); }
   },
