@@ -66,6 +66,12 @@ Coach buka student › **Share** › **Send link on WhatsApp**. Parent buka link
 
 Semua coach guna senarai drill yang sama, supaya markah boleh dibanding. Hanya head coach boleh tambah atau buang drill (⚙ Settings).
 
+## Tukar logo
+
+⚙ Settings › **Academy logo**: pilih **RIISE**, **MIY Golf**, atau **Upload a logo** (gambar sendiri, PNG/JPG, lebih cantik kalau segi empat sama).
+Semua coach dan parent nampak logo baru selepas sync. Hanya head coach boleh tukar.
+Ikon app di home screen phone mungkin kekal logo RIISE.
+
 ## 8. Guna di phone lain
 
 - Head coach: ⚙ Settings › **Use on another phone**. Link ini bagi akses penuh, jangan share.
