@@ -1,22 +1,9 @@
-/**
- * MIY Golf Practice — cloud sync backend (Google Apps Script + Google Sheet)
- *
- * Setup (boleh buat dari phone) — tengok juga practice/SETUP.md:
- *  1. Buka script.google.com (Chrome: tick "Desktop site") > New project.
- *  2. Padam semua kod, paste SEMUA fail ni. Save.
- *  3. Deploy > New deployment > Type: Web app
- *       Execute as: Me
- *       Who has access: Anyone
- *     Klik Deploy, benarkan (Authorize) akaun Google anda.
- *  4. Copy "Web app URL" (hujung dia /exec) dan paste dalam app:
- *     Settings > Cloud sync > Connect.
- *
- * Google Sheet "MIY Practice Data" dibuat sendiri dalam Google Drive anda bila
- * app connect kali pertama (atau guna Sheet yang script ni attach, kalau buka
- * dari Extensions > Apps Script). Data dalam tab "records". Jangan ubah nama kolum.
- * Bila update kod ni nanti: Deploy > Manage deployments > Edit > Version: New version.
- */
-
+// MIY Golf Practice - cloud sync backend (Google Apps Script + Google Sheet)
+// Setup: practice/SETUP.md. Paste ALL of this into a new project at script.google.com,
+// Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone,
+// then paste the Web app URL (ends with /exec) in the app: Settings > Cloud sync > Connect.
+// A Google Sheet "MIY Practice Data" is made in your Drive for the data (tab "records").
+// To update this code later: Deploy > Manage deployments > Edit > Version: New version.
 var SHEET_NAME = 'records';
 var HEADERS = ['id', 'type', 'studentId', 'updatedAt', 'seq', 'deleted', 'json'];
 var STUDENT_TYPES = { session: true, round: true };
@@ -50,7 +37,7 @@ function handle_(req) {
   }
 }
 
-/** The first coach device to connect sets the coach key. Later devices must use the same key. */
+// The first coach device to connect sets the coach key. Later devices must use the same key.
 function claim_(req) {
   var props = PropertiesService.getScriptProperties();
   var current = props.getProperty('COACH_KEY');
@@ -64,7 +51,7 @@ function claim_(req) {
   return { ok: false, error: 'This sheet is already connected to another coach key. Use the coach device link from your first phone.' };
 }
 
-/** The Sheet this script is attached to, or one it made itself in the owner's Drive. */
+// The Sheet this script is attached to, or one it made itself in the owner's Drive.
 function spreadsheet_() {
   var ss = null;
   try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (err) { ss = null; }
@@ -72,7 +59,7 @@ function spreadsheet_() {
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty('SHEET_ID');
   if (id) {
-    try { return SpreadsheetApp.openById(id); } catch (err) { /* deleted: make a new one */ }
+    try { return SpreadsheetApp.openById(id); } catch (err) { id = null; } // deleted: make a new one
   }
   ss = SpreadsheetApp.create('MIY Practice Data');
   props.setProperty('SHEET_ID', ss.getId());
