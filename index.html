@@ -195,6 +195,18 @@
   .contact-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
   .contact-grid .card a { color: var(--green-700); font-weight: 600; word-break: break-word; }
   footer { padding: 28px 0 40px; color: var(--muted); font-size: .88rem; text-align: center; }
+  footer a { color: var(--green-700); font-weight: 600; }
+
+  /* Practice app */
+  .app-card { display: grid; gap: 20px; align-items: start; padding: 26px; border-radius: 20px; color: #fff;
+    background: radial-gradient(600px 260px at 90% -10%, rgba(195,154,63,.25), transparent 60%), linear-gradient(160deg, var(--green-900), var(--green-700)); }
+  @media (min-width: 720px) { .app-card { grid-template-columns: auto 1fr; padding: 34px; } }
+  .app-card img { width: 84px; height: 84px; border-radius: 22px; background: #fff; box-shadow: 0 0 0 2px var(--gold); }
+  .app-card h2 { font-size: clamp(1.6rem, 4vw, 2.1rem); margin: 8px 0 10px; }
+  .app-card p { margin: 0 0 12px; color: rgba(255,255,255,.86); max-width: 38em; }
+  .app-card ul { margin: 0 0 20px; padding-left: 20px; color: rgba(255,255,255,.86); }
+  .app-card li { margin-bottom: 4px; }
+  .app-card .app-note { margin: 14px 0 0; font-size: .86rem; color: rgba(255,255,255,.7); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -206,6 +218,7 @@
     <nav class="nav-links">
       <a class="hide-sm" href="#about">About</a>
       <a class="hide-sm" href="#services">Lessons</a>
+      <a class="hide-sm" href="#app">Practice app</a>
       <a class="hide-sm" href="#contact">Contact</a>
       <a class="btn small js-book" href="#book">Book now</a>
     </nav>
@@ -322,6 +335,26 @@
         <button class="btn green" type="submit">Send booking request via WhatsApp</button>
         <p class="note">This is a request, not a confirmed slot — you'll get a WhatsApp reply to confirm.</p>
       </form>
+    </div>
+  </section>
+
+  <section class="app-promo" id="app">
+    <div class="wrap">
+      <div class="app-card">
+        <img src="practice/icons/icon-192.png" alt="" width="84" height="84">
+        <div class="app-text">
+          <div class="eyebrow">For students &amp; parents</div>
+          <h2>MIY Golf Practice app</h2>
+          <p>Practice scores, round stats and strokes gained — updated after every lesson. Install it on your phone and follow your progress.</p>
+          <ul>
+            <li>Practice drills scored out of 100, with progress charts</li>
+            <li>Rounds hole by hole: fairways, greens, putts and strokes gained</li>
+            <li>Log home practice — your coach sees it</li>
+          </ul>
+          <a class="btn" href="practice/">Open the practice app</a>
+          <p class="app-note">Students: open the personal link Coach Iqbal sends you on WhatsApp to see your own scores.</p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -770,7 +803,7 @@ if (CONFIG.schedule.length) {
     CONFIG.outsideArea ? el("p", { textContent: `${CONFIG.outsideArea}s: please ask on WhatsApp` }) : ""));
 }
 
-$("footerText").textContent = `© ${now.getFullYear()} ${CONFIG.brand}. All rights reserved.`;
+$("footerText").innerHTML = `© ${now.getFullYear()} ${CONFIG.brand}. All rights reserved. · <a href="practice/">Practice app</a>`;
 </script>
 </body>
 </html>
