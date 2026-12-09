@@ -324,6 +324,15 @@ ul.can li::before { position: absolute; left: 2px; top: 3px; font-weight: 800; }
 ul.can li.yes::before { content: "✓"; color: var(--green-500); }
 ul.can li.no::before { content: "✕"; color: var(--danger); }
 ul.plain li { padding: 3px 0; }
+.logo-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 12px; }
+.logo-pick label { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--paper); cursor: pointer; font-size: .86rem; font-weight: 600; text-align: center; }
+.logo-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.logo-pick img, .logo-pick .plus { width: 56px; height: 56px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--line); object-fit: contain; }
+.logo-pick .plus { display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: var(--muted); }
+.logo-pick label:has(input:checked) { border: 2px solid var(--green-700); background: var(--green-100); }
+.logo-pick label:has(input:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+
 .move-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .move-opt { display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 16px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }

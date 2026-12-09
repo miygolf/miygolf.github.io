@@ -121,6 +121,32 @@ function students(coachId) {
 }
 const academy = () => S.records.academy || { name: '' };
 const academyName = () => academy().name || 'MIY Golf Academy';
+// Logo: the head coach picks one in Settings; every coach and parent sees it.
+const LOGOS = [{ id: 'riise', name: 'RIISE', src: 'icons/icon-192.png' }, { id: 'miy', name: 'MIY Golf', src: 'logos/miy-192.png' }];
+function logoUrl() {
+  const a = academy();
+  if (a.logo === 'custom' && /^data:image\/(png|jpeg);base64,/.test(a.logoData || '')) return a.logoData;
+  return (LOGOS.find(l => l.id === a.logo) || LOGOS[0]).src;
+}
+function setAcademy(patch) { return put(Object.assign({}, academy(), { id: 'academy', type: 'academy' }, patch)); }
+// Shrink an uploaded logo to a small square picture (white background) so it syncs quickly.
+function logoFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const N = 192, c = document.createElement('canvas'); c.width = c.height = N;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, N, N);
+      const k = Math.min(N / img.width, N / img.height) * 0.86, w = img.width * k, h = img.height * k;
+      g.drawImage(img, (N - w) / 2, (N - h) / 2, w, h);
+      URL.revokeObjectURL(url);
+      let q = 0.9, out = c.toDataURL('image/jpeg', q);
+      while (out.length > 40000 && q > 0.4) { q -= 0.15; out = c.toDataURL('image/jpeg', q); }
+      resolve(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad')); };
+    img.src = url;
+  });
+}
 // Coaches in the academy, head coach first. Removed coaches are kept for history but not listed.
 const coaches = () => all('coach').filter(c => !c.removed).sort((a, b) => (b.id === academy().adminId) - (a.id === academy().adminId) || byName(a, b));
 const coachById = id => S.records[id] && S.records[id].type === 'coach' ? S.records[id] : null;
@@ -602,6 +628,11 @@ function updateTop() {
   let cls = 'idle', txt = 'Local only';
   const bn = $('#brandName');
   if (bn) bn.textContent = S.mode === 'coach' || S.records.academy ? academyName() : 'MIY Golf Academy';
+  const logo = logoUrl(), bi = $('.brand img');
+  if (bi && bi.getAttribute('src') !== logo) {
+    bi.src = logo;
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(l => { l.href = logo; });
+  }
   if (S.mode === null) { pill.hidden = true; return; }
   pill.hidden = false;
   if (!syncConfigured()) { cls = 'idle'; txt = 'Local only'; }
@@ -662,7 +693,7 @@ const setupEntry = () => /[?&]setup\b/.test(location.search);
 function welcomeView() {
   return `
   <section class="welcome">
-    <img src="icons/icon-192.png" alt="" class="welcome-logo">
+    <img src="${esc(logoUrl())}" alt="" class="welcome-logo">
     <h1>MIY Golf Academy</h1>
     <p class="lead">Practice scores, rounds and progress for every coach and student in your academy.</p>
     <div class="card">
@@ -674,7 +705,7 @@ function welcomeView() {
     ${setupEntry() ? `<form class="card form" id="setupForm">
       <h2>Set up a new academy</h2>
       <p class="muted">For the head coach. You will see every coach and every student. Coaches join later with an invite link from you.</p>
-      <label class="field"><span>Academy name</span><input name="academy" required placeholder="e.g. RISE Golf Academy" autocomplete="off"></label>
+      <label class="field"><span>Academy name</span><input name="academy" required placeholder="e.g. RIISE Golf Academy" autocomplete="off"></label>
       <label class="field"><span>Your name</span><input name="me" required placeholder="e.g. Coach Iqbal" autocomplete="off"></label>
       <button class="btn green" type="submit">I'm the head coach</button>
     </form>` : ''}
@@ -1222,6 +1253,16 @@ function settingsView() {
     ${admin ? `<div class="card form">
       <label class="field"><span>Academy name</span><input id="academyName" value="${esc(academy().name || '')}"></label>
       <label class="field"><span>Your name (used in messages to parents and coaches)</span><input id="myName" value="${esc(me().name)}"></label>
+    </div>
+    <div class="card"><h2>Academy logo</h2>
+      <p class="muted small">Shows in the app for every coach and parent in the academy.</p>
+      <div class="logo-pick">
+        ${LOGOS.map(l => `<label><input type="radio" name="logo" value="${l.id}" ${(academy().logo || 'riise') === l.id ? 'checked' : ''}><img src="${l.src}" alt=""><span>${esc(l.name)}</span></label>`).join('')}
+        ${academy().logoData ? `<label><input type="radio" name="logo" value="custom" ${academy().logo === 'custom' ? 'checked' : ''}><img src="${esc(academy().logoData)}" alt=""><span>Your own</span></label>`
+          : `<label for="logoFile"><span class="plus" aria-hidden="true">+</span><span>Your own</span></label>`}
+      </div>
+      <label class="btn ghost-dark file-btn full">Upload a logo<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+      <p class="muted small">Square logos look best. The icon on the phone's home screen may keep the RIISE logo.</p>
     </div>` : ''}
     ${syncCard}
     <div class="card"><h2>Academy drills</h2>
@@ -1745,7 +1786,13 @@ document.addEventListener('submit', e => {
 document.addEventListener('change', e => {
   if (e.target.type === 'radio' && e.target.dataset.f) { onField(e.target); return; }
   if (e.target.id === 'nextPen') { onField(e.target); return; }
-  if (e.target.id === 'academyName' && e.target.value.trim()) { put(Object.assign({}, academy(), { id: 'academy', type: 'academy', name: e.target.value.trim() })); updateTop(); toast('Saved'); return; }
+  if (e.target.id === 'academyName' && e.target.value.trim()) { setAcademy({ name: e.target.value.trim() }); updateTop(); toast('Saved'); return; }
+  if (e.target.name === 'logo' && isAdmin()) { setAcademy({ logo: e.target.value }); updateTop(); toast('Logo changed'); return; }
+  if (e.target.id === 'logoFile' && e.target.files[0] && isAdmin()) {
+    logoFromFile(e.target.files[0]).then(data => { setAcademy({ logo: 'custom', logoData: data }); updateTop(); render(false); toast('Logo changed'); })
+      .catch(() => toast('Could not read that picture. Try a PNG or JPG.'));
+    return;
+  }
   if (e.target.id === 'myName' && e.target.value.trim()) { put(Object.assign({}, me(), { name: e.target.value.trim() })); toast('Saved'); return; }
   if (e.target.name === 'units') { S.units = e.target.value; save(); toast('Distances in ' + (S.units === 'yd' ? 'yards & feet' : 'metres')); return; }
   if (e.target.id !== 'importFile' || !e.target.files[0]) return;
@@ -1782,7 +1829,7 @@ function academyClosed() {
 function closedView() {
   $('.top-right').hidden = true;
   app.innerHTML = `<section class="welcome">
-    <img src="icons/icon-192.png" alt="" class="welcome-logo">
+    <img src="${esc(logoUrl())}" alt="" class="welcome-logo">
     <h1>MIY Golf Academy</h1>
     <div class="card"><h2>Not open right now</h2>
       <p class="muted">This app is switched off at the moment. Please check again later, or ask your coach.</p>
