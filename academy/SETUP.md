@@ -1,6 +1,6 @@
 # MIY Golf Academy — panduan setup
 
-App untuk akademi yang ada ramai coach (contoh: RISE Golf Academy).
+App untuk akademi yang ada ramai coach (contoh: RIISE Golf Academy).
 Ini app **berasingan** daripada MIY Golf Practice (`/practice/`). Data, link dan Google Sheet dia lain. App lama tak terusik.
 
 - **Head coach** (anda): nampak semua coach dan semua student.
@@ -21,7 +21,7 @@ Sekarang app ini **ON** (terbuka untuk coach dan parent). Bila **OFF**, sesiapa 
 ## 1. Head coach: buat akademi (sekali sahaja)
 
 1. Buka **https://miygolf.github.io/academy/?setup** di phone anda (kalau app OFF, guna `?owner&setup`).
-2. Isi nama akademi (contoh: RISE Golf Academy) dan nama anda. Tekan **I'm the head coach**.
+2. Isi nama akademi (contoh: RIISE Golf Academy) dan nama anda. Tekan **I'm the head coach**.
 3. Tekan **Install** (Android) atau Share › **Add to Home Screen** (iPhone).
 
 ## 2. Hidupkan cloud sync (sekali sahaja, ~5 minit)

@@ -1,6 +1,6 @@
 /* MIY Golf Academy — service worker: works offline, updates in the background. */
-const CACHE = 'miy-academy-v2';
-const ASSETS = ['./', './index.html', './app.css?v=2', './app.js?v=2', './manifest.webmanifest',
+const CACHE = 'miy-academy-v3';
+const ASSETS = ['./', './index.html', './app.css?v=2', './app.js?v=3', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

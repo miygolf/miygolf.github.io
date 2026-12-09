@@ -674,7 +674,7 @@ function welcomeView() {
     ${setupEntry() ? `<form class="card form" id="setupForm">
       <h2>Set up a new academy</h2>
       <p class="muted">For the head coach. You will see every coach and every student. Coaches join later with an invite link from you.</p>
-      <label class="field"><span>Academy name</span><input name="academy" required placeholder="e.g. RISE Golf Academy" autocomplete="off"></label>
+      <label class="field"><span>Academy name</span><input name="academy" required placeholder="e.g. RIISE Golf Academy" autocomplete="off"></label>
       <label class="field"><span>Your name</span><input name="me" required placeholder="e.g. Coach Iqbal" autocomplete="off"></label>
       <button class="btn green" type="submit">I'm the head coach</button>
     </form>` : ''}
