@@ -1,0 +1,130 @@
+# MIY Golf Performance — *Feel The Motion*
+
+A mobile-first golf app (PWA) for players and coaches: GPS distances, scorecard,
+shot tracking, club distances, performance analytics and coaching.
+
+Built with React, TypeScript, Tailwind CSS and Vite. Data is saved on the
+device first (IndexedDB), so it works offline, and syncs to Supabase when the
+player is signed in and online.
+
+- **Preview (GitHub Pages):** https://miygolf.github.io/performance/
+- **Production:** Vercel (see *Deploy to Vercel* below)
+
+## Build phases
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | PWA, dashboard, navigation, profile & settings, accounts, sync engine | **Done** |
+| 2 | GPS, course selection, 9/18-hole scorecard (offline) | Next |
+| 3 | Shot tracker, My Bag club distances | Planned |
+| 4 | Performance analytics and charts | Planned |
+| 5 | Coach dashboard, students, lessons, reports | Planned |
+
+## Run it on your computer
+
+You need Node.js 20 or newer.
+
+```bash
+cd performance-app
+npm install
+cp .env.example .env.local   # optional: add Supabase keys (see below)
+npm run dev                  # opens on http://localhost:5173
+```
+
+Without Supabase keys the app still works fully, in **device-only** mode: no
+account, everything stays on that phone.
+
+Other commands:
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Production build into `dist/` (for Vercel) |
+| `npm run build:pages` | Build into `../performance/` for the GitHub Pages preview |
+| `npm run typecheck` | Type-check only |
+| `npm run icons` | Re-make the PNG icons from `public/icons/logo.svg` |
+
+## Set up Supabase (accounts + cloud sync)
+
+1. Go to https://supabase.com → **New project**. Pick a region close to your
+   players (e.g. Singapore) and save the database password somewhere safe.
+2. **SQL Editor → New query.** Paste everything from
+   `supabase/migrations/001_profiles.sql` and press **Run**. (Later phases add
+   002, 003 … — run each new file once, in order.)
+3. **Authentication → Sign In / Providers → Email:** keep it on. Turn on
+   *Confirm email* (recommended).
+4. **Authentication → URL Configuration:**
+   - *Site URL:* your Vercel address, e.g. `https://miy-golf-performance.vercel.app`
+   - *Redirect URLs:* add the same address with `/**` at the end, plus
+     `http://localhost:5173/**` and `https://miygolf.github.io/performance/**`
+     if you use those.
+5. **Project Settings → API:** copy the *Project URL* and the *anon public*
+   key into `.env.local` (and into Vercel, below):
+
+   ```
+   VITE_SUPABASE_URL=https://xxxx.supabase.co
+   VITE_SUPABASE_ANON_KEY=eyJ...
+   ```
+
+### Keeping data safe
+
+- The **anon key is meant to be public** — it is built into the app. What keeps
+  data private is **Row Level Security** (RLS), which the SQL turns on: each
+  signed-in person can only read and change their own rows.
+- **Never** put the `service_role` key in the app, in `.env.local` or in Vercel
+  environment variables for this app. It bypasses RLS.
+- A coach will only see a student's data after the student links to that coach
+  (Phase 5). Choosing "Coach" in the profile does not unlock anyone's data.
+- One device is tied to one account: if a different account signs in on a phone
+  that already synced, sync stops until the data on that phone is erased.
+
+## Deploy to Vercel
+
+1. Push this repository to GitHub (already done for `miygolf/miygolf.github.io`).
+2. Go to https://vercel.com → **Add New… → Project** → import the repository.
+3. Settings on the import screen:
+   - **Root Directory:** `performance-app`
+   - **Framework Preset:** Vite (found automatically)
+   - **Build Command:** `npm run build` · **Output Directory:** `dist`
+4. **Environment Variables:** add `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_ANON_KEY` (Production, Preview and Development).
+5. Press **Deploy**. Every push to `main` then deploys again automatically.
+6. Optional: **Settings → Domains** to add your own domain, e.g.
+   `app.miygolf.com`. Add that address to Supabase *URL Configuration* too.
+
+`vercel.json` already sends every page address to the app (so refreshing on
+`/scorecard` works) and makes sure phones always get the newest service worker.
+
+## Install on Android
+
+Open the app in **Chrome** → menu **⋮** → **Install app** / **Add to Home
+screen**. The app also shows its own **Install** button when Chrome allows it.
+It opens full screen with the MIY Golf splash screen (Chrome builds the splash
+from the app name, the black background colour and the 512px icon in
+`manifest.json`).
+
+## How the app is put together
+
+```
+src/
+  App.tsx              routes
+  main.tsx             start-up: auth, auto-sync, persistent storage
+  components/          AppShell (top bar, bottom tabs, side rail), UI kit, lists
+  pages/               one file per screen
+  hooks/               useOnline, useInstall, live data hooks
+  lib/
+    db.ts              IndexedDB (Dexie): profile, rounds, outbox (sync queue)
+    sync.ts            pushes the outbox to Supabase, pulls newer data
+    auth.tsx           Supabase sign-in (password or email link)
+    stats.ts           scoring, fairway, GIR and putting statistics
+    sample.ts          optional demo rounds (marked "Sample", never synced)
+supabase/migrations/   database tables and security rules
+```
+
+**Offline:** the service worker (generated by `vite-plugin-pwa`) caches the
+whole app, so it opens with no signal. Every change is written to the device
+first and added to the *outbox*; the outbox is sent when the phone is back
+online (on reconnect, every 5 minutes, and with **Sync now**).
+
+**GPS and course data rule:** distances are only ever worked out from the
+phone's real GPS position and real course coordinates. No distances or course
+coordinates are made up. Where course data is missing, the app says so.

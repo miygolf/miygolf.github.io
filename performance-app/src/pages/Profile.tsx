@@ -1,0 +1,298 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Cloud, Download, LogOut, Mail, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { useProfile, usePendingCount } from '../hooks/useData'
+import { useOnline } from '../hooks/useOnline'
+import { useInstall } from '../hooks/useInstall'
+import { db, saveProfile } from '../lib/db'
+import { sendMagicLink, signInWithPassword, signOut, signUp, useAuth } from '../lib/auth'
+import { cloudConfigured } from '../lib/supabase'
+import { lastSync, syncNow } from '../lib/sync'
+import { clearSampleRounds, loadSampleRounds } from '../lib/sample'
+import type { Role, Units } from '../lib/types'
+import { formatHandicap } from '../lib/stats'
+import { Button, Card, Field, Notice, PageHeader, SectionTitle, Segmented, inputCls } from '../components/ui'
+
+export default function Profile() {
+  return (
+    <>
+      <PageHeader title="Profile & Settings" />
+      <PlayerForm />
+      <UnitsCard />
+      <SectionTitle>Account</SectionTitle>
+      <AccountCard />
+      <SectionTitle>Data synchronisation</SectionTitle>
+      <SyncCard />
+      <SectionTitle>App</SectionTitle>
+      <AppCard />
+      <SectionTitle>Your data</SectionTitle>
+      <DataCard />
+    </>
+  )
+}
+
+function PlayerForm() {
+  const p = useProfile()
+  const [name, setName] = useState('')
+  const [hcp, setHcp] = useState('')
+  const [club, setClub] = useState('')
+  const [role, setRole] = useState<Role>('player')
+  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const loadedAt = p.updatedAt
+
+  useEffect(() => {
+    setName(p.fullName)
+    setHcp(formatHandicap(p.handicap))
+    setClub(p.homeClub)
+    setRole(p.role)
+    // Refill only when the stored profile changes (e.g. after a sync).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadedAt])
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const trimmed = hcp.trim().replace(',', '.').replace(/^\+/, '-')
+    let handicap: number | null = null
+    if (trimmed) {
+      const n = Number(trimmed)
+      if (!Number.isFinite(n) || n < -10 || n > 54) return setMsg({ tone: 'error', text: 'Handicap must be a number between +10 and 54.' })
+      handicap = Math.round(n * 10) / 10
+    }
+    await saveProfile({ fullName: name.trim().slice(0, 80), handicap, homeClub: club.trim().slice(0, 80), role })
+    setMsg({ tone: 'success', text: 'Profile saved.' })
+  }
+
+  return (
+    <Card>
+      <form onSubmit={submit} className="space-y-4" noValidate>
+        <h2 className="font-semibold text-white">Player profile</h2>
+        <Field label="Name">
+          <input className={inputCls} value={name} onChange={e => setName(e.target.value)} autoComplete="name" placeholder="Your name" maxLength={80} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Handicap" hint="Plus handicap: use + (e.g. +2)">
+            <input className={inputCls} value={hcp} onChange={e => setHcp(e.target.value)} inputMode="decimal" placeholder="e.g. 12.4" />
+          </Field>
+          <Field label="Home club">
+            <input className={inputCls} value={club} onChange={e => setClub(e.target.value)} placeholder="Optional" maxLength={80} />
+          </Field>
+        </div>
+        <Field label="I use the app as">
+          <Segmented<Role> label="Role" value={role} onChange={setRole} options={[{ value: 'player', label: 'Player' }, { value: 'coach', label: 'Coach' }]} />
+        </Field>
+        {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+        <Button type="submit" variant="primary" className="w-full">
+          Save profile
+        </Button>
+      </form>
+    </Card>
+  )
+}
+
+function UnitsCard() {
+  const p = useProfile()
+  return (
+    <Card className="mt-3">
+      <Field label="Distance units">
+        <Segmented<Units> label="Distance units" value={p.units} onChange={units => saveProfile({ units })} options={[{ value: 'yards', label: 'Yards' }, { value: 'metres', label: 'Metres' }]} />
+      </Field>
+    </Card>
+  )
+}
+
+function AccountCard() {
+  const { session, email, loading } = useAuth()
+  const online = useOnline()
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [em, setEm] = useState('')
+  const [pw, setPw] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null)
+
+  if (!cloudConfigured)
+    return (
+      <Card>
+        <div className="flex gap-3">
+          <Cloud className="mt-0.5 size-5 shrink-0 text-silver-400" aria-hidden />
+          <p className="text-sm text-silver-300">
+            Accounts and cloud sync are not switched on in this version yet. Everything you enter is saved safely on this device and works offline.
+          </p>
+        </div>
+      </Card>
+    )
+  if (loading) return <Card><p className="text-sm text-silver-400">Checking your account…</p></Card>
+  if (session)
+    return (
+      <Card className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-xs uppercase tracking-[0.12em] text-silver-400">Signed in as</div>
+          <div className="truncate font-semibold text-white">{email}</div>
+        </div>
+        <Button onClick={() => signOut()}>
+          <LogOut className="size-4" aria-hidden /> Sign out
+        </Button>
+      </Card>
+    )
+
+  const run = async (fn: () => Promise<string | void>) => {
+    setBusy(true)
+    setMsg(null)
+    try {
+      const text = await fn()
+      if (text) setMsg({ tone: 'success', text })
+    } catch (e) {
+      setMsg({ tone: 'error', text: e instanceof Error ? e.message : 'Something went wrong. Please try again.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+  const valid = /^\S+@\S+\.\S+$/.test(em.trim())
+
+  return (
+    <Card>
+      <form
+        className="space-y-4"
+        noValidate
+        onSubmit={e => {
+          e.preventDefault()
+          if (!valid) return setMsg({ tone: 'error', text: 'Enter a valid email address.' })
+          if (pw.length < 8) return setMsg({ tone: 'error', text: 'Password needs at least 8 characters.' })
+          void run(async () => {
+            if (mode === 'signin') return void (await signInWithPassword(em.trim(), pw))
+            const r = await signUp(em.trim(), pw)
+            return r.needsConfirm ? 'Check your email to confirm your account, then sign in.' : 'Account created.'
+          })
+        }}
+      >
+        <Segmented label="Sign in or create account" value={mode} onChange={setMode} options={[{ value: 'signin', label: 'Sign in' }, { value: 'signup', label: 'Create account' }]} />
+        <p className="text-sm text-silver-400">Sign in to back up your rounds and use them on more than one device.</p>
+        <Field label="Email">
+          <input className={inputCls} type="email" value={em} onChange={e => setEm(e.target.value)} autoComplete="email" inputMode="email" />
+        </Field>
+        <Field label="Password" hint={mode === 'signup' ? 'At least 8 characters' : undefined}>
+          <input className={inputCls} type="password" value={pw} onChange={e => setPw(e.target.value)} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} />
+        </Field>
+        {!online && <Notice>You are offline. Signing in needs an internet connection.</Notice>}
+        {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+        <Button type="submit" variant="primary" className="w-full" disabled={busy || !online}>
+          {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+        </Button>
+        {mode === 'signin' && (
+          <Button
+            variant="ghost"
+            className="w-full"
+            disabled={busy || !online}
+            onClick={() => {
+              if (!valid) return setMsg({ tone: 'error', text: 'Enter your email first.' })
+              void run(async () => {
+                await sendMagicLink(em.trim())
+                return 'Sign-in link sent. Open it on this phone.'
+              })
+            }}
+          >
+            <Mail className="size-4" aria-hidden /> Email me a sign-in link instead
+          </Button>
+        )}
+      </form>
+    </Card>
+  )
+}
+
+function SyncCard() {
+  const { session } = useAuth()
+  const online = useOnline()
+  const pending = usePendingCount()
+  const last = useLiveQuery(() => lastSync(), [])
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<string | null>(null)
+
+  const status = !cloudConfigured ? 'Saved on this device only' : !session ? 'Sign in to turn on sync' : !online ? 'Offline — will sync when back online' : pending ? `${pending} change${pending === 1 ? '' : 's'} waiting to sync` : 'Up to date'
+
+  return (
+    <Card className="space-y-3">
+      <Row label="Status" value={status} />
+      <Row label="Last synced" value={last?.at ? new Date(last.at).toLocaleString() : 'Never'} />
+      {last?.error && session && <Notice tone="error">{last.error}</Notice>}
+      {result && <Notice tone="success">{result}</Notice>}
+      {cloudConfigured && session && (
+        <Button
+          className="w-full"
+          disabled={busy || !online}
+          onClick={async () => {
+            setBusy(true)
+            setResult(null)
+            const r = await syncNow()
+            setBusy(false)
+            if (!r.error) setResult(r.pushed ? `Synced ${r.pushed} change${r.pushed === 1 ? '' : 's'}.` : 'Everything is up to date.')
+          }}
+        >
+          <RefreshCw className={`size-4 ${busy ? 'animate-spin' : ''}`} aria-hidden /> {busy ? 'Syncing…' : 'Sync now'}
+        </Button>
+      )}
+    </Card>
+  )
+}
+
+function AppCard() {
+  const install = useInstall()
+  return (
+    <Card className="space-y-3">
+      <Row label="Installed" value={install.installed ? 'Yes — running as an app' : 'No — running in the browser'} />
+      {!install.installed && (
+        install.canInstall ? (
+          <Button variant="primary" className="w-full" onClick={() => install.install()}>
+            <Download className="size-4" aria-hidden /> Install MIY Golf
+          </Button>
+        ) : (
+          <p className="text-sm text-silver-400">To install: open the Chrome menu (⋮) and tap <b className="text-silver-200">Add to Home screen</b> or <b className="text-silver-200">Install app</b>.</p>
+        )
+      )}
+      <Row label="Version" value={`${__APP_VERSION__} · Phase 1`} />
+    </Card>
+  )
+}
+
+function DataCard() {
+  const hasSample = useLiveQuery(async () => (await db.rounds.toArray()).some(r => r.sample), []) ?? false
+  const exportData = async () => {
+    const data = { app: 'MIY Golf Performance', exportedAt: new Date().toISOString(), profile: await db.profile.get('me'), rounds: await db.rounds.toArray() }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: `miy-golf-backup-${new Date().toISOString().slice(0, 10)}.json` })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  const erase = async () => {
+    if (!confirm('Erase all rounds and settings on this device? Anything not synced to your account will be lost.')) return
+    await signOut()
+    await db.delete()
+    location.reload()
+  }
+  return (
+    <Card className="space-y-2.5">
+      <Button className="w-full" onClick={exportData}>
+        <Download className="size-4" aria-hidden /> Download a backup (JSON)
+      </Button>
+      {hasSample ? (
+        <Button className="w-full" onClick={() => clearSampleRounds()}>
+          <Trash2 className="size-4" aria-hidden /> Remove sample rounds
+        </Button>
+      ) : (
+        <Button className="w-full" onClick={() => loadSampleRounds()}>
+          <Sparkles className="size-4" aria-hidden /> Load sample rounds
+        </Button>
+      )}
+      <Button variant="danger" className="w-full" onClick={erase}>
+        <Trash2 className="size-4" aria-hidden /> Erase all data on this device
+      </Button>
+    </Card>
+  )
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 text-sm">
+      <span className="text-silver-400">{label}</span>
+      <span className="text-right font-medium text-silver-100">{value}</span>
+    </div>
+  )
+}
