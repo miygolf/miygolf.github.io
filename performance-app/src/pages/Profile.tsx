@@ -256,7 +256,7 @@ function AppCard() {
       {!install.installed && (
         install.canInstall ? (
           <Button variant="primary" className="w-full" onClick={() => install.install()}>
-            <Download className="size-4" aria-hidden /> Install MIY Golf
+            <Download className="size-4" aria-hidden /> Install PinOrbit
           </Button>
         ) : (
           <p className="text-sm text-silver-400">To install: open the Chrome menu (⋮) and tap <b className="text-silver-200">Add to Home screen</b> or <b className="text-silver-200">Install app</b>.</p>
@@ -270,7 +270,7 @@ function AppCard() {
 function DataCard() {
   const hasSample = useLiveQuery(async () => (await db.rounds.toArray()).some(r => r.sample && !r.deleted), []) ?? false
   const exportData = async () => {
-    const data = { app: 'MIY Golf Performance', exportedAt: new Date().toISOString(), profile: await db.profile.get('me'), rounds: (await db.rounds.toArray()).filter(r => !r.deleted), courses: (await db.courses.toArray()).filter(c => !c.deleted) }
+    const data = { app: 'PinOrbit', exportedAt: new Date().toISOString(), profile: await db.profile.get('me'), rounds: (await db.rounds.toArray()).filter(r => !r.deleted), courses: (await db.courses.toArray()).filter(c => !c.deleted) }
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     const a = Object.assign(document.createElement('a'), { href: url, download: `miy-golf-backup-${new Date().toISOString().slice(0, 10)}.json` })
     a.click()

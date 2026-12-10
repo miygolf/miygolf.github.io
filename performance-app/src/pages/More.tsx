@@ -23,7 +23,7 @@ export default function More() {
           </li>
         ))}
       </ul>
-      <p className="mt-8 text-center text-[11px] uppercase tracking-[0.3em] text-silver-500">MIY Golf Performance · Feel The Motion</p>
+      <p className="mt-8 text-center text-[11px] uppercase tracking-[0.3em] text-silver-500">PinOrbit · Feel The Motion</p>
     </>
   )
 }

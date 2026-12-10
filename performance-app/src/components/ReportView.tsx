@@ -109,7 +109,7 @@ export default function ReportView({
 
       <article className="report space-y-4">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-silver-400">MIY Golf Performance · Report</div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-silver-400">PinOrbit · Performance report</div>
           <h1 className="text-silver mt-1 text-[26px] font-bold leading-tight tracking-tight">{name}</h1>
           <p className="mt-1 text-sm text-silver-400">
             {[handicap != null ? `Handicap ${formatHandicap(handicap)}` : null, homeClub || null, coachName ? `Coach: ${coachName}` : null].filter(Boolean).join(' · ')}

@@ -1,4 +1,4 @@
-// MIY Golf Performance — `notify` Edge Function (Supabase). Sends phone notifications.
+// PinOrbit — `notify` Edge Function (Supabase). Sends phone notifications.
 //
 // Deploy: Supabase → Edge Functions → Deploy a new function → Via Editor →
 // name it `notify`, paste this whole file, Deploy. Then turn OFF "Verify JWT"
@@ -194,7 +194,7 @@ async function handleEvent(e: Record<string, unknown>) {
     if (!id) return { skipped: 'bad id' }
     const [t] = await sql`select user_id from public.push_tests where id = ${id} and created_at > now() - interval '2 minutes'`
     if (!t || !(await once('test:' + id))) return { skipped: 'old or sent' }
-    return sendTo([t.user_id], { title: 'MIY Golf notifications are on', body: 'You will get a message like this when your coach or students add something new.', url: 'profile', tag: 'test' })
+    return sendTo([t.user_id], { title: 'PinOrbit notifications are on', body: 'You will get a message like this when your coach or students add something new.', url: 'profile', tag: 'test' })
   }
 
   return { skipped: 'unknown type' }

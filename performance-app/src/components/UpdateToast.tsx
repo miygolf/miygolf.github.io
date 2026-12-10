@@ -20,7 +20,7 @@ export default function UpdateToast() {
   if (!needRefresh && !offlineReady) return null
   return (
     <div role="status" className="fixed inset-x-3 bottom-[88px] z-40 mx-auto max-w-md rounded-2xl border border-white/10 bg-ink-800/95 p-4 shadow-2xl backdrop-blur md:bottom-6">
-      <p className="text-sm text-silver-100">{needRefresh ? 'A new version of MIY Golf is ready.' : 'MIY Golf is ready to work offline.'}</p>
+      <p className="text-sm text-silver-100">{needRefresh ? 'A new version of PinOrbit is ready.' : 'PinOrbit is ready to work offline.'}</p>
       <div className="mt-3 flex justify-end gap-2">
         <Button
           variant="ghost"

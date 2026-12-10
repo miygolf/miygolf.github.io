@@ -159,9 +159,9 @@ function CoachCode({ api }: { api: CoachApi }) {
       setBusy(false)
     }
   }
-  const text = (c: string) => `My MIY Golf coach code is ${c}. In the MIY Golf Performance app, open Coaching and type it in to share your rounds with me.`
+  const text = (c: string) => `My PinOrbit coach code is ${c}. In the PinOrbit app (https://miygolf.github.io/performance/), open Coaching and type it in to share your rounds with me.`
   const share = async (c: string) => {
-    if (navigator.share) return void navigator.share({ title: 'MIY Golf coach code', text: text(c) }).catch(() => {})
+    if (navigator.share) return void navigator.share({ title: 'PinOrbit coach code', text: text(c) }).catch(() => {})
     await navigator.clipboard?.writeText(text(c))
     setCopied(true)
   }
