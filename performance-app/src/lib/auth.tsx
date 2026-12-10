@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { syncNow } from './sync'
+import { disablePush, refreshPush } from './push'
 
 interface AuthState {
   session: Session | null
@@ -23,7 +24,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s)
-      if (event === 'SIGNED_IN') void syncNow()
+      if (event === 'SIGNED_IN') {
+        void syncNow()
+        void refreshPush()
+      }
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -55,5 +59,7 @@ export async function sendMagicLink(email: string) {
 }
 
 export async function signOut() {
+  // Stop this phone's notifications first, while still signed in.
+  await disablePush().catch(() => undefined)
   await supabase?.auth.signOut()
 }

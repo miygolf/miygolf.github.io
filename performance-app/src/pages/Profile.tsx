@@ -12,6 +12,7 @@ import { clearSampleRounds, loadSampleRounds } from '../lib/sample'
 import type { Role, Units } from '../lib/types'
 import { formatHandicap } from '../lib/stats'
 import { Button, Card, Field, Notice, PageHeader, SectionTitle, Segmented, inputCls } from '../components/ui'
+import NotificationsCard from '../components/NotificationsCard'
 
 export default function Profile() {
   return (
@@ -21,6 +22,12 @@ export default function Profile() {
       <UnitsCard />
       <SectionTitle>Account</SectionTitle>
       <AccountCard />
+      {cloudConfigured && (
+        <>
+          <SectionTitle>Notifications</SectionTitle>
+          <NotificationsCard />
+        </>
+      )}
       <SectionTitle>Data synchronisation</SectionTitle>
       <SyncCard />
       <SectionTitle>App</SectionTitle>
@@ -255,7 +262,7 @@ function AppCard() {
           <p className="text-sm text-silver-400">To install: open the Chrome menu (⋮) and tap <b className="text-silver-200">Add to Home screen</b> or <b className="text-silver-200">Install app</b>.</p>
         )
       )}
-      <Row label="Version" value={`${__APP_VERSION__} · Phase 6`} />
+      <Row label="Version" value={`${__APP_VERSION__} · Phase 7`} />
     </Card>
   )
 }

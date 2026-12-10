@@ -20,6 +20,7 @@ player is signed in and online.
 | 4 | Performance analytics and charts | **Done** |
 | 5 | Coach dashboard, students, lessons, reports | **Done** |
 | 6 | Strokes gained (shot-by-shot entry, by part of the game) | **Done** |
+| 7 | Updates: "New for you" in the app + phone notifications | **Done** |
 
 ## Run it on your computer
 
@@ -50,10 +51,13 @@ Other commands:
    players (e.g. Singapore) and save the database password somewhere safe.
 2. **SQL Editor → New query.** Paste everything from
    `supabase/setup_all.sql` and press **Run**. The result at the bottom should
-   list 6 tables. (That file is the 4 files in `supabase/migrations/` in order,
+   list 6 tables. (That file is the 5 files in `supabase/migrations/` in order,
    plus table grants and a schema reload. Running it twice does no harm.)
-3. **Authentication → Sign In / Providers → Email:** keep it on. Turn on
-   *Confirm email* (recommended).
+3. **Authentication → Sign In / Providers → Email:** keep it on. *Confirm
+   email* is safer, but Supabase's built-in email only sends about 2 emails an
+   hour (and only to your project team). Either turn *Confirm email* off, or set
+   up your own email sender in **Authentication → Emails → SMTP Settings**
+   (e.g. Brevo or Resend) before inviting players.
 4. **Authentication → URL Configuration:**
    - *Site URL:* your Vercel address, e.g. `https://miy-golf-performance.vercel.app`
    - *Redirect URLs:* add the same address with `/**` at the end, plus
@@ -80,6 +84,38 @@ Other commands:
   not unlock anyone's data. Coaches can only read students' rounds, never change them.
 - One device is tied to one account: if a different account signs in on a phone
   that already synced, sync stops until the data on that phone is erased.
+
+### Phone notifications (optional)
+
+The app always shows new things inside it: a **New for you** list on Home and a
+number on *More → Coaching* (a new lesson or comment for a student; a new
+student or a finished round for a coach). To also get **phone notifications**
+when the app is closed:
+
+1. If you ran `setup_all.sql` before Phase 7, run
+   `supabase/migrations/005_notifications.sql` in the **SQL Editor** (or run
+   `setup_all.sql` again).
+2. **Edge Functions → Deploy a new function → Via Editor.** Name it `notify`,
+   delete the sample code, paste everything from
+   `supabase/functions/notify/index.ts` and press **Deploy**.
+3. Open the function's **Details** and turn **off** *Verify JWT* (also called
+   *Enforce JWT verification*), then save. The database calls this function,
+   and the function checks every message against the database itself.
+4. In the app: **Profile → Notifications → Turn on notifications**, allow it,
+   then **Send a test**.
+
+Notes:
+
+- No extra keys are needed. The function makes its own notification keys the
+  first time and keeps them in a locked table (`push_keys`) nobody can read
+  from the app. Do not paste any secret key anywhere.
+- **iPhone/iPad:** notifications only work after *Share → Add to Home Screen*
+  and opening the app from that icon (iOS 16.4 or newer). Android and desktop
+  Chrome/Edge/Firefox work in the browser.
+- Each phone must turn notifications on once. Signing out turns them off for
+  that phone.
+- If the project lives at a different address, change the URL in the last
+  lines of `005_notifications.sql` (table `push_settings`).
 
 ## Deploy to Vercel
 
@@ -225,6 +261,9 @@ made-up students (kept in memory, nothing saved).
   the round. A copy is kept on the phone for reading offline.
 - Players can also make their own report from **Performance → Report**.
 - Students' rounds reach the coach after the student's phone syncs.
+- New lessons, comments, students and finished rounds show under **New for
+  you** on Home and as a number on *More → Coaching*; with phone notifications
+  set up (above) they also arrive as notifications.
 
 ## GPS and course data
 
