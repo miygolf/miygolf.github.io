@@ -247,7 +247,7 @@ textarea{height:auto;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,mo
   <div class="panel">
     <h2 id="bkTitle">Backup</h2>
     <p class="meta" style="margin-top:-6px">Your sessions are saved on this phone only. Save a backup file now and then — if the phone is lost or reset, restore it here.</p>
-    <div class="bk"><h3>Save a backup</h3><p class="meta" style="margin:0" id="bkInfo"></p><button type="button" class="btn" id="bkSave">Save backup file</button></div>
+    <div class="bk"><h3>Save a backup</h3><p class="meta" style="margin:0" id="bkInfo"></p><button type="button" class="btn" id="bkSave">Save backup file</button><button type="button" class="btn alt" id="bkCopy">Copy backup as text</button><p class="meta" style="margin:0">If saving the file doesn't work on your phone, copy the backup as text instead and paste it where you need it.</p></div>
     <div class="bk"><h3>Restore from a backup</h3><p class="meta" style="margin:0">Replaces everything in this app with what's in the file.</p><input type="file" id="bkFile" accept=".json,application/json" hidden><button type="button" class="btn alt" id="bkPick">Choose backup file</button></div>
     <div class="acts"><button type="button" class="btn alt" id="bkClose">Close</button></div>
   </div>
@@ -455,7 +455,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")["formSheet","ratesS
 
 /* ---- saving files on the phone (PDF, backup) ---- */
 const localDl={save:async({filename,data})=>{const file=new File([data],filename,{type:data.type||"application/octet-stream"});
-  if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){try{await navigator.share({files:[file],title:filename})}catch(e){if(e&&e.name==="AbortError")throw{code:"declined"};throw e}return}
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){try{await navigator.share({files:[file],title:filename});return}catch(e){if(e&&e.name==="AbortError")throw{code:"declined"}}}
   const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
 
 /* ---- backup & restore ---- */
@@ -467,9 +467,11 @@ function renderBk(){const d=lastBk();$("bkInfo").textContent=`${rows.length} ses
 $("sync").onclick=()=>{if(local)$("backupBtn").click()};
 $("backupBtn").onclick=()=>{renderBk();$("backupSheet").classList.add("open")};
 $("bkClose").onclick=()=>close("backupSheet");
+const bkText=t=>JSON.stringify({app:"miy-claims",v:1,savedAt:t.toISOString(),rows,sets,slip,ded},null,1);
 $("bkSave").onclick=async()=>{const t=new Date(),name=`MIY Claims backup ${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.json`;
-  const blob=new Blob([JSON.stringify({app:"miy-claims",v:1,savedAt:t.toISOString(),rows,sets,slip,ded},null,1)],{type:"application/json"});
-  try{await (dl||localDl).save({filename:name,data:blob});localStorage.setItem(BK_KEY,t.toISOString());renderBk();syncLabel();toast("Backup saved")}catch(e){toast(e&&e.code==="declined"?"Backup cancelled":"Couldn't save the backup")}};
+  const txt=bkText(t),blob=new Blob([txt],{type:"application/json"});
+  try{await (dl||localDl).save({filename:name,data:blob});localStorage.setItem(BK_KEY,t.toISOString());renderBk();syncLabel();toast("Backup saved")}catch(e){if(e&&e.code==="declined"){toast("Backup cancelled");return}copyText(txt,"Couldn't save the file — backup copied as text instead")}};
+$("bkCopy").onclick=()=>{const t=new Date();copyText(bkText(t),"Backup copied — paste it into the Claude app's Restore");localStorage.setItem(BK_KEY,t.toISOString());renderBk();syncLabel()};
 $("bkPick").onclick=()=>{$("bkFile").value="";$("bkFile").click()};
 let bkPending=null;
 $("bkFile").addEventListener("change",async()=>{const f=$("bkFile").files[0];if(!f)return;let v;try{v=JSON.parse(await f.text())}catch(e){toast("That file isn't a backup");return}
