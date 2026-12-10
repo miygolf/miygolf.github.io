@@ -301,3 +301,5 @@ textarea { resize: vertical; }
 .pen small { display: block; font-weight: 400; color: var(--muted); font-size: .72rem; }
 .card .tiles.three { grid-template-columns: repeat(3, 1fr); }
 .tiles.three .t-value { font-size: 1.45rem; }
+.bench-sw { margin-top: 12px; }
+.bench-sw .t-label { display: block; margin-bottom: 6px; }
