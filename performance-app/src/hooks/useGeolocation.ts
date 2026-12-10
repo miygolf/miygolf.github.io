@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+export type GeoStatus = 'idle' | 'asking' | 'active' | 'denied' | 'unavailable' | 'timeout' | 'unsupported' | 'insecure'
+
+export interface GeoFix {
+  lat: number
+  lng: number
+  accuracy: number
+  at: number
+}
+
+const KEY = 'miy.gpsOn'
+
+/**
+ * Live GPS position from the phone. Nothing is ever estimated: if there is no
+ * fix, `fix` is null and the screen says why.
+ */
+export function useGeolocation() {
+  const [status, setStatus] = useState<GeoStatus>(() =>
+    !('geolocation' in navigator) ? 'unsupported' : !window.isSecureContext ? 'insecure' : 'idle',
+  )
+  const [fix, setFix] = useState<GeoFix | null>(null)
+  const watch = useRef<number | null>(null)
+
+  const stop = useCallback(() => {
+    if (watch.current != null) navigator.geolocation.clearWatch(watch.current)
+    watch.current = null
+  }, [])
+
+  const start = useCallback(() => {
+    if (!('geolocation' in navigator)) return setStatus('unsupported')
+    if (!window.isSecureContext) return setStatus('insecure')
+    stop()
+    setStatus(s => (s === 'active' ? s : 'asking'))
+    localStorage.setItem(KEY, '1')
+    watch.current = navigator.geolocation.watchPosition(
+      p => {
+        setFix({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: p.timestamp })
+        setStatus('active')
+      },
+      err => {
+        if (err.code === err.PERMISSION_DENIED) {
+          localStorage.removeItem(KEY)
+          setStatus('denied')
+          stop()
+        } else setStatus(err.code === err.TIMEOUT ? 'timeout' : 'unavailable')
+      },
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 },
+    )
+  }, [stop])
+
+  // Turn GPS back on by itself if the player allowed it before.
+  useEffect(() => {
+    let cancelled = false
+    const auto = async () => {
+      if (localStorage.getItem(KEY) !== '1') return
+      try {
+        const perm = await navigator.permissions?.query({ name: 'geolocation' as PermissionName })
+        if (!cancelled && (!perm || perm.state === 'granted')) start()
+        if (!cancelled && perm?.state === 'denied') setStatus('denied')
+      } catch {
+        if (!cancelled) start()
+      }
+    }
+    void auto()
+    return () => {
+      cancelled = true
+      stop()
+    }
+  }, [start, stop])
+
+  // A fix older than 30 s is no longer "live".
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 5000)
+    return () => clearInterval(t)
+  }, [])
+  const stale = fix ? now - fix.at > 30000 : false
+
+  return { status, fix, stale, start, stop }
+}

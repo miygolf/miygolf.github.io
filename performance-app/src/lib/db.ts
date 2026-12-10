@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { Meta, OutboxItem, Profile, Round } from './types'
+import type { Course, Meta, OutboxItem, Profile, Round } from './types'
 
 /**
  * Everything is stored on the device first (IndexedDB), so the app works
@@ -9,6 +9,7 @@ import type { Meta, OutboxItem, Profile, Round } from './types'
 class MiyDB extends Dexie {
   profile!: Table<Profile, string>
   rounds!: Table<Round, string>
+  courses!: Table<Course, string>
   outbox!: Table<OutboxItem, number>
   meta!: Table<Meta, string>
 
@@ -19,6 +20,12 @@ class MiyDB extends Dexie {
       rounds: 'id, playedAt, status, sample',
       outbox: '++id, table, key',
       meta: 'key',
+    })
+    this.version(2).stores({
+      courses: 'id, name, source',
+    })
+    this.version(3).stores({
+      outbox: '++id, table, key, [table+key]',
     })
   }
 }
@@ -68,3 +75,58 @@ export const uid = () =>
     const r = (Math.random() * 16) | 0
     return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
   }))
+
+/** Saves a round on the device and queues it for sync. */
+export async function putRound(round: Round) {
+  const next = { ...round, updatedAt: new Date().toISOString() }
+  await db.transaction('rw', db.rounds, db.outbox, async () => {
+    await db.rounds.put(next)
+    if (!next.sample) await queue('rounds', 'upsert', next.id)
+  })
+  return next
+}
+
+/** Deleted rounds are kept as a marker so other devices learn about the delete. */
+export async function deleteRound(id: string) {
+  const r = await db.rounds.get(id)
+  if (!r) return
+  if (r.sample) return db.rounds.delete(id)
+  await putRound({ ...r, deleted: true })
+}
+
+export async function putCourse(course: Course) {
+  const next = { ...course, updatedAt: new Date().toISOString() }
+  await db.transaction('rw', db.courses, db.outbox, async () => {
+    await db.courses.put(next)
+    if (next.source !== 'sample') await queue('courses', 'upsert', next.id)
+  })
+  return next
+}
+
+export async function deleteCourse(id: string) {
+  const c = await db.courses.get(id)
+  if (c) await putCourse({ ...c, deleted: true })
+}
+
+/** Changes a round from its latest saved copy, so quick taps never lose an update. */
+export async function mutateRound(id: string, fn: (r: Round) => Round) {
+  return db.transaction('rw', db.rounds, db.outbox, async () => {
+    const cur = await db.rounds.get(id)
+    if (!cur) return undefined
+    const next = { ...fn(cur), updatedAt: new Date().toISOString() }
+    await db.rounds.put(next)
+    if (!next.sample) await queue('rounds', 'upsert', next.id)
+    return next
+  })
+}
+
+export async function mutateCourse(id: string, fn: (c: Course) => Course) {
+  return db.transaction('rw', db.courses, db.outbox, async () => {
+    const cur = await db.courses.get(id)
+    if (!cur) return undefined
+    const next = { ...fn(cur), updatedAt: new Date().toISOString() }
+    await db.courses.put(next)
+    if (next.source !== 'sample') await queue('courses', 'upsert', next.id)
+    return next
+  })
+}

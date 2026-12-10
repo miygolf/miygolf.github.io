@@ -6,7 +6,11 @@ import RoundDetail from './pages/RoundDetail'
 import Profile from './pages/Profile'
 import More from './pages/More'
 import NotFound from './pages/NotFound'
-import { Bag, Coaching, Gps, Performance, RoundNew, Shots } from './pages/Placeholders'
+import { Bag, Coaching, Performance, Shots } from './pages/Placeholders'
+import Gps from './pages/Gps'
+import RoundNew from './pages/RoundNew'
+import RoundPlay from './pages/RoundPlay'
+import { CourseDetail, CourseNew, Courses } from './pages/Courses'
 
 const router = createBrowserRouter(
   [
@@ -18,6 +22,10 @@ const router = createBrowserRouter(
         { path: 'scorecard', element: <Scorecard /> },
         { path: 'round/new', element: <RoundNew /> },
         { path: 'rounds/:id', element: <RoundDetail /> },
+        { path: 'rounds/:id/play', element: <RoundPlay /> },
+        { path: 'courses', element: <Courses /> },
+        { path: 'courses/new', element: <CourseNew /> },
+        { path: 'courses/:id', element: <CourseDetail /> },
         { path: 'shots', element: <Shots /> },
         { path: 'bag', element: <Bag /> },
         { path: 'performance', element: <Performance /> },

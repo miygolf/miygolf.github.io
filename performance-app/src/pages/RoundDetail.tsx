@@ -1,11 +1,11 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, Trash2 } from 'lucide-react'
-import { db } from '../lib/db'
+import { ChevronLeft, Pencil, Trash2 } from 'lucide-react'
+import { db, deleteRound } from '../lib/db'
 import { fmt, holeGir, roundTotals } from '../lib/stats'
 import type { HoleScore } from '../lib/types'
 import { shortDate } from '../components/RoundList'
-import { Badge, Button, Card, EmptyState, PageHeader, SectionTitle, Spinner, StatTile, cx } from '../components/ui'
+import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, SectionTitle, Spinner, StatTile, cx } from '../components/ui'
 
 const back = (
   <Link to="/scorecard" className="-ml-1 mb-2 inline-flex items-center gap-1 text-sm text-silver-400">
@@ -84,7 +84,7 @@ export default function RoundDetail() {
   const round = useLiveQuery(() => db.rounds.get(id).then(r => r ?? null), [id])
 
   if (round === undefined) return <Spinner />
-  if (round === null)
+  if (round === null || round.deleted)
     return (
       <>
         <PageHeader title="Round not found" back={back} />
@@ -95,7 +95,7 @@ export default function RoundDetail() {
   const t = roundTotals(round)
   const del = async () => {
     if (!confirm(`Delete this round at ${round.courseName}? This can't be undone.`)) return
-    await db.rounds.delete(round.id)
+    await deleteRound(round.id)
     nav('/scorecard', { replace: true })
   }
 
@@ -114,7 +114,12 @@ export default function RoundDetail() {
         {round.holesCount === 18 && <NineTable holes={round.holes.slice(9, 18)} label="In" />}
         <p className="text-xs text-silver-500">○ birdie or better · □ bogey · ▣ double bogey or worse · FW ● hit, ← left, → right</p>
       </Card>
-      <div className="mt-6">
+      <div className="mt-6 flex flex-wrap gap-3">
+        {!round.sample && (
+          <ButtonLink to={`/rounds/${round.id}/play`}>
+            <Pencil className="size-4" aria-hidden /> {round.status === 'in_progress' ? 'Continue round' : 'Edit scores'}
+          </ButtonLink>
+        )}
         <Button variant="danger" onClick={del}>
           <Trash2 className="size-4" aria-hidden /> Delete round
         </Button>

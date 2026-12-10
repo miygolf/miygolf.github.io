@@ -13,6 +13,23 @@ export interface Profile {
 
 export type FairwayResult = 'hit' | 'left' | 'right' | 'short' | 'na'
 
+export interface LatLng {
+  lat: number
+  lng: number
+}
+
+/** A GPS position the player marked during a round. */
+export interface Shot {
+  id: string
+  lat: number
+  lng: number
+  /** GPS accuracy in metres when it was marked. */
+  accuracy: number
+  at: string
+  /** Club used (Phase 3). */
+  club: string | null
+}
+
 export interface HoleScore {
   number: number
   par: number
@@ -21,6 +38,44 @@ export interface HoleScore {
   fairway: FairwayResult | null
   /** Greens in regulation. Worked out from strokes, putts and par when null. */
   gir: boolean | null
+  /** Which course hole this is, for GPS: loop name + hole number on that loop. */
+  loop?: string
+  ref?: number
+  shots?: Shot[]
+}
+
+/** Green location. Only ever from real data: OpenStreetMap or the player's own GPS / map taps. */
+export interface GreenGeo {
+  polygon?: LatLng[]
+  front?: LatLng
+  middle?: LatLng
+  back?: LatLng
+}
+
+export interface CourseHole {
+  ref: number
+  par: number
+  handicap?: number
+  /** Tee-to-green line from OpenStreetMap. */
+  line?: LatLng[]
+  green?: GreenGeo
+}
+
+/** A set of holes played in order — "Main" for most courses, or e.g. "Hills" / "Lakes" for 27-hole clubs. */
+export interface CourseLoop {
+  name: string
+  holes: CourseHole[]
+}
+
+export interface Course {
+  id: string
+  name: string
+  source: 'osm' | 'custom' | 'sample'
+  osm?: { type: 'way' | 'relation'; id: number }
+  center?: LatLng
+  loops: CourseLoop[]
+  deleted?: boolean
+  updatedAt: string
 }
 
 export interface Round {
@@ -34,12 +89,13 @@ export interface Round {
   holes: HoleScore[]
   /** True for rounds added by "Load sample rounds" — never synced. */
   sample?: boolean
+  deleted?: boolean
   updatedAt: string
 }
 
 export interface OutboxItem {
   id?: number
-  table: 'profiles' | 'rounds'
+  table: 'profiles' | 'rounds' | 'courses'
   op: 'upsert' | 'delete'
   key: string
   createdAt: string

@@ -15,8 +15,8 @@ player is signed in and online.
 | Phase | What | Status |
 |---|---|---|
 | 1 | PWA, dashboard, navigation, profile & settings, accounts, sync engine | **Done** |
-| 2 | GPS, course selection, 9/18-hole scorecard (offline) | Next |
-| 3 | Shot tracker, My Bag club distances | Planned |
+| 2 | GPS, course selection, 9/18-hole scorecard (offline), shot marking | **Done** |
+| 3 | Shot tracker clubs + distances, My Bag club distances | Next |
 | 4 | Performance analytics and charts | Planned |
 | 5 | Coach dashboard, students, lessons, reports | Planned |
 
@@ -48,8 +48,9 @@ Other commands:
 1. Go to https://supabase.com → **New project**. Pick a region close to your
    players (e.g. Singapore) and save the database password somewhere safe.
 2. **SQL Editor → New query.** Paste everything from
-   `supabase/migrations/001_profiles.sql` and press **Run**. (Later phases add
-   002, 003 … — run each new file once, in order.)
+   `supabase/migrations/001_profiles.sql` and press **Run**. Then do the same
+   with `002_rounds_courses.sql`. (Later phases add 003, 004 … — run each new
+   file once, in order. Running a file twice does no harm.)
 3. **Authentication → Sign In / Providers → Email:** keep it on. Turn on
    *Confirm email* (recommended).
 4. **Authentication → URL Configuration:**
@@ -125,6 +126,40 @@ whole app, so it opens with no signal. Every change is written to the device
 first and added to the *outbox*; the outbox is sent when the phone is back
 online (on reconnect, every 5 minutes, and with **Sync now**).
 
-**GPS and course data rule:** distances are only ever worked out from the
-phone's real GPS position and real course coordinates. No distances or course
-coordinates are made up. Where course data is missing, the app says so.
+## GPS and course data
+
+**Rule:** distances are only ever worked out from the phone's real GPS position
+and real course coordinates. No distances or course coordinates are made up.
+Where data is missing the app shows "—" and says so.
+
+Where course data comes from:
+
+1. **OpenStreetMap** (free, © OpenStreetMap contributors, ODbL). *Courses near
+   me* and name search download a course's holes (`golf=hole`: number, par,
+   stroke index, tee-to-green line) and greens (`golf=green` outlines). 27-hole
+   clubs come in as their nines (e.g. KGPA: Forest, Hills, Lakes) and you pick
+   any two for 18. How complete a course is depends on how well volunteers have
+   mapped it — some have every green, some only the outline.
+2. **The player.** On the GPS screen you can save the middle of a green by
+   standing on it, or tap the map to place the front, middle or back. These are
+   saved to your copy of the course (and synced).
+
+Front and back are worked out from the green outline: where the line from you
+through the middle of the green enters and leaves it. Elevation is not used.
+
+Services the phone talks to (no keys needed):
+
+| What | Service | Note |
+|---|---|---|
+| Course data | `overpass-api.de` (two public mirrors as backup) | Free public service; fine for normal use |
+| Course name search | `nominatim.openstreetmap.org` | Max about 1 search per second |
+| Satellite map | Esri World Imagery | Attribution shown on the map |
+| Street map | `tile.openstreetmap.org` | Light use only |
+
+If the app grows to many daily users, switch the map tiles to a paid provider
+(e.g. Mapbox or MapTiler) in `src/components/HoleMap.tsx`, as the free tile
+services ask heavy users to do.
+
+**Offline on the course:** a course is stored on the phone once downloaded,
+and map tiles you have looked at are kept (satellite for 60 days). Scores and
+marked shots save on the phone straight away and sync later.

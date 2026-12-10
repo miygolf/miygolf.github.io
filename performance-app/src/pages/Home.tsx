@@ -45,7 +45,7 @@ export default function Home() {
         </p>
         <div className="mt-5 flex flex-wrap gap-2.5">
           {inPlay ? (
-            <ButtonLink to={`/rounds/${inPlay.id}`} variant="primary" className="flex-1 sm:flex-none">
+            <ButtonLink to={`/rounds/${inPlay.id}/play`} variant="primary" className="flex-1 sm:flex-none">
               <Play className="size-4" aria-hidden /> Continue round
             </ButtonLink>
           ) : (
