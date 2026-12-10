@@ -23,7 +23,18 @@ const BASE: Record<Lie, [number, number][]> = {
   G: [[1, 1.00], [2, 1.01], [3, 1.04], [4, 1.13], [5, 1.23], [6, 1.34], [7, 1.42], [8, 1.50], [9, 1.56], [10, 1.61], [15, 1.78], [20, 1.87], [30, 1.98], [40, 2.06], [50, 2.14], [60, 2.21], [90, 2.40]],
 }
 
-export const BENCHMARK_NOTE = 'Compared with a typical 8–16 handicap golfer. Plus means better than that golfer, 0 means you played like one.'
+/** Who strokes gained is measured against. */
+export type Bench = 'hcp' | 'tour'
+export const BENCHES: { value: Bench; label: string }[] = [
+  { value: 'hcp', label: '8–16 handicap' },
+  { value: 'tour', label: 'PGA Tour' },
+]
+export const benchNote = (b: Bench) =>
+  b === 'hcp'
+    ? 'Compared with a typical 8–16 handicap golfer. Plus means better than that golfer, 0 means you played like one.'
+    : 'Compared with the average PGA Tour player (approximate, after Mark Broadie). Plus means better than a tour player, so most club golfers are below 0.'
+/** "vs …" wording for short labels. */
+export const benchVs = (b: Bench) => (b === 'hcp' ? 'a typical 8–16 handicapper' : 'the PGA Tour average')
 
 /**
  * Strokes per 18 holes a typical golfer of handicap 12 (the middle of 8–16) loses to the PGA Tour average.
@@ -108,7 +119,7 @@ export interface HoleSg {
 }
 
 /** Strokes gained for one hole, or null unless the shots entered add up to the hole's score. */
-export function holeSg(h: HoleScore): HoleSg | null {
+export function holeSg(h: HoleScore, bench: Bench = 'hcp'): HoleSg | null {
   const track = h.track
   if (!track?.length || h.strokes == null || trackStrokes(track) !== h.strokes) return null
   const split = zero()
@@ -118,7 +129,7 @@ export function holeSg(h: HoleScore): HoleSg | null {
     const end = next ? expected(next.lie, next.dist) : 0
     const cat = category(s, h.par)
     const tour = expected(s.lie, s.dist) - end - 1 - (s.pen ?? 0)
-    const sg = tour + (cat === 'putt' ? ADJ.puttedHole / putts : cat === 'arg' ? ADJ.short : ADJ.long)
+    const sg = bench === 'tour' ? tour : tour + (cat === 'putt' ? ADJ.puttedHole / putts : cat === 'arg' ? ADJ.short : ADJ.long)
     split[cat] += sg
     split.total += sg
     return { cat, sg }
@@ -134,13 +145,13 @@ export interface RoundSg {
   unmatched: number
 }
 
-export function roundSg(r: Round): RoundSg {
+export function roundSg(r: Round, bench: Bench = 'hcp'): RoundSg {
   const split = zero()
   let holes = 0
   let unmatched = 0
   for (const h of r.holes) {
     if (!h.track?.length) continue
-    const sg = holeSg(h)
+    const sg = holeSg(h, bench)
     if (!sg) {
       unmatched++
       continue

@@ -9,8 +9,9 @@ import { loadSampleRounds } from '../lib/sample'
 import TrendChart, { type TrendPoint } from '../components/TrendChart'
 import ClubRange from '../components/ClubRange'
 import Bars from '../components/Bars'
-import SgBars, { SgScale } from '../components/SgBars'
-import { BENCHMARK_NOTE, fmtSg, SG_CATS } from '../lib/sg'
+import SgBars, { SgBenchSwitch, SgScale } from '../components/SgBars'
+import { useSgBench } from '../hooks/useSgBench'
+import { benchNote, fmtSg, SG_CATS, type Bench } from '../lib/sg'
 import { Button, ButtonLink, Card, EmptyState, Field, inputCls, PageHeader, SectionTitle, Segmented, Spinner, StatTile } from '../components/ui'
 
 const KEY = 'miy.perfFilter'
@@ -73,7 +74,8 @@ export default function Performance() {
 
   const courses = useMemo(() => (rounds ? courseOptions(rounds) : []), [rounds])
   const course = courses.some(c => c.key === filter.course) ? filter.course : 'all'
-  const a = useMemo(() => (rounds ? analyse(rounds, { ...filter, course }) : null), [rounds, filter, course])
+  const [bench] = useSgBench()
+  const a = useMemo(() => (rounds ? analyse(rounds, { ...filter, course }, bench) : null), [rounds, filter, course, bench])
 
   if (!rounds || !a) return <Spinner />
 
@@ -259,7 +261,8 @@ export default function Performance() {
           </Section>
 
           <Section title="Strokes gained">
-            <StrokesGained a={a} tip={tip} />
+            <SgBenchSwitch className="mb-3 sm:max-w-sm" />
+            <StrokesGained a={a} tip={tip} bench={bench} />
           </Section>
 
           <Section title="Scoring">
@@ -334,7 +337,7 @@ export default function Performance() {
   )
 }
 
-function StrokesGained({ a, tip }: { a: NonNullable<ReturnType<typeof analyse>>; tip: (r: RoundPoint) => string }) {
+function StrokesGained({ a, tip, bench }: { a: NonNullable<ReturnType<typeof analyse>>; tip: (r: RoundPoint) => string; bench: Bench }) {
   const sg = a.sg
   if (!sg.avg18)
     return (
@@ -368,7 +371,7 @@ function StrokesGained({ a, tip }: { a: NonNullable<ReturnType<typeof analyse>>;
               Strongest: <b className="text-white">{best.name}</b> ({fmtSg(sg.avg18[best.id])} per 18)
             </p>
           )}
-          <p className="text-xs text-silver-500">{BENCHMARK_NOTE}</p>
+          <p className="text-xs text-silver-500">{benchNote(bench)}</p>
         </div>
       </Card>
       {pts.length >= 2 ? (

@@ -1,7 +1,7 @@
 import { clubStats, measuredShots, type ClubStat } from './clubs'
 import { holeGir, playerStats, roundTotals, type PlayerStats } from './stats'
 import type { Round } from './types'
-import { per18, roundSg, type SgSplit } from './sg'
+import { per18, roundSg, type Bench, type SgSplit } from './sg'
 
 export type RangeKey = '5' | '10' | '20' | 'all'
 export type HolesKey = 'all' | '18' | '9'
@@ -93,9 +93,9 @@ export interface Analysis {
 
 const pct = (hit: number, of: number) => (of ? (hit / of) * 100 : null)
 
-function toPoint(r: Round): RoundPoint {
+function toPoint(r: Round, bench: Bench): RoundPoint {
   const t = roundTotals(r)
-  const sg = roundSg(r)
+  const sg = roundSg(r, bench)
   const k = 18 / r.holesCount
   return {
     id: r.id,
@@ -117,12 +117,12 @@ function toPoint(r: Round): RoundPoint {
   }
 }
 
-function sgOver(rounds: Round[]): Analysis['sg'] {
+function sgOver(rounds: Round[], bench: Bench): Analysis['sg'] {
   const total: SgSplit = { ott: 0, app: 0, arg: 0, putt: 0, total: 0 }
   let holes = 0
   let n = 0
   for (const r of rounds) {
-    const s = roundSg(r)
+    const s = roundSg(r, bench)
     if (!s.holes) continue
     n++
     holes += s.holes
@@ -140,7 +140,8 @@ const MIX: [string, (d: number) => boolean][] = [
   ['Triple or worse', d => d >= 3],
 ]
 
-export function analyse(rounds: Round[], f: PerfFilter): Analysis {
+/** `bench`: who strokes gained is measured against (8–16 handicap by default). */
+export function analyse(rounds: Round[], f: PerfFilter, bench: Bench = 'hcp'): Analysis {
   const pool = eligibleRounds(rounds).filter(r => (f.holes === 'all' || r.holesCount === Number(f.holes)) && (f.course === 'all' || courseKey(r) === f.course))
   const n = f.range === 'all' ? pool.length : Number(f.range)
   const current = pool.slice(-n)
@@ -173,7 +174,7 @@ export function analyse(rounds: Round[], f: PerfFilter): Analysis {
   const driving = { stat: clubStats(drives).get('D') ?? null, weak: drives.filter(s => !s.reliable).length }
 
   return {
-    points: current.map(toPoint),
+    points: current.map(r => toPoint(r, bench)),
     stats: playerStats(current),
     previous: before.length >= Math.min(3, n) && before.length > 0 ? { stats: playerStats(before), rounds: before.length } : null,
     mixed: new Set(current.map(r => r.holesCount)).size > 1,
@@ -182,7 +183,7 @@ export function analyse(rounds: Round[], f: PerfFilter): Analysis {
     byPar,
     putting,
     driving,
-    sg: sgOver(current),
+    sg: sgOver(current, bench),
   }
 }
 

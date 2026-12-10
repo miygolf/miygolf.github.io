@@ -1,5 +1,6 @@
-import { fmtSg, SG_CATS, type SgSplit } from '../lib/sg'
-import { cx } from './ui'
+import { BENCHES, fmtSg, SG_CATS, type Bench, type SgSplit } from '../lib/sg'
+import { cx, Segmented } from './ui'
+import { useSgBench } from '../hooks/useSgBench'
 
 /**
  * Strokes gained by category as bars either side of a centre line (0 = a typical 8–16 handicap golfer).
@@ -48,6 +49,17 @@ export function SgScale() {
         <span>gained →</span>
       </span>
       <span />
+    </div>
+  )
+}
+
+/** "Compare with: 8–16 handicap | PGA Tour". The choice is remembered and applies on every screen. */
+export function SgBenchSwitch({ className }: { className?: string }) {
+  const [bench, setBench] = useSgBench()
+  return (
+    <div className={cx('no-print', className)}>
+      <div className="mb-1.5 text-xs font-medium uppercase tracking-[0.12em] text-silver-400">Compare with</div>
+      <Segmented<Bench> label="Compare with" value={bench} onChange={setBench} options={BENCHES} />
     </div>
   )
 }

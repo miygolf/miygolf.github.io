@@ -174,8 +174,13 @@ online (on reconnect, every 5 minutes, and with **Sync now**).
 - Distances are only ever typed by the player or measured from real data:
   a GPS mark on the GPS screen to the green middle, or for the tee shot the
   hole line from OpenStreetMap. Both are filled in for the player to check.
-- The benchmark is a **typical 8–16 handicap golfer** (handicap 12, the
-  middle of the band): 0 means you played like one, plus is better.
+- **Compare with:** a switch on every strokes gained screen (round page,
+  Performance, report, coach's student page) chooses the benchmark:
+  **8–16 handicap** (the default) or **PGA Tour**. The choice is remembered on
+  the device and applies everywhere, including the hole-by-hole entry.
+- 8–16 handicap means a **typical 8–16 handicap golfer** (handicap 12, the
+  middle of the band): 0 means you played like one, plus is better. PGA Tour
+  is Step 1 below on its own, so most club golfers are below 0.
   - Step 1: tour strokes gained for each shot = expected strokes from where it
     started − expected strokes from where it finished − 1 − penalties
     (holed = 0), using the approximate PGA Tour table after Mark Broadie (the
