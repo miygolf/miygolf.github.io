@@ -187,7 +187,7 @@ export default function ShotTracker({
               {sg && (
                 <p className="text-sm text-silver-300">
                   Strokes gained on this hole: <b className="tabular text-white">{fmtSg(sg.split.total, 2)}</b>
-                  <span className="text-silver-500"> vs tour benchmark</span>
+                  <span className="text-silver-500"> vs a typical 8–16 handicapper</span>
                 </p>
               )}
               <Button variant="ghost" className="h-10 w-full" onClick={removeLast}>

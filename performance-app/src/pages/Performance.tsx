@@ -10,7 +10,7 @@ import TrendChart, { type TrendPoint } from '../components/TrendChart'
 import ClubRange from '../components/ClubRange'
 import Bars from '../components/Bars'
 import SgBars, { SgScale } from '../components/SgBars'
-import { BENCHMARK, fmtSg, SG_CATS } from '../lib/sg'
+import { BENCHMARK_NOTE, fmtSg, SG_CATS } from '../lib/sg'
 import { Button, ButtonLink, Card, EmptyState, Field, inputCls, PageHeader, SectionTitle, Segmented, Spinner, StatTile } from '../components/ui'
 
 const KEY = 'miy.perfFilter'
@@ -368,7 +368,7 @@ function StrokesGained({ a, tip }: { a: NonNullable<ReturnType<typeof analyse>>;
               Strongest: <b className="text-white">{best.name}</b> ({fmtSg(sg.avg18[best.id])} per 18)
             </p>
           )}
-          <p className="text-xs text-silver-500">Compared with an {BENCHMARK.charAt(0).toLowerCase() + BENCHMARK.slice(1)}. Plus means better than that benchmark, so most club golfers are below zero.</p>
+          <p className="text-xs text-silver-500">{BENCHMARK_NOTE}</p>
         </div>
       </Card>
       {pts.length >= 2 ? (

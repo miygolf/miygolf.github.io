@@ -1,13 +1,18 @@
 import type { HoleScore, Lie, Round, TrackedShot } from './types'
 
 /**
- * Strokes gained against an approximate PGA Tour benchmark (after Mark Broadie),
- * the same table the /practice/ app uses. Each entry is the average number of
- * strokes a tour player needs to hole out from that lie and distance:
- * yards off the green, feet on it.
+ * Strokes gained against a typical 8–16 handicap golfer.
  *
- * A shot's strokes gained = E(start) − E(where it finished) − 1 − penalties.
- * Holed out finishes at 0. Positive means better than the benchmark.
+ * Step 1, the tour table: average strokes a PGA Tour player needs to hole out
+ * from each lie and distance (yards off the green, feet on it), approximate,
+ * after Mark Broadie. The same table the /practice/ app uses.
+ * Tour strokes gained for a shot = E(start) − E(where it finished) − 1 − penalties (holed = 0).
+ *
+ * Step 2, the handicap adjustment: a typical handicap-12 golfer (the middle of
+ * 8–16) loses a known number of strokes per 18 holes to the Tour in each part
+ * of the game. That loss is shared out over the shots of a typical round and
+ * added to each shot's tour value, so a typical 8–16 handicapper scores about 0.
+ * Positive means better than that golfer.
  */
 const BASE: Record<Lie, [number, number][]> = {
   T: [[100, 2.92], [120, 2.99], [140, 2.97], [160, 2.99], [180, 3.05], [200, 3.12], [220, 3.17], [240, 3.25], [260, 3.45], [280, 3.65], [300, 3.71], [320, 3.79], [340, 3.86], [360, 3.92], [380, 3.96], [400, 3.99], [420, 4.02], [440, 4.08], [460, 4.17], [480, 4.28], [500, 4.41], [520, 4.54], [540, 4.65], [560, 4.74], [580, 4.79], [600, 4.82]],
@@ -18,7 +23,29 @@ const BASE: Record<Lie, [number, number][]> = {
   G: [[1, 1.00], [2, 1.01], [3, 1.04], [4, 1.13], [5, 1.23], [6, 1.34], [7, 1.42], [8, 1.50], [9, 1.56], [10, 1.61], [15, 1.78], [20, 1.87], [30, 1.98], [40, 2.06], [50, 2.14], [60, 2.21], [90, 2.40]],
 }
 
-export const BENCHMARK = 'Approximate PGA Tour benchmark (after Mark Broadie)'
+export const BENCHMARK_NOTE = 'Compared with a typical 8–16 handicap golfer. Plus means better than that golfer, 0 means you played like one.'
+
+/**
+ * Strokes per 18 holes a typical golfer of handicap 12 (the middle of 8–16) loses to the PGA Tour average.
+ * Source: Broadie's Golfmetrics amateur data by part of the game against scratch, plus the Tour's
+ * edge over scratch (about 5.4 a round, Every Shot Counts, 2014), as published in Shotto's
+ * MIT-licensed strokes-gained tables (github.com/shottogolf/strokes-gained). Handicap 12 is
+ * interpolated 40% of the way from their handicap-10 row to their handicap-15 row.
+ */
+const at12 = (h10: number, h15: number) => h10 + 0.4 * (h15 - h10)
+const LOSS_PER_18 = {
+  /** Tee shots and approaches. */
+  long: 3.7 + at12(5.2, 8.1),
+  /** Around the green, sand included. */
+  short: 0.9 + 0.15 + at12(1.9, 3.0) + at12(0.4, 0.5),
+  putting: 0.65 + at12(1.4, 2.0),
+}
+/** A typical round's shots in each part (same counts as the source): 14 drives + 24 approaches, 8 short-game shots, 18 putted holes. */
+const ADJ = {
+  long: LOSS_PER_18.long / 38,
+  short: LOSS_PER_18.short / 8,
+  puttedHole: LOSS_PER_18.putting / 18,
+}
 
 export const LIES: { id: Lie; name: string; short: string }[] = [
   { id: 'T', name: 'Tee', short: 'Tee' },
@@ -85,11 +112,13 @@ export function holeSg(h: HoleScore): HoleSg | null {
   const track = h.track
   if (!track?.length || h.strokes == null || trackStrokes(track) !== h.strokes) return null
   const split = zero()
+  const putts = trackPutts(track)
   const perShot = track.map((s, i) => {
     const next = track[i + 1]
     const end = next ? expected(next.lie, next.dist) : 0
-    const sg = expected(s.lie, s.dist) - end - 1 - (s.pen ?? 0)
     const cat = category(s, h.par)
+    const tour = expected(s.lie, s.dist) - end - 1 - (s.pen ?? 0)
+    const sg = tour + (cat === 'putt' ? ADJ.puttedHole / putts : cat === 'arg' ? ADJ.short : ADJ.long)
     split[cat] += sg
     split.total += sg
     return { cat, sg }

@@ -174,13 +174,25 @@ online (on reconnect, every 5 minutes, and with **Sync now**).
 - Distances are only ever typed by the player or measured from real data:
   a GPS mark on the GPS screen to the green middle, or for the tee shot the
   hole line from OpenStreetMap. Both are filled in for the player to check.
-- Each shot: strokes gained = expected strokes from where it started −
-  expected strokes from where it finished − 1 − penalties (holed = 0), against
-  an **approximate PGA Tour benchmark (after Mark Broadie)** — the same table
-  as the /practice/ app. Categories: on the green = putting; tee shot on a par
-  4/5 = off the tee; within 30 yards = around the green; anything else =
-  approach. Plus means better than the benchmark, so most club golfers are
-  below zero.
+- The benchmark is a **typical 8–16 handicap golfer** (handicap 12, the
+  middle of the band): 0 means you played like one, plus is better.
+  - Step 1: tour strokes gained for each shot = expected strokes from where it
+    started − expected strokes from where it finished − 1 − penalties
+    (holed = 0), using the approximate PGA Tour table after Mark Broadie (the
+    same table as the /practice/ app).
+  - Step 2: a handicap-12 golfer loses about 10.1 strokes per 18 to the Tour
+    on tee shots and approaches, 3.8 around the green (sand included) and 2.3
+    putting. That is shared over a typical round's shots (38 long shots,
+    8 short-game shots, 18 putted holes) and added to each shot: about +0.26
+    per tee shot or approach, +0.48 per shot around the green and +0.13 per
+    putted hole.
+  - Source of the handicap numbers: Broadie's Golfmetrics amateur data plus the
+    Tour's edge over scratch (*Every Shot Counts*, 2014), as published in
+    Shotto's MIT-licensed tables (github.com/shottogolf/strokes-gained);
+    handicap 12 is interpolated between their 10 and 15 rows. They are
+    averages, so treat single holes as a rough guide.
+  - Categories: on the green = putting; tee shot on a par 4/5 = off the tee;
+    within 30 yards = around the green; anything else = approach.
 - Shown on the round page (totals and each hole), in **Performance** (per 18
   holes, the part of the game losing most shots, and a trend chart for rounds
   with at least 6 holes entered), in the report, and to a linked coach.

@@ -12,7 +12,7 @@ import StatsGrid from '../components/StatsGrid'
 import TrendChart from '../components/TrendChart'
 import ReportView from '../components/ReportView'
 import SgBars, { SgScale } from '../components/SgBars'
-import { BENCHMARK, fmtSg, roundSg, SG_CATS } from '../lib/sg'
+import { BENCHMARK_NOTE, fmtSg, roundSg, SG_CATS } from '../lib/sg'
 import { NineTable } from '../components/ScoreTable'
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, inputCls, Notice, PageHeader, SectionTitle, Spinner } from '../components/ui'
 
@@ -576,7 +576,7 @@ export function CoachStudent() {
         <Card className="mt-3">
           <h3 className="font-semibold text-white">Strokes gained, per 18 holes</h3>
           <p className="mb-3 mt-0.5 text-xs text-silver-500">
-            From {a.sg.holes} hole{a.sg.holes === 1 ? '' : 's'} the student entered shot by shot. {BENCHMARK}; plus is better.
+            From {a.sg.holes} hole{a.sg.holes === 1 ? '' : 's'} the student entered shot by shot. {BENCHMARK_NOTE}
           </p>
           <SgBars split={a.sg.avg18} label="Strokes gained per 18 holes" />
           <SgScale />

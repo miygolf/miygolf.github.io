@@ -2,7 +2,7 @@ import { fmtSg, SG_CATS, type SgSplit } from '../lib/sg'
 import { cx } from './ui'
 
 /**
- * Strokes gained by category as bars either side of a centre line (0 = tour benchmark).
+ * Strokes gained by category as bars either side of a centre line (0 = a typical 8–16 handicap golfer).
  * Gained goes right, lost goes left; the signed number and the words carry the meaning, not just the colour.
  */
 export default function SgBars({ split, label, total = true }: { split: SgSplit; label: string; total?: boolean }) {
@@ -44,7 +44,7 @@ export function SgScale() {
       <span />
       <span className="relative flex justify-between whitespace-nowrap">
         <span>← lost</span>
-        <span className="absolute left-1/2 -translate-x-1/2">tour</span>
+        <span className="absolute left-1/2 -translate-x-1/2">0</span>
         <span>gained →</span>
       </span>
       <span />
