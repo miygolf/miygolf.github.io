@@ -45,6 +45,17 @@ async function doSync(): Promise<SyncResult> {
     return { ...none, error: "This device holds another account's data. Erase the data on this device (Settings) before syncing with this account." }
   if (!owner) await setMeta('ownerId', user.id)
 
+  // Before 0.7.1 a coach's phone also downloaded the students' rounds (a coach may read them)
+  // and kept them as the coach's own. Remove those copies once; they stay safe in the cloud.
+  if (!(await getMeta<boolean>(`cleanRounds.${user.id}`, false))) {
+    try {
+      await dropOthersRounds(user.id)
+      await setMeta(`cleanRounds.${user.id}`, true)
+    } catch {
+      // Try again at the next sync.
+    }
+  }
+
   let pushed = 0
   let pulled = 0
   let failed = 0
@@ -59,7 +70,18 @@ async function doSync(): Promise<SyncResult> {
         ;({ error } = await supabase.from('profiles').upsert(profileRow(await getProfile(), user.id)))
       } else if (item.table === 'rounds') {
         const r = await db.rounds.get(item.key)
-        if (r && !r.sample) ({ error } = await supabase.from('rounds').upsert(roundRow(r, user.id)))
+        if (r && !r.sample) {
+          ;({ error } = await supabase.from('rounds').upsert(roundRow(r, user.id)))
+          // Row Level Security refused it: a round with this id belongs to someone else (a student's
+          // round that reached a coach's phone). It is not ours to send, so drop the local copy.
+          if (error && isRlsError(error)) {
+            await db.transaction('rw', db.rounds, db.outbox, async () => {
+              await db.rounds.delete(item.key)
+              await db.outbox.where({ table: 'rounds', key: item.key }).delete()
+            })
+            continue
+          }
+        }
       } else if (item.table === 'courses') {
         const c = await db.courses.get(item.key)
         if (c && c.source !== 'sample') ({ error } = await supabase.from('courses').upsert(courseRow(c, user.id)))
@@ -87,8 +109,8 @@ async function doSync(): Promise<SyncResult> {
         if (!waiting && new Date(remote.updatedAt) > new Date(local.updatedAt)) await db.profile.put(remote)
       })
     }
-    pulled += await pullTable<Round>('rounds', db.rounds)
-    pulled += await pullTable<Course>('courses', db.courses)
+    pulled += await pullTable<Round>('rounds', db.rounds, user.id)
+    pulled += await pullTable<Course>('courses', db.courses, user.id)
   } catch (e) {
     lastError = errText(e)
   }
@@ -97,12 +119,12 @@ async function doSync(): Promise<SyncResult> {
   return { pushed, pulled, failed, error: lastError }
 }
 
-async function pullTable<T extends { id: string; updatedAt: string }>(table: 'rounds' | 'courses', store: typeof db.rounds | typeof db.courses) {
+async function pullTable<T extends { id: string; updatedAt: string }>(table: 'rounds' | 'courses', store: typeof db.rounds | typeof db.courses, userId: string) {
   const cursorKey = `cursor.${table}`
   let cursor = await getMeta<string>(cursorKey, '1970-01-01T00:00:00Z')
   let count = 0
   for (;;) {
-    const { data, error } = await supabase!.from(table).select('id, data, deleted, updated_at, synced_at').gt('synced_at', cursor).order('synced_at').limit(200)
+    const { data, error } = await supabase!.from(table).select('id, data, deleted, updated_at, synced_at').eq('user_id', userId).gt('synced_at', cursor).order('synced_at').limit(200)
     if (error) throw error
     if (!data?.length) break
     for (const row of data) {
@@ -121,6 +143,28 @@ async function pullTable<T extends { id: string; updatedAt: string }>(table: 'ro
     if (data.length < 200) break
   }
   return count
+}
+
+const isRlsError = (e: { message: string; code?: string }) => e.code === '42501' && /row-level security/i.test(e.message)
+
+/** Deletes rounds on this phone that are not this account's in the cloud and are not waiting to be sent. */
+async function dropOthersRounds(userId: string) {
+  const mine = new Set<string>()
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase!.from('rounds').select('id').eq('user_id', userId).order('id').range(from, from + 999)
+    if (error) throw error
+    for (const r of data ?? []) mine.add(r.id as string)
+    if (!data || data.length < 1000) break
+  }
+  const local = await db.rounds.toArray()
+  for (const r of local) {
+    if (r.sample || mine.has(r.id)) continue
+    await db.transaction('rw', db.rounds, db.outbox, async () => {
+      // A round still waiting in the outbox is new on this phone; the push decides about it.
+      if (await db.outbox.where({ table: 'rounds', key: r.id }).count()) return
+      await db.rounds.delete(r.id)
+    })
+  }
 }
 
 export async function lastSync() {
