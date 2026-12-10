@@ -2,7 +2,7 @@
 // index.html (performance/gps/index.html, …). Vercel uses vercel.json instead.
 import { copyFileSync, mkdirSync } from 'node:fs'
 const out = new URL('../../performance/', import.meta.url)
-const routes = ['gps', 'scorecard', 'round/new', 'shots', 'bag', 'performance', 'coaching', 'profile', 'more', 'courses', 'courses/new']
+const routes = ['gps', 'scorecard', 'round/new', 'shots', 'bag', 'performance', 'report', 'coaching', 'profile', 'more', 'courses', 'courses/new']
 for (const r of routes) {
   const dir = new URL(r + '/', out)
   mkdirSync(dir, { recursive: true })

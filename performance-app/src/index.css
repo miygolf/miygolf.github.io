@@ -57,3 +57,20 @@
 .leaflet-control-attribution { font-size: 9px; background: rgba(10,10,11,.7) !important; color: #a9acb3; }
 .leaflet-control-attribution a { color: #c7c9ce; }
 .leaflet-bar a { background: #16161a; color: #f1f1f3; border-color: #2a2b31; }
+
+/* Printing a report (Print / Save as PDF): plain black on white, no app chrome. */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #111 !important; }
+  aside, header, nav, .no-print, .leaflet-container { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .report, .report * { color: #111 !important; background: transparent !important; border-color: #d4d4d8 !important; box-shadow: none !important; }
+  .report section, .report table, .report .avoid-break { break-inside: avoid; }
+  .report details { display: none !important; }
+  .report svg text { fill: #333 !important; }
+  .report svg path { stroke: #111 !important; }
+  .report svg circle { fill: #111 !important; stroke: #fff !important; }
+  .report svg line { stroke: #ddd !important; }
+  .report .bar-track { background: #eee !important; }
+  .report .bar-fill { background: #333 !important; }
+}

@@ -10,11 +10,23 @@ export interface SyncResult {
 }
 
 let running: Promise<SyncResult> | null = null
+let queued: Promise<SyncResult> | null = null
 
-/** Pushes queued changes, then pulls anything newer from the cloud. Safe to call often. */
+/**
+ * Pushes queued changes, then pulls anything newer from the cloud. Safe to call
+ * often. A call made while a sync is running gets one more sync straight after
+ * it, so a change saved mid-sync is not left waiting for the next timer.
+ */
 export function syncNow(): Promise<SyncResult> {
-  if (!running) running = doSync().finally(() => (running = null))
-  return running
+  if (!running) {
+    running = doSync().finally(() => (running = null))
+    return running
+  }
+  queued ??= running.then(() => {
+    queued = null
+    return syncNow()
+  })
+  return queued
 }
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e))
@@ -67,10 +79,13 @@ async function doSync(): Promise<SyncResult> {
     const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
     if (error) throw error
     if (data) {
-      const local = await getProfile()
       const remote = profileFromRow(data)
-      const waiting = await db.outbox.where({ table: 'profiles', key: 'me' }).count()
-      if (!waiting && new Date(remote.updatedAt) > new Date(local.updatedAt)) await db.profile.put(remote)
+      // One transaction, so a profile saved on the phone mid-sync is never overwritten.
+      await db.transaction('rw', db.profile, db.outbox, async () => {
+        const local = await getProfile()
+        const waiting = await db.outbox.where({ table: 'profiles', key: 'me' }).count()
+        if (!waiting && new Date(remote.updatedAt) > new Date(local.updatedAt)) await db.profile.put(remote)
+      })
     }
     pulled += await pullTable<Round>('rounds', db.rounds)
     pulled += await pullTable<Course>('courses', db.courses)
@@ -92,12 +107,14 @@ async function pullTable<T extends { id: string; updatedAt: string }>(table: 'ro
     if (!data?.length) break
     for (const row of data) {
       const remote = { ...(row.data as T), id: row.id, deleted: row.deleted, updatedAt: row.updated_at } as T
-      const local = (await store.get(row.id)) as T | undefined
-      const waiting = await db.outbox.where({ table, key: row.id }).count()
-      if (!waiting && (!local || new Date(remote.updatedAt) >= new Date(local.updatedAt))) {
+      const took = await db.transaction('rw', store, db.outbox, async () => {
+        const local = (await store.get(row.id)) as T | undefined
+        const waiting = await db.outbox.where({ table, key: row.id }).count()
+        if (waiting || (local && new Date(remote.updatedAt) < new Date(local.updatedAt))) return false
         await (store as unknown as { put: (x: T) => Promise<unknown> }).put(remote)
-        count++
-      }
+        return true
+      })
+      if (took) count++
       cursor = row.synced_at
     }
     await setMeta(cursorKey, cursor)

@@ -18,7 +18,7 @@ player is signed in and online.
 | 2 | GPS, course selection, 9/18-hole scorecard (offline), shot marking | **Done** |
 | 3 | Shot tracker clubs + distances, My Bag club distances | **Done** |
 | 4 | Performance analytics and charts | **Done** |
-| 5 | Coach dashboard, students, lessons, reports | Next |
+| 5 | Coach dashboard, students, lessons, reports | **Done** |
 
 ## Run it on your computer
 
@@ -49,8 +49,8 @@ Other commands:
    players (e.g. Singapore) and save the database password somewhere safe.
 2. **SQL Editor → New query.** Paste everything from
    `supabase/migrations/001_profiles.sql` and press **Run**. Then do the same
-   with `002_rounds_courses.sql`, then `003_bag.sql`. (Later phases add 003, 004 … — run each new
-   file once, in order. Running a file twice does no harm.)
+   with `002_rounds_courses.sql`, then `003_bag.sql`, then `004_coaching.sql`.
+   (Run each file once, in order. Running a file twice does no harm.)
 3. **Authentication → Sign In / Providers → Email:** keep it on. Turn on
    *Confirm email* (recommended).
 4. **Authentication → URL Configuration:**
@@ -73,8 +73,10 @@ Other commands:
   signed-in person can only read and change their own rows.
 - **Never** put the `service_role` key in the app, in `.env.local` or in Vercel
   environment variables for this app. It bypasses RLS.
-- A coach will only see a student's data after the student links to that coach
-  (Phase 5). Choosing "Coach" in the profile does not unlock anyone's data.
+- A coach only sees a student's profile and rounds after the **student** types
+  the coach's code (only the student can create the link). Either side can end
+  it; the coach then loses access at once. Choosing "Coach" in the profile does
+  not unlock anyone's data. Coaches can only read students' rounds, never change them.
 - One device is tied to one account: if a different account signs in on a phone
   that already synced, sync stops until the data on that phone is erased.
 
@@ -158,6 +160,28 @@ online (on reconnect, every 5 minutes, and with **Sync now**).
   1-putt and 3-putt rates and putts per green hit.
 - Driving distance = Driver tee shots on par 4s and 5s, measured from the tee
   mark to the next shot mark (same GPS rules as the Shot Tracker).
+
+## Coaching
+
+Coaching needs cloud accounts (Supabase, with `004_coaching.sql` run). Without
+them, the Coaching screen explains this and offers a **sample preview** with
+made-up students (kept in memory, nothing saved).
+
+- **Coach:** set *I use the app as → Coach* in Profile, then in Coaching tap
+  *Get my coach code* and give the 6-letter code to students (Copy / Share).
+  *New* makes a fresh code; students already linked stay linked.
+- **Student:** in Coaching, type the code and tap *Share my rounds with this
+  coach*. The screen says exactly what the coach will see. *Stop sharing* ends
+  it at any time; the student keeps the lessons already written.
+- **My students:** each student with handicap, rounds, last round and the
+  scoring average of their last 5 rounds (with the change from the 5 before).
+  A student's page has their stats and score chart, lessons (with practice for
+  next time), every finished round's scorecard with comments, and a
+  **performance report** (Print / Save as PDF, or share a text summary).
+- Students see lessons and comments under *From my coach*; comments link to
+  the round. A copy is kept on the phone for reading offline.
+- Players can also make their own report from **Performance → Report**.
+- Students' rounds reach the coach after the student's phone syncs.
 
 ## GPS and course data
 
