@@ -33,7 +33,7 @@ const GRADES = [
 /* ---------------- storage ---------------- */
 function blank() {
   return { mode: null, coachName: 'Coach Iqbal', coach: { api: '', key: '', cursor: 0, lastSync: 0, error: '' },
-    links: [], records: {}, dirty: {}, seen: {}, hideIosHint: false, units: 'm' };
+    links: [], records: {}, dirty: {}, seen: {}, hideIosHint: false, units: 'm', bench: 'hcp' };
 }
 function load() {
   try {
@@ -220,6 +220,27 @@ const SG_BASE = {
   X: [[20, 3.20], [60, 3.50], [100, 3.80], [120, 3.78], [140, 3.80], [160, 3.81], [180, 3.82], [200, 3.87], [220, 3.92], [240, 3.97], [260, 4.03], [280, 4.10], [300, 4.20], [320, 4.31], [340, 4.44], [360, 4.56], [380, 4.66], [400, 4.75], [420, 4.84], [440, 4.94], [460, 5.03], [480, 5.13], [500, 5.22], [520, 5.32], [540, 5.41], [560, 5.51], [580, 5.60], [600, 5.70]],
   G: [[1, 1.00], [2, 1.01], [3, 1.04], [4, 1.13], [5, 1.23], [6, 1.34], [7, 1.42], [8, 1.50], [9, 1.56], [10, 1.61], [15, 1.78], [20, 1.87], [30, 1.98], [40, 2.06], [50, 2.14], [60, 2.21], [90, 2.40]]
 };
+// Who strokes gained compares with (Settings, or the switch next to any strokes gained): 'hcp' = a typical 8–16
+// handicap golfer (handicap 12), 'tour' = the PGA Tour table above on its own. For 'hcp', each shot gets the
+// strokes a handicap-12 golfer loses to the Tour per 18, shared over a typical round: Broadie's Golfmetrics amateur
+// data + the Tour's edge over scratch (Every Shot Counts, 2014), as published in Shotto's MIT-licensed tables
+// (github.com/shottogolf/strokes-gained); handicap 12 = 40% of the way from their 10 row to their 15 row.
+// Same numbers as the MIY Golf Performance app.
+const at12 = (h10, h15) => h10 + 0.4 * (h15 - h10);
+const SG_ADJ = {
+  long: (3.7 + at12(5.2, 8.1)) / 38,                                   // per tee shot or approach (14 + 24 a round)
+  short: (0.9 + 0.15 + at12(1.9, 3.0) + at12(0.4, 0.5)) / 8,           // per shot around the green, sand included
+  hole: (0.65 + at12(1.4, 2.0)) / 18                                   // per putted hole, shared by its putts
+};
+const BENCHES = [{ id: 'hcp', name: '8–16 handicap' }, { id: 'tour', name: 'PGA Tour' }];
+const bench = () => (S.bench === 'tour' ? 'tour' : 'hcp');
+const benchVs = () => (bench() === 'tour' ? 'vs tour benchmark' : 'vs 8–16 handicap');
+const benchNote = () => bench() === 'tour'
+  ? 'Compared with a tour pro (approximate PGA Tour benchmark, after Mark Broadie). Almost every golfer is below zero — what matters is which area loses the most, and whether that gets smaller.'
+  : 'Compared with a typical 8–16 handicap golfer. 0 means played like one, plus is better.';
+function benchSwitch() {
+  return `<div class="bench-sw"><span class="t-label">Compare with</span><div class="seg" role="radiogroup" aria-label="Compare with">${BENCHES.map(b => `<button type="button" role="radio" aria-checked="${bench() === b.id}" class="segbtn${bench() === b.id ? ' on' : ''}" data-act="bench" data-v="${b.id}">${b.name}</button>`).join('')}</div></div>`;
+}
 function expected(lie, d) {
   if (lie === 'T' && d < 100) lie = 'F';
   const t = SG_BASE[lie] || SG_BASE.F;
@@ -249,6 +270,7 @@ function holeInfo(h) {
   const shots = h.shots || [], par = num(h.par) || 4;
   let strokes = 0, firstGreen = null, putts = 0, pens = 0;
   const sg = { ott: 0, app: 0, arg: 0, putt: 0 };
+  const greenShots = shots.filter(s => s.lie === 'G').length, hcp = bench() === 'hcp';
   const per = shots.map((s, i) => {
     const before = strokes, pen = num(s.pen) || 0;
     strokes += 1 + pen; pens += pen;
@@ -256,7 +278,8 @@ function holeInfo(h) {
     const cat = s.lie === 'G' ? 'putt' : (s.lie === 'T' && par >= 4) ? 'ott' : (num(s.d) <= 30 ? 'arg' : 'app');
     const next = shots[i + 1];
     const end = next ? expected(next.lie, num(next.d)) : (h.holed ? 0 : null);
-    const v = end == null ? null : expected(s.lie, num(s.d)) - end - 1 - pen;
+    const adj = !hcp ? 0 : cat === 'putt' ? SG_ADJ.hole / greenShots : cat === 'arg' ? SG_ADJ.short : SG_ADJ.long;
+    const v = end == null ? null : expected(s.lie, num(s.d)) - end - 1 - pen + adj;
     if (v != null) sg[cat] += v;
     return { cat, sg: v };
   });
@@ -342,9 +365,9 @@ function cardAreaHtml() {
   return `<div class="card round-sum">
       <div class="rs-top">
         <div><span class="t-label">${sum.holes ? 'Thru ' + sum.holes : 'Not started'}</span><b class="t-value">${sum.holes ? sum.score : '–'}</b><span class="t-sub">${sum.holes ? `${signed(sum.score - sum.par)} · ${sum.putts} putts` : 'Score each hole below'}</span></div>
-        ${sum.sg ? `<div class="rs-right"><span class="t-label">Strokes gained</span><b class="t-value">${fmtSG(sum.sg.total)}</b><span class="t-sub">vs tour benchmark</span></div>` : ''}
+        ${sum.sg ? `<div class="rs-right"><span class="t-label">Strokes gained</span><b class="t-value">${fmtSG(sum.sg.total)}</b><span class="t-sub">${benchVs()}</span></div>` : ''}
       </div>
-      ${sum.sg ? sgBars(sum.sg) : ''}
+      ${sum.sg ? sgBars(sum.sg) + benchSwitch() : ''}
     </div>
     <div class="hole-strip" role="tablist">${F.card.map((h, i) => { const x = holeInfo(h); return `<button type="button" class="hole-chip${i === F.cur ? ' on' : ''}${x.score != null ? ' done' : ''}" data-act="goHole" data-i="${i}" aria-label="Hole ${h.n}"><small>${h.n}</small><b class="${x.score != null ? 'sc-s ' + scoreCls(x.score - x.par) : ''}">${x.score != null ? x.score : '·'}</b></button>`; }).join('')}</div>
     <div class="card hole" id="holePanel">${holePanelHtml()}</div>
@@ -422,7 +445,7 @@ function roundSummaryText(rec) {
   if (num(t.putts)) lines.push(`Putts: ${t.putts}`);
   if (has(t.ud) && num(t.udOf)) lines.push(`Up & down: ${t.ud}/${t.udOf}`);
   if (c.card && c.card.sg) {
-    lines.push('', 'Strokes gained (vs tour benchmark):');
+    lines.push('', `Strokes gained (${benchVs()}):`);
     SG_CATS.forEach(k => lines.push(`• ${k.name}: ${fmtSG(c.card.sg[k.id])}`));
     lines.push(`• Total: ${fmtSG(c.card.sg.total)}`);
   }
@@ -736,7 +759,7 @@ function studentView(sid, tab) {
           ${tile('Up & down', rs.ud != null ? rs.ud + '%' : null, 'saved par')}
           ${tile('Best round', rs.best ? roundCalc(rs.best).score : null, rs.best ? `${signed(roundCalc(rs.best).toPar)} · ${esc(rs.best.course || fmtDate(rs.best.date, true))}` : '')}
         </div>
-        ${rs.card ? `<h3 class="sub-h">Strokes gained <span class="muted small">per 18 holes, vs tour benchmark</span></h3>${sgBars(rs.card.sg)}${sgFocus(rs.card.sg)}` : ''}
+        ${rs.card ? `<h3 class="sub-h">Strokes gained <span class="muted small">per 18 holes, ${benchVs()}</span></h3>${sgBars(rs.card.sg)}${sgFocus(rs.card.sg)}${benchSwitch()}` : ''}
         <a class="btn link" href="#/s/${esc(sid)}?t=rounds">All round stats ›</a></div>`;
     }
   }
@@ -763,8 +786,8 @@ function roundsDeepHtml(sid, rs) {
   const avgPar = v => v == null ? null : fmtSG(v, 2).replace('−', '-');
   const sgRounds = rs.rounds.filter(r => r.mode === 'card' && roundCalc(r).holes).length;
   return `<div class="card"><h3>Strokes gained <span class="muted small">per 18 holes</span></h3>
-      <p class="muted small">Compared with a tour pro (approximate PGA Tour benchmark). Almost every golfer is below zero — what matters is which area loses the most, and whether that gets smaller. From ${n} hole-by-hole round${n > 1 ? 's' : ''} (${k.holes} holes).</p>
-      ${sgBars(k.sg)}${sgFocus(k.sg)}
+      <p class="muted small">${benchNote()} From ${n} hole-by-hole round${n > 1 ? 's' : ''} (${k.holes} holes).</p>
+      ${sgBars(k.sg)}${sgFocus(k.sg)}${benchSwitch()}
     </div>
     ${sgRounds >= 2 ? `<div class="card"><h3>Strokes gained per round</h3><p class="muted small">Total for each hole-by-hole round, per 18 holes. Higher is better.</p><div class="chart" data-chart="sg" data-sid="${esc(sid)}"></div></div>` : ''}
     <div class="card"><h3>Scoring</h3>
@@ -974,7 +997,7 @@ function liveRoundHtml() {
 function offerRoundSummary(rec) {
   const s = S.records[rec.studentId], c = roundCalc(rec);
   openModal(`<h2>Round saved · ${c.score || '–'} <small class="muted">${c.toPar != null ? signed(c.toPar) : ''}</small></h2>
-    ${c.card && c.card.sg ? sgBars(c.card.sg) : ''}
+    ${c.card && c.card.sg ? `<p class="muted small">Strokes gained ${benchVs()}</p>` + sgBars(c.card.sg) : ''}
     <p class="muted">${syncConfigured() ? `${esc(s.name)}'s parent link is already updated.` : 'Send the round to the parent?'}</p>
     <a class="btn green full" target="_blank" rel="noopener" href="${esc(waUrl(roundSummaryText(rec), s.phone))}" data-act="close">Send round on WhatsApp</a>
     <button class="btn link full" data-act="close">Done</button>`);
@@ -1028,6 +1051,10 @@ function settingsView() {
     <div class="card"><h2>Distances</h2>
       <p class="muted small">Used when scoring rounds hole by hole. Only changes this phone.</p>
       <div class="seg">${[['m', 'Metres'], ['yd', 'Yards & feet']].map(([v, l]) => `<label><input type="radio" name="units" value="${v}" ${(S.units || 'm') === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+    </div>
+    <div class="card"><h2>Strokes gained</h2>
+      <p class="muted small">Who your hole-by-hole rounds are compared with. Only changes this phone.</p>
+      ${benchSwitch()}
     </div>
     <div class="card"><h2>Backup</h2>
       <p class="muted small">Save a copy of all data on this phone, or load one back.</p>
@@ -1231,6 +1258,11 @@ const actions = {
     if (S.mode === 'coach' && !old) setTimeout(() => offerRoundSummary(rec), 350);
   },
   goHole(el) { F.cur = +el.dataset.i; F.next = null; refreshCard(true); },
+  bench(el) {
+    S.bench = el.dataset.v === 'tour' ? 'tour' : 'hcp'; save();
+    if ($('#cardArea')) refreshCard(); else render(false);
+    toast('Comparing with ' + (bench() === 'tour' ? 'PGA Tour' : '8–16 handicap'));
+  },
   holePar(el) { F.card[F.cur].par = +el.dataset.v; F.next = null; F.touched = true; persistCard(true); refreshCard(); },
   pickLie(el) {
     const d = $('#nextD'); if (d) F.next.d = d.value;

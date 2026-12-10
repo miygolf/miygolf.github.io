@@ -1,6 +1,6 @@
 /* MIY Golf Practice — service worker: works offline, updates in the background. */
-const CACHE = 'miy-practice-v5';
-const ASSETS = ['./', './index.html', './app.css?v=3', './app.js?v=5', './manifest.webmanifest',
+const CACHE = 'miy-practice-v6';
+const ASSETS = ['./', './index.html', './app.css?v=4', './app.js?v=6', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
