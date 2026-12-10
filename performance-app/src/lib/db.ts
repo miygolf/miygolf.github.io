@@ -48,12 +48,12 @@ export async function getProfile(): Promise<Profile> {
 }
 
 export async function saveProfile(patch: Partial<Omit<Profile, 'id'>>) {
-  const next: Profile = { ...(await getProfile()), ...patch, updatedAt: new Date().toISOString() }
-  await db.transaction('rw', db.profile, db.outbox, async () => {
+  return db.transaction('rw', db.profile, db.outbox, async () => {
+    const next: Profile = { ...(await getProfile()), ...patch, updatedAt: new Date().toISOString() }
     await db.profile.put(next)
     await queue('profiles', 'upsert', 'me')
+    return next
   })
-  return next
 }
 
 /** Adds a change to the sync queue, replacing an older entry for the same record. */

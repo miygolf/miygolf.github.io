@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Cloud, Download, LogOut, Mail, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { useProfile, usePendingCount } from '../hooks/useData'
@@ -39,8 +39,15 @@ function PlayerForm() {
   const [role, setRole] = useState<Role>('player')
   const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const loadedAt = p.updatedAt
+  // Set once the player edits a field, so a sync arriving mid-edit never wipes what they typed.
+  const dirty = useRef(false)
+  const edit = <T,>(set: (v: T) => void) => (v: T) => {
+    dirty.current = true
+    set(v)
+  }
 
   useEffect(() => {
+    if (dirty.current) return
     setName(p.fullName)
     setHcp(formatHandicap(p.handicap))
     setClub(p.homeClub)
@@ -59,6 +66,7 @@ function PlayerForm() {
       handicap = Math.round(n * 10) / 10
     }
     await saveProfile({ fullName: name.trim().slice(0, 80), handicap, homeClub: club.trim().slice(0, 80), role })
+    dirty.current = false
     setMsg({ tone: 'success', text: 'Profile saved.' })
   }
 
@@ -67,18 +75,18 @@ function PlayerForm() {
       <form onSubmit={submit} className="space-y-4" noValidate>
         <h2 className="font-semibold text-white">Player profile</h2>
         <Field label="Name">
-          <input className={inputCls} value={name} onChange={e => setName(e.target.value)} autoComplete="name" placeholder="Your name" maxLength={80} />
+          <input className={inputCls} value={name} onChange={e => edit(setName)(e.target.value)} autoComplete="name" placeholder="Your name" maxLength={80} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Handicap" hint="Plus handicap: use + (e.g. +2)">
-            <input className={inputCls} value={hcp} onChange={e => setHcp(e.target.value)} inputMode="decimal" placeholder="e.g. 12.4" />
+            <input className={inputCls} value={hcp} onChange={e => edit(setHcp)(e.target.value)} inputMode="decimal" placeholder="e.g. 12.4" />
           </Field>
           <Field label="Home club">
-            <input className={inputCls} value={club} onChange={e => setClub(e.target.value)} placeholder="Optional" maxLength={80} />
+            <input className={inputCls} value={club} onChange={e => edit(setClub)(e.target.value)} placeholder="Optional" maxLength={80} />
           </Field>
         </div>
         <Field label="I use the app as" group>
-          <Segmented<Role> label="Role" value={role} onChange={setRole} options={[{ value: 'player', label: 'Player' }, { value: 'coach', label: 'Coach' }]} />
+          <Segmented<Role> label="Role" value={role} onChange={edit(setRole)} options={[{ value: 'player', label: 'Player' }, { value: 'coach', label: 'Coach' }]} />
         </Field>
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
         <Button type="submit" variant="primary" className="w-full">
@@ -247,7 +255,7 @@ function AppCard() {
           <p className="text-sm text-silver-400">To install: open the Chrome menu (⋮) and tap <b className="text-silver-200">Add to Home screen</b> or <b className="text-silver-200">Install app</b>.</p>
         )
       )}
-      <Row label="Version" value={`${__APP_VERSION__} · Phase 4`} />
+      <Row label="Version" value={`${__APP_VERSION__} · Phase 5`} />
     </Card>
   )
 }

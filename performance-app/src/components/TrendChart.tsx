@@ -115,7 +115,7 @@ export default function TrendChart({
           {title}
         </h3>
         {note && <p className="mt-0.5 text-xs text-silver-500">{note}</p>}
-        <div className="mt-2 flex h-9 items-center rounded-lg bg-ink-850 px-2.5 text-xs" role="status">
+        <div className="no-print mt-2 flex h-9 items-center rounded-lg bg-ink-850 px-2.5 text-xs" role="status">
           {a ? (
             <span className="min-w-0 truncate">
               <b className="tabular mr-1.5 text-sm text-white">{a.y == null ? 'Not recorded' : format(a.y)}</b>

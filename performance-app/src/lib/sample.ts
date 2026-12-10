@@ -15,7 +15,7 @@ function rng(seed: number) {
   }
 }
 
-function makeRound(seed: number, daysAgo: number, holesCount: 9 | 18): Round {
+export function makeSampleRound(seed: number, daysAgo: number, holesCount: 9 | 18): Round {
   const r = rng(seed)
   const holes: HoleScore[] = PARS.slice(0, holesCount).map((par, i) => {
     const putts = r() < 0.18 ? 1 : r() < 0.85 ? 2 : 3
@@ -42,18 +42,18 @@ function makeRound(seed: number, daysAgo: number, holesCount: 9 | 18): Round {
 export async function loadSampleRounds() {
   await clearSampleRounds()
   await db.rounds.bulkAdd([
-    makeRound(11, 2, 18),
-    makeRound(23, 6, 9),
-    makeRound(37, 11, 18),
-    makeRound(41, 19, 18),
-    makeRound(53, 27, 18),
-    makeRound(67, 34, 18),
-    makeRound(71, 41, 18),
-    makeRound(83, 48, 9),
-    makeRound(97, 56, 18),
-    makeRound(101, 63, 18),
-    makeRound(113, 71, 18),
-    makeRound(127, 80, 18),
+    makeSampleRound(11, 2, 18),
+    makeSampleRound(23, 6, 9),
+    makeSampleRound(37, 11, 18),
+    makeSampleRound(41, 19, 18),
+    makeSampleRound(53, 27, 18),
+    makeSampleRound(67, 34, 18),
+    makeSampleRound(71, 41, 18),
+    makeSampleRound(83, 48, 9),
+    makeSampleRound(97, 56, 18),
+    makeSampleRound(101, 63, 18),
+    makeSampleRound(113, 71, 18),
+    makeSampleRound(127, 80, 18),
   ])
 }
 
