@@ -20,20 +20,27 @@ interface OsmEl {
   geometry?: { lat: number; lon: number }[]
 }
 
+const BUSY = 'The course map service is busy right now. Please try again in a minute.'
+
 async function overpass(query: string, signal?: AbortSignal): Promise<OsmEl[]> {
-  let last: unknown
-  for (const url of OVERPASS) {
-    try {
-      const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: query }), signal })
-      if (!res.ok) throw new Error(`Course server busy (${res.status})`)
-      const json = await res.json()
-      return json.elements as OsmEl[]
-    } catch (e) {
-      if (signal?.aborted) throw e
-      last = e
+  // Public servers are sometimes busy: try each one, then all of them once more.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const url of OVERPASS) {
+      try {
+        const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: query }), signal })
+        if (!res.ok) continue
+        const text = await res.text()
+        if (!text.trimStart().startsWith('{')) continue // busy servers answer with an XML/HTML error page
+        const json = JSON.parse(text) as { elements?: OsmEl[]; remark?: string }
+        if (!json.elements || (json.remark && /error|timeout|too busy/i.test(json.remark) && !json.elements.length)) continue
+        return json.elements
+      } catch (e) {
+        if (signal?.aborted) throw e
+      }
     }
+    if (attempt === 0) await new Promise(r => setTimeout(r, 2000))
   }
-  throw last instanceof Error ? last : new Error('Could not reach the course map server.')
+  throw new Error(navigator.onLine ? BUSY : 'You are offline. Finding courses needs internet.')
 }
 
 export interface CourseResult {
@@ -60,7 +67,7 @@ export async function coursesNear(p: LatLng, radiusKm = 25, signal?: AbortSignal
 export async function coursesByName(q: string, signal?: AbortSignal): Promise<CourseResult[]> {
   const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&q=${encodeURIComponent(q + ' golf')}`
   const res = await fetch(url, { signal, headers: { Accept: 'application/json' } })
-  if (!res.ok) throw new Error('Course search is busy. Try again in a moment.')
+  if (!res.ok) throw new Error(BUSY)
   const rows = (await res.json()) as { osm_type: string; osm_id: number; category: string; type: string; name: string; display_name: string; lat: string; lon: string }[]
   return rows
     .filter(r => r.type === 'golf_course' && (r.osm_type === 'way' || r.osm_type === 'relation'))
