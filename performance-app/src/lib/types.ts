@@ -1,6 +1,17 @@
 export type Units = 'yards' | 'metres'
 export type Role = 'player' | 'coach'
 
+export type ClubType = 'driver' | 'wood' | 'hybrid' | 'iron' | 'wedge' | 'putter'
+
+export interface Club {
+  id: string
+  name: string
+  type: ClubType
+  inBag: boolean
+  /** The player's own carry distance, stored in metres. */
+  distance: number | null
+}
+
 export interface Profile {
   id: 'me'
   fullName: string
@@ -8,6 +19,8 @@ export interface Profile {
   homeClub: string
   units: Units
   role: Role
+  /** Clubs (Phase 3). Missing until the player first opens My Bag. */
+  bag?: Club[]
   updatedAt: string
 }
 
