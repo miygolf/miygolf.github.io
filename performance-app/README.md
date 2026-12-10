@@ -49,9 +49,9 @@ Other commands:
 1. Go to https://supabase.com → **New project**. Pick a region close to your
    players (e.g. Singapore) and save the database password somewhere safe.
 2. **SQL Editor → New query.** Paste everything from
-   `supabase/migrations/001_profiles.sql` and press **Run**. Then do the same
-   with `002_rounds_courses.sql`, then `003_bag.sql`, then `004_coaching.sql`.
-   (Run each file once, in order. Running a file twice does no harm.)
+   `supabase/setup_all.sql` and press **Run**. The result at the bottom should
+   list 6 tables. (That file is the 4 files in `supabase/migrations/` in order,
+   plus table grants and a schema reload. Running it twice does no harm.)
 3. **Authentication → Sign In / Providers → Email:** keep it on. Turn on
    *Confirm email* (recommended).
 4. **Authentication → URL Configuration:**
