@@ -2,12 +2,14 @@ import { NavLink, Outlet, useLocation, Link } from 'react-router-dom'
 import { CloudOff, RefreshCw } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { desktopNav, mobileNav, moreNav } from './nav'
-import { cx } from './ui'
+import { cx, NewBadge } from './ui'
 import { useOnline } from '../hooks/useOnline'
 import { usePendingCount, useProfile } from '../hooks/useData'
 import { useAuth } from '../lib/auth'
 import { cloudConfigured } from '../lib/supabase'
 import UpdateToast from './UpdateToast'
+import { useNotices } from '../lib/notices'
+import { useNoticeRunner } from '../hooks/useNoticeRunner'
 
 const logo = import.meta.env.BASE_URL + 'icons/logo.svg'
 
@@ -42,6 +44,8 @@ function Avatar() {
 
 export default function AppShell() {
   const { pathname } = useLocation()
+  useNoticeRunner()
+  const { count } = useNotices()
   const main = useRef<HTMLElement>(null)
   // Start each screen at the top, like a native app.
   useEffect(() => {
@@ -76,6 +80,7 @@ export default function AppShell() {
             >
               <n.icon className="size-[18px]" aria-hidden />
               {n.label}
+              {n.to === '/coaching' && <NewBadge count={count} className="ml-auto" />}
             </NavLink>
           ))}
         </nav>
@@ -110,8 +115,9 @@ export default function AppShell() {
             return (
               <li key={n.to}>
                 <Link to={n.to} aria-current={active ? 'page' : undefined} className={cx('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', active ? 'text-white' : 'text-silver-500')}>
-                  <span className={cx('grid h-7 w-12 place-items-center rounded-full transition', active && 'bg-white/[0.1]')}>
+                  <span className={cx('relative grid h-7 w-12 place-items-center rounded-full transition', active && 'bg-white/[0.1]')}>
                     <n.icon className="size-[20px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
+                    {n.to === '/more' && <NewBadge count={count} className="absolute -right-0.5 -top-1" />}
                   </span>
                   {n.label}
                 </Link>

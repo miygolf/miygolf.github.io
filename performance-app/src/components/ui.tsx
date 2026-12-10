@@ -123,3 +123,13 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error' | 
   const t = { info: 'border-white/10 bg-white/[0.04] text-silver-200', error: 'border-bad/30 bg-bad/10 text-bad', success: 'border-good/30 bg-good/10 text-good' }[tone]
   return <div role={tone === 'error' ? 'alert' : 'status'} className={cx('rounded-xl border px-3.5 py-3 text-sm', t)}>{children}</div>
 }
+
+/** A small count of new coaching items. */
+export function NewBadge({ count, className }: { count: number; className?: string }) {
+  if (!count) return null
+  return (
+    <span className={cx('inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-white px-1 text-[11px] font-bold leading-none text-ink-950', className)} aria-label={`${count} new`}>
+      {count > 9 ? '9+' : count}
+    </span>
+  )
+}

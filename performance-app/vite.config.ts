@@ -52,6 +52,8 @@ export default defineConfig(({ mode }) => {
           // Only the Latin font files are needed offline.
           globIgnores: ['**/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*'],
           navigateFallback: base + 'index.html',
+          // Phone notifications (push and tap handling).
+          importScripts: ['push-sw.js'],
           cleanupOutdatedCaches: true,
           runtimeCaching: [
             {

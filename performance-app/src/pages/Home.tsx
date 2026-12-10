@@ -6,6 +6,7 @@ import { playerStats } from '../lib/stats'
 import { loadSampleRounds } from '../lib/sample'
 import RoundList from '../components/RoundList'
 import StatsGrid from '../components/StatsGrid'
+import Updates from '../components/Updates'
 import { Button, ButtonLink, Card, EmptyState, SectionTitle, Spinner } from '../components/ui'
 
 function greeting() {
@@ -76,6 +77,8 @@ export default function Home() {
           </Button>
         </Card>
       )}
+
+      <Updates />
 
       <SectionTitle action={<Link to="/performance" className="text-xs font-semibold text-silver-300">Details</Link>}>Your statistics</SectionTitle>
       {rounds ? <StatsGrid stats={playerStats(rounds)} handicap={profile.handicap} /> : <Spinner />}

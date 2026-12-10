@@ -1,7 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, ClipboardList, Copy, FileText, KeyRound, MessageSquare, Pencil, Plus, RefreshCw, Share2, Trash2, UserMinus, Users } from 'lucide-react'
 import { setSample, useCoachApi, useRemote } from '../hooks/useCoach'
+import { markSeen, notesSeenAt, useNotices } from '../lib/notices'
 import { useProfile } from '../hooks/useData'
 import { useOnline } from '../hooks/useOnline'
 import { analyse, improvement, type RangeKey } from '../lib/analytics'
@@ -15,7 +16,7 @@ import SgBars, { SgBenchSwitch, SgScale } from '../components/SgBars'
 import { benchNote, fmtSg, roundSg, SG_CATS, type Bench } from '../lib/sg'
 import { useSgBench } from '../hooks/useSgBench'
 import { NineTable } from '../components/ScoreTable'
-import { Badge, Button, ButtonLink, Card, EmptyState, Field, inputCls, Notice, PageHeader, SectionTitle, Spinner } from '../components/ui'
+import { Badge, Button, ButtonLink, Card, EmptyState, Field, inputCls, NewBadge, Notice, PageHeader, SectionTitle, Spinner } from '../components/ui'
 
 const back = (to: string, label: string) => (
   <Link to={to} className="no-print -ml-1 mb-2 inline-flex items-center gap-1 text-sm text-silver-400">
@@ -216,6 +217,10 @@ function studentLine(s: Student) {
 
 function CoachSide({ api }: { api: CoachApi }) {
   const students = useRemote(`${api.userId}.students`, () => api.students(), !api.sample)
+  const { perStudent } = useNotices()
+  useEffect(() => {
+    if (!api.sample) markSeen(api.userId, { links: true })
+  }, [api])
   return (
     <>
       <CoachCode api={api} />
@@ -247,6 +252,7 @@ function CoachSide({ api }: { api: CoachApi }) {
                     <div className="flex items-center gap-2">
                       <span className="truncate font-semibold text-white">{s.name}</span>
                       {s.sample && <Badge>Sample</Badge>}
+                      {!api.sample && <NewBadge count={perStudent[s.id] ?? 0} />}
                     </div>
                     <div className="mt-0.5 text-xs text-silver-400">
                       {s.handicap != null ? `HCP ${formatHandicap(s.handicap)} · ` : ''}
@@ -280,6 +286,11 @@ function StudentSide({ api, fold }: { api: CoachApi; fold?: boolean }) {
   const coaches = useRemote(`${api.userId}.myCoaches`, () => api.myCoaches())
   const notes = useRemote(`${api.userId}.myNotes`, () => api.myNotes())
   const canWrite = useCanWrite(api)
+  // Lessons newer than the last visit get a "New" tag; this visit then counts as seen.
+  const [seenBefore] = useState(() => (api.sample ? '' : notesSeenAt(api.userId)))
+  useEffect(() => {
+    if (!api.sample) markSeen(api.userId, { notes: true })
+  }, [api, notes.data])
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ tone: 'error' | 'success'; text: string } | null>(null)
@@ -377,7 +388,7 @@ function StudentSide({ api, fold }: { api: CoachApi; fold?: boolean }) {
       ) : notes.data.length === 0 ? (
         <EmptyState icon={<ClipboardList className="size-5" />} title="No lessons yet" body="Lessons and round comments from your coach will show here." />
       ) : (
-        <NoteList notes={notes.data} showCoach linkRounds />
+        <NoteList notes={notes.data} showCoach linkRounds newSince={seenBefore} />
       )}
     </>
   )
@@ -385,7 +396,7 @@ function StudentSide({ api, fold }: { api: CoachApi; fold?: boolean }) {
 
 /* ------------------------------ notes ------------------------------ */
 
-function NoteList({ notes, showCoach, linkRounds, onEdit, onDelete }: { notes: CoachNote[]; showCoach?: boolean; linkRounds?: boolean; onEdit?: (n: CoachNote) => void; onDelete?: (n: CoachNote) => void }) {
+function NoteList({ notes, showCoach, linkRounds, newSince, onEdit, onDelete }: { notes: CoachNote[]; showCoach?: boolean; linkRounds?: boolean; newSince?: string; onEdit?: (n: CoachNote) => void; onDelete?: (n: CoachNote) => void }) {
   return (
     <ul className="space-y-2">
       {notes.map(n => (
@@ -395,6 +406,7 @@ function NoteList({ notes, showCoach, linkRounds, onEdit, onDelete }: { notes: C
               <div className="flex items-center gap-2">
                 {n.kind === 'lesson' ? <ClipboardList className="size-4 shrink-0 text-silver-400" aria-hidden /> : <MessageSquare className="size-4 shrink-0 text-silver-400" aria-hidden />}
                 <span className="font-semibold text-white">{n.title || (n.kind === 'lesson' ? 'Lesson' : 'Comment on a round')}</span>
+                {newSince && n.createdAt > newSince && <Badge>New</Badge>}
               </div>
               <div className="mt-0.5 text-xs text-silver-500">
                 {longDate(n.date)}
@@ -512,6 +524,9 @@ export function CoachStudent() {
   const [form, setForm] = useState<NoteDraft | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [bench] = useSgBench()
+  useEffect(() => {
+    if (api && !api.sample) markSeen(api.userId, { student: id })
+  }, [api, id, students.data])
 
   if (!api) return <NeedsApi reason={reason}>{null}</NeedsApi>
   if (students.data === undefined) return students.loading ? <Spinner /> : <Saved at={null} error={students.error} onRetry={students.reload} />
