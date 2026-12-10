@@ -1,4 +1,6 @@
-# MIY Golf Performance — *Feel The Motion*
+# PinOrbit — *Feel The Motion*
+
+(Formerly "MIY Golf Performance". The web address, saved data and accounts are unchanged.)
 
 A mobile-first golf app (PWA) for players and coaches: GPS distances, scorecard,
 shot tracking, club distances, performance analytics and coaching.
@@ -43,7 +45,7 @@ Other commands:
 | `npm run build` | Production build into `dist/` (for Vercel) |
 | `npm run build:pages` | Build into `../performance/` for the GitHub Pages preview |
 | `npm run typecheck` | Type-check only |
-| `npm run icons` | Re-make the PNG icons from `public/icons/logo.svg` |
+| `npm run icons` | Re-make the PNG icons from `brand/logo-source.png` |
 
 ## Set up Supabase (accounts + cloud sync)
 
@@ -138,7 +140,7 @@ Notes:
 
 Open the app in **Chrome** → menu **⋮** → **Install app** / **Add to Home
 screen**. The app also shows its own **Install** button when Chrome allows it.
-It opens full screen with the MIY Golf splash screen (Chrome builds the splash
+It opens full screen with the PinOrbit splash screen (Chrome builds the splash
 from the app name, the black background colour and the 512px icon in
 `manifest.json`).
 

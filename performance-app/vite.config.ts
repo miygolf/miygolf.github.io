@@ -25,9 +25,9 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['icons/*.png', 'icons/*.svg'],
         manifest: {
           id: base,
-          name: 'MIY Golf Performance',
-          short_name: 'MIY Golf',
-          description: 'Feel The Motion — GPS, scorecard, shot tracking and performance analytics.',
+          name: 'PinOrbit',
+          short_name: 'PinOrbit',
+          description: 'PinOrbit — GPS, scorecard, shot tracking, strokes gained and coaching for golfers.',
           lang: 'en',
           start_url: base,
           scope: base,

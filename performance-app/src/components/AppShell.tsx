@@ -11,7 +11,7 @@ import UpdateToast from './UpdateToast'
 import { useNotices } from '../lib/notices'
 import { useNoticeRunner } from '../hooks/useNoticeRunner'
 
-const logo = import.meta.env.BASE_URL + 'icons/logo.svg'
+const logo = import.meta.env.BASE_URL + 'icons/logo.png'
 
 function StatusChip() {
   const online = useOnline()
@@ -64,8 +64,8 @@ export default function AppShell() {
         <Link to="/" className="mb-8 flex items-center gap-3 px-2">
           <img src={logo} alt="" className="size-10" />
           <div>
-            <div className="text-sm font-bold tracking-[0.16em] text-white">MIY GOLF</div>
-            <div className="text-[10px] font-medium uppercase tracking-[0.3em] text-silver-400">Performance</div>
+            <div className="text-base font-bold tracking-[0.02em] text-white">PinOrbit</div>
+            <div className="text-[10px] font-medium uppercase tracking-[0.3em] text-silver-400">Golf performance</div>
           </div>
         </Link>
         <nav aria-label="Main" className="flex flex-col gap-1">
@@ -91,9 +91,9 @@ export default function AppShell() {
         {/* Top bar */}
         <header className="pt-safe sticky top-0 z-30 border-b border-white/[0.05] bg-ink-950/85 backdrop-blur-xl">
           <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
-            <Link to="/" className="flex items-center gap-2.5 md:invisible" aria-label="MIY Golf Performance home">
+            <Link to="/" className="flex items-center gap-2.5 md:invisible" aria-label="PinOrbit home">
               <img src={logo} alt="" className="size-8" />
-              <span className="text-[13px] font-bold tracking-[0.18em] text-white">MIY GOLF</span>
+              <span className="text-[15px] font-bold tracking-[0.02em] text-white">PinOrbit</span>
             </Link>
             <div className="flex items-center gap-2.5">
               <StatusChip />

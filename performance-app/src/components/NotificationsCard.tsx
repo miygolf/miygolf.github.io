@@ -41,14 +41,14 @@ export default function NotificationsCard() {
   else if (state === 'ios-install')
     content = (
       <p className="text-sm text-silver-300">
-        On iPhone, notifications work once MIY Golf is on your Home Screen. In Safari tap <b className="text-white">Share</b> → <b className="text-white">Add to Home Screen</b>, then open MIY Golf from there and come back here.
+        On iPhone, notifications work once PinOrbit is on your Home Screen. In Safari tap <b className="text-white">Share</b> → <b className="text-white">Add to Home Screen</b>, then open PinOrbit from there and come back here.
       </p>
     )
   else if (state === 'unsupported') content = <p className="text-sm text-silver-300">This browser cannot show notifications. Use Chrome on Android, or Safari on iPhone with the app added to the Home Screen.</p>
   else if (state === 'denied')
     content = (
       <p className="text-sm text-silver-300">
-        Notifications are blocked for MIY Golf. To allow them: on Android, Chrome ⋮ → <b className="text-white">Settings → Site settings → Notifications</b>; on iPhone, <b className="text-white">Settings → Notifications → MIY Golf</b>. Then come back here.
+        Notifications are blocked for PinOrbit. To allow them: on Android, Chrome ⋮ → <b className="text-white">Settings → Site settings → Notifications</b>; on iPhone, <b className="text-white">Settings → Notifications → PinOrbit</b>. Then come back here.
       </p>
     )
   else if (state === 'off')

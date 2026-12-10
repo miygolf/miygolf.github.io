@@ -49,7 +49,7 @@ async function save(sub: PushSubscription) {
 /** Asks for permission (if needed), subscribes this phone and saves it for the signed-in person. */
 export async function enablePush() {
   if (!supabase) throw new Error('Cloud accounts are not set up in this build.')
-  if (!supported()) throw new Error(isIos() ? 'On iPhone, add MIY Golf to your Home Screen first (Share → Add to Home Screen), then open it from there.' : 'This browser cannot show notifications. Use Chrome on your phone.')
+  if (!supported()) throw new Error(isIos() ? 'On iPhone, add PinOrbit to your Home Screen first (Share → Add to Home Screen), then open it from there.' : 'This browser cannot show notifications. Use Chrome on your phone.')
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Notifications are blocked for this site. Allow them in your phone or browser settings, then try again.' : 'Notifications were not allowed.')
   let publicKey: string
