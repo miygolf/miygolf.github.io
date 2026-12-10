@@ -7,8 +7,9 @@ import { fromMetres, unitShort } from '../lib/units'
 import type { Round, Units } from '../lib/types'
 import TrendChart from './TrendChart'
 import Bars from './Bars'
-import SgBars, { SgScale } from './SgBars'
-import { BENCHMARK_NOTE, fmtSg } from '../lib/sg'
+import SgBars, { SgBenchSwitch, SgScale } from './SgBars'
+import { benchNote, benchVs, fmtSg } from '../lib/sg'
+import { useSgBench } from '../hooks/useSgBench'
 import { Button, Card, EmptyState, Segmented } from './ui'
 
 const longDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -59,7 +60,8 @@ export default function ReportView({
   onRange: (r: RangeKey) => void
   top?: ReactNode
 }) {
-  const a = analyse(rounds, { range, holes: 'all', course: 'all' })
+  const [bench] = useSgBench()
+  const a = analyse(rounds, { range, holes: 'all', course: 'all' }, bench)
   const n = a.points.length
   const u = (m: number) => Math.round(fromMetres(m, units))
   const unit = unitShort(units)
@@ -70,7 +72,7 @@ export default function ReportView({
     const text = [
       `${name} — performance report (${n} rounds)`,
       ...table.map(r => `${r.label}: ${r.now}${r.change != null ? ` (${changeText(r)})` : ''}`),
-      ...(a.sg.avg18 ? [`Strokes gained per 18 (${a.sg.holes} holes, vs a typical 8–16 handicap golfer): total ${fmtSg(a.sg.avg18.total)}, off the tee ${fmtSg(a.sg.avg18.ott)}, approach ${fmtSg(a.sg.avg18.app)}, around the green ${fmtSg(a.sg.avg18.arg)}, putting ${fmtSg(a.sg.avg18.putt)}`] : []),
+      ...(a.sg.avg18 ? [`Strokes gained per 18 (${a.sg.holes} holes, vs ${benchVs(bench)}): total ${fmtSg(a.sg.avg18.total)}, off the tee ${fmtSg(a.sg.avg18.ott)}, approach ${fmtSg(a.sg.avg18.app)}, around the green ${fmtSg(a.sg.avg18.arg)}, putting ${fmtSg(a.sg.avg18.putt)}`] : []),
     ].join('\n')
     if (navigator.share) await navigator.share({ title: `${name} — performance report`, text }).catch(() => {})
     else {
@@ -94,6 +96,7 @@ export default function ReportView({
             { value: 'all', label: 'All' },
           ]}
         />
+        {a.sg.avg18 && <SgBenchSwitch />}
         <div className="grid grid-cols-2 gap-2">
           <Button variant="primary" onClick={() => window.print()} disabled={n === 0}>
             <Printer className="size-4" aria-hidden /> Print / PDF
@@ -210,7 +213,7 @@ export default function ReportView({
               <Card as="section" className="avoid-break">
                 <h2 className="font-semibold text-white">Strokes gained, per 18 holes</h2>
                 <p className="mb-3 mt-0.5 text-xs text-silver-500">
-                  From {a.sg.holes} hole{a.sg.holes === 1 ? '' : 's'} in {a.sg.rounds} round{a.sg.rounds === 1 ? '' : 's'} entered shot by shot. {BENCHMARK_NOTE}
+                  From {a.sg.holes} hole{a.sg.holes === 1 ? '' : 's'} in {a.sg.rounds} round{a.sg.rounds === 1 ? '' : 's'} entered shot by shot. {benchNote(bench)}
                 </p>
                 <SgBars split={a.sg.avg18} label="Strokes gained per 18 holes" />
                 <SgScale />

@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, Plus, Undo2 } from 'lucide-react'
 import { distance } from '../lib/geo'
 import { fromMetres, toMetres, unitShort } from '../lib/units'
-import { fmtSg, fromGreenUnit, greenUnit, holeSg, LIES, lieName, toGreenUnit, trackPutts, trackStrokes } from '../lib/sg'
+import { benchVs, fmtSg, fromGreenUnit, greenUnit, holeSg, LIES, lieName, toGreenUnit, trackPutts, trackStrokes } from '../lib/sg'
 import type { HoleScore, LatLng, Lie, TrackedShot, Units } from '../lib/types'
 import { Button, cx, inputCls } from './ui'
+import { useSgBench } from '../hooks/useSgBench'
 
 const SHORT = { ott: 'Tee shot', app: 'Approach', arg: 'Short game', putt: 'Putt' } as const
 
@@ -70,7 +71,8 @@ export default function ShotTracker({
 
   const onGreen = lie === 'G'
   const unit = onGreen ? greenUnit(units) : unitShort(units)
-  const sg = holeSg(hole)
+  const [bench] = useSgBench()
+  const sg = holeSg(hole, bench)
   const strokes = trackStrokes(track)
   const putts = trackPutts(track)
 
@@ -187,7 +189,7 @@ export default function ShotTracker({
               {sg && (
                 <p className="text-sm text-silver-300">
                   Strokes gained on this hole: <b className="tabular text-white">{fmtSg(sg.split.total, 2)}</b>
-                  <span className="text-silver-500"> vs a typical 8–16 handicapper</span>
+                  <span className="text-silver-500"> vs {benchVs(bench)}</span>
                 </p>
               )}
               <Button variant="ghost" className="h-10 w-full" onClick={removeLast}>

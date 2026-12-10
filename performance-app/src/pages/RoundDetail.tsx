@@ -9,8 +9,9 @@ import { formatDistance } from '../lib/units'
 import { useProfile } from '../hooks/useData'
 import { useBag } from '../hooks/useBag'
 import { fmt, roundTotals } from '../lib/stats'
-import { BENCHMARK_NOTE, fmtSg, holeSg, roundSg } from '../lib/sg'
-import SgBars, { SgScale } from '../components/SgBars'
+import { benchNote, fmtSg, holeSg, roundSg } from '../lib/sg'
+import { useSgBench } from '../hooks/useSgBench'
+import SgBars, { SgBenchSwitch, SgScale } from '../components/SgBars'
 import { shortDate } from '../components/RoundList'
 import type { Round } from '../lib/types'
 import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, SectionTitle, Spinner, StatTile } from '../components/ui'
@@ -103,12 +104,14 @@ export default function RoundDetail() {
 }
 
 function RoundSgCard({ round }: { round: Round }) {
-  const r = roundSg(round)
-  const counted = round.holes.filter(h => holeSg(h))
+  const [bench] = useSgBench()
+  const r = roundSg(round, bench)
+  const counted = round.holes.filter(h => holeSg(h, bench))
   return (
     <>
       <SectionTitle>Strokes gained</SectionTitle>
       <Card>
+        <SgBenchSwitch className="mb-4" />
         {r.holes ? (
           <>
             <p className="mb-3 text-xs text-silver-500">
@@ -119,7 +122,7 @@ function RoundSgCard({ round }: { round: Round }) {
             <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Strokes gained by hole">
               {counted.map(h => (
                 <span key={h.number} className="tabular rounded-lg bg-ink-850 px-2 py-1 text-xs text-silver-300">
-                  Hole {h.number} <b className="text-white">{fmtSg(holeSg(h)!.split.total)}</b>
+                  Hole {h.number} <b className="text-white">{fmtSg(holeSg(h, bench)!.split.total)}</b>
                 </span>
               ))}
             </div>
@@ -128,7 +131,7 @@ function RoundSgCard({ round }: { round: Round }) {
           <p className="text-sm text-silver-400">Shots are entered, but they don't add up to the score on any hole yet. Open the hole and finish its shots.</p>
         )}
         {r.unmatched > 0 && r.holes > 0 && <p className="mt-3 text-xs text-silver-500">{r.unmatched} more hole{r.unmatched === 1 ? ' has' : 's have'} shots that don't add up to the score, so {r.unmatched === 1 ? 'it is' : 'they are'} left out.</p>}
-        <p className="mt-3 border-t border-white/[0.06] pt-3 text-xs text-silver-500">{BENCHMARK_NOTE}</p>
+        <p className="mt-3 border-t border-white/[0.06] pt-3 text-xs text-silver-500">{benchNote(bench)}</p>
       </Card>
     </>
   )

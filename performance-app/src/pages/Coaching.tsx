@@ -11,8 +11,9 @@ import { shortDate } from '../components/RoundList'
 import StatsGrid from '../components/StatsGrid'
 import TrendChart from '../components/TrendChart'
 import ReportView from '../components/ReportView'
-import SgBars, { SgScale } from '../components/SgBars'
-import { BENCHMARK_NOTE, fmtSg, roundSg, SG_CATS } from '../lib/sg'
+import SgBars, { SgBenchSwitch, SgScale } from '../components/SgBars'
+import { benchNote, fmtSg, roundSg, SG_CATS, type Bench } from '../lib/sg'
+import { useSgBench } from '../hooks/useSgBench'
 import { NineTable } from '../components/ScoreTable'
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, inputCls, Notice, PageHeader, SectionTitle, Spinner } from '../components/ui'
 
@@ -510,6 +511,7 @@ export function CoachStudent() {
   const nav = useNavigate()
   const [form, setForm] = useState<NoteDraft | null>(null)
   const [showAll, setShowAll] = useState(false)
+  const [bench] = useSgBench()
 
   if (!api) return <NeedsApi reason={reason}>{null}</NeedsApi>
   if (students.data === undefined) return students.loading ? <Spinner /> : <Saved at={null} error={students.error} onRetry={students.reload} />
@@ -521,7 +523,7 @@ export function CoachStudent() {
       </>
     )
 
-  const a = analyse(student.rounds, { range: '10', holes: 'all', course: 'all' })
+  const a = analyse(student.rounds, { range: '10', holes: 'all', course: 'all' }, bench)
   const finished = analyse(student.rounds, { range: 'all', holes: 'all', course: 'all' }).points.reverse()
   const shown = showAll ? finished : finished.slice(0, 8)
   const lessons = (notes.data ?? []).filter(n => n.kind === 'lesson')
@@ -575,8 +577,9 @@ export function CoachStudent() {
       {a.sg.avg18 && (
         <Card className="mt-3">
           <h3 className="font-semibold text-white">Strokes gained, per 18 holes</h3>
+          <SgBenchSwitch className="my-3" />
           <p className="mb-3 mt-0.5 text-xs text-silver-500">
-            From {a.sg.holes} hole{a.sg.holes === 1 ? '' : 's'} the student entered shot by shot. {BENCHMARK_NOTE}
+            From {a.sg.holes} hole{a.sg.holes === 1 ? '' : 's'} the student entered shot by shot. {benchNote(bench)}
           </p>
           <SgBars split={a.sg.avg18} label="Strokes gained per 18 holes" />
           <SgScale />
@@ -639,7 +642,7 @@ export function CoachStudent() {
                         <NineTable holes={r.holes.slice(9)} label="In" />
                       </div>
                     )}
-                    {p.sgHoles > 0 && <RoundSgLine round={r} />}
+                    {p.sgHoles > 0 && <RoundSgLine round={r} bench={bench} />}
                     {rc.length > 0 && (
                       <div className="mt-3">
                         <NoteList notes={rc} onDelete={del} />
@@ -707,8 +710,8 @@ export function CoachReport() {
 }
 
 
-function RoundSgLine({ round }: { round: Student['rounds'][number] }) {
-  const sg = roundSg(round)
+function RoundSgLine({ round, bench }: { round: Student['rounds'][number]; bench: Bench }) {
+  const sg = roundSg(round, bench)
   return (
     <div className="mt-3 rounded-xl bg-ink-850 px-3 py-2.5 text-sm">
       <div className="flex justify-between">
