@@ -59,6 +59,9 @@ export interface MeasuredShot {
   roundId: string
   playedAt: string
   hole: number
+  par: number
+  /** 1 = the tee shot. */
+  shot: number
   /** False when either GPS mark was weaker than MAX_ACCURACY — shown, not averaged. */
   reliable: boolean
 }
@@ -80,7 +83,7 @@ export function measuredShots(rounds: Round[]): MeasuredShot[] {
         if (!a.club) continue
         const m = distance(a, b)
         if (m < 1) continue
-        out.push({ club: a.club, metres: m, roundId: r.id, playedAt: r.playedAt, hole: h.number, reliable: a.accuracy <= MAX_ACCURACY && b.accuracy <= MAX_ACCURACY })
+        out.push({ club: a.club, metres: m, roundId: r.id, playedAt: r.playedAt, hole: h.number, par: h.par, shot: i + 1, reliable: a.accuracy <= MAX_ACCURACY && b.accuracy <= MAX_ACCURACY })
       }
     }
   }

@@ -1,22 +1,6 @@
-import { LineChart, Users } from 'lucide-react'
-import { useProfile, useRounds } from '../hooks/useData'
-import { playerStats } from '../lib/stats'
+import { Users } from 'lucide-react'
 import PhaseNotice from '../components/PhaseNotice'
-import StatsGrid from '../components/StatsGrid'
-import { PageHeader, SectionTitle, Spinner } from '../components/ui'
-
-export function Performance() {
-  const rounds = useRounds()
-  const profile = useProfile()
-  return (
-    <>
-      <PageHeader title="Performance" subtitle="Your numbers from completed rounds." />
-      {rounds ? <StatsGrid stats={playerStats(rounds)} handicap={profile.handicap} /> : <Spinner />}
-      <SectionTitle>More analytics</SectionTitle>
-      <PhaseNotice phase={4} icon={LineChart} items={['Historical charts for score, fairways, GIR and putts', 'Driving distance from tracked tee shots', 'Trends over your last 5, 10 and 20 rounds', 'Filter by course and by 9 or 18 holes']} />
-    </>
-  )
-}
+import { PageHeader } from '../components/ui'
 
 export function Coaching() {
   return (

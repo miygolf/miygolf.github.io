@@ -17,8 +17,8 @@ player is signed in and online.
 | 1 | PWA, dashboard, navigation, profile & settings, accounts, sync engine | **Done** |
 | 2 | GPS, course selection, 9/18-hole scorecard (offline), shot marking | **Done** |
 | 3 | Shot tracker clubs + distances, My Bag club distances | **Done** |
-| 4 | Performance analytics and charts | Next |
-| 5 | Coach dashboard, students, lessons, reports | Planned |
+| 4 | Performance analytics and charts | **Done** |
+| 5 | Coach dashboard, students, lessons, reports | Next |
 
 ## Run it on your computer
 
@@ -141,6 +141,23 @@ online (on reconnect, every 5 minutes, and with **Sync now**).
   copy the tracked distance into My Bag.
 - On the GPS screen the app suggests the club for the middle of the green from
   *your own* distances (typed in, or tracked with 3+ shots).
+
+## Performance analytics
+
+- Uses finished rounds with every hole scored; rounds still in play are not
+  counted. Filters: last 5 / 10 / 20 / all rounds, 9 & 18 / 18 / 9 holes, and
+  course. The filters are remembered on the device.
+- Summary: scoring average (per 18), fairways %, GIR %, putts per round,
+  driving distance and best 18. For "last N", each number is compared with the
+  N rounds before (shown when there are at least 3 earlier rounds).
+- History charts for score to par, fairways, GIR and putts, one dot per round,
+  oldest on the left, with a dashed average line. When 9- and 18-hole rounds
+  are mixed, score and putts are scaled to 18 holes (the chart says so). Tap or
+  drag to read a round; every chart also has a "Show numbers" table.
+- Score on each hole (birdies, pars, bogeys…), average score on par 3s/4s/5s,
+  1-putt and 3-putt rates and putts per green hit.
+- Driving distance = Driver tee shots on par 4s and 5s, measured from the tee
+  mark to the next shot mark (same GPS rules as the Shot Tracker).
 
 ## GPS and course data
 

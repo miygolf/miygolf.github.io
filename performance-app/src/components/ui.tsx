@@ -34,7 +34,7 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   )
 }
 
-export function StatTile({ label, value, unit, hint }: { label: string; value: string; unit?: string; hint?: string }) {
+export function StatTile({ label, value, unit, hint }: { label: string; value: string; unit?: string; hint?: ReactNode }) {
   return (
     <div className="rounded-2xl border border-white/[0.07] bg-ink-900 px-4 py-3.5">
       <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-silver-400">{label}</div>
