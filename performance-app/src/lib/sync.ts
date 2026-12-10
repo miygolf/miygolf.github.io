@@ -111,7 +111,7 @@ export async function lastSync() {
 }
 
 function profileRow(p: Profile, userId: string) {
-  return { id: userId, full_name: p.fullName, handicap: p.handicap, home_club: p.homeClub, units: p.units, role: p.role, updated_at: p.updatedAt }
+  return { id: userId, full_name: p.fullName, handicap: p.handicap, home_club: p.homeClub, units: p.units, role: p.role, bag: p.bag ?? null, updated_at: p.updatedAt }
 }
 
 function profileFromRow(r: Record<string, unknown>): Profile {
@@ -122,6 +122,7 @@ function profileFromRow(r: Record<string, unknown>): Profile {
     homeClub: (r.home_club as string) ?? '',
     units: r.units === 'metres' ? 'metres' : 'yards',
     role: r.role === 'coach' ? 'coach' : 'player',
+    ...(Array.isArray(r.bag) ? { bag: r.bag as Profile['bag'] } : {}),
     updatedAt: (r.updated_at as string) ?? new Date(0).toISOString(),
   }
 }

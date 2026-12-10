@@ -1,27 +1,9 @@
-import { Briefcase, Crosshair, LineChart, Users } from 'lucide-react'
+import { LineChart, Users } from 'lucide-react'
 import { useProfile, useRounds } from '../hooks/useData'
 import { playerStats } from '../lib/stats'
 import PhaseNotice from '../components/PhaseNotice'
 import StatsGrid from '../components/StatsGrid'
 import { PageHeader, SectionTitle, Spinner } from '../components/ui'
-
-export function Shots() {
-  return (
-    <>
-      <PageHeader title="Shot Tracker" subtitle="See how far every club really goes." />
-      <PhaseNotice phase={3} icon={Crosshair} items={['Mark each shot location with GPS', 'Pick the club you used', 'Distance between shots worked out for you', 'Shot history for each round', 'Club performance statistics']} />
-    </>
-  )
-}
-
-export function Bag() {
-  return (
-    <>
-      <PageHeader title="My Bag" subtitle="Your clubs and how far you hit them." />
-      <PhaseNotice phase={3} icon={Briefcase} items={['Driver, woods, hybrids, irons, wedges and putter', 'Choose which clubs are in your bag', 'Record your own distance for each club', 'Distances update from the Shot Tracker']} />
-    </>
-  )
-}
 
 export function Performance() {
   const rounds = useRounds()

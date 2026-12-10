@@ -16,8 +16,8 @@ player is signed in and online.
 |---|---|---|
 | 1 | PWA, dashboard, navigation, profile & settings, accounts, sync engine | **Done** |
 | 2 | GPS, course selection, 9/18-hole scorecard (offline), shot marking | **Done** |
-| 3 | Shot tracker clubs + distances, My Bag club distances | Next |
-| 4 | Performance analytics and charts | Planned |
+| 3 | Shot tracker clubs + distances, My Bag club distances | **Done** |
+| 4 | Performance analytics and charts | Next |
 | 5 | Coach dashboard, students, lessons, reports | Planned |
 
 ## Run it on your computer
@@ -49,7 +49,7 @@ Other commands:
    players (e.g. Singapore) and save the database password somewhere safe.
 2. **SQL Editor → New query.** Paste everything from
    `supabase/migrations/001_profiles.sql` and press **Run**. Then do the same
-   with `002_rounds_courses.sql`. (Later phases add 003, 004 … — run each new
+   with `002_rounds_courses.sql`, then `003_bag.sql`. (Later phases add 003, 004 … — run each new
    file once, in order. Running a file twice does no harm.)
 3. **Authentication → Sign In / Providers → Email:** keep it on. Turn on
    *Confirm email* (recommended).
@@ -125,6 +125,22 @@ supabase/migrations/   database tables and security rules
 whole app, so it opens with no signal. Every change is written to the device
 first and added to the *outbox*; the outbox is sent when the phone is back
 online (on reconnect, every 5 minutes, and with **Sync now**).
+
+## Shot Tracker and My Bag
+
+- **My Bag** starts with a usual 14-club set (driver, 3 and 5 wood, 4 hybrid,
+  5–9 iron, PW, GW, SW, LW, putter). Tick clubs in or out, add your own (e.g.
+  "52° wedge"), and type your usual carry distance for each.
+- **Shot distances** are measured, never estimated: on the GPS screen tap
+  *Mark shot here* where you hit from and pick the club; the shot's distance is
+  from that mark to your next mark on the same hole. The last mark on a hole
+  has no distance.
+- Marks with GPS weaker than ±20 m are shown but left out of club averages.
+- The Shot Tracker shows each club's typical (median) distance, the middle
+  half of your shots, and shortest–longest. With 3 or more tracked shots you can
+  copy the tracked distance into My Bag.
+- On the GPS screen the app suggests the club for the middle of the green from
+  *your own* distances (typed in, or tracked with 3+ shots).
 
 ## GPS and course data
 

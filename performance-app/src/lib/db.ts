@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
-import type { Course, Meta, OutboxItem, Profile, Round } from './types'
+import type { Club, Course, Meta, OutboxItem, Profile, Round } from './types'
+import { bagOf } from './clubs'
 
 /**
  * Everything is stored on the device first (IndexedDB), so the app works
@@ -128,5 +129,14 @@ export async function mutateCourse(id: string, fn: (c: Course) => Course) {
     await db.courses.put(next)
     if (next.source !== 'sample') await queue('courses', 'upsert', next.id)
     return next
+  })
+}
+
+/** Changes the bag from its latest saved copy (quick taps never undo each other). */
+export async function updateBag(fn: (bag: Club[]) => Club[]) {
+  await db.transaction('rw', db.profile, db.outbox, async () => {
+    const p = await getProfile()
+    await db.profile.put({ ...p, bag: fn(bagOf(p.bag)), updatedAt: new Date().toISOString() })
+    await queue('profiles', 'upsert', 'me')
   })
 }

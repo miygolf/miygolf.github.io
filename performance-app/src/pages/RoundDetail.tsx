@@ -1,7 +1,12 @@
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, Pencil, Trash2 } from 'lucide-react'
 import { db, deleteRound } from '../lib/db'
+import { distance } from '../lib/geo'
+import { formatDistance } from '../lib/units'
+import { useProfile } from '../hooks/useData'
+import { useBag } from '../hooks/useBag'
 import { fmt, holeGir, roundTotals } from '../lib/stats'
 import type { HoleScore } from '../lib/types'
 import { shortDate } from '../components/RoundList'
@@ -82,6 +87,13 @@ export default function RoundDetail() {
   const { id = '' } = useParams()
   const nav = useNavigate()
   const round = useLiveQuery(() => db.rounds.get(id).then(r => r ?? null), [id])
+  const { units } = useProfile()
+  const bag = useBag()
+  const { hash } = useLocation()
+  const loaded = !!round
+  useEffect(() => {
+    if (loaded && hash === '#shots') document.getElementById('shots')?.scrollIntoView({ block: 'start' })
+  }, [loaded, hash])
 
   if (round === undefined) return <Spinner />
   if (round === null || round.deleted)
@@ -114,6 +126,29 @@ export default function RoundDetail() {
         {round.holesCount === 18 && <NineTable holes={round.holes.slice(9, 18)} label="In" />}
         <p className="text-xs text-silver-500">○ birdie or better · □ bogey · ▣ double bogey or worse · FW ● hit, ← left, → right</p>
       </Card>
+      {round.holes.some(h => h.shots?.length) && (
+        <>
+          <SectionTitle><span id="shots">Marked shots</span></SectionTitle>
+          <Card className="space-y-3">
+            {round.holes.filter(h => h.shots?.length).map(h => (
+              <div key={h.number}>
+                <div className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-silver-400">Hole {h.number} · par {h.par}</div>
+                <ol className="space-y-1 text-sm">
+                  {h.shots!.map((s, i) => {
+                    const next = h.shots![i + 1]
+                    return (
+                      <li key={s.id} className="flex justify-between text-silver-300">
+                        <span>{i + 1}. {s.club ? bag.find(c => c.id === s.club)?.name ?? s.club : 'No club'}</span>
+                        <span className="tabular font-semibold text-white">{next ? formatDistance(distance(s, next), units) : '—'}</span>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </div>
+            ))}
+          </Card>
+        </>
+      )}
       <div className="mt-6 flex flex-wrap gap-3">
         {!round.sample && (
           <ButtonLink to={`/rounds/${round.id}/play`}>

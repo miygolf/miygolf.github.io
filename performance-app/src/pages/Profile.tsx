@@ -247,7 +247,7 @@ function AppCard() {
           <p className="text-sm text-silver-400">To install: open the Chrome menu (⋮) and tap <b className="text-silver-200">Add to Home screen</b> or <b className="text-silver-200">Install app</b>.</p>
         )
       )}
-      <Row label="Version" value={`${__APP_VERSION__} · Phase 2`} />
+      <Row label="Version" value={`${__APP_VERSION__} · Phase 3`} />
     </Card>
   )
 }

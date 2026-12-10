@@ -8,6 +8,9 @@ import { distance } from '../lib/geo'
 import { formatDistance } from '../lib/units'
 import type { CourseHole, GreenGeo, LatLng } from '../lib/types'
 import { useProfile } from '../hooks/useData'
+import { useBag, useClubData } from '../hooks/useBag'
+import { clubShort, suggestClub } from '../lib/clubs'
+import { greenCenter } from '../lib/geo'
 import { useGeolocation } from '../hooks/useGeolocation'
 import HoleMap, { type PlaceMode } from '../components/HoleMap'
 import CoursePicker from '../components/CoursePicker'
@@ -26,6 +29,9 @@ export default function Gps() {
   const course = useLiveQuery(async () => (courseId ? (await db.courses.get(courseId)) ?? null : null), [courseId])
   const [placeMode, setPlaceMode] = useState<PlaceMode>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [pickFor, setPickFor] = useState<string | null>(null)
+  const bag = useBag()
+  const clubData = useClubData()
 
   // No round or course in the address: use the round in play, else the last course used.
   useEffect(() => {
@@ -93,6 +99,12 @@ export default function Gps() {
     const shot = { id: uid(), lat: gps.fix.lat, lng: gps.fix.lng, accuracy: Math.round(gps.fix.accuracy), at: new Date().toISOString(), club: null }
     const i = sel!.idx
     await mutateRound(round.id, r => ({ ...r, holes: r.holes.map((h, j) => (j === i ? { ...h, shots: [...(h.shots ?? []), shot] } : h)) }))
+    setPickFor(shot.id)
+  }
+  const setClub = async (shotId: string, club: string) => {
+    if (!round) return
+    await mutateRound(round.id, r => ({ ...r, holes: r.holes.map(h => ({ ...h, shots: h.shots?.map(x => (x.id === shotId ? { ...x, club } : x)) })) }))
+    setPickFor(null)
   }
   const undoShot = async () => {
     if (!round || !roundHole?.shots?.length) return
@@ -124,6 +136,9 @@ export default function Gps() {
       </>
     )
 
+  const mid = greenCenter(ch?.green)
+  const suggestion = mid && gps.fix && !gps.stale && clubData ? suggestClub(bag, clubData.stats, distance(gps.fix, mid)) : null
+  const clubName = (id: string | null) => (id ? bag.find(c => c.id === id)?.name ?? id : null)
   const lastShot = shots[shots.length - 1]
   const sinceLast = lastShot && gps.fix && !gps.stale ? distance(lastShot, gps.fix) : null
 
@@ -173,6 +188,14 @@ export default function Gps() {
       <Card className="mt-4 space-y-3">
         <GreenNumbers fix={gps.fix} stale={gps.stale} green={ch?.green} units={units} />
         <GpsStatus status={gps.status} stale={gps.stale} fix={gps.fix} onStart={gps.start} />
+        {suggestion && (
+          <div className="flex items-baseline justify-between rounded-xl bg-ink-850 px-3.5 py-2.5 text-sm">
+            <span className="text-silver-400">Club for the middle</span>
+            <span className="text-silver-300">
+              <b className="text-white">{suggestion.club.name}</b> · your {formatDistance(suggestion.d, units)}
+            </span>
+          </div>
+        )}
       </Card>
 
       <div className="mt-3">
@@ -193,19 +216,39 @@ export default function Gps() {
               <span className="tabular text-xl font-bold text-white">{formatDistance(sinceLast, units)}</span>
             </div>
           )}
+          {pickFor && (
+            <div className="rounded-xl border border-white/10 bg-ink-850 p-3">
+              <div className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-silver-400">Club for shot {shots.findIndex(x => x.id === pickFor) + 1}</div>
+              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Club">
+                {bag.filter(c => c.inBag).map(c => (
+                  <button key={c.id} type="button" role="radio" aria-checked={shots.find(x => x.id === pickFor)?.club === c.id} aria-label={c.name} onClick={() => void setClub(pickFor, c.id)} className={cx('h-10 min-w-12 rounded-lg border px-2.5 text-sm font-semibold', shots.find(x => x.id === pickFor)?.club === c.id ? 'border-white bg-white text-ink-950' : 'border-white/10 bg-ink-800 text-silver-100')}>
+                    {clubShort(c)}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="mt-2 text-xs text-silver-400 underline underline-offset-2" onClick={() => setPickFor(null)}>Skip — no club</button>
+            </div>
+          )}
           {shots.length > 0 && (
             <ol className="space-y-1.5 text-sm">
-              {shots.map((s, i) => (
-                <li key={s.id} className="flex items-center justify-between text-silver-300">
-                  <span>
-                    <span className="mr-2 inline-grid size-5 place-items-center rounded-full bg-warn text-[11px] font-bold text-ink-950">{i + 1}</span>
-                    {new Date(s.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ±{s.accuracy} m
-                  </span>
-                  {i > 0 && <span className="tabular font-semibold text-white">{formatDistance(distance(shots[i - 1], s), units)}</span>}
-                </li>
-              ))}
+              {shots.map((s, i) => {
+                const next = shots[i + 1]
+                return (
+                  <li key={s.id} className="flex items-center justify-between gap-2 text-silver-300">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="inline-grid size-5 shrink-0 place-items-center rounded-full bg-warn text-[11px] font-bold text-ink-950">{i + 1}</span>
+                      <button type="button" onClick={() => setPickFor(s.id)} className={cx('truncate rounded-md px-1.5 py-0.5 font-medium', s.club ? 'bg-white/[0.08] text-white' : 'border border-dashed border-white/20 text-silver-400')} aria-label={`Shot ${i + 1} club: ${clubName(s.club) ?? 'none'}. Change`}>
+                        {clubName(s.club) ?? 'Add club'}
+                      </button>
+                      <span className="shrink-0 text-xs text-silver-500">±{s.accuracy} m</span>
+                    </span>
+                    <span className="tabular shrink-0 font-semibold text-white">{next ? formatDistance(distance(s, next), units) : ''}</span>
+                  </li>
+                )
+              })}
             </ol>
           )}
+          {shots.length > 1 && <p className="text-xs text-silver-500">Each distance is from that mark to the next one.</p>}
           {shots.length > 0 && (
             <Button variant="ghost" className="h-10 w-full" onClick={undoShot}>
               <Undo2 className="size-4" aria-hidden /> Remove last shot
