@@ -47,6 +47,13 @@ export async function loadSampleRounds() {
     makeRound(37, 11, 18),
     makeRound(41, 19, 18),
     makeRound(53, 27, 18),
+    makeRound(67, 34, 18),
+    makeRound(71, 41, 18),
+    makeRound(83, 48, 9),
+    makeRound(97, 56, 18),
+    makeRound(101, 63, 18),
+    makeRound(113, 71, 18),
+    makeRound(127, 80, 18),
   ])
 }
 
