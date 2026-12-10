@@ -106,7 +106,7 @@ export default function AppShell() {
       <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.07] bg-ink-950/90 backdrop-blur-xl md:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {mobileNav.map(n => {
-            const active = n.to === '/more' ? moreActive : n.to === '/' ? pathname === '/' : pathname.startsWith(n.to) || (n.to === '/scorecard' && pathname.startsWith('/round'))
+            const active = n.to === '/more' ? moreActive : n.to === '/' ? pathname === '/' : pathname.startsWith(n.to) || (n.to === '/scorecard' && pathname.startsWith('/round')) || (n.to === '/gps' && pathname.startsWith('/courses'))
             return (
               <li key={n.to}>
                 <Link to={n.to} aria-current={active ? 'page' : undefined} className={cx('flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', active ? 'text-white' : 'text-silver-500')}>

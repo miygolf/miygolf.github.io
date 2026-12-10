@@ -1,38 +1,9 @@
-import { Briefcase, Crosshair, Flag, LineChart, MapPin, Users } from 'lucide-react'
+import { Briefcase, Crosshair, LineChart, Users } from 'lucide-react'
 import { useProfile, useRounds } from '../hooks/useData'
 import { playerStats } from '../lib/stats'
 import PhaseNotice from '../components/PhaseNotice'
 import StatsGrid from '../components/StatsGrid'
 import { PageHeader, SectionTitle, Spinner } from '../components/ui'
-
-export function Gps() {
-  return (
-    <>
-      <PageHeader title="GPS" subtitle="Distances to the front, middle and back of the green." />
-      <PhaseNotice
-        phase={2}
-        icon={MapPin}
-        items={[
-          'Your live position from the phone GPS (with a clear permission prompt)',
-          'Front, middle and back green distances in yards or metres',
-          'Hole number and par, with an interactive course map',
-          'Choose the course and hole yourself',
-          'Mark where each shot finished',
-        ]}
-      />
-      <p className="mt-4 text-xs text-silver-500">Distances will only be shown from real GPS readings and real course data — never estimated or made up.</p>
-    </>
-  )
-}
-
-export function RoundNew() {
-  return (
-    <>
-      <PageHeader title="New round" subtitle="Pick a course, tees and 9 or 18 holes." />
-      <PhaseNotice phase={2} icon={Flag} items={['Course and hole selection', '9-hole or 18-hole round', 'Hole-by-hole scorecard that works offline', 'GPS distances while you play']} />
-    </>
-  )
-}
 
 export function Shots() {
   return (

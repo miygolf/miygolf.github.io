@@ -76,13 +76,15 @@ export function PageHeader({ title, subtitle, back, action }: { title: string; s
   )
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** A labelled form field. Use `group` for button groups (a <label> may only wrap one control). */
+export function Field({ label, hint, children, group }: { label: string; hint?: string; children: ReactNode; group?: boolean }) {
+  const Tag = group ? 'div' : 'label'
   return (
-    <label className="block">
+    <Tag className="block">
       <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.12em] text-silver-400">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-silver-500">{hint}</span>}
-    </label>
+    </Tag>
   )
 }
 

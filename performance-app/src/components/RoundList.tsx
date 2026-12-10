@@ -13,7 +13,7 @@ export default function RoundList({ rounds }: { rounds: Round[] }) {
         const t = roundTotals(r)
         return (
           <li key={r.id}>
-            <Link to={`/rounds/${r.id}`} className="flex items-center gap-4 px-4 py-3.5 active:bg-white/[0.03]">
+            <Link to={r.status === 'in_progress' ? `/rounds/${r.id}/play` : `/rounds/${r.id}`} className="flex items-center gap-4 px-4 py-3.5 active:bg-white/[0.03]">
               <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-ink-800 text-center">
                 <span className="tabular text-lg font-bold leading-none text-white">{t.holesPlayed ? t.strokes : '–'}</span>
               </div>

@@ -55,7 +55,13 @@ export default defineConfig(({ mode }) => {
           cleanupOutdatedCaches: true,
           runtimeCaching: [
             {
-              // Map tiles (Phase 2) — keep recently viewed tiles for offline use.
+              // Satellite tiles — keep recently viewed holes for use without signal.
+              urlPattern: /^https:\/\/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Imagery\/.*/,
+              handler: 'CacheFirst',
+              options: { cacheName: 'sat-tiles', expiration: { maxEntries: 1500, maxAgeSeconds: 60 * 60 * 24 * 60 }, cacheableResponse: { statuses: [0, 200] } },
+            },
+            {
+              // Street map tiles.
               urlPattern: /^https:\/\/[abc]?\.?tile\.openstreetmap\.org\/.*/,
               handler: 'CacheFirst',
               options: { cacheName: 'map-tiles', expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 30 } },

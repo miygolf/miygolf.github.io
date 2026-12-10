@@ -77,7 +77,7 @@ function PlayerForm() {
             <input className={inputCls} value={club} onChange={e => setClub(e.target.value)} placeholder="Optional" maxLength={80} />
           </Field>
         </div>
-        <Field label="I use the app as">
+        <Field label="I use the app as" group>
           <Segmented<Role> label="Role" value={role} onChange={setRole} options={[{ value: 'player', label: 'Player' }, { value: 'coach', label: 'Coach' }]} />
         </Field>
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
@@ -93,7 +93,7 @@ function UnitsCard() {
   const p = useProfile()
   return (
     <Card className="mt-3">
-      <Field label="Distance units">
+      <Field label="Distance units" group>
         <Segmented<Units> label="Distance units" value={p.units} onChange={units => saveProfile({ units })} options={[{ value: 'yards', label: 'Yards' }, { value: 'metres', label: 'Metres' }]} />
       </Field>
     </Card>
@@ -223,7 +223,7 @@ function SyncCard() {
             setResult(null)
             const r = await syncNow()
             setBusy(false)
-            if (!r.error) setResult(r.pushed ? `Synced ${r.pushed} change${r.pushed === 1 ? '' : 's'}.` : 'Everything is up to date.')
+            if (!r.error) setResult(r.pushed || r.pulled ? `Sent ${r.pushed}, received ${r.pulled}.` : 'Everything is up to date.')
           }}
         >
           <RefreshCw className={`size-4 ${busy ? 'animate-spin' : ''}`} aria-hidden /> {busy ? 'Syncing…' : 'Sync now'}
@@ -247,15 +247,15 @@ function AppCard() {
           <p className="text-sm text-silver-400">To install: open the Chrome menu (⋮) and tap <b className="text-silver-200">Add to Home screen</b> or <b className="text-silver-200">Install app</b>.</p>
         )
       )}
-      <Row label="Version" value={`${__APP_VERSION__} · Phase 1`} />
+      <Row label="Version" value={`${__APP_VERSION__} · Phase 2`} />
     </Card>
   )
 }
 
 function DataCard() {
-  const hasSample = useLiveQuery(async () => (await db.rounds.toArray()).some(r => r.sample), []) ?? false
+  const hasSample = useLiveQuery(async () => (await db.rounds.toArray()).some(r => r.sample && !r.deleted), []) ?? false
   const exportData = async () => {
-    const data = { app: 'MIY Golf Performance', exportedAt: new Date().toISOString(), profile: await db.profile.get('me'), rounds: await db.rounds.toArray() }
+    const data = { app: 'MIY Golf Performance', exportedAt: new Date().toISOString(), profile: await db.profile.get('me'), rounds: (await db.rounds.toArray()).filter(r => !r.deleted), courses: (await db.courses.toArray()).filter(c => !c.deleted) }
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     const a = Object.assign(document.createElement('a'), { href: url, download: `miy-golf-backup-${new Date().toISOString().slice(0, 10)}.json` })
     a.click()
