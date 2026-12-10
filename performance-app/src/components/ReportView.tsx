@@ -7,6 +7,8 @@ import { fromMetres, unitShort } from '../lib/units'
 import type { Round, Units } from '../lib/types'
 import TrendChart from './TrendChart'
 import Bars from './Bars'
+import SgBars, { SgScale } from './SgBars'
+import { BENCHMARK, fmtSg } from '../lib/sg'
 import { Button, Card, EmptyState, Segmented } from './ui'
 
 const longDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -65,7 +67,11 @@ export default function ReportView({
   const table = rows(a.stats, a.previous?.stats ?? null)
 
   const share = async () => {
-    const text = [`${name} — performance report (${n} rounds)`, ...table.map(r => `${r.label}: ${r.now}${r.change != null ? ` (${changeText(r)})` : ''}`)].join('\n')
+    const text = [
+      `${name} — performance report (${n} rounds)`,
+      ...table.map(r => `${r.label}: ${r.now}${r.change != null ? ` (${changeText(r)})` : ''}`),
+      ...(a.sg.avg18 ? [`Strokes gained per 18 (${a.sg.holes} holes, vs tour benchmark): total ${fmtSg(a.sg.avg18.total)}, off the tee ${fmtSg(a.sg.avg18.ott)}, approach ${fmtSg(a.sg.avg18.app)}, around the green ${fmtSg(a.sg.avg18.arg)}, putting ${fmtSg(a.sg.avg18.putt)}`] : []),
+    ].join('\n')
     if (navigator.share) await navigator.share({ title: `${name} — performance report`, text }).catch(() => {})
     else {
       await navigator.clipboard?.writeText(text)
@@ -199,6 +205,17 @@ export default function ReportView({
                 </table>
               </Card>
             </div>
+
+            {a.sg.avg18 && (
+              <Card as="section" className="avoid-break">
+                <h2 className="font-semibold text-white">Strokes gained, per 18 holes</h2>
+                <p className="mb-3 mt-0.5 text-xs text-silver-500">
+                  From {a.sg.holes} hole{a.sg.holes === 1 ? '' : 's'} in {a.sg.rounds} round{a.sg.rounds === 1 ? '' : 's'} entered shot by shot. {BENCHMARK}; plus is better than it.
+                </p>
+                <SgBars split={a.sg.avg18} label="Strokes gained per 18 holes" />
+                <SgScale />
+              </Card>
+            )}
           </>
         )}
 

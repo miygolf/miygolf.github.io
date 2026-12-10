@@ -9,7 +9,10 @@ import { formatDistance } from '../lib/units'
 import { useProfile } from '../hooks/useData'
 import { useBag } from '../hooks/useBag'
 import { fmt, roundTotals } from '../lib/stats'
+import { BENCHMARK, fmtSg, holeSg, roundSg } from '../lib/sg'
+import SgBars, { SgScale } from '../components/SgBars'
 import { shortDate } from '../components/RoundList'
+import type { Round } from '../lib/types'
 import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, SectionTitle, Spinner, StatTile } from '../components/ui'
 
 const back = (
@@ -61,6 +64,7 @@ export default function RoundDetail() {
         {round.holesCount === 18 && <NineTable holes={round.holes.slice(9, 18)} label="In" />}
         <p className="text-xs text-silver-500">○ birdie or better · □ bogey · ▣ double bogey or worse · FW ● hit, ← left, → right</p>
       </Card>
+      {round.holes.some(h => h.track?.length) && <RoundSgCard round={round} />}
       {round.holes.some(h => h.shots?.length) && (
         <>
           <SectionTitle><span id="shots">Marked shots</span></SectionTitle>
@@ -94,6 +98,38 @@ export default function RoundDetail() {
           <Trash2 className="size-4" aria-hidden /> Delete round
         </Button>
       </div>
+    </>
+  )
+}
+
+function RoundSgCard({ round }: { round: Round }) {
+  const r = roundSg(round)
+  const counted = round.holes.filter(h => holeSg(h))
+  return (
+    <>
+      <SectionTitle>Strokes gained</SectionTitle>
+      <Card>
+        {r.holes ? (
+          <>
+            <p className="mb-3 text-xs text-silver-500">
+              {r.holes} of {round.holesCount} holes entered shot by shot. Totals for those holes, not scaled.
+            </p>
+            <SgBars split={r.split} label="Strokes gained this round" />
+            <SgScale />
+            <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Strokes gained by hole">
+              {counted.map(h => (
+                <span key={h.number} className="tabular rounded-lg bg-ink-850 px-2 py-1 text-xs text-silver-300">
+                  Hole {h.number} <b className="text-white">{fmtSg(holeSg(h)!.split.total)}</b>
+                </span>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-silver-400">Shots are entered, but they don't add up to the score on any hole yet. Open the hole and finish its shots.</p>
+        )}
+        {r.unmatched > 0 && r.holes > 0 && <p className="mt-3 text-xs text-silver-500">{r.unmatched} more hole{r.unmatched === 1 ? ' has' : 's have'} shots that don't add up to the score, so {r.unmatched === 1 ? 'it is' : 'they are'} left out.</p>}
+        <p className="mt-3 border-t border-white/[0.06] pt-3 text-xs text-silver-500">Compared with an {BENCHMARK.charAt(0).toLowerCase() + BENCHMARK.slice(1)}. Plus means better than that benchmark.</p>
+      </Card>
     </>
   )
 }

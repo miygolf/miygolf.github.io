@@ -1,6 +1,7 @@
 import { clubStats, measuredShots, type ClubStat } from './clubs'
 import { holeGir, playerStats, roundTotals, type PlayerStats } from './stats'
 import type { Round } from './types'
+import { per18, roundSg, type SgSplit } from './sg'
 
 export type RangeKey = '5' | '10' | '20' | 'all'
 export type HolesKey = 'all' | '18' | '9'
@@ -50,7 +51,14 @@ export interface RoundPoint {
   girPct: number | null
   gir: { hit: number; of: number }
   sample: boolean
+  /** Strokes gained per 18 holes, from rounds with at least SG_MIN_HOLES holes entered shot by shot. */
+  sg18: number | null
+  /** Holes in this round that count for strokes gained. */
+  sgHoles: number
 }
+
+/** A round needs this many holes entered shot by shot to get its own strokes gained point on the chart. */
+export const SG_MIN_HOLES = 6
 
 export interface MixRow {
   label: string
@@ -79,12 +87,15 @@ export interface Analysis {
   putting: { holes: number; onePutt: number | null; threePutt: number | null; perGir: number | null }
   /** Tee shots with the Driver on par 4s and 5s, measured from GPS marks. */
   driving: { stat: ClubStat | null; weak: number }
+  /** Strokes gained over every hole entered shot by shot in these rounds, scaled to 18 holes. */
+  sg: { holes: number; rounds: number; avg18: SgSplit | null; total: SgSplit | null }
 }
 
 const pct = (hit: number, of: number) => (of ? (hit / of) * 100 : null)
 
 function toPoint(r: Round): RoundPoint {
   const t = roundTotals(r)
+  const sg = roundSg(r)
   const k = 18 / r.holesCount
   return {
     id: r.id,
@@ -101,7 +112,23 @@ function toPoint(r: Round): RoundPoint {
     girPct: pct(t.gir.hit, t.gir.of),
     gir: t.gir,
     sample: !!r.sample,
+    sg18: sg.holes >= SG_MIN_HOLES ? per18(sg.split, sg.holes).total : null,
+    sgHoles: sg.holes,
   }
+}
+
+function sgOver(rounds: Round[]): Analysis['sg'] {
+  const total: SgSplit = { ott: 0, app: 0, arg: 0, putt: 0, total: 0 }
+  let holes = 0
+  let n = 0
+  for (const r of rounds) {
+    const s = roundSg(r)
+    if (!s.holes) continue
+    n++
+    holes += s.holes
+    for (const k of Object.keys(total) as (keyof SgSplit)[]) total[k] += s.split[k]
+  }
+  return { holes, rounds: n, avg18: holes ? per18(total, holes) : null, total: holes ? total : null }
 }
 
 const MIX: [string, (d: number) => boolean][] = [
@@ -155,6 +182,7 @@ export function analyse(rounds: Round[], f: PerfFilter): Analysis {
     byPar,
     putting,
     driving,
+    sg: sgOver(current),
   }
 }
 

@@ -19,6 +19,7 @@ player is signed in and online.
 | 3 | Shot tracker clubs + distances, My Bag club distances | **Done** |
 | 4 | Performance analytics and charts | **Done** |
 | 5 | Coach dashboard, students, lessons, reports | **Done** |
+| 6 | Strokes gained (shot-by-shot entry, by part of the game) | **Done** |
 
 ## Run it on your computer
 
@@ -160,6 +161,31 @@ online (on reconnect, every 5 minutes, and with **Sync now**).
   1-putt and 3-putt rates and putts per green hit.
 - Driving distance = Driver tee shots on par 4s and 5s, measured from the tee
   mark to the next shot mark (same GPS rules as the Shot Tracker).
+
+## Strokes gained
+
+- While scoring a hole, open **Shot by shot** and add each shot: where it was
+  played from (Tee, Fairway, Rough, Sand, Trouble, Green) and its distance to
+  the hole (yards or metres off the green, feet or metres on it), plus any
+  penalty stroke. The last shot entered is the one holed.
+- A hole counts once its shots plus penalties equal the hole's score. If they
+  don't, the hole says so and offers a one-tap fix (use the shots as the score,
+  or fill in putts). Holes without shot-by-shot entry are simply left out.
+- Distances are only ever typed by the player or measured from real data:
+  a GPS mark on the GPS screen to the green middle, or for the tee shot the
+  hole line from OpenStreetMap. Both are filled in for the player to check.
+- Each shot: strokes gained = expected strokes from where it started −
+  expected strokes from where it finished − 1 − penalties (holed = 0), against
+  an **approximate PGA Tour benchmark (after Mark Broadie)** — the same table
+  as the /practice/ app. Categories: on the green = putting; tee shot on a par
+  4/5 = off the tee; within 30 yards = around the green; anything else =
+  approach. Plus means better than the benchmark, so most club golfers are
+  below zero.
+- Shown on the round page (totals and each hole), in **Performance** (per 18
+  holes, the part of the game losing most shots, and a trend chart for rounds
+  with at least 6 holes entered), in the report, and to a linked coach.
+- The shots are saved inside the round, so they sync with it; no new
+  Supabase migration is needed.
 
 ## Coaching
 
