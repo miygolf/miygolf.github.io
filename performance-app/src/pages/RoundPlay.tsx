@@ -9,6 +9,8 @@ import type { FairwayResult, HoleScore } from '../lib/types'
 import { useProfile } from '../hooks/useData'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { GpsStatus, GreenNumbers } from '../components/GpsPanel'
+import ShotTracker from '../components/ShotTracker'
+import { greenCenter } from '../lib/geo'
 import { Button, ButtonLink, Card, EmptyState, Spinner, cx } from '../components/ui'
 
 function Stepper({ label, value, onStep, onSet, min, max, placeholder }: { label: string; value: number | null; onStep: (d: 1 | -1) => void; onSet: (v: number) => void; min: number; max: number; placeholder: number }) {
@@ -180,6 +182,10 @@ export default function RoundPlay() {
           />
         </div>
       </Card>
+
+      <div className="mt-3">
+        <ShotTracker key={hole.number} hole={hole} units={units} green={greenCenter(courseHole?.green)} line={courseHole?.line} onChange={update} />
+      </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Button disabled={idx === 0} onClick={() => goto(idx - 1)}>

@@ -2,13 +2,15 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownRight, ArrowUpRight, FileText, LineChart, Minus, Sparkles } from 'lucide-react'
 import { useProfile, useRounds } from '../hooks/useData'
-import { analyse, courseOptions, DEFAULT_FILTER, improvement, type HolesKey, type PerfFilter, type RangeKey, type RoundPoint } from '../lib/analytics'
+import { analyse, courseOptions, DEFAULT_FILTER, improvement, SG_MIN_HOLES, type HolesKey, type PerfFilter, type RangeKey, type RoundPoint } from '../lib/analytics'
 import { fmt } from '../lib/stats'
 import { fromMetres, unitShort } from '../lib/units'
 import { loadSampleRounds } from '../lib/sample'
 import TrendChart, { type TrendPoint } from '../components/TrendChart'
 import ClubRange from '../components/ClubRange'
 import Bars from '../components/Bars'
+import SgBars, { SgScale } from '../components/SgBars'
+import { BENCHMARK_NOTE, fmtSg, SG_CATS } from '../lib/sg'
 import { Button, ButtonLink, Card, EmptyState, Field, inputCls, PageHeader, SectionTitle, Segmented, Spinner, StatTile } from '../components/ui'
 
 const KEY = 'miy.perfFilter'
@@ -256,6 +258,10 @@ export default function Performance() {
             </div>
           </Section>
 
+          <Section title="Strokes gained">
+            <StrokesGained a={a} tip={tip} />
+          </Section>
+
           <Section title="Scoring">
             <div className="grid gap-3 lg:grid-cols-2">
               <Card>
@@ -325,5 +331,54 @@ export default function Performance() {
         </>
       )}
     </>
+  )
+}
+
+function StrokesGained({ a, tip }: { a: NonNullable<ReturnType<typeof analyse>>; tip: (r: RoundPoint) => string }) {
+  const sg = a.sg
+  if (!sg.avg18)
+    return (
+      <Card>
+        <p className="text-sm text-silver-400">
+          No holes entered shot by shot in these rounds. While you score a hole, open <b className="text-silver-200">Shot by shot</b> and add each shot: where you played it from and how far from the hole. Strokes gained then shows where you gain or lose shots: off the tee, approach, around the green and putting.
+        </p>
+      </Card>
+    )
+  const worst = SG_CATS.slice().sort((x, y) => sg.avg18![x.id] - sg.avg18![y.id])[0]
+  const best = SG_CATS.slice().sort((x, y) => sg.avg18![y.id] - sg.avg18![x.id])[0]
+  const pts: TrendPoint[] = a.points.filter(r => r.sg18 != null).map(r => ({ key: r.id, y: r.sg18, label: day(r.playedAt), tip: `${tip(r)} · ${r.sgHoles} holes` }))
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <Card>
+        <h3 className="font-semibold text-white">By part of the game, per 18 holes</h3>
+        <p className="mb-3 mt-0.5 text-xs text-silver-500">
+          From {sg.holes} hole{sg.holes === 1 ? '' : 's'} in {sg.rounds} round{sg.rounds === 1 ? '' : 's'} entered shot by shot.
+          {sg.holes < 18 && ' Few holes so far: treat it as a first look.'}
+        </p>
+        <SgBars split={sg.avg18} label="Strokes gained per 18 holes" />
+        <SgScale />
+        <div className="mt-4 space-y-1 border-t border-white/[0.06] pt-3 text-sm">
+          {sg.avg18[worst.id] < 0 && (
+            <p className="text-silver-300">
+              Most shots lost: <b className="text-white">{worst.name}</b> ({fmtSg(sg.avg18[worst.id])} per 18)
+            </p>
+          )}
+          {sg.avg18[best.id] > 0 && (
+            <p className="text-silver-300">
+              Strongest: <b className="text-white">{best.name}</b> ({fmtSg(sg.avg18[best.id])} per 18)
+            </p>
+          )}
+          <p className="text-xs text-silver-500">{BENCHMARK_NOTE}</p>
+        </div>
+      </Card>
+      {pts.length >= 2 ? (
+        <TrendChart title="Strokes gained total, per 18 holes" note={`Rounds with at least ${SG_MIN_HOLES} holes entered shot by shot. Higher is better.`} points={pts} format={v => fmtSg(v)} average={pts.reduce((q, p) => q + p.y!, 0) / pts.length} column="SG / 18" />
+      ) : (
+        <Card>
+          <h3 className="font-semibold text-white">Strokes gained over time</h3>
+          <p className="mt-1 text-sm text-silver-400">The chart appears once 2 rounds each have at least {SG_MIN_HOLES} holes entered shot by shot.</p>
+        </Card>
+      )}
+    </div>
   )
 }

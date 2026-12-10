@@ -73,4 +73,8 @@
   .report svg line { stroke: #ddd !important; }
   .report .bar-track { background: #eee !important; }
   .report .bar-fill { background: #333 !important; }
+  .report .sg-track { background: #eee !important; }
+  .report .sg-pos { background: #2f7d5b !important; }
+  .report .sg-neg { background: #b4473d !important; }
+  .report .sg-mid { background: #999 !important; }
 }

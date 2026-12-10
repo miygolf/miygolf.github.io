@@ -43,6 +43,18 @@ export interface Shot {
   club: string | null
 }
 
+/** Where a shot was played from: Tee, Fairway, Rough, Sand, Trees / trouble, Green. */
+export type Lie = 'T' | 'F' | 'R' | 'S' | 'X' | 'G'
+
+/** One stroke entered shot by shot, for strokes gained. */
+export interface TrackedShot {
+  lie: Lie
+  /** Distance to the hole in metres, as entered (or taken from a real GPS mark / course map). */
+  dist: number
+  /** Penalty strokes taken after this shot (e.g. 1 for water). */
+  pen?: number
+}
+
 export interface HoleScore {
   number: number
   par: number
@@ -55,6 +67,8 @@ export interface HoleScore {
   loop?: string
   ref?: number
   shots?: Shot[]
+  /** Shot by shot, for strokes gained. Counts once its strokes match the hole's score. */
+  track?: TrackedShot[]
 }
 
 /** Green location. Only ever from real data: OpenStreetMap or the player's own GPS / map taps. */
