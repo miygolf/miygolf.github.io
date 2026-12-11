@@ -122,6 +122,10 @@ textarea{height:auto;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,mo
 .pkbar{height:6px;background:var(--line);border-radius:3px;margin:6px 0 4px;overflow:hidden}.pkbar i{display:block;height:100%;background:var(--green2)}
 .pk .tool{margin:0 14px 10px}
 .pkno{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lt.w{background:light-dark(#ffdcae,#5a3a0c);color:var(--ink)}.pkl.w{color:light-dark(#b35c00,#ffb357)}
+.wtx{color:light-dark(#b35c00,#ffb357);font-weight:600}
+.pkw{display:block;width:calc(100% - 2*max(4vw,16px));margin:12px max(4vw,16px) 0;text-align:left;border:0;border-left:5px solid #e08a00;background:light-dark(#fff4e0,#3a2a0c);color:var(--ink);border-radius:12px;padding:10px 14px;font:14px/1.45 Inter;cursor:pointer}
+.pkw b{display:block;font:700 17px "Barlow Semi Condensed"}.pkw span{display:block}.pkw small{display:block;color:var(--mute);margin-top:2px}
 .pkh{font:700 16px "Barlow Semi Condensed";margin:16px 0 0;color:var(--mute)}
 #sync{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 #sync.due{background:var(--flag);color:#1d1a08;border-radius:999px;padding:2px 10px;text-decoration:none;opacity:1}
@@ -158,6 +162,7 @@ textarea{height:auto;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,mo
     </div>
   </header>
 
+  <button type="button" class="pkw" id="pkWarn" style="display:none"></button>
   <div class="bar" id="filters"></div>
   <div class="tools">
     <button class="tool main" id="submit">Submit claim</button>
@@ -326,7 +331,7 @@ function weekLabel(s){const d=parse(s);const fm=new Date(d.getFullYear(),d.getMo
 const fmtTime=t=>{if(!t)return"";const[h,m]=t.split(":").map(Number);const ap=h<12?"am":"pm",hh=h%12||12;return m?`${hh}:${pad(m)}${ap}`:`${hh}${ap}`};
 const inMonth=r=>{const d=parse(r.date);return d.getFullYear()===ym[0]&&d.getMonth()===ym[1]};
 const sortRows=a=>a.slice().sort((x,y)=>(x.date+(x.time||"")).localeCompare(y.date+(y.time||"")));
-function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),2200)}
+function toast(m,ms){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),ms||2200)}
 
 function cycleDates(y,m){const last=new Date(y,m+1,0).getDate();return{due:new Date(y,m,Math.min(30,last)),pay:new Date(y,m+1,2)}}
 const dfmt=d=>`${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}`;
@@ -341,6 +346,7 @@ function renderCycle(m){const{due,pay}=cycleDates(ym[0],ym[1]);const t=new Date(
  $("submit").disabled=!pend;$("submit").style.opacity=pend?1:.5;$("markPaid").style.display=claimed?"":"none"}
 function render(){
   $("mname").textContent=MONTHS[ym[1]]+" "+ym[0];
+  renderWarn();
   const mrows=sortRows(rows.filter(inMonth));
   const sum=f=>mrows.filter(f).reduce((a,r)=>a+total(r),0);
   $("tTotal").textContent=rm(sum(()=>true));
@@ -371,17 +377,23 @@ function packCalc(){const byRow=new Map(),byPack=new Map(),g={};packs.forEach(p=
       ss.forEach((r,j)=>byRow.set(r.id,{n:u0+j+1,size,date:r.date}));const used=u0+ss.length;byPack.set(p.id,{used,left:size-used,last:ss.length?ss[ss.length-1].date:null,ss,latest:i===ps.length-1})})});
   return{byRow,byPack}}
 const curPack=c=>packs.filter(p=>nk(p.client)===nk(c)).sort((a,b)=>a.from.localeCompare(b.from)).pop();
-function ltTag(x){if(!x)return"";const left=x.size-x.n;return left>0?`<span class="lt">${x.n}/${x.size} · ${left} left</span>`:left===0?`<span class="lt z">${x.n}/${x.size} · last lesson</span>`:`<span class="lt x">${-left} over package</span>`}
+function ltTag(x){if(!x)return"";const left=x.size-x.n;return left>0?`<span class="lt${left<=2?" w":""}">${x.n}/${x.size} · ${left} left</span>`:left===0?`<span class="lt z">${x.n}/${x.size} · last lesson</span>`:`<span class="lt x">${-left} over package</span>`}
 function pkNote(){const el=$("pkNote"),c=$("fClient").value.trim(),p=c&&curPack(c);if(!p){el.textContent="";return}const PC=packCalc();
   if(editId){const x=PC.byRow.get(editId);el.textContent=x?` Package lesson ${x.n} of ${x.size} · ${Math.max(0,x.size-x.n)} left after it`:"";return}
   if($("fDate").value<p.from){el.textContent="";return}const s=PC.byPack.get(p.id);
-  el.textContent=s.left>0?` Package: ${s.left} lesson${s.left>1?"s":""} left · ${s.left-1} after this one`:" Package used up — add a new package in Students"}
+  const a=s.left-1;el.textContent=s.left>0?` Package: ${s.left} lesson${s.left>1?"s":""} left · ${a} after this one${a<=2?(a===0?" ⚠ last lesson — remind to renew":" ⚠ remind to renew"):""}`:" ⚠ Package used up — add a new package in Students";el.classList.toggle("wtx",a<=2)}
+/* reminder on the main screen: packages with 1–2 lessons left, or finished with a lesson in the last 30 days */
+function renderWarn(){const el=$("pkWarn");const PC=packCalc(),since=iso(new Date(Date.now()-30*864e5));
+  const W=packs.map(p=>({p,s:PC.byPack.get(p.id)})).filter(({s})=>s.latest&&(s.left>0?s.left<=2:!!s.last&&s.last>=since)).sort((a,b)=>a.s.left-b.s.left);
+  if(!W.length){el.style.display="none";el.innerHTML="";return}el.style.display="";
+  el.innerHTML=`<b>⚠ Package reminder</b>${W.map(({p,s})=>`<span>${esc(s.ss.length?s.ss[s.ss.length-1].client:p.client)} · ${s.left>0?s.left+" lesson"+(s.left>1?"s":"")+" left":s.left===0?"package finished":(-s.left)+" over package"}</span>`).join("")}<small>Remind them to renew · tap to open Students</small>`}
+function pkAfter(r){const p=curPack(r.client);if(!p||r.date<p.from)return"";const a=packCalc().byPack.get(p.id).left-1;return a<=2?`Session added — ${r.client}: ${a>0?a+" lesson"+(a>1?"s":"")+" left":a===0?"package finished":(-a)+" over package"}, remind to renew`:""}
 async function savePacks(){render();if($("packSheet").classList.contains("open"))renderPacks();if(local){lsSave();return}try{await db.doc("config/packs").set({packs})}catch(e){toast("Couldn't save packages")}}
 function renderPacks(){const PC=packCalc();const L=packs.filter(p=>PC.byPack.get(p.id).latest).map(p=>({p,s:PC.byPack.get(p.id)}));
   L.sort((a,b)=>(a.s.left<=0)-(b.s.left<=0)||a.s.left-b.s.left||a.p.client.localeCompare(b.p.client));
   const have=new Set(packs.map(p=>nk(p.client)));const since=iso(new Date(Date.now()-60*864e5));
   const no=[...new Map(sortRows(rows).filter(r=>r.date>=since&&!have.has(nk(r.client))&&!isPaxType(r.type)).map(r=>[nk(r.client),r.client])).values()].sort((a,b)=>a.localeCompare(b));
-  const item=({p,s})=>{const cls=s.left>0?"":s.left===0?" z":" x";const pct=Math.min(100,Math.round(s.used/p.size*100));
+  const item=({p,s})=>{const cls=s.left>2?"":s.left>0?" w":s.left===0?" z":" x";const pct=Math.min(100,Math.round(s.used/p.size*100));
     return `<div class="pk"><button type="button" class="pkm" data-pk="${esc(p.id)}"><div class="pkt"><b>${esc(s.ss.length?s.ss[s.ss.length-1].client:p.client)}</b><span class="pkl${cls}">${s.left>0?s.left+" left":s.left===0?"Finished":(-s.left)+" over"}</span></div><div class="pkbar"><i style="width:${pct}%"></i></div><div class="meta">${s.used} of ${p.size} lessons used · from ${fmtD(p.from)}${s.last?" · last "+fmtD(s.last):""}${p.notes?" · "+esc(p.notes):""}</div></button>${s.left<=0?`<button type="button" class="tool" data-renew="${esc(p.id)}">+ New package</button>`:""}</div>`};
   $("pkList").innerHTML=(L.length?L.map(item).join(""):`<p class="meta" style="text-align:center;margin:16px 0 0">No packages yet. Tap <b>+ Add package</b> when a student buys lessons.</p>`)
    +(no.length?`<h3 class="pkh">No package yet (last 60 days)</h3><div class="pkno">${no.map(n=>`<button type="button" class="chip" data-new="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div>`:"")}
@@ -396,6 +408,7 @@ function pfPrev(){const k=nk($("pfClient").value),from=$("pfFrom").value,size=Nu
 $("packBtn").onclick=()=>{renderPacks();$("packSheet").classList.add("open")};
 $("pkClose").onclick=()=>close("packSheet");
 $("pkAdd").onclick=()=>openPack(null);
+$("pkWarn").onclick=()=>$("packBtn").click();
 $("pkList").addEventListener("click",e=>{const a=e.target.closest("[data-pk]"),b=e.target.closest("[data-renew]"),c=e.target.closest("[data-new]");
   if(a){const p=packs.find(x=>x.id===a.dataset.pk);if(p)openPack(p)}
   else if(b){const p=packs.find(x=>x.id===b.dataset.renew);if(!p)return;const s=packCalc().byPack.get(p.id);const over=s.ss.slice(p.size-(Number(p.used0)||0))[0];openPack(null,{client:p.client,size:p.size,from:over?over.date:iso(new Date())})}
@@ -438,7 +451,7 @@ $("fHrs").addEventListener("change",()=>{$("fFee").value=calcFee()});
 $("fClient").addEventListener("input",pkNote);
 $("fClient").addEventListener("change",()=>{pkNote();if(editId)return;const prev=sortRows(rows).filter(x=>x.client.toLowerCase()===$("fClient").value.trim().toLowerCase()).pop();if(prev){if(TYPES.includes(prev.type))$("fType").value=prev.type;$("fHrs").value=prev.hrs??defHrs($("fType").value,$("fDate").value);$("fPax").value=prev.pax??"";$("fCoach").value=String(prev.coaches||1)}syncCoach();$("fFee").value=calcFee()});
 $("fDate").addEventListener("change",()=>{pkNote();if(!editId){$("fNo").value=nextNo($("fDate").value);$("fFee").value=calcFee()}});
-$("form").addEventListener("submit",async e=>{e.preventDefault();const r={date:$("fDate").value,time:$("fTime").value,client:$("fClient").value.trim(),type:$("fType").value,hrs:$("fHrs").value,no:$("fNo").value,fee:$("fFee").value,extra:$("fExtra").value,status:$("fStatus").value,notes:$("fNotes").value.trim(),coaches:isGroup($("fType").value)?Number($("fCoach").value)||1:1,pax:isPaxType($("fType").value)?$("fPax").value:null};const id=editId;close("formSheet");const d=parse(r.date);ym=[d.getFullYear(),d.getMonth()];await saveRow(id,r);toast(id?"Session updated":"Session added")});
+$("form").addEventListener("submit",async e=>{e.preventDefault();const r={date:$("fDate").value,time:$("fTime").value,client:$("fClient").value.trim(),type:$("fType").value,hrs:$("fHrs").value,no:$("fNo").value,fee:$("fFee").value,extra:$("fExtra").value,status:$("fStatus").value,notes:$("fNotes").value.trim(),coaches:isGroup($("fType").value)?Number($("fCoach").value)||1:1,pax:isPaxType($("fType").value)?$("fPax").value:null};const id=editId;close("formSheet");const d=parse(r.date);ym=[d.getFullYear(),d.getMonth()];const w=id?"":pkAfter(r);await saveRow(id,r);toast(id?"Session updated":w||"Session added",w?4500:0)});
 $("fCancel").onclick=()=>close("formSheet");
 let delArm=0;$("fDel").onclick=async()=>{if(Date.now()-delArm>3000){delArm=Date.now();$("fDel").textContent="Tap again";setTimeout(()=>$("fDel").textContent="Delete",3000);return}$("fDel").textContent="Delete";const id=editId;close("formSheet");await delRow(id);toast("Session deleted")};
 
