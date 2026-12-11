@@ -4,12 +4,17 @@ import type { HoleScore } from './types'
 
 /**
  * "What's new" for coaching, shown inside the app:
- *   student — new lessons and round comments from their coaches;
- *   coach   — newly connected students and rounds their students finished.
+ *   student — new lessons, round comments, drills, practice reviews and
+ *             assessments from their coaches;
+ *   coach   — newly connected students, rounds their students finished and
+ *             practice their students logged.
  * "Seen" times are kept on this phone, per account.
  */
 
-export type NoticeKind = 'lesson' | 'comment' | 'student' | 'round'
+export type NoticeKind = 'lesson' | 'comment' | 'student' | 'round' | 'drill' | 'review' | 'assessment' | 'practice'
+
+/** Kinds a student sees, cleared together when they open Coaching. */
+const STUDENT_KINDS: NoticeKind[] = ['lesson', 'comment', 'drill', 'review', 'assessment']
 
 export interface AppNotice {
   id: string
@@ -82,24 +87,43 @@ export function refreshNotices(uid: string | null): Promise<void> {
 async function load(uid: string) {
   const sb = supabase!
   const seen = loadSeen(uid)
-  const [notes, links] = await Promise.all([
-    sb.from('coach_notes').select('id, kind, title, body, coach_name, created_at').eq('student_id', uid).gt('created_at', later(seen.base, seen.notes)).order('created_at', { ascending: false }).limit(20),
+  const notesSince = later(seen.base, seen.notes)
+  // The programme tables come with 006_coaching_programme.sql; until then their errors are ignored.
+  const [notes, links, drills, reviews, assessments] = await Promise.all([
+    sb.from('coach_notes').select('*').eq('student_id', uid).gt('updated_at', notesSince).order('updated_at', { ascending: false }).limit(20),
     sb.from('coach_links').select('student_id, created_at').eq('coach_id', uid),
+    sb.from('practice_drills').select('id, title, coach_name, created_at').eq('student_id', uid).gt('created_at', notesSince).limit(20),
+    sb.from('practice_logs').select('id, drill_id, feedback, reviewed_at').eq('student_id', uid).gt('reviewed_at', notesSince).limit(20),
+    sb.from('player_assessments').select('id, kind, coach_name, created_at').eq('student_id', uid).gt('created_at', notesSince).limit(5),
   ])
   if (notes.error || links.error) return // offline or not set up: keep what we had
 
   const items: AppNotice[] = []
   for (const n of notes.data ?? []) {
     const coach = (n.coach_name as string) || 'your coach'
+    const Coach = coach[0].toUpperCase() + coach.slice(1)
     const lesson = n.kind === 'lesson'
+    const status = (n.status as string | undefined) ?? 'done'
+    const isNew = (n.created_at as string) > notesSince
+    if (status === 'cancelled' || (!isNew && status === 'planned')) continue
     items.push({
       id: 'note:' + n.id,
       kind: lesson ? 'lesson' : 'comment',
-      title: lesson ? `New lesson from ${coach}` : `${coach[0].toUpperCase() + coach.slice(1)} commented on your round`,
-      body: ((lesson ? (n.title as string) || (n.body as string) : (n.body as string)) || '').slice(0, 140),
-      to: '/coaching',
-      at: n.created_at as string,
+      title: !lesson ? `${Coach} commented on your round` : status === 'planned' ? `Lesson booked with ${coach}` : isNew ? `New lesson from ${coach}` : `${Coach} updated your lesson`,
+      body: (status === 'planned' ? `${n.note_date}${n.lesson_time ? ' ' + n.lesson_time : ''}${n.title ? ' · ' + n.title : ''}` : (lesson ? (n.title as string) || (n.body as string) : (n.body as string)) || '').slice(0, 140),
+      to: lesson ? '/coaching?tab=lessons' : '/coaching',
+      at: n.updated_at as string,
     })
+  }
+  for (const d of drills.error ? [] : drills.data ?? []) {
+    items.push({ id: 'drill:' + d.id, kind: 'drill', title: `New practice from ${(d.coach_name as string) || 'your coach'}`, body: (d.title as string) ?? '', to: '/coaching?tab=practice', at: d.created_at as string })
+  }
+  for (const r of reviews.error ? [] : reviews.data ?? []) {
+    if (!r.feedback) continue
+    items.push({ id: 'review:' + r.id + ':' + r.reviewed_at, kind: 'review', title: 'Your coach reviewed your practice', body: (r.feedback as string).slice(0, 140), to: '/coaching?tab=practice', at: r.reviewed_at as string })
+  }
+  for (const a of assessments.error ? [] : assessments.data ?? []) {
+    items.push({ id: 'assessment:' + a.id, kind: 'assessment', title: `${a.kind === 'initial' ? 'Your first assessment' : 'New assessment'} from ${(a.coach_name as string) || 'your coach'}`, body: 'See your skill scores and what to work on next.', to: '/coaching?tab=progress', at: a.created_at as string })
   }
 
   const linkRows = links.data ?? []
@@ -108,9 +132,10 @@ async function load(uid: string) {
     // A student's rounds count from when they connected (or when this phone started watching).
     const since = (id: string, linkedAt: string) => later(later(seen.base, linkedAt), seen.students?.[id])
     const oldest = linkRows.map(l => since(l.student_id as string, l.created_at as string)).sort()[0]
-    const [profiles, rounds] = await Promise.all([
+    const [profiles, rounds, practice] = await Promise.all([
       sb.from('profiles').select('id, full_name').in('id', ids),
       sb.from('rounds').select('id, user_id, synced_at, data').in('user_id', ids).eq('status', 'complete').eq('deleted', false).gt('synced_at', oldest).order('synced_at', { ascending: false }).limit(40),
+      sb.from('practice_logs').select('id, student_id, drill_id, made, attempts, created_at').eq('coach_id', uid).gt('created_at', oldest).order('created_at', { ascending: false }).limit(40),
     ])
     const name = (id: string) => ((profiles.data ?? []).find(p => p.id === id)?.full_name as string) || 'A student'
     for (const l of linkRows) {
@@ -124,13 +149,19 @@ async function load(uid: string) {
       const d = r.data as { courseName?: string; holes?: HoleScore[] }
       items.push({ id: 'round:' + r.id, kind: 'round', title: `${name(r.user_id)} finished a round`, body: scoreLine(d.courseName || 'Round', d.holes), to: `/coaching/students/${r.user_id}`, at: r.synced_at as string, studentId: r.user_id as string })
     }
+    for (const l of practice.error ? [] : practice.data ?? []) {
+      const link = linkRows.find(k => k.student_id === l.student_id)
+      if (!link || (l.created_at as string) <= since(l.student_id as string, link.created_at as string)) continue
+      const score = l.made != null && l.attempts ? ` · ${l.made} of ${l.attempts}` : ''
+      items.push({ id: 'practice:' + l.id, kind: 'practice', title: `${name(l.student_id)} logged practice`, body: `Waiting for your review${score}`, to: `/coaching/students/${l.student_id}?tab=practice`, at: l.created_at as string, studentId: l.student_id as string })
+    }
   }
 
   items.sort((a, b) => b.at.localeCompare(a.at))
   // Something may have been marked as seen while this was loading: honour it.
   const now = loadSeen(uid)
   const fresh = items.filter(i =>
-    i.kind === 'lesson' || i.kind === 'comment' ? i.at > later(now.base, now.notes)
+    STUDENT_KINDS.includes(i.kind) ? i.at > later(now.base, now.notes)
     : i.kind === 'student' ? i.at > later(now.base, now.links) && i.at > (now.students?.[i.studentId!] ?? '')
     : i.at > (now.students?.[i.studentId!] ?? ''),
   )
@@ -150,7 +181,7 @@ export function markSeen(uid: string | null, what: { notes?: true; links?: true;
   if (state.uid !== uid) return
   const keep = (i: AppNotice) => {
     if (what.all) return false
-    if (what.notes && (i.kind === 'lesson' || i.kind === 'comment')) return false
+    if (what.notes && STUDENT_KINDS.includes(i.kind)) return false
     if (what.links && i.kind === 'student') return false
     if (what.student && i.studentId === what.student) return false
     return true

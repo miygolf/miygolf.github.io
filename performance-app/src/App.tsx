@@ -6,7 +6,7 @@ import RoundDetail from './pages/RoundDetail'
 import Profile from './pages/Profile'
 import More from './pages/More'
 import NotFound from './pages/NotFound'
-import Coaching, { CoachReport, CoachStudent } from './pages/Coaching'
+import Coaching, { CoachProgress, CoachReport, CoachStudent, MyProgress } from './pages/Coaching'
 import Report from './pages/Report'
 import Performance from './pages/Performance'
 import Bag from './pages/Bag'
@@ -37,6 +37,8 @@ const router = createBrowserRouter(
         { path: 'coaching', element: <Coaching /> },
         { path: 'coaching/students/:id', element: <CoachStudent /> },
         { path: 'coaching/students/:id/report', element: <CoachReport /> },
+        { path: 'coaching/students/:id/progress', element: <CoachProgress /> },
+        { path: 'coaching/progress', element: <MyProgress /> },
         { path: 'profile', element: <Profile /> },
         { path: 'more', element: <More /> },
         { path: '*', element: <NotFound /> },

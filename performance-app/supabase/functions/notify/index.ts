@@ -8,7 +8,8 @@
 //
 // Who may call it:
 //   GET              → the public notification key (the app needs it to subscribe).
-//   POST {type, id…} → sent by the database triggers in 005_notifications.sql.
+//   POST {type, id…} → sent by the database triggers in 005_notifications.sql and
+//     006_coaching_programme.sql.
 //     The function never trusts the message itself: it reads the row again,
 //     checks it is recent, and records each event in push_sent so it is sent once.
 //
@@ -154,16 +155,68 @@ async function handleEvent(e: Record<string, unknown>) {
   if (e.type === 'note') {
     const id = uuid(e.id)
     if (!id) return { skipped: 'bad id' }
-    const [n] = await sql`select student_id, kind, title, body, coach_name from public.coach_notes where id = ${id} and created_at > ${sql.unsafe(FRESH)}`
-    if (!n || !(await once('note:' + id))) return { skipped: 'old or sent' }
+    // A new lesson or comment, a booked (planned) lesson, or a planned lesson now written up.
+    const [n] = await sql`select student_id, kind, title, body, coach_name, coalesce(to_jsonb(cn) ->> 'status', 'done') as status, note_date::text as day, created_at > ${sql.unsafe(FRESH)} as new
+      from public.coach_notes cn where id = ${id} and updated_at > ${sql.unsafe(FRESH)}`
+    if (!n) return { skipped: 'old' }
+    const status = n.status as string
+    // The lesson changed again before this call arrived: the newer call speaks for it.
+    if (typeof e.status === 'string' && e.status !== status) return { skipped: 'changed' }
+    if (!(await once(n.new && status !== 'done' ? `note:${id}` : `note:${id}:${status}`))) return { skipped: 'sent' }
+    if (status === 'cancelled') return { skipped: 'cancelled' }
     const coach = (n.coach_name as string) || 'your coach'
+    const Coach = coach[0].toUpperCase() + coach.slice(1)
+    if (status === 'planned') {
+      return sendTo([n.student_id], { title: `Lesson booked with ${coach}`, body: clip(`${n.day}${n.title ? ' · ' + n.title : ''}`, 140), url: 'coaching', tag: 'note-' + id })
+    }
     const lesson = n.kind === 'lesson'
     return sendTo([n.student_id], {
-      title: lesson ? `New lesson from ${coach}` : `${coach[0].toUpperCase() + coach.slice(1)} commented on your round`,
+      title: lesson ? (n.new ? `New lesson from ${coach}` : `${Coach} wrote up your lesson`) : `${Coach} commented on your round`,
       body: clip(lesson ? (n.title as string) || (n.body as string) || 'Open the app to read it.' : (n.body as string) || 'Open the app to read it.', 140),
       url: 'coaching',
       tag: 'note-' + id,
     })
+  }
+
+  if (e.type === 'drill') {
+    const id = uuid(e.id)
+    if (!id) return { skipped: 'bad id' }
+    const [d] = await sql`select student_id, title, coach_name, attempts, goal, per_week from public.practice_drills where id = ${id} and created_at > ${sql.unsafe(FRESH)}`
+    if (!d || !(await once('drill:' + id))) return { skipped: 'old or sent' }
+    const target = d.attempts ? ` · target ${d.goal ?? '–'} of ${d.attempts}` : ''
+    return sendTo([d.student_id], { title: `New practice from ${(d.coach_name as string) || 'your coach'}`, body: clip(`${d.title}${target} · ${d.per_week}× a week`, 140), url: 'coaching', tag: 'drill-' + id })
+  }
+
+  if (e.type === 'practice') {
+    const id = uuid(e.id)
+    if (!id) return { skipped: 'bad id' }
+    const [l] = await sql`
+      select l.student_id, l.coach_id, l.made, l.attempts, l.video <> '' as video, d.title, coalesce(p.full_name, '') as name
+      from public.practice_logs l join public.practice_drills d on d.id = l.drill_id left join public.profiles p on p.id = l.student_id
+      where l.id = ${id} and l.created_at > ${sql.unsafe(FRESH)}
+        and exists (select 1 from public.coach_links k where k.coach_id = l.coach_id and k.student_id = l.student_id)`
+    if (!l || !(await once('practice:' + id))) return { skipped: 'old, unlinked or sent' }
+    const score = l.made != null && l.attempts ? ` · ${l.made} of ${l.attempts} (${Math.round((100 * l.made) / l.attempts)}%)` : ''
+    return sendTo([l.coach_id], { title: `${(l.name as string) || 'A student'} logged practice${l.video ? ' with a video' : ''}`, body: clip(`${l.title}${score}`, 140), url: `coaching/students/${l.student_id}?tab=practice`, tag: 'practice-' + l.student_id })
+  }
+
+  if (e.type === 'review') {
+    const id = uuid(e.id)
+    if (!id) return { skipped: 'bad id' }
+    const [l] = await sql`
+      select l.student_id, l.feedback, d.title, d.coach_name, extract(epoch from l.reviewed_at)::bigint as at
+      from public.practice_logs l join public.practice_drills d on d.id = l.drill_id
+      where l.id = ${id} and l.reviewed_at > ${sql.unsafe(FRESH)} and l.feedback <> ''`
+    if (!l || !(await once(`review:${id}:${l.at}`))) return { skipped: 'old or sent' }
+    return sendTo([l.student_id], { title: `${(l.coach_name as string) || 'Your coach'} reviewed your practice`, body: clip(`${l.title}: ${l.feedback}`, 140), url: 'coaching', tag: 'review-' + id })
+  }
+
+  if (e.type === 'assessment') {
+    const id = uuid(e.id)
+    if (!id) return { skipped: 'bad id' }
+    const [a] = await sql`select student_id, kind, coach_name from public.player_assessments where id = ${id} and created_at > ${sql.unsafe(FRESH)}`
+    if (!a || !(await once('assessment:' + id))) return { skipped: 'old or sent' }
+    return sendTo([a.student_id], { title: `${a.kind === 'initial' ? 'Your first assessment' : 'New assessment'} from ${(a.coach_name as string) || 'your coach'}`, body: 'See your skill scores and what to work on next.', url: 'coaching', tag: 'assessment-' + id })
   }
 
   if (e.type === 'round') {
