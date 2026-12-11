@@ -113,6 +113,16 @@ textarea{height:auto;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,mo
 .bk{background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:10px}
 .bk h3{margin:0 0 4px;font:700 18px "Barlow Semi Condensed"}
 .bk .btn{width:100%;margin-top:8px}
+.lt{display:inline-block;background:var(--paid);color:var(--ink);border-radius:6px;padding:0 6px;font:600 12px/1.6 Inter;margin-right:4px}
+.lt.z{background:var(--flag);color:#1d1a08}.lt.x{background:#e5533d;color:#fff}
+.pk{background:var(--bg);border-radius:12px;margin-top:8px;overflow:hidden}
+.pkm{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:10px 14px;font:inherit;cursor:pointer}
+.pkt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.pkt b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkl{font:700 24px/1.1 "Barlow Semi Condensed";white-space:nowrap;color:var(--green2)}.pkl.z{color:light-dark(#9a6b00,#f2c230)}.pkl.x{color:#e5533d}
+.pkbar{height:6px;background:var(--line);border-radius:3px;margin:6px 0 4px;overflow:hidden}.pkbar i{display:block;height:100%;background:var(--green2)}
+.pk .tool{margin:0 14px 10px}
+.pkno{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pkh{font:700 16px "Barlow Semi Condensed";margin:16px 0 0;color:var(--mute)}
 #sync{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 #sync.due{background:var(--flag);color:#1d1a08;border-radius:999px;padding:2px 10px;text-decoration:none;opacity:1}
 .toast{top:calc(16px + env(safe-area-inset-top));position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none}
@@ -151,6 +161,7 @@ textarea{height:auto;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,mo
   <div class="bar" id="filters"></div>
   <div class="tools">
     <button class="tool main" id="submit">Submit claim</button>
+    <button class="tool" id="packBtn">Students</button>
     <button class="tool" id="markPaid">Mark claimed → Paid</button>
     <button class="tool" id="copyClaim">Copy claim text</button>
     <button class="tool" id="csv">Copy CSV</button>
@@ -170,7 +181,7 @@ textarea{height:auto;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,mo
     <div class="g">
       <div><label for="fDate">Date</label><input type="date" id="fDate" required></div>
       <div><label for="fTime">Time</label><input type="time" id="fTime"></div>
-      <div class="full"><label for="fClient">Client</label><input id="fClient" list="clients" required autocomplete="off" placeholder="e.g. Amjad"><datalist id="clients"></datalist></div>
+      <div class="full"><label for="fClient">Client</label><input id="fClient" list="clients" required autocomplete="off" placeholder="e.g. Amjad"><datalist id="clients"></datalist><span class="meta" id="pkNote"></span></div>
       <div><label for="fType">Type</label><select id="fType"></select></div>
       <div><label for="fHrs">Hours</label><input type="number" id="fHrs" step="0.5" min="0" inputmode="decimal"></div>
       <div class="full" id="paxWrap"><label for="fPax">How many pax</label><input type="number" id="fPax" min="1" step="1" inputmode="numeric" placeholder="e.g. 4"><span class="meta" id="paxNote"></span></div>
@@ -252,6 +263,33 @@ textarea{height:auto;min-height:180px;padding:10px;font:13px/1.5 ui-monospace,mo
     <div class="acts"><button type="button" class="btn alt" id="bkClose">Close</button></div>
   </div>
 </div>
+<div class="sheet" id="packSheet" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
+  <div class="panel">
+    <h2 id="pkTitle">Students</h2>
+    <p class="meta" style="margin-top:0">Lessons left in each student's package. Every session you add for that student counts as 1 lesson.</p>
+    <button type="button" class="btn" id="pkAdd" style="width:100%">+ Add package</button>
+    <div id="pkList"></div>
+    <div class="acts"><button type="button" class="btn alt" id="pkClose">Close</button></div>
+  </div>
+</div>
+<div class="sheet" id="pkFormSheet" role="dialog" aria-modal="true" aria-labelledby="pfTitle">
+  <form class="panel" id="pkForm">
+    <h2 id="pfTitle">New package</h2>
+    <div class="g">
+      <div class="full"><label for="pfClient">Student</label><input id="pfClient" list="clients" required autocomplete="off" placeholder="Same name as in your sessions"></div>
+      <div><label for="pfSize">Lessons in package</label><input type="number" id="pfSize" min="1" step="1" inputmode="numeric" required></div>
+      <div><label for="pfFrom">Package starts</label><input type="date" id="pfFrom" required></div>
+      <div class="full"><label for="pfUsed">Lessons already used, not in this app</label><input type="number" id="pfUsed" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+      <div class="full"><label for="pfNotes">Notes</label><input id="pfNotes" placeholder="e.g. RM2,800 paid"></div>
+    </div>
+    <p class="meta" id="pfPrev"></p>
+    <div class="acts">
+      <button type="button" class="btn del" id="pfDel">Delete</button>
+      <button type="button" class="btn alt" id="pfCancel">Cancel</button>
+      <button type="submit" class="btn">Save</button>
+    </div>
+  </form>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -315,13 +353,61 @@ function render(){
   $("filters").innerHTML=["All","Pending","Claimed","Paid"].map(f=>`<button class="chip${f===filter?" on":""}" data-f="${f}">${f} · ${f==="All"?mrows.length:mrows.filter(r=>r.status===f).length}</button>`).join("");
   const shown=mrows.filter(r=>filter==="All"||r.status===filter);
   if(!shown.length){$("list").innerHTML=`<div class="empty">${mrows.length?"No "+esc(filter.toLowerCase())+" sessions this month.":"No sessions this month yet.<br>Tap <b>+ Add session</b> after each lesson."}</div>`;return}
+  const PC=packCalc();
   const weeks={};shown.forEach(r=>{(weeks[weekLabel(r.date)]??=[]).push(r)});
-  $("list").innerHTML=Object.keys(weeks).sort((a,b)=>a-b).map(w=>{const ws=weeks[w];return `<section class="week"><h2>Week ${w}<span>${ws.length} · ${rm(ws.reduce((a,r)=>a+total(r),0))}</span></h2>${ws.map(r=>{const d=parse(r.date);const meta=[fmtTime(r.time),r.hrs?r.hrs+"hr":"",esc(r.type),r.no?"#"+esc(r.no):"",Number(r.extra)?"+"+rm(r.extra)+" extra":"",r.pax?esc(r.pax)+" pax":"",r.coaches>1?"split ÷"+r.coaches:""].filter(Boolean).join(" · ");return `<div class="row" data-id="${esc(r.id)}"><div class="d"><b>${pad(d.getDate())}</b><i>${DAYS[d.getDay()]}</i></div><div><div class="who">${esc(r.client)}</div><div class="meta">${meta}${r.notes?" · "+esc(r.notes):""}</div></div><div class="amt"><b>${rm(total(r))}</b><br><button class="pill ${esc(r.status)}" data-cycle="${esc(r.id)}" aria-label="Status ${esc(r.status)}, tap to change">${esc(r.status)}</button></div></div>`}).join("")}</section>`}).join("");
+  $("list").innerHTML=Object.keys(weeks).sort((a,b)=>a-b).map(w=>{const ws=weeks[w];return `<section class="week"><h2>Week ${w}<span>${ws.length} · ${rm(ws.reduce((a,r)=>a+total(r),0))}</span></h2>${ws.map(r=>{const d=parse(r.date);const meta=[fmtTime(r.time),r.hrs?r.hrs+"hr":"",esc(r.type),r.no?"#"+esc(r.no):"",Number(r.extra)?"+"+rm(r.extra)+" extra":"",r.pax?esc(r.pax)+" pax":"",r.coaches>1?"split ÷"+r.coaches:""].filter(Boolean).join(" · ");return `<div class="row" data-id="${esc(r.id)}"><div class="d"><b>${pad(d.getDate())}</b><i>${DAYS[d.getDay()]}</i></div><div><div class="who">${esc(r.client)}</div><div class="meta">${ltTag(PC.byRow.get(r.id))}${meta}${r.notes?" · "+esc(r.notes):""}</div></div><div class="amt"><b>${rm(total(r))}</b><br><button class="pill ${esc(r.status)}" data-cycle="${esc(r.id)}" aria-label="Status ${esc(r.status)}, tap to change">${esc(r.status)}</button></div></div>`}).join("")}</section>`}).join("");
 }
 
+/* ---- student packages: lessons left ---- */
+let packs=[],pkEdit=null;
+const nk=s=>String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmtD=s=>{const d=parse(s);return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)} ${d.getFullYear()}`};
+const cleanPack=p=>({id:String(p.id||("p"+Date.now()+Math.random().toString(36).slice(2,6))),client:String(p.client||"").trim(),size:Math.max(1,Number(p.size)||1),from:p.from||iso(new Date()),used0:Math.max(0,Number(p.used0)||0),notes:p.notes||""});
+/* a package counts the student's sessions from its start date until that student's next package starts */
+function packCalc(){const byRow=new Map(),byPack=new Map(),g={};packs.forEach(p=>(g[nk(p.client)]??=[]).push(p));const rs=sortRows(rows);
+  Object.entries(g).forEach(([k,ps])=>{ps.sort((a,b)=>a.from.localeCompare(b.from));const mine=rs.filter(r=>nk(r.client)===k);
+    ps.forEach((p,i)=>{const end=ps[i+1]?ps[i+1].from:null;const ss=mine.filter(r=>r.date>=p.from&&(!end||r.date<end));const u0=Number(p.used0)||0,size=Number(p.size)||0;
+      ss.forEach((r,j)=>byRow.set(r.id,{n:u0+j+1,size,date:r.date}));const used=u0+ss.length;byPack.set(p.id,{used,left:size-used,last:ss.length?ss[ss.length-1].date:null,ss,latest:i===ps.length-1})})});
+  return{byRow,byPack}}
+const curPack=c=>packs.filter(p=>nk(p.client)===nk(c)).sort((a,b)=>a.from.localeCompare(b.from)).pop();
+function ltTag(x){if(!x)return"";const left=x.size-x.n;return left>0?`<span class="lt">${x.n}/${x.size} · ${left} left</span>`:left===0?`<span class="lt z">${x.n}/${x.size} · last lesson</span>`:`<span class="lt x">${-left} over package</span>`}
+function pkNote(){const el=$("pkNote"),c=$("fClient").value.trim(),p=c&&curPack(c);if(!p){el.textContent="";return}const PC=packCalc();
+  if(editId){const x=PC.byRow.get(editId);el.textContent=x?` Package lesson ${x.n} of ${x.size} · ${Math.max(0,x.size-x.n)} left after it`:"";return}
+  if($("fDate").value<p.from){el.textContent="";return}const s=PC.byPack.get(p.id);
+  el.textContent=s.left>0?` Package: ${s.left} lesson${s.left>1?"s":""} left · ${s.left-1} after this one`:" Package used up — add a new package in Students"}
+async function savePacks(){render();if($("packSheet").classList.contains("open"))renderPacks();if(local){lsSave();return}try{await db.doc("config/packs").set({packs})}catch(e){toast("Couldn't save packages")}}
+function renderPacks(){const PC=packCalc();const L=packs.filter(p=>PC.byPack.get(p.id).latest).map(p=>({p,s:PC.byPack.get(p.id)}));
+  L.sort((a,b)=>(a.s.left<=0)-(b.s.left<=0)||a.s.left-b.s.left||a.p.client.localeCompare(b.p.client));
+  const have=new Set(packs.map(p=>nk(p.client)));const since=iso(new Date(Date.now()-60*864e5));
+  const no=[...new Map(sortRows(rows).filter(r=>r.date>=since&&!have.has(nk(r.client))&&!isPaxType(r.type)).map(r=>[nk(r.client),r.client])).values()].sort((a,b)=>a.localeCompare(b));
+  const item=({p,s})=>{const cls=s.left>0?"":s.left===0?" z":" x";const pct=Math.min(100,Math.round(s.used/p.size*100));
+    return `<div class="pk"><button type="button" class="pkm" data-pk="${esc(p.id)}"><div class="pkt"><b>${esc(s.ss.length?s.ss[s.ss.length-1].client:p.client)}</b><span class="pkl${cls}">${s.left>0?s.left+" left":s.left===0?"Finished":(-s.left)+" over"}</span></div><div class="pkbar"><i style="width:${pct}%"></i></div><div class="meta">${s.used} of ${p.size} lessons used · from ${fmtD(p.from)}${s.last?" · last "+fmtD(s.last):""}${p.notes?" · "+esc(p.notes):""}</div></button>${s.left<=0?`<button type="button" class="tool" data-renew="${esc(p.id)}">+ New package</button>`:""}</div>`};
+  $("pkList").innerHTML=(L.length?L.map(item).join(""):`<p class="meta" style="text-align:center;margin:16px 0 0">No packages yet. Tap <b>+ Add package</b> when a student buys lessons.</p>`)
+   +(no.length?`<h3 class="pkh">No package yet (last 60 days)</h3><div class="pkno">${no.map(n=>`<button type="button" class="chip" data-new="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div>`:"")}
+function openPack(p,pre){pkEdit=p?p.id:null;const v=p||{client:"",size:10,from:iso(new Date()),used0:0,notes:"",...pre};$("pfTitle").textContent=p?"Edit package":"New package";$("pfDel").style.display=p?"":"none";
+  $("pfClient").value=v.client;$("pfSize").value=v.size;$("pfFrom").value=v.from;$("pfUsed").value=v.used0||"";$("pfNotes").value=v.notes||"";
+  const names=[...new Set(rows.map(x=>x.client))].sort();$("clients").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
+  pfPrev();$("pkFormSheet").classList.add("open");setTimeout(()=>$(v.client?"pfSize":"pfClient").focus(),50)}
+function pfPrev(){const k=nk($("pfClient").value),from=$("pfFrom").value,size=Number($("pfSize").value)||0,u0=Number($("pfUsed").value)||0;if(!k||!from||!size){$("pfPrev").textContent="";return}
+  const end=packs.filter(p=>p.id!==pkEdit&&nk(p.client)===k&&p.from>from).map(p=>p.from).sort()[0];const n=rows.filter(r=>nk(r.client)===k&&r.date>=from&&(!end||r.date<end)).length;const left=size-u0-n;
+  $("pfPrev").textContent=`${n} session${n===1?"":"s"} already in the app from this date → ${left>=0?left+" lesson"+(left===1?"":"s")+" left":(-left)+" over the package"}.`}
+["pfClient","pfSize","pfFrom","pfUsed"].forEach(id=>$(id).addEventListener("input",pfPrev));
+$("packBtn").onclick=()=>{renderPacks();$("packSheet").classList.add("open")};
+$("pkClose").onclick=()=>close("packSheet");
+$("pkAdd").onclick=()=>openPack(null);
+$("pkList").addEventListener("click",e=>{const a=e.target.closest("[data-pk]"),b=e.target.closest("[data-renew]"),c=e.target.closest("[data-new]");
+  if(a){const p=packs.find(x=>x.id===a.dataset.pk);if(p)openPack(p)}
+  else if(b){const p=packs.find(x=>x.id===b.dataset.renew);if(!p)return;const s=packCalc().byPack.get(p.id);const over=s.ss.slice(p.size-(Number(p.used0)||0))[0];openPack(null,{client:p.client,size:p.size,from:over?over.date:iso(new Date())})}
+  else if(c){const k=nk(c.dataset.new);const first=sortRows(rows).filter(r=>nk(r.client)===k&&r.date>=iso(new Date(Date.now()-60*864e5)))[0];openPack(null,{client:c.dataset.new,from:first?first.date:iso(new Date())})}});
+$("pfCancel").onclick=()=>close("pkFormSheet");
+$("pkForm").addEventListener("submit",async e=>{e.preventDefault();const p=cleanPack({id:pkEdit||undefined,client:$("pfClient").value,size:$("pfSize").value,from:$("pfFrom").value,used0:$("pfUsed").value,notes:$("pfNotes").value.trim()});
+  packs=pkEdit?packs.map(x=>x.id===pkEdit?p:x):[...packs,p];const was=pkEdit;close("pkFormSheet");await savePacks();const s=packCalc().byPack.get(p.id);toast(`${p.client}: ${s.left>=0?s.left+" lessons left":(-s.left)+" over package"}${was?"":" — package added"}`)});
+let pkDelArm=0;$("pfDel").onclick=async()=>{if(Date.now()-pkDelArm>3000){pkDelArm=Date.now();$("pfDel").textContent="Tap again";setTimeout(()=>$("pfDel").textContent="Delete",3000);return}$("pfDel").textContent="Delete";const id=pkEdit;packs=packs.filter(x=>x.id!==id);close("pkFormSheet");await savePacks();toast("Package deleted")};
+
 /* ---- storage ---- */
-function lsSave(){setTimeout(()=>{try{syncLabel()}catch(e){}});try{localStorage.setItem("miyClaims",JSON.stringify({rows,sets,slip,ded}))}catch(e){toast("Phone storage is full — couldn't save")}}
-function lsLoad(){try{const v=JSON.parse(localStorage.getItem("miyClaims")||"null");if(v){rows=v.rows||[];if(v.sets)sets=v.sets;if(v.slip)slip=v.slip;if(v.ded)ded=v.ded}}catch(e){}}
+function lsSave(){setTimeout(()=>{try{syncLabel()}catch(e){}});try{localStorage.setItem("miyClaims",JSON.stringify({rows,sets,slip,ded,packs}))}catch(e){toast("Phone storage is full — couldn't save")}}
+function lsLoad(){try{const v=JSON.parse(localStorage.getItem("miyClaims")||"null");if(v){rows=v.rows||[];if(v.sets)sets=v.sets;if(v.slip)slip=v.slip;if(v.ded)ded=v.ded;if(Array.isArray(v.packs))packs=v.packs}}catch(e){}}
 const clean=r=>({date:r.date,time:r.time||"",client:r.client,type:r.type,hrs:r.hrs===""||r.hrs==null?null:Number(r.hrs),no:r.no===""||r.no==null?null:Number(r.no),fee:Number(r.fee)||0,extra:Number(r.extra)||0,status:r.status||"Pending",notes:r.notes||"",coaches:Number(r.coaches)||1,pax:r.pax===""||r.pax==null?null:Number(r.pax)});
 async function saveRow(id,r){
   if(local){if(id){rows=rows.map(x=>x.id===id?{id,...clean(r)}:x)}else rows.push({id:"l"+Date.now(),...clean(r)});lsSave();render();return}
@@ -342,15 +428,16 @@ function openForm(r){
   const v=r||{date:defDate,time:"",client:"",type:"Private Range",hrs:1,no:nextNo(defDate),fee:feeFor("Private Range",defDate,1),extra:"",status:"Pending",notes:""};
   $("fDate").value=v.date;$("fTime").value=v.time||"";$("fClient").value=v.client;$("fType").value=v.type;$("fHrs").value=v.hrs??"";$("fNo").value=v.no??"";$("fFee").value=v.fee;$("fExtra").value=v.extra||"";$("fStatus").value=v.status;$("fNotes").value=v.notes||"";$("fCoach").value=String(v.coaches||1);$("fPax").value=v.pax??"";syncCoach();if(isPaxType(v.type))calcFee();
   const names=[...new Set(rows.map(x=>x.client))].sort();$("clients").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
-  $("formSheet").classList.add("open");setTimeout(()=>$(r?"fFee":"fClient").focus(),50);
+  pkNote();$("formSheet").classList.add("open");setTimeout(()=>$(r?"fFee":"fClient").focus(),50);
 }
 const close=id=>$(id).classList.remove("open");
 $("fType").addEventListener("change",()=>{const t=$("fType").value,d=$("fDate").value;if(!editId)$("fHrs").value=defHrs(t,d);$("fFee").value=calcFee();syncCoach()});
 $("fCoach").addEventListener("change",()=>{$("fFee").value=calcFee()});
 $("fPax").addEventListener("input",()=>{$("fFee").value=calcFee()});
 $("fHrs").addEventListener("change",()=>{$("fFee").value=calcFee()});
-$("fClient").addEventListener("change",()=>{if(editId)return;const prev=sortRows(rows).filter(x=>x.client.toLowerCase()===$("fClient").value.trim().toLowerCase()).pop();if(prev){if(TYPES.includes(prev.type))$("fType").value=prev.type;$("fHrs").value=prev.hrs??defHrs($("fType").value,$("fDate").value);$("fPax").value=prev.pax??"";$("fCoach").value=String(prev.coaches||1)}syncCoach();$("fFee").value=calcFee()});
-$("fDate").addEventListener("change",()=>{if(!editId){$("fNo").value=nextNo($("fDate").value);$("fFee").value=calcFee()}});
+$("fClient").addEventListener("input",pkNote);
+$("fClient").addEventListener("change",()=>{pkNote();if(editId)return;const prev=sortRows(rows).filter(x=>x.client.toLowerCase()===$("fClient").value.trim().toLowerCase()).pop();if(prev){if(TYPES.includes(prev.type))$("fType").value=prev.type;$("fHrs").value=prev.hrs??defHrs($("fType").value,$("fDate").value);$("fPax").value=prev.pax??"";$("fCoach").value=String(prev.coaches||1)}syncCoach();$("fFee").value=calcFee()});
+$("fDate").addEventListener("change",()=>{pkNote();if(!editId){$("fNo").value=nextNo($("fDate").value);$("fFee").value=calcFee()}});
 $("form").addEventListener("submit",async e=>{e.preventDefault();const r={date:$("fDate").value,time:$("fTime").value,client:$("fClient").value.trim(),type:$("fType").value,hrs:$("fHrs").value,no:$("fNo").value,fee:$("fFee").value,extra:$("fExtra").value,status:$("fStatus").value,notes:$("fNotes").value.trim(),coaches:isGroup($("fType").value)?Number($("fCoach").value)||1:1,pax:isPaxType($("fType").value)?$("fPax").value:null};const id=editId;close("formSheet");const d=parse(r.date);ym=[d.getFullYear(),d.getMonth()];await saveRow(id,r);toast(id?"Session updated":"Session added")});
 $("fCancel").onclick=()=>close("formSheet");
 let delArm=0;$("fDel").onclick=async()=>{if(Date.now()-delArm>3000){delArm=Date.now();$("fDel").textContent="Tap again";setTimeout(()=>$("fDel").textContent="Delete",3000);return}$("fDel").textContent="Delete";const id=editId;close("formSheet");await delRow(id);toast("Session deleted")};
@@ -451,7 +538,7 @@ const rid=t=>t.replace(/[^A-Za-z]/g,"");
 $("ratesBtn").onclick=()=>{const c=cur(),d=parse(c.from);$("xOver").value=(c.pax||{}).over??2;$("xRm").value=(c.pax||{}).rm??0;$("rFrom").textContent=`Rates for sessions from ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}. Earlier sessions keep the fee they were saved with.`;$("ratesGrid").innerHTML=TYPES.map(t=>{const[r,p,dh]=c.rates[t]||[0,1,1];const i=rid(t);return `<div class="full rr"><b>${t}</b><div><label for="r_${i}">RM</label><input type="number" step="0.01" min="0" id="r_${i}" value="${esc(r)}"></div><div><label for="p_${i}">Charged</label><select id="p_${i}"><option value="1"${p?" selected":""}>per hour</option><option value="0"${p?"":" selected"}>per session</option></select></div><div><label for="h_${i}">Usual hrs</label><input type="number" step="0.5" min="0" id="h_${i}" value="${esc(dh??1)}"></div></div>`}).join("");$("ratesSheet").classList.add("open")};
 $("rCancel").onclick=()=>close("ratesSheet");
 $("ratesForm").addEventListener("submit",async e=>{e.preventDefault();const c=cur(),n={};TYPES.forEach(t=>n[t]=[Number($("r_"+rid(t)).value)||0,Number($("p_"+rid(t)).value),Number($("h_"+rid(t)).value)||1]);const px={over:Number($("xOver").value)||0,rm:Number($("xRm").value)||0};sets=sets.map(s=>s===c?{from:c.from,rates:n,pax:px}:s);close("ratesSheet");if(local)lsSave();else{try{await db.doc("config/rateSets").set({sets})}catch(err){toast("Couldn't save fees")}}toast("Default fees saved")});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")["formSheet","ratesSheet","textSheet","slipSheet","epfSheet","backupSheet"].forEach(close)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["formSheet","ratesSheet","textSheet","slipSheet","epfSheet","backupSheet","packSheet","pkFormSheet"].forEach(close)});
 
 /* ---- saving files on the phone (PDF, backup) ---- */
 const localDl={save:async({filename,data})=>{const file=new File([data],filename,{type:data.type||"application/octet-stream"});
@@ -463,11 +550,11 @@ const BK_KEY="miyClaimsBackupAt";
 const lastBk=()=>{const v=localStorage.getItem(BK_KEY);return v?new Date(v):null};
 const daysSince=d=>d?Math.floor((Date.now()-d)/864e5):null;
 function syncLabel(){if(!local)return;const d=lastBk(),n=daysSince(d),el=$("sync");const due=rows.length&&(n===null||n>=14);el.className="brand"+(due?" due":"");el.textContent=due?(n===null?"Back up your data ›":`Last backup ${n} days ago ›`):"On this phone · Backup ›"}
-function renderBk(){const d=lastBk();$("bkInfo").textContent=`${rows.length} sessions in this app. `+(d?`Last backup: ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}.`:"No backup saved yet.")}
+function renderBk(){const d=lastBk();$("bkInfo").textContent=`${rows.length} sessions, ${packs.length} student packages in this app. `+(d?`Last backup: ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}.`:"No backup saved yet.")}
 $("sync").onclick=()=>{if(local)$("backupBtn").click()};
 $("backupBtn").onclick=()=>{renderBk();$("backupSheet").classList.add("open")};
 $("bkClose").onclick=()=>close("backupSheet");
-const bkText=t=>JSON.stringify({app:"miy-claims",v:1,savedAt:t.toISOString(),rows,sets,slip,ded},null,1);
+const bkText=t=>JSON.stringify({app:"miy-claims",v:1,savedAt:t.toISOString(),rows,sets,slip,ded,packs},null,1);
 $("bkSave").onclick=async()=>{const t=new Date(),name=`MIY Claims backup ${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}.json`;
   const txt=bkText(t),blob=new Blob([txt],{type:"application/json"});
   try{await (dl||localDl).save({filename:name,data:blob});localStorage.setItem(BK_KEY,t.toISOString());renderBk();syncLabel();toast("Backup saved")}catch(e){if(e&&e.code==="declined"){toast("Backup cancelled");return}copyText(txt,"Couldn't save the file — backup copied as text instead")}};
@@ -479,7 +566,7 @@ $("bkFile").addEventListener("change",async()=>{const f=$("bkFile").files[0];if(
   bkPending=v;$("bkPick").textContent=`Tap to restore ${v.rows.length} sessions (replaces ${rows.length})`;$("bkPick").onclick=restoreNow;setTimeout(()=>{if(bkPending===v){bkPending=null;resetPick()}},8000)});
 function resetPick(){$("bkPick").textContent="Choose backup file";$("bkPick").onclick=()=>{$("bkFile").value="";$("bkFile").click()}}
 function restoreNow(){const v=bkPending;if(!v)return;bkPending=null;resetPick();
-  rows=v.rows.map((r,i)=>({id:String(r.id||("r"+Date.now()+i)),...clean(r)}));if(Array.isArray(v.sets)&&v.sets.length)sets=v.sets;if(v.slip)slip={...slip,...v.slip};ded=v.ded&&typeof v.ded==="object"?v.ded:{};
+  rows=v.rows.map((r,i)=>({id:String(r.id||("r"+Date.now()+i)),...clean(r)}));if(Array.isArray(v.sets)&&v.sets.length)sets=v.sets;if(v.slip)slip={...slip,...v.slip};ded=v.ded&&typeof v.ded==="object"?v.ded:{};if(Array.isArray(v.packs))packs=v.packs.map(cleanPack);
   lsSave();localStorage.setItem(BK_KEY,new Date().toISOString());close("backupSheet");
   const last=sortRows(rows).pop();if(last){const d=parse(last.date);ym=[d.getFullYear(),d.getMonth()]}render();syncLabel();toast(`Restored ${rows.length} sessions`)}
 document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s)s.classList.remove("open")}));
@@ -494,6 +581,7 @@ render();
   db.collection("sessions").onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);rows=s.docs.map(d=>({id:d.id,...d.data()}));$("sync").textContent=s.metadata.fromCache?"Syncing…":"Synced";render()},err=>{clearTimeout(timer);$("sync").textContent="Offline — changes may not save"});
   db.collection("payslips").onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());ded=o;if($("slipSheet").classList.contains("open")&&document.activeElement&&!DED.some(([,,id])=>document.activeElement.id===id)){fillDed();renderSlip()}},()=>{});
   db.doc("config/slip").onSnapshot(s=>{const v=s.exists&&s.data();if(v)slip={...slip,...v}},()=>{});
+  db.doc("config/packs").onSnapshot(s=>{const v=s.exists&&s.data().packs;if(Array.isArray(v)){packs=v;render();if($("packSheet").classList.contains("open"))renderPacks()}},()=>{});
   db.doc("config/rateSets").onSnapshot(s=>{const v=s.exists&&s.data().sets;if(Array.isArray(v)&&v.length)sets=v},()=>{});
 })();
 }
