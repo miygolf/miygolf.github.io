@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
-import { ClipboardList, Flag, MessageSquare, UserPlus } from 'lucide-react'
+import { ClipboardCheck, ClipboardList, Dumbbell, Flag, GraduationCap, MessageSquare, UserPlus } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { markSeen, useNotices, type NoticeKind } from '../lib/notices'
 import { SectionTitle } from './ui'
 
-const icons: Record<NoticeKind, typeof Flag> = { lesson: ClipboardList, comment: MessageSquare, student: UserPlus, round: Flag }
+const icons: Record<NoticeKind, typeof Flag> = { lesson: ClipboardList, comment: MessageSquare, student: UserPlus, round: Flag, drill: Dumbbell, review: ClipboardCheck, assessment: GraduationCap, practice: Dumbbell }
 
 export function ago(iso: string) {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000)

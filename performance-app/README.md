@@ -23,6 +23,7 @@ player is signed in and online.
 | 5 | Coach dashboard, students, lessons, reports | **Done** |
 | 6 | Strokes gained (shot-by-shot entry, by part of the game) | **Done** |
 | 7 | Updates: "New for you" in the app + phone notifications | **Done** |
+| 8 | Coaching programme: lessons, packages, practice & review, assessments, timeline, progress report | **Done** |
 
 ## Run it on your computer
 
@@ -53,7 +54,7 @@ Other commands:
    players (e.g. Singapore) and save the database password somewhere safe.
 2. **SQL Editor → New query.** Paste everything from
    `supabase/setup_all.sql` and press **Run**. The result at the bottom should
-   list 6 tables. (That file is the 5 files in `supabase/migrations/` in order,
+   list 10 tables. (That file is the 6 files in `supabase/migrations/` in order,
    plus table grants and a schema reload. Running it twice does no harm.)
 3. **Authentication → Sign In / Providers → Email:** keep it on. *Confirm
    email* is safer, but Supabase's built-in email only sends about 2 emails an
@@ -118,6 +119,24 @@ Notes:
   that phone.
 - If the project lives at a different address, change the URL in the last
   lines of `005_notifications.sql` (table `push_settings`).
+
+### Upgrading to the coaching programme (Phase 8)
+
+If your database was set up before Phase 8 (it already has students and lessons):
+
+1. **SQL Editor → New query**, paste everything from
+   `supabase/migrations/006_coaching_programme.sql` and press **Run**. The
+   last result should list 4 tables. It only **adds** columns and tables:
+   existing students, links, lessons, comments and rounds stay as they are.
+   It also makes a private Storage bucket, `coaching-media`, for videos.
+2. **Edge Functions → notify → Code**: paste the new
+   `supabase/functions/notify/index.ts` and **Deploy** (Verify JWT stays off).
+   This adds the notifications for booked lessons, drills, practice, reviews
+   and assessments.
+
+Videos: each upload can be up to 50 MB. Supabase's free plan has 1 GB of file
+storage in total, so ask for short clips (10–30 seconds), or paste a YouTube /
+Google Drive link instead of uploading.
 
 ## Deploy to Vercel
 
@@ -244,28 +263,61 @@ online (on reconnect, every 5 minutes, and with **Sync now**).
 
 ## Coaching
 
-Coaching needs cloud accounts (Supabase, with `004_coaching.sql` run). Without
-them, the Coaching screen explains this and offers a **sample preview** with
-made-up students (kept in memory, nothing saved).
+Coaching needs cloud accounts (Supabase, with `004_coaching.sql` and
+`006_coaching_programme.sql` run). Without them, the Coaching screen explains
+this and offers a **sample preview** with made-up students (kept in memory,
+nothing saved).
 
-- **Coach:** set *I use the app as → Coach* in Profile, then in Coaching tap
-  *Get my coach code* and give the 6-letter code to students (Copy / Share).
-  *New* makes a fresh code; students already linked stay linked.
-- **Student:** in Coaching, type the code and tap *Share my rounds with this
-  coach*. The screen says exactly what the coach will see. *Stop sharing* ends
-  it at any time; the student keeps the lessons already written.
-- **My students:** each student with handicap, rounds, last round and the
-  scoring average of their last 5 rounds (with the change from the 5 before).
-  A student's page has their stats and score chart, lessons (with practice for
-  next time), every finished round's scorecard with comments, and a
-  **performance report** (Print / Save as PDF, or share a text summary).
-- Students see lessons and comments under *From my coach*; comments link to
-  the round. A copy is kept on the phone for reading offline.
-- Players can also make their own report from **Performance → Report**.
-- Students' rounds reach the coach after the student's phone syncs.
-- New lessons, comments, students and finished rounds show under **New for
-  you** on Home and as a number on *More → Coaching*; with phone notifications
-  set up (above) they also arrive as notifications.
+The idea: **Coach → Lesson → Practice → Review → Performance → Improvement.**
+Every part uses the same student records (the coach–student link from the
+coach code), so nothing is entered twice.
+
+- **Linking:** the coach sets *I use the app as → Coach* in Profile and gives
+  students the 6-letter coach code. The student types it in Coaching and
+  agrees to share. *Stop sharing* ends it at any time.
+- **Coach dashboard** (Coaching): active students, lessons done this month,
+  upcoming lessons, practice waiting for review, a *Needs your attention* list
+  (practice to review, programmes nearly used up or expiring, no initial
+  assessment, no practice for a week) and every student's practice
+  consistency and skill change.
+- **A student's page** has tabs:
+  - *Overview* — programme, key numbers, performance comparison (first vs
+    latest assessment, first 5 vs latest 5 rounds), round stats and charts.
+  - *Lessons* — programmes (5 or 10 sessions, or custom, with expiry; lessons
+    left are counted automatically) and lessons: book a lesson (planned) or
+    write one up (date, time, duration, skills covered, observations, swing
+    analysis, technical corrections, before/after videos, next objectives).
+    Lesson numbers are counted automatically.
+  - *Practice* — assign drills (start from a ready drill or write your own):
+    instructions, checklist, demonstration video, balls/target, how often,
+    and the lesson it came from. Saving a finished lesson offers to assign
+    practice straight away. Each practice session the student logs can be
+    reviewed with feedback.
+  - *Assess* — initial and progress assessments: 8 skills scored 1–10,
+    handicap, strengths, areas to improve, recommendations and evaluation.
+  - *Timeline* — the student's development in order: assessment, programme,
+    lessons, drills, practice, reviews and the next lesson.
+  - *Rounds* — every finished round's scorecard, with comments.
+- **Student dashboard** (Coaching): current programme and lessons left,
+  lessons done, this week's practice, consistency, skill average, upcoming
+  lesson, assigned drills, coach feedback and improvements. The *Practice* tab
+  is where the student logs each session: result (made X of Y), checklist,
+  self-assessment (1–5 stars), a note and an optional video.
+- **Progress report** (coach: student → Overview → *Progress report*;
+  student: Coaching → *My progress report*): student details, lessons and
+  practice completed, skills developed, strengths, areas to improve, coach
+  recommendations, next objectives, lesson history and practice results.
+  Print / Save as PDF, or share a text summary. The rounds-only
+  **Performance report** is still there too.
+- **Who sees what:** a student sees only their own records. A coach sees and
+  writes only for students linked to them now; when a student stops sharing,
+  the coach loses access to their rounds, practice and videos, and the student
+  keeps everything written for them. Videos are in a private bucket, one
+  folder per student, opened with short-lived links.
+- New items show under **New for you** on Home and as a number on
+  *More → Coaching*; with phone notifications set up they also arrive as
+  notifications. A copy of each screen is kept on the phone for reading offline;
+  saving needs the internet.
 
 ## GPS and course data
 

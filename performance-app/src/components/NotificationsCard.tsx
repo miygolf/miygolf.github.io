@@ -34,7 +34,7 @@ export default function NotificationsCard() {
     }
   }
 
-  const what = 'Get a notification when your coach sends a lesson or a comment, or when one of your students finishes a round or connects.'
+  const what = 'Get a notification when your coach books or writes a lesson, assigns practice or reviews it, or when one of your students logs practice, finishes a round or connects.'
   let content
   if (state === null) content = <p className="text-sm text-silver-400">Checking…</p>
   else if (!session) content = <p className="text-sm text-silver-300">Sign in to get notifications from your coach or your students.</p>
