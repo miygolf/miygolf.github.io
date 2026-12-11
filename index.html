@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="icon.png?v=2">
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <meta property="og:title" content="MIY Golf — Golf Lessons with Coach Iqbal">
-<meta property="og:description" content="Book a golf lesson or a 9-hole playing lesson with Coach Iqbal Yusoff in Petaling Jaya, Kota Damansara, Puncak Alam and Cyberjaya.">
+<meta property="og:description" content="Book a golf lesson or a 9 or 18-hole playing lesson with Coach Iqbal Yusoff in Petaling Jaya, Kota Damansara, Puncak Alam and Cyberjaya.">
 <meta property="og:image" content="https://miygolf.github.io/logo.jpg?v=2">
 <meta property="og:type" content="website">
 <meta name="description" content="Book golf lessons with Coach Iqbal Yusoff — MIY Golf.">
@@ -395,7 +395,7 @@ const CONFIG = {
     "Sessions cover full swing, short game, putting and course management, with clear drills to take away so you keep improving between lessons."
   ],
   facts: [
-    { title: "Lessons & on-course", text: "60-minute lessons for adults and juniors (under 17), lesson packages, and 9-hole playing lessons" },
+    { title: "Lessons & on-course", text: "60-minute lessons for adults and juniors (under 17), lesson packages, and 9 or 18-hole playing lessons" },
     { title: "PJ, Kota Damansara & more", text: "XPark Kota Damansara, KWASA, XPark PJ South, Puncak Alam and Semarak Range (Cyberjaya). Other locations: please ask on WhatsApp" },
     { title: "Hours", text: "Tue–Thu 7 AM–9 PM. Fri 9 AM–12 PM. Sat 8 AM–3 PM. Sun 8 AM–12 PM. Closed Monday. All locations, by appointment only" },
     { title: "Payment", text: "Cash, MyDebit, Tap2Pay Visa / Mastercard" }
@@ -412,12 +412,12 @@ const CONFIG = {
     { name: "Single Lesson", duration: "60 min", minutes: 60, price: "RM 250", extraPax: 90, maxPax: 3,
       prices: { "XPark Kota Damansara": "RM 250", "KWASA Driving Range": "RM 250", "XPark PJ South": "RM 250", "Puncak Alam Driving Range": "RM 250", "Semarak Range, Cyberjaya": "RM 250" },
       desc: "One 60-minute coaching lesson, tailored to your swing and your goals. Practice balls are provided for short game only." },
-    { name: "Lesson Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 1,190", desc: "5 lessons at 5% off, or 10 lessons at 12% off. Full prices in the rate card below. Message on WhatsApp to buy a package." },
+    { name: "Lesson Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 1,190", desc: "5 lessons at 5% off, or 10 lessons at 12% off. Seniors (50 and above) get an extra 5% off packages. Full prices in the rate card below. Message on WhatsApp to buy a package." },
     { name: "Junior Single Lesson", duration: "60 min", minutes: 60, price: "RM 150",
       prices: { "XPark Kota Damansara": "RM 150", "KWASA Driving Range": "RM 150", "XPark PJ South": "RM 150", "Puncak Alam Driving Range": "RM 150", "Semarak Range, Cyberjaya": "RM 150" },
       desc: "For golfers under 17. A 60-minute lesson for junior golfers — fundamentals, fun drills and building good habits early." },
     { name: "Junior Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 750", desc: "For golfers under 17. 5 junior lessons at the single lesson price, or 10 junior lessons at 5% off. Full prices in the rate card below. Message on WhatsApp to buy a package." },
-    { name: "Playing Lesson (On Course)", duration: "9 holes · 2 hours", minutes: 120, price: "RM 450", times: ["day", "fri"], course: "Golf course (TBC)", courseNote: "The golf course will be arranged with you on WhatsApp.", desc: "Nine holes on the course with Coach Iqbal — strategy, shot selection and scoring. Tue–Fri daytime. Course arranged on WhatsApp. Green fee not included." }
+    { name: "Playing Lesson (On Course)", duration: "9 or 18 holes", minutes: 120, price: "RM 450", times: ["day", "fri"], course: "Golf course (TBC)", courseNote: "The golf course will be arranged with you on WhatsApp.", desc: "9 or 18 holes on the course with Coach Iqbal, same price — strategy, shot selection and scoring. Tue–Fri daytime. Course and 9 or 18 holes arranged on WhatsApp. Green fee not included." }
   ],
 
   // Rate card (jadual harga). Harga pakej = harga single x bilangan lesson, tolak diskaun (dibundarkan ke RM10 terdekat).
@@ -428,6 +428,7 @@ const CONFIG = {
     { lessons: 5, off: 5 },
     { lessons: 10, off: 12 }
   ],
+  seniorOff: 5,   // senior (umur 50 ke atas): tambahan % diskaun untuk pakej dewasa sahaja
   // Junior: harga single + pakej (harga pakej = single x bilangan, tolak diskaun, dibundarkan ke RM10)
   junior: { service: "Junior Single Lesson", packages: [ { lessons: 5, off: 0 }, { lessons: 10, off: 5 } ] },   // price: harga tetap (ganti kiraan)
   goodToKnow: [
@@ -584,16 +585,18 @@ CONFIG.services.forEach(s => {
 const single = CONFIG.services.find(x => x.prices);
 if (single && CONFIG.rateRows) {
   const paxCols = Array.from({ length: single.maxPax || 1 }, (_, i) => i + 1);
-  const rateTable = (title, sub, mult, showHours) => el("div", { className: "rate" },
+  const rateTable = (title, sub, mult, showHours, senior) => el("div", { className: "rate" },
     el("h3", { textContent: title }), el("p", { textContent: sub }),
     el("div", { className: "rate-scroll" }, el("table", {},
       el("thead", {}, el("tr", {}, el("th", { textContent: "Location" }), ...paxCols.map(n => el("th", { textContent: n > 1 ? `${n} people` : "1 person" })))),
-      el("tbody", {}, ...CONFIG.rateRows.map(r => el("tr", {},
-        el("td", {}, r.label, showHours ? el("small", { textContent: r.hours }) : ""),
-        ...paxCols.map(n => el("td", { textContent: rm(mult === 1 ? amt(lessonPrice(single.name, r.location, n)) : round10(amt(lessonPrice(single.name, r.location, n)) * mult)) }))))))));
+      el("tbody", {}, ...CONFIG.rateRows.flatMap(r => [[r.label, mult], ...(senior ? [[senior.label, senior.mult]] : [])].map(([label, m], i) => el("tr", {},
+        el("td", {}, label, showHours && !i ? el("small", { textContent: r.hours }) : ""),
+        ...paxCols.map(n => el("td", { textContent: rm(m === 1 ? amt(lessonPrice(single.name, r.location, n)) : round10(amt(lessonPrice(single.name, r.location, n)) * m)) })))))))));
   $("rates").append(rateTable(`${single.name} · ${single.duration}`, `Per lesson. Each extra person +${rm(single.extraPax)}. Practice balls are provided for short game only.`, 1, true));
   (CONFIG.packages || []).forEach(p => $("rates").append(rateTable(`Package · ${p.lessons} lessons` + (p.off ? ` · ${p.off}% off` : ""),
-    `${p.lessons} × the single lesson price` + (p.off ? `, less ${p.off}%` : "") + ". Total for the package.", p.lessons * (100 - p.off) / 100, false)));
+    `${p.lessons} × the single lesson price` + (p.off ? `, less ${p.off}%` : "") + ". Total for the package." + (CONFIG.seniorOff ? ` Seniors (50 and above): extra ${CONFIG.seniorOff}% off, ${p.off + CONFIG.seniorOff}% in total.` : ""),
+    p.lessons * (100 - p.off) / 100, false,
+    CONFIG.seniorOff ? { label: `Seniors 50+ · ${p.off + CONFIG.seniorOff}% off`, mult: p.lessons * (100 - p.off - CONFIG.seniorOff) / 100 } : null)));
   const jr = CONFIG.junior && CONFIG.services.find(x => x.name === CONFIG.junior.service);
   if (jr) {
     const base = amt(jr.price);
