@@ -412,7 +412,7 @@ const CONFIG = {
     { name: "Single Lesson", duration: "60 min", minutes: 60, price: "RM 250", extraPax: 90, maxPax: 3,
       prices: { "XPark Kota Damansara": "RM 250", "KWASA Driving Range": "RM 250", "XPark PJ South": "RM 250", "Puncak Alam Driving Range": "RM 250", "Semarak Range, Cyberjaya": "RM 250" },
       desc: "One 60-minute coaching lesson, tailored to your swing and your goals. Practice balls are provided for short game only." },
-    { name: "Lesson Packages", dm: true, duration: "4 or 8 lessons", price: "From RM 1,000", desc: "4 lessons at the single lesson price, or 8 lessons at 5% off. Full prices in the rate card below. Message on WhatsApp to buy a package." },
+    { name: "Lesson Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 1,190", desc: "5 lessons at 5% off, or 10 lessons at 12% off. Full prices in the rate card below. Message on WhatsApp to buy a package." },
     { name: "Junior Single Lesson", duration: "60 min", minutes: 60, price: "RM 150",
       prices: { "XPark Kota Damansara": "RM 150", "KWASA Driving Range": "RM 150", "XPark PJ South": "RM 150", "Puncak Alam Driving Range": "RM 150", "Semarak Range, Cyberjaya": "RM 150" },
       desc: "For golfers under 17. A 60-minute lesson for junior golfers — fundamentals, fun drills and building good habits early." },
@@ -425,8 +425,8 @@ const CONFIG = {
     { label: "All locations", location: "XPark Kota Damansara", hours: "Tue–Thu 7 AM – 9 PM · Fri 9 AM – 12 PM · Sat 8 AM – 3 PM · Sun 8 AM – 12 PM" }
   ],
   packages: [
-    { lessons: 4, off: 0 },
-    { lessons: 8, off: 5 }
+    { lessons: 5, off: 5 },
+    { lessons: 10, off: 12 }
   ],
   // Junior: harga single + pakej (harga pakej = single x bilangan, tolak diskaun, dibundarkan ke RM10)
   junior: { service: "Junior Single Lesson", packages: [ { lessons: 5, off: 0 }, { lessons: 10, off: 5 } ] },   // price: harga tetap (ganti kiraan)
