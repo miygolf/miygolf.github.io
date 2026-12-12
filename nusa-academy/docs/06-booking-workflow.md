@@ -10,6 +10,11 @@ Private lessons have capacity 1; group programmes have capacity up to
 
 ## Two methods
 
+One function, `book_lesson(student, coach, location, programme, start, note)`,
+serves both: `booking_mode(coach, location, programme)` decides whether the
+booking is confirmed at once (**automatic**) or stored as a **request**. Staff use
+`staff_book(…)`, which is always confirmed.
+
 ### 1. Manual (request → approval)
 
 ```mermaid
@@ -18,9 +23,9 @@ sequenceDiagram
   participant App
   participant DB as Postgres (RPC)
   actor C as Coach / Manager
-  S->>App: choose coach, location, programme, preferred time
-  App->>DB: request_booking(...)
-  DB->>DB: validate eligibility, policy, availability (no lock needed)
+  S->>App: choose location, programme, coach, then a free time
+  App->>DB: book_lesson(...)  — booking_mode = request
+  DB->>DB: validate eligibility, policy, availability; coach and student not busy
   DB-->>App: booking status = requested
   DB-->>C: notification "New booking request"
   C->>App: Approve
@@ -28,7 +33,7 @@ sequenceDiagram
   DB->>DB: lock coach → create/join session → confirm booking<br/>(exclusion constraints + capacity trigger)
   alt conflict (someone booked first)
     DB-->>App: friendly error, booking stays "requested"
-    C->>App: suggest another time / reject with reason
+    C->>App: decline with a reason (e.g. suggest another time)
   else ok
     DB-->>S: notification "Booking confirmed" + appears in calendars
   end
@@ -49,7 +54,7 @@ sequenceDiagram
   App->>DB: get_available_slots(coach, location, programme, date range)
   DB-->>App: free start times (availability − time off − closures − sessions − hours)
   S->>App: pick a time
-  App->>DB: book_lesson_auto(student, coach, location, programme, start)
+  App->>DB: book_lesson(student, coach, location, programme, start)  — booking_mode = automatic
   DB->>DB: BEGIN · pg_advisory_xact_lock(coach) · re-validate everything ·<br/>insert session (EXCLUDE coach / facility overlap) ·<br/>insert booking (EXCLUDE student overlap, capacity) · COMMIT
   alt any constraint fails
     DB-->>App: SQLSTATE 23P01 / hint code
@@ -59,7 +64,7 @@ sequenceDiagram
   end
 ```
 
-## Validation performed inside the booking functions (Phase 3)
+## Validation performed inside the booking functions (built in Phase 3)
 
 1. Caller may book for this student (self, or guardian with `can_book`, or staff).
 2. Student, coach, location, programme are active; coach works at the location;
@@ -67,9 +72,33 @@ sequenceDiagram
 3. Time is within location hours, not in a closure, within coach availability and
    not in coach time off.
 4. Lead time ≥ `booking.min_lead_hours`, ≤ `booking.max_advance_days` ahead.
-5. Credits: an eligible active package with **unreserved** credits
-   (remaining − already-booked future lessons using it), or pay-per-lesson.
-6. Then the write, protected by the database constraints below.
+5. The coach is free (or this is a group lesson at the same time with a free
+   place, which the student joins) and the student has no other lesson or
+   request at that time.
+6. Credits: an eligible active package with **unreserved** credits
+   (remaining − already-booked future lessons using it) is linked to the
+   booking; otherwise the price (location price, else base price) is stored.
+7. Then the write, under `pg_advisory_xact_lock` for the coach, protected by the
+   database constraints below.
+
+Staff bookings (`staff_book`) and approvals skip rule 3's *coach availability*
+and rule 4 (staff may book outside published hours or at short notice); every
+other rule still applies. Each refusal carries a hint code (e.g. `TOO_SOON`,
+`COACH_TIME_OFF`, `SLOT_TAKEN`) that the app turns into a plain message.
+
+## Cancellation and reschedule policy
+
+| Who | Cancel | Reschedule |
+|---|---|---|
+| Student / guardian | until the lesson starts; inside `booking.cancel_window_hours` it is a **late cancellation** (`is_late_cancellation`) | until `booking.reschedule_window_hours` before; new time follows the normal rules |
+| Coach (own lessons) | any time before start, reason required, never late | — |
+| Staff (`bookings.manage`) | any time before start, reason required, never late | any time; confirmed at once |
+
+A reschedule creates a new booking linked by `rescheduled_from_id`. When the new
+time is confirmed at once, the old booking is cancelled in the same transaction
+(a failed move changes nothing). When it needs approval, the old lesson stays
+booked until the new time is approved; only one pending move per booking.
+
 
 ## Double-booking protection (built in Phase 1, tested)
 

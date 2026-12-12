@@ -1,0 +1,10 @@
+import type { Metadata } from "next";
+import { BookFlowPage } from "@/features/booking/pages";
+import { requirePortal } from "@/lib/auth/access";
+
+export const metadata: Metadata = { title: "Book a lesson" };
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const access = await requirePortal("parent");
+  return <BookFlowPage access={access} portal="parent" sp={await searchParams} />;
+}

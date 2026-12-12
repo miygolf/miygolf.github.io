@@ -7,11 +7,41 @@ role-permission tests, database verification, documentation, roadmap update.
 |---|---|---|
 | **1** | Project setup · design system · authentication · user roles · database architecture (all 47 tables) · RLS | ✅ **Complete** — see below |
 | **2** | Admin dashboard (figures, system settings) · student management · coach management · location management (hours, closures, facilities, programmes & location pricing) | ✅ **Complete** — see below |
-| 3 | Availability management · booking calendar (day/week) · manual booking + approval queue · automatic booking · `get_available_slots` · reschedule/cancel policy | Next |
-| 4 | Packages & purchases · payments (manual verification, receipts PDF) · refunds · attendance + credit deduction · coach pay rules, earnings, monthly statements | Planned |
+| **3** | Availability management · booking calendar (day/week) · manual booking + approval queue · automatic booking · `get_available_slots` · reschedule/cancel policy | ✅ **Complete** — see below |
+| 4 | Packages & purchases · payments (manual verification, receipts PDF) · refunds · attendance + credit deduction · coach pay rules, earnings, monthly statements | Next |
 | 5 | Coaching records (NUSA stages) · assessments · milestones · drill library & assignments · practice logs · swing video upload (resumable) & signed playback | Planned |
 | 6 | Student portal & parent portal completion · in-app notifications + email/WhatsApp outbox worker · reports & exports | Planned |
 | 7 | PWA (service worker, offline public pages, install, push) · security review & penetration checklist · mobile testing · performance · production deployment & backups · data-retention clean-up job (archived students, withdrawn consents) | Planned |
+
+## Phase 3 — delivered
+
+**Database (migration `…1400_phase3_booking`)**
+- `get_available_slots(coach, location, programme, from, to)`: free start times from the coach's weekly availability, on the academy's slot grid, inside the location's opening hours, minus closures, time off, the coach's existing lessons and full locations, and only between the minimum notice and the booking horizon. Group lessons with a free place are offered to join (with places left). Shows free times only, never who booked.
+- `book_lesson`: confirmed at once when automatic booking is on for the academy, coach, location **and** programme (`booking_mode`), otherwise a request for approval. Checks who may book (the student, or a guardian allowed to book), age group, active student, every slot rule above, double booking of coach and student, and capacity, all in one transaction under a per-coach lock (the Phase 1 constraints remain the final guard).
+- `staff_book` (bookings.manage): confirmed at once, may use a custom length and times outside the coach's published hours; opening hours, closures, time off, capacity and double booking still apply.
+- `approve_booking` / `reject_booking` (bookings.approve, bookings.manage, or the lesson's own coach with bookings.approve_own); declining needs a reason the student sees.
+- `cancel_booking`: student side until the lesson starts (inside the cancellation window it is marked a **late cancellation**); coaches and staff with a reason; an empty session is cancelled, a group lesson stays on while others are booked.
+- `reschedule_booking`: student side until the reschedule window; the new time follows the same rules (instant, or a request that replaces the old lesson only when approved, one pending move at a time); staff moves are confirmed at once. A failed move changes nothing.
+- `set_coach_availability` (weekly pattern per location, replaced atomically); overlapping windows refused, also across locations; time off refused over booked lessons. Availability and time off are audited.
+- Package credits are **reserved** (a booking is linked to a package with unreserved credits, otherwise the location/base price is stored); deduction happens at attendance in Phase 4.
+- In-app notifications for requests, confirmations, declines, moves and cancellations (coach, student and guardians); nobody is notified about their own action.
+
+**App**
+- Super Admin / Manager: **Schedule** (day and week, filter by location and coach, move or cancel a lesson, requests inline), **Booking requests** queue, **New booking** (student → location → coach → programme → date/time), coach **Availability & time off** from the coach profile.
+- Coach: **Bookings** (approve/decline requests, upcoming lessons with cancel), **Availability** (weekly hours per location, time off).
+- Student and Parent: **Book** (who → where → which lesson → coach with “Instant” or “On request” → week of free times → confirm with a note), **My bookings** (status, change time, cancel/withdraw with the late-cancellation warning, history with decline reasons).
+- Clear messages for every refusal (too soon, closed, coach away, just taken, already busy…).
+- Fix (all forms): drop-downs keep what was chosen after a refused save.
+
+**Verification**
+- `npm run test:db`: Phase 1, 2 and new Phase 3 suite (70+ checks: every slot rule, instant vs request, group joining, capacity, approvals, cancellation and reschedule policy, credit reservation, visibility per role, notifications, audit) — passing; `setup_all.sql` regenerated.
+- `npm run test:e2e:phase3`: 37 browser checks — passing (availability by coach and by manager, time off, instant booking on a phone, request → approve, guardian request → decline with reason, reschedule, cancel, staff booking with refusal and kept choices, week view, staff cancel, permission blocks).
+- Phase 1 and Phase 2 browser suites re-run — passing. `npm run typecheck` and `npm run build` — passing.
+
+**Known limits**
+- Facilities (bays, simulator) are not assigned to lessons yet; location capacity limits concurrent lessons.
+- Notifications are in-app records; showing them in a bell and sending email/WhatsApp come in Phase 6.
+- Credits are reserved, not deducted, until attendance is taken (Phase 4).
 
 ## Phase 2 — delivered
 
@@ -38,7 +68,7 @@ role-permission tests, database verification, documentation, roadmap update.
 
 **Known limits**
 - Coaches are added through **Users & roles** (invite + grant Coach role); the Coaches page then manages their profile and locations.
-- Packages and pricing per package arrive in Phase 4; booking, availability and capacity use in Phase 3.
+- Packages and pricing per package arrive in Phase 4.
 - A parent must have signed up before staff can link them (by email).
 
 ## Phase 1 — delivered

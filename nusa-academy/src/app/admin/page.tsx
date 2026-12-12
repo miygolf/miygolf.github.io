@@ -52,8 +52,8 @@ export default async function AdminHome() {
           <Card>
             <CardHeader title="Revenue, bookings & retention" description="Arrives with the modules that produce the data." />
             <CardBody className="text-sm text-slate">
-              Monthly revenue, package sales, booking statistics, coach performance and retention appear here once bookings (Phase 3)
-              and packages & payments (Phase 4) are live. No placeholder numbers are shown in the meantime.
+              Monthly revenue, package sales, coach performance and retention appear here once packages, payments and attendance (Phase 4)
+              are live. No placeholder numbers are shown in the meantime. Lessons and requests are on the Schedule page.
             </CardBody>
           </Card>
         </div>

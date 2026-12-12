@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Dumbbell, MapPin, UserPlus } from "lucide-react";
+import { Clock, Dumbbell, MapPin, UserPlus } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { BackLink } from "@/components/ui/back-link";
@@ -106,7 +106,14 @@ export async function CoachDetailPage({ access, base, id }: StaffPageProps & { i
         eyebrow="Coach"
         title={c.display_name}
         description={[c.title, c.profiles?.email, c.profiles?.phone].filter(Boolean).join(" · ")}
-        actions={c.is_active ? <Badge tone="success">Active</Badge> : <Badge>Inactive</Badge>}
+        actions={
+          <div className="flex items-center gap-2">
+            {c.is_active ? <Badge tone="success">Active</Badge> : <Badge>Inactive</Badge>}
+            <ButtonLink href={`${base}/coaches/${c.id}/availability`} variant="secondary" size="sm">
+              <Clock className="h-4 w-4" /> Availability & time off
+            </ButtonLink>
+          </div>
+        }
       />
       {!canManage && (
         <Alert tone="info" className="mb-6">

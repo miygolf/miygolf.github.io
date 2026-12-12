@@ -1,7 +1,7 @@
 export const GROUPS: { prefix: string; title: string; note?: string }[] = [
   { prefix: "academy", title: "Academy" },
   { prefix: "privacy", title: "Privacy (PDPA)", note: "Change the version only when the privacy notice text changes." },
-  { prefix: "booking", title: "Booking rules", note: "Applied when online booking goes live (Phase 3)." },
+  { prefix: "booking", title: "Booking rules", note: "Applied to every online booking, reschedule and cancellation." },
   { prefix: "credits", title: "Lesson credits", note: "Applied with packages and attendance (Phase 4)." },
   { prefix: "packages", title: "Packages", note: "Applied with packages (Phase 4)." },
   { prefix: "videos", title: "Swing videos", note: "Applied with video upload (Phase 5)." },
