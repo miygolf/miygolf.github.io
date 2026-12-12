@@ -19,6 +19,7 @@ import { formatDate } from "@/lib/utils";
 import { removeCoachAction, unlinkGuardianAction, withdrawStudentConsentAction } from "./actions";
 import { CONSENT_LABEL, LEVEL_LABEL, METHOD_LABEL, STATUS_LABEL, STATUS_TONE, ageFrom } from "./constants";
 import { AssignCoachForm, EditStudentForm, LinkGuardianForm, NewStudentForm, StatusForm } from "./forms";
+import { StudentPackagesCard } from "@/features/finance/staff-pages";
 import { PAGE_SIZE, getStudent, listStudents, type StudentFilters } from "./queries";
 
 const fullName = (s: { first_name: string; last_name: string }) => `${s.first_name} ${s.last_name}`.trim();
@@ -261,6 +262,7 @@ export async function StudentDetailPage({ access, base, id, created }: StaffPage
           </CardBody>
         </Card>
         <div className="space-y-6">
+          {can(access, "packages.view") && <StudentPackagesCard base={base} studentId={s.id} />}
           {canManage && (
             <Card>
               <CardHeader title="Status" description="Archived students are hidden from lists; their history is kept." />

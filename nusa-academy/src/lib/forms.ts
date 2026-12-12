@@ -33,3 +33,8 @@ export function staffBase(fd: FormData): StaffBase {
   const v = fd.get("base");
   return v === "/manager" ? "/manager" : "/admin";
 }
+
+/** An in-app path to go to after an action (never another site). */
+export function safePath(v: FormDataEntryValue | null, fallback: string): string {
+  return typeof v === "string" && /^\/[a-z0-9/_-]*(\?[\w=&%.:-]*)?$/i.test(v) && !v.startsWith("//") ? v : fallback;
+}

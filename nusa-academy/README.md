@@ -29,7 +29,8 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Supabase
 **Phase 1 complete** (setup, design system, authentication, roles, full database, RLS).
 **Phase 2 complete** (admin dashboard, settings, students, coaches, locations, programmes & location pricing).
 **Phase 3 complete** (coach availability & time off, available slots, instant and request booking, approvals, schedule day/week, reschedule & cancellation policy).
-Next: Phase 4 — packages, payments, attendance and coach pay.
+**Phase 4 complete** (packages & purchases, payments with receipt upload and manual verification, receipt PDF, refunds, attendance with credit deduction, coach pay rules, earnings and monthly statements).
+Next: Phase 5 — coaching records, assessments, drills, practice logs and swing video.
 
 ## Project layout
 
@@ -42,7 +43,7 @@ supabase/tests/       database + RLS test-suite (runs on plain PostgreSQL)
 src/proxy.ts          session refresh + signed-out redirect
 src/app/              routes: (auth), admin, manager, coach, student, parent, account
 src/components/       design system (ui), app shell, brand
-src/features/         business modules (users, access, audit, overview, journey, locations, programmes, coaches, students, settings)
+src/features/         business modules (users, access, audit, overview, journey, locations, programmes, coaches, students, settings, booking, finance)
 src/lib/              supabase clients, auth/access helpers, errors, utils
 tests/e2e/            browser end-to-end checks
 ```
@@ -58,4 +59,5 @@ tests/e2e/            browser end-to-end checks
 | `npm run test:e2e` | Phase 1 browser tests (needs local Supabase + running app) |
 | `npm run test:e2e:phase2` | Phase 2 browser tests (fresh `supabase db reset` first) |
 | `npm run test:e2e:phase3` | Phase 3 browser tests (fresh `supabase db reset` first) |
+| `npm run test:e2e:phase4` | Phase 4 browser tests (fresh `supabase db reset` first) |
 | `npm run db:setup-sql` | regenerate `supabase/setup_all.sql` after adding a migration |
