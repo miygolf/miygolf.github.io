@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { can } from "@/lib/auth/access";
 import type { Access } from "@/lib/auth/types";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { formatDate } from "@/lib/utils";
 import { revokeRoleAction, setStatusAction } from "./actions";
 import { GrantRoleForm, InviteUserPanel, ResendInvite } from "./components";
@@ -24,6 +25,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
   const { users, error } = await listUsers(searchParams);
   const canManage = can(access, "users.manage");
   const isSuper = access.roles.includes("super_admin");
+  const notSetUp = canManage ? await neverSignedIn() : new Set<string>();
 
   return (
     <>
@@ -109,7 +111,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                 <div>
                   <p className="text-xs uppercase tracking-wider text-slate">Account</p>
                   <div className="mt-2 space-y-3">
-                    {canManage && u.status === "invited" && (
+                    {canManage && notSetUp.has(u.id) && (
                       <div>
                         <p className="mb-2 text-sm text-slate">Has not set up the account yet. Invite links expire.</p>
                         <ResendInvite userId={u.id} />
@@ -146,4 +148,18 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
       <p className="mt-3 text-xs text-slate">{users.length} user{users.length === 1 ? "" : "s"}</p>
     </>
   );
+}
+
+/** Ids of accounts that have never signed in (their invite may have expired). */
+async function neverSignedIn(): Promise<Set<string>> {
+  const ids = new Set<string>();
+  const admin = createAdminClient();
+  if (!admin) return ids;
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error || !data) break;
+    for (const u of data.users) if (!u.last_sign_in_at) ids.add(u.id);
+    if (data.users.length < 1000) break;
+  }
+  return ids;
 }
