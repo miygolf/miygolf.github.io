@@ -128,7 +128,18 @@ Video uploads use resumable (TUS) upload from the phone, 500 MB limit per file
 * Daily jobs (`run_daily_jobs`): lesson reminders (confirmed lessons in the
   next 36 h), package-expiry warnings, mark expired packages, clean-up.
   Low-credit alerts are sent when a credit is used (Phase 4).
-* Web Push arrives with the PWA work (Phase 7).
+* Phone notifications (Web Push, Phase 7): the same outbox queues a `push` copy
+  for people who switched it on for a device (My account → App & phone
+  notifications). The worker signs with VAPID keys (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`,
+  `VAPID_PRIVATE_KEY`), encrypts the message (aes128gcm) and sends only to known
+  push services (Google, Mozilla, Apple, Microsoft); a device the service reports
+  as gone (404/410) is removed. A message carries only a title, a short text and
+  an in-app link — never coaching notes or other private detail.
+* Data clean-up (Phase 7, in the daily job): removes videos after video consent
+  is withdrawn (`privacy.video_removal_days`), unfinished uploads, old notifications
+  and audit logs (`data.audit_retention_months`), and anonymises archived students
+  after `data.retention_months`. Files are deleted through the Storage API from
+  the queue `app_private.storage_deletions`.
 * Payment gateway (e.g. Billplz, toyyibPay, iPay88, Stripe MY, Curlec):
   checkout is created server-side, the gateway's signed webhook marks the
   payment verified. The browser is never trusted to say "paid".
@@ -150,6 +161,20 @@ Video uploads use resumable (TUS) upload from the phone, 500 MB limit per file
    Student or Parent accounts — the trigger ignores any other role in metadata.
 5. **Audit**: `audit_logs` (append-only) for users/roles, bookings, packages,
    credits, payments, refunds, pay rules, settings.
+6. **Browser hardening** (Phase 7): Content-Security-Policy (only this site and the
+   Supabase project), no framing, HSTS, `nosniff`, strict referrer, microphone and
+   payment APIs off (camera and location only for this site). Full review: `09-security-review.md`.
+
+### 4.1 PWA (Phase 7)
+
+* `public/sw.js` caches only the offline page, icons, the manifest and the
+  versioned `/_next/static` files. Pages with personal data are always fetched
+  from the network and are **never cached**; when offline the app shows the
+  offline page.
+* Installable (manifest + icons); the Account page offers *Install* (Android /
+  desktop) or explains *Add to Home Screen* (iPhone).
+* Signing out removes this device's phone-notification subscription first, so a
+  shared phone stops receiving the previous person's notifications.
 
 ## 5. PDPA (Personal Data Protection Act 2010, Malaysia)
 
@@ -159,20 +184,22 @@ Video uploads use resumable (TUS) upload from the phone, 500 MB limit per file
 | Notice & Choice | Privacy notice page; separate optional consents for marketing and use of swing videos for coaching content |
 | Disclosure | Data only shared within the academy's coaching relationship; RLS enforces it |
 | Security | RLS, private buckets, signed URLs, HTTPS, audit logs, no private data in offline cache |
-| Retention | `status = archived` for leavers; retention job (Phase 7) anonymises archived students after the configured period |
+| Retention | `status = archived` for leavers; the daily clean-up (Phase 7) anonymises archived students after `data.retention_months` and removes swing videos after video consent is withdrawn; a Super Admin can erase an archived student at once (*Erase data*) |
 | Data Integrity | Users can update their own profile; staff changes are audited |
-| Access | Users can view their data in the portal; export on request (Phase 7) |
+| Access | Users can view their data in the portal; staff export on request with the CSV exports (Reports) |
 | Juniors (<18) | Junior profiles are created and managed by a parent/guardian, who records guardian consent before bookings or videos are allowed |
 
 ## 6. Backup & recovery strategy
 
 * Supabase daily backups (Pro plan: 7 days; enable Point-in-Time Recovery when
   revenue justifies it).
-* Weekly logical backup (`pg_dump`) via GitHub Action to encrypted storage owned
-  by the academy (Phase 7).
+* Daily logical backup (Phase 7): GitHub Action `nusa-db-backup.yml` runs
+  `scripts/backup-db.sh` (data of `public`, `app_private` and the login tables),
+  encrypts it with a passphrase only the academy knows (GPG AES-256) and keeps it
+  30 days as a workflow artifact. Restore: `scripts/restore-db.sh` (DEPLOYMENT.md §8).
 * All schema changes are migrations in `supabase/migrations`, so the database can
   be rebuilt from Git at any time.
-* Storage: videos are re-creatable only from backups — bucket backup script in Phase 7.
+* Storage files (videos, receipts) are not in the database backup; Supabase keeps them, and they can be downloaded from the dashboard if a separate copy is wanted.
 
 ## 7. Environments
 

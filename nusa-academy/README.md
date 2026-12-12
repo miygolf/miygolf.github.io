@@ -22,6 +22,7 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Supabase
 | F. Booking workflow | [docs/06-booking-workflow.md](docs/06-booking-workflow.md) |
 | G. Multi-location workflow | [docs/07-multi-location-workflow.md](docs/07-multi-location-workflow.md) |
 | H. Roadmap & phase status | [docs/08-development-roadmap.md](docs/08-development-roadmap.md) |
+| I. Security review | [docs/09-security-review.md](docs/09-security-review.md) |
 | Deployment | [DEPLOYMENT.md](DEPLOYMENT.md) |
 
 ## Status
@@ -32,7 +33,7 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Supabase
 **Phase 4 complete** (packages & purchases, payments with receipt upload and manual verification, receipt PDF, refunds, attendance with credit deduction, coach pay rules, earnings and monthly statements).
 **Phase 5 complete** (NUSA stage, lesson notes with coach-only notes, assessments, milestones, drill library and assignments, practice logs, video consent, resumable swing-video upload with signed playback).
 **Phase 6 complete** (notification bell and page, email & WhatsApp delivery with a daily reminder job, announcements, reports with CSV exports, golf profiles, add-to-calendar).
-Next: Phase 7 — PWA & push, security review, performance, production hardening.
+**Phase 7 complete** (installable PWA with an offline page, phone notifications, data clean-up and erasure for PDPA, security headers and review, mobile and speed checks, encrypted daily database backups).
 
 ## Project layout
 
@@ -48,6 +49,8 @@ src/components/       design system (ui), app shell, brand
 src/features/         business modules (users, access, audit, overview, journey, locations, programmes, coaches, students, settings, booking, finance)
 src/lib/              supabase clients, auth/access helpers, errors, utils
 tests/e2e/            browser end-to-end checks
+public/sw.js          service worker (offline page + phone notifications; no private data cached)
+scripts/              setup-SQL builder, database backup and restore
 ```
 
 ## Scripts
@@ -64,4 +67,5 @@ tests/e2e/            browser end-to-end checks
 | `npm run test:e2e:phase4` | Phase 4 browser tests (fresh `supabase db reset` first) |
 | `npm run test:e2e:phase5` | Phase 5 browser tests (fresh `supabase db reset` first; needs ffmpeg) |
 | `npm run test:e2e:phase6` | Phase 6 browser tests (fresh `supabase db reset` first; start the app with the mock delivery settings listed at the top of the test file) |
+| `npm run test:e2e:phase7` | Phase 7 checks on the **production build** (`node tests/e2e/phase7.e2e.cjs --prepare` first; see the top of the file) |
 | `npm run db:setup-sql` | regenerate `supabase/setup_all.sql` after adding a migration |

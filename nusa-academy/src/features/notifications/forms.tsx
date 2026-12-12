@@ -134,7 +134,7 @@ export function AnnouncementForm({ locations }: { locations: { id: string; name:
       <Field label="Link (optional)" htmlFor={f("link")} error={err("link")} hint="A page in the app, e.g. /student/book" className="sm:col-span-2">
         <Input id={f("link")} name="link" defaultValue={val("link")} placeholder="/student/book" />
       </Field>
-      <Checkbox name="send_external" defaultChecked={on("send_external")} label="Also send by email / WhatsApp (to people who allow it)" className="sm:col-span-2" />
+      <Checkbox name="send_external" defaultChecked={on("send_external")} label="Also send by email, WhatsApp and phone notification (to people who allow it)" className="sm:col-span-2" />
       <div className="sm:col-span-2">
         <SubmitButton pendingText="Sending…">Send announcement</SubmitButton>
       </div>

@@ -2,11 +2,13 @@ import "server-only";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NotSetUp, sendEmail, sendWhatsApp } from "./channels";
+import { sendPush } from "./push";
 
 type Claimed = {
   id: string;
   channel: "email" | "whatsapp" | "push";
   attempts: number;
+  recipient_id: string;
   recipient_name: string | null;
   email: string | null;
   phone: string | null;
@@ -45,6 +47,7 @@ export async function processOutbox(limit = 25): Promise<OutboxRun | null> {
       try {
         if (row.channel === "email" && row.email) await sendEmail(row.email, msg);
         else if (row.channel === "whatsapp" && row.phone) await sendWhatsApp(row.phone, msg);
+        else if (row.channel === "push") await sendPush(admin, row.recipient_id, { ...msg, tag: row.id });
         else throw new NotSetUp("No address for this channel");
       } catch (e) {
         result = e instanceof NotSetUp ? "skipped" : "failed";
@@ -58,12 +61,39 @@ export async function processOutbox(limit = 25): Promise<OutboxRun | null> {
   return run;
 }
 
+export type CleanupRun = { claimed: number; removed: number; failed: number };
+
+/**
+ * Removes files queued for deletion (deleted swing videos, anonymised
+ * students). Files can only be removed through the Storage API.
+ */
+export async function processStorageDeletions(limit = 100): Promise<CleanupRun | null> {
+  const admin = createAdminClient();
+  if (!admin) return null;
+  const run: CleanupRun = { claimed: 0, removed: 0, failed: 0 };
+  const { data, error } = await admin.rpc("claim_storage_deletions", { p_limit: limit });
+  if (error) throw new Error(`Could not read the file clean-up queue: ${error.message}`);
+  const rows = (data ?? []) as { id: string; bucket: string; path: string }[];
+  run.claimed = rows.length;
+  const byBucket = new Map<string, typeof rows>();
+  for (const r of rows) byBucket.set(r.bucket, [...(byBucket.get(r.bucket) ?? []), r]);
+  for (const [bucket, list] of byBucket) {
+    const { error: e } = await admin.storage.from(bucket).remove(list.map((r) => r.path));
+    for (const r of list) {
+      await admin.rpc("finish_storage_deletion", { p_id: r.id, p_ok: !e, p_error: e ? reason(e) : null });
+      run[e ? "failed" : "removed"]++;
+    }
+  }
+  return run;
+}
+
 /** After the response is sent, deliver anything a change just queued. */
-export function kickOutbox() {
+export function kickOutbox(opts: { files?: boolean } = {}) {
   if (!process.env.SUPABASE_SECRET_KEY && !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
   after(async () => {
     try {
       await processOutbox();
+      if (opts.files) await processStorageDeletions();
     } catch (e) {
       console.error("[outbox]", reason(e));
     }

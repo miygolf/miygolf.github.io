@@ -15,6 +15,8 @@ import { formatDate } from "@/lib/utils";
 import { givePdpaConsent, withdrawConsent } from "./actions";
 import { PreferencesForm } from "@/features/notifications/forms";
 import { ProfileForm } from "./profile-form";
+import { AppOnPhone } from "@/components/pwa/app-on-phone";
+import { pushConfigured, vapidPublicKey } from "@/lib/notify/push";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -31,15 +33,17 @@ export default async function AccountPage() {
   if (portals.length === 0) redirect("/account/pending");
 
   const supabase = await createClient();
-  const [{ data: profile }, { data: consents }, { data: wa }] = await Promise.all([
+  const [{ data: profile }, { data: consents }, { data: flags }] = await Promise.all([
     supabase.from("profiles").select("full_name, email, phone, preferred_language, notify_email, notify_whatsapp").eq("id", access.user_id).single(),
     supabase
       .from("consent_records")
       .select("id, consent_type, policy_version, granted_at, withdrawn_at, student_id")
       .eq("profile_id", access.user_id)
       .order("granted_at", { ascending: false }),
-    supabase.from("system_settings").select("value").eq("key", "notifications.whatsapp_enabled").maybeSingle(),
+    supabase.from("system_settings").select("key, value").in("key", ["notifications.whatsapp_enabled", "notifications.push_enabled"]),
   ]);
+  const flag = (k: string) => flags?.find((f) => f.key === k)?.value;
+  const vapidKey = pushConfigured() && flag("notifications.push_enabled") !== false ? vapidPublicKey() : null;
 
   return (
     <AppShell access={access} portal={portals[0]!.key}>
@@ -58,13 +62,19 @@ export default async function AccountPage() {
             <CardHeader title="Profile" />
             <CardBody>{profile && <ProfileForm profile={profile} />}</CardBody>
           </Card>
+          <Card id="app">
+            <CardHeader title="App & phone notifications" description="Settings for this device." />
+            <CardBody>
+              <AppOnPhone vapidKey={vapidKey} />
+            </CardBody>
+          </Card>
           <Card id="notifications">
             <CardHeader title="Notifications" description="How the academy reaches you." />
             <CardBody>
               {profile && (
                 <PreferencesForm
                   initial={{ notify_email: profile.notify_email, notify_whatsapp: profile.notify_whatsapp }}
-                  whatsappOffered={wa?.value === true}
+                  whatsappOffered={flag("notifications.whatsapp_enabled") === true}
                   hasPhone={Boolean(profile.phone)}
                 />
               )}

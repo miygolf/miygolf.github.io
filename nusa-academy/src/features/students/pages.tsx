@@ -16,7 +16,7 @@ import { listLocationOptions } from "@/features/locations/queries";
 import { can } from "@/lib/auth/access";
 import type { StaffPageProps } from "@/lib/auth/staff";
 import { formatDate } from "@/lib/utils";
-import { removeCoachAction, unlinkGuardianAction, withdrawStudentConsentAction } from "./actions";
+import { removeCoachAction, unlinkGuardianAction, withdrawStudentConsentAction, eraseStudentAction } from "./actions";
 import { CONSENT_LABEL, LEVEL_LABEL, METHOD_LABEL, STATUS_LABEL, STATUS_TONE, ageFrom } from "./constants";
 import { AssignCoachForm, EditStudentForm, LinkGuardianForm, NewStudentForm, StatusForm } from "./forms";
 import { StudentPackagesCard } from "@/features/finance/staff-pages";
@@ -278,6 +278,24 @@ export async function StudentDetailPage({ access, base, id, created }: StaffPage
               <CardBody>
                 <StatusForm studentId={s.id} status={s.status} />
                 {s.archived_at && <p className="mt-2 text-xs text-slate">Archived on {formatDate(s.archived_at)}.</p>}
+                {s.anonymised_at ? (
+                  <p className="mt-2 text-xs text-slate" data-testid="erased">Personal data erased on {formatDate(s.anonymised_at)}.</p>
+                ) : (
+                  s.status === "archived" &&
+                  can(access, "users.manage") && (
+                    <ConfirmAction
+                      className="mt-4"
+                      trigger="Erase data"
+                      triggerVariant="danger"
+                      title="Erase this student's data?"
+                      description="Name, birth date, contacts, medical notes, coaching notes, assessments, drills, videos and their own login are deleted for good. Lesson, package and payment history stays as “Former student”. This cannot be undone."
+                      confirmLabel="Erase for good"
+                      confirmVariant="danger"
+                      action={eraseStudentAction}
+                      hidden={{ student_id: s.id }}
+                    />
+                  )
+                )}
               </CardBody>
             </Card>
           )}

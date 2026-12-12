@@ -3,7 +3,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/access";
-import { failed, invalid, type ActionState } from "@/lib/errors";
+import { failed, friendlyError, invalid, type ActionState } from "@/lib/errors";
+import { kickOutbox } from "@/lib/notify/outbox";
 import { checked, staffBase, text } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { GENDERS, LEVELS, RELATIONSHIPS, STATUSES } from "./constants";
@@ -245,5 +246,24 @@ export async function withdrawStudentConsentAction(_prev: ActionState, fd: FormD
     return { ok: true, message: "Withdrawal recorded." };
   } catch (e) {
     return failed(e);
+  }
+}
+
+/**
+ * PDPA erasure request: anonymises an archived student now (super admin).
+ * Keeps lesson, package and payment history as "Former student".
+ */
+export async function eraseStudentAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    await requirePermission("users.manage");
+    const id = z.guid().parse(fd.get("student_id"));
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("anonymise_student", { p_student_id: id });
+    if (error) return failed(error);
+    kickOutbox({ files: true });
+    refresh();
+    return { ok: true, message: "The student's personal data was erased." };
+  } catch (e) {
+    return { ok: false, error: friendlyError(e) };
   }
 }

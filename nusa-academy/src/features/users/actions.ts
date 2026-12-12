@@ -104,3 +104,37 @@ export async function inviteUserAction(_prev: ActionState, formData: FormData): 
     return { ok: false, error: friendlyError(e) };
   }
 }
+
+/**
+ * Sends a fresh invitation to someone who has not set up their account yet
+ * (invite links expire). Falls back to a "set your password" email.
+ */
+export async function resendInviteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    await requirePermission("users.manage");
+    const userId = z.uuid().parse(formData.get("user_id"));
+    const supabase = await createClient();
+    const { data: profile } = await supabase.from("profiles").select("email, full_name, status").eq("id", userId).maybeSingle();
+    if (!profile?.email) return { ok: false, error: "This person has no email address." };
+    if (profile.status !== "invited") {
+      return { ok: false, error: "This account is already set up. They can use “Forgot password?” on the sign-in page." };
+    }
+    const admin = createAdminClient();
+    if (!admin) {
+      return { ok: false, error: "Inviting needs the server key SUPABASE_SECRET_KEY to be set on the server (see DEPLOYMENT.md)." };
+    }
+    const redirectTo = `${SITE_URL}/auth/callback?next=/reset-password`;
+    const { error } = await admin.auth.admin.inviteUserByEmail(profile.email, {
+      data: { account_type: "staff_invite", full_name: profile.full_name, pdpa_consent: "false" },
+      redirectTo,
+    });
+    if (error) {
+      const { error: resetError } = await admin.auth.resetPasswordForEmail(profile.email, { redirectTo });
+      if (resetError) return { ok: false, error: friendlyError(resetError) };
+      return { ok: true, message: `A “set your password” link was sent to ${profile.email}.` };
+    }
+    return { ok: true, message: `A new invitation was sent to ${profile.email}.` };
+  } catch (e) {
+    return { ok: false, error: friendlyError(e) };
+  }
+}
