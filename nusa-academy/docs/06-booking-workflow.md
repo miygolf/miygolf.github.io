@@ -131,7 +131,23 @@ stateDiagram-v2
 
 ## Credits
 
-Credits are deducted **only** when attendance is marked (completed / no-show /
-late-cancel per `credits.*` settings), by writing a `lesson_deduction` row to the
-append-only `credit_ledger` — at most one per booking (unique index). Corrections
-are reversal rows, never edits.
+Credits are deducted **only** when attendance is marked, by writing a
+`lesson_deduction` row to the append-only `credit_ledger`:
+
+| Mark | Credit |
+|---|---|
+| Present, late | one credit |
+| No-show | one credit when `credits.deduct_on_no_show` is on |
+| Excused | none |
+| Late cancellation | one credit when `credits.deduct_on_late_cancel` is on |
+
+The package used is the one reserved at booking (still usable if the lesson was
+before its last day), otherwise the best eligible active package; with none, the
+lesson price becomes payable (pay per lesson). Changing a mark writes a
+`reversal` row (credit back) or a new deduction — rows are never edited, and a
+trigger keeps each booking at 0 or 1 credit used and every package at or above
+zero. Marks lock once the coach's pay for the lesson is approved.
+
+Expired packages lose their unused credits (an `expiry` row), except credits
+still reserved by lessons booked before the last day. Staff can extend a
+package (an expired one gets its credits back) or adjust credits with a reason.

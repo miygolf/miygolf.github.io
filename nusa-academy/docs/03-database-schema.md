@@ -118,7 +118,7 @@ either fully succeed or fully roll back:
 * Phase 1 (built): `grant_role`, `revoke_role`, `set_role_permission`, `set_profile_status`, `register_junior`, `give_pdpa_consent`.
 * Phase 2 (built): `staff_create_student` (student + consent records together), `link_guardian`, `assign_student_coach`, `set_primary_coach_location`, `set_location_hours` (replace a week at once), `set_programme_locations`, `location_summary`, `admin_overview`.
 * Phase 3 (built): `get_available_slots`, `booking_mode`, `book_lesson` (instant or request), `staff_book`, `approve_booking`, `reject_booking`, `cancel_booking`, `reschedule_booking`, `set_coach_availability`; guards on overlapping availability and on time off over booked lessons.
-* Phase 4: `purchase_package`, `verify_payment`, `record_refund`, `adjust_credits`, `extend_package`, `mark_attendance` (deducts credit per policy), `calculate_coach_earnings`.
+* Phase 4 (built): `set_package_scope`, `purchase_package`, `sell_package`, `cancel_purchase`, `run_package_expiry`, `submit_payment`, `verify_payment` (receipt number, starts the package), `reject_payment`, `record_refund`, `adjust_credits`, `extend_package`, `student_credits`, `mark_attendance` (credit per policy, earnings), `calculate_coach_earnings`, `generate_coach_statement`, `adjust_earning`, `approve_coach_statement`, `mark_statement_paid`. Money tables (purchases, payments, refunds, attendance, earnings, statements) accept writes only through these functions.
 
 ## Testing the schema
 

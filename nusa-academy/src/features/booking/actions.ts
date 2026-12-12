@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAccess, requirePermission } from "@/lib/auth/access";
 import { echo, failed, type ActionState } from "@/lib/errors";
-import { checked, text } from "@/lib/forms";
+import { checked, safePath, text } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { WEEKDAYS } from "@/features/locations/constants";
 import { isYmd, zonedIso } from "./time";
@@ -13,10 +13,6 @@ const refresh = () => revalidatePath("/", "layout");
 const hm = z.string().regex(/^\d{2}:\d{2}$/);
 
 /** Only same-site paths are accepted as a place to go back to. */
-function safePath(v: FormDataEntryValue | null, fallback: string): string {
-  return typeof v === "string" && /^\/[a-z0-9/_-]*(\?[\w=&%.:-]*)?$/i.test(v) && !v.startsWith("//") ? v : fallback;
-}
-
 async function locationTz(supabase: Awaited<ReturnType<typeof createClient>>, id: string): Promise<string> {
   const { data } = await supabase.from("locations").select("timezone").eq("id", id).maybeSingle();
   return data?.timezone ?? "Asia/Kuala_Lumpur";

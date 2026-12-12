@@ -8,10 +8,38 @@ role-permission tests, database verification, documentation, roadmap update.
 | **1** | Project setup · design system · authentication · user roles · database architecture (all 47 tables) · RLS | ✅ **Complete** — see below |
 | **2** | Admin dashboard (figures, system settings) · student management · coach management · location management (hours, closures, facilities, programmes & location pricing) | ✅ **Complete** — see below |
 | **3** | Availability management · booking calendar (day/week) · manual booking + approval queue · automatic booking · `get_available_slots` · reschedule/cancel policy | ✅ **Complete** — see below |
-| 4 | Packages & purchases · payments (manual verification, receipts PDF) · refunds · attendance + credit deduction · coach pay rules, earnings, monthly statements | Next |
-| 5 | Coaching records (NUSA stages) · assessments · milestones · drill library & assignments · practice logs · swing video upload (resumable) & signed playback | Planned |
+| **4** | Packages & purchases · payments (manual verification, receipts PDF) · refunds · attendance + credit deduction · coach pay rules, earnings, monthly statements | ✅ **Complete** — see below |
+| 5 | Coaching records (NUSA stages) · assessments · milestones · drill library & assignments · practice logs · swing video upload (resumable) & signed playback | Next |
 | 6 | Student portal & parent portal completion · in-app notifications + email/WhatsApp outbox worker · reports & exports | Planned |
 | 7 | PWA (service worker, offline public pages, install, push) · security review & penetration checklist · mobile testing · performance · production deployment & backups · data-retention clean-up job (archived students, withdrawn consents) | Planned |
+
+## Phase 4 — delivered
+
+**Database (migration `…1500_phase4_finance`)**
+- Money tables are now written **only** through functions that check permissions inside: payers and staff can no longer insert or edit purchases, payments, refunds, attendance or earnings directly.
+- Packages: `set_package_scope` (programmes and locations a package covers). `purchase_package` (student or guardian; one unpaid purchase at a time) and `sell_package` (staff; a different price needs a reason the student sees; can start before payment). A free package starts at once. `cancel_purchase` only while nothing is paid.
+- Payments: `submit_payment` (payer: bank transfer / DuitNow with a reference and a receipt photo or PDF in private storage; staff: cash or card at the counter, optionally verified at once). Never more than what is left to pay (payments waiting for checking count too). `verify_payment` issues receipt number `NUSA-YYYY-####` and starts the package once fully paid; `reject_payment` needs a reason. Online gateway methods stay off until a gateway is added.
+- Refunds: `record_refund` (Manage refunds) — part or full, optionally removing credits; the payment shows refunded / part refunded and the package closes when nothing is left.
+- Credits: the append-only ledger now allows corrections (deduction ↔ reversal) while a trigger keeps every booking at 0 or 1 credit used and a package never below zero; `adjust_credits` (needs a reason), `extend_package` (also revives an expired package with its expired credits), `run_package_expiry` and lazy expiry (credits still reserved by booked lessons before the last day are kept), `student_credits`.
+- Attendance: `mark_attendance` (attendance.manage or the lesson's own coach; from 15 minutes before the start). Present / late use one credit; no-show uses one when `credits.deduct_on_no_show` is on; excused never does. Changing the mark gives the credit back or takes it. With no package the lesson price becomes payable. Late cancellations are charged when `credits.deduct_on_late_cancel` is on. Low-credit notice below `credits.low_threshold`. Marks lock once the coach's pay for that lesson is approved.
+- Coach pay: rules (fixed per lesson, hourly, percentage of the lesson value, group per session, group per student, custom set by hand) by coach / programme / location / dates with priority; `calculate_coach_earnings`, `generate_coach_statement`, `adjust_earning` (reason), `approve_coach_statement`, `mark_statement_paid`. Lessons without a matching rule get a RM 0 line that says so.
+- Notifications to the family (package ready, payment verified / not accepted, refund, low credits) and to the coach (statement approved / paid); every change audited.
+
+**App**
+- Super Admin / Manager: **Payments** (queue to check, all payments, payment detail with the uploaded receipt through a 5-minute signed link, verify / not accept, refund), **Payment methods** (bank details shown to payers), **Packages** (catalogue, scope, run expiry), student **Packages & payments** (sell, record a counter payment, adjust credits, extend, cancel sale, history), **Attendance** (last 7 days or any day, by coach), **Coach pay** (month view, build statement, pay rules, statement with adjust / recalculate / approve / paid).
+- Coach: **Attendance** (four big buttons per student, made for the phone at the range), **Earnings** (month lines and statements).
+- Student and Parent: **Packages** (credits left, last day, credit history, what is left to pay, receipts), **Buy a package**, **Pay** (method instructions, amount, date, reference, receipt upload straight to private storage).
+- PDF documents: official receipt (`/receipts/<payment>`) and pay statement (`/statements/<statement>`), generated on the server, visible only to whoever may read the record, never cached.
+
+**Verification**
+- `npm run test:db`: Phase 1–3 suites + new Phase 4 suite (scope, purchases, payments, attendance and credits, late cancel, adjust / extend / expiry, refunds, coach pay, audit) — passing; `setup_all.sql` regenerated (loads in one transaction).
+- `npm run test:e2e:phase4`: 58 browser checks — passing (manager creates a package and bank details; student buys and pays on a phone with a receipt upload; manager verifies with the signed receipt link; receipt PDF for the payer and 404 for another family; staff sale with a reasoned price, part and full cash payments, overpayment refused; pay rule; coach marks attendance on a phone, credit used / returned; refund removes a credit; statement built, approved, paid, PDF for the coach and 404 for a student; permission blocks).
+- Phase 1, 2 and 3 browser suites re-run — passing. `npm run typecheck` and `npm run build` — passing.
+
+**Known limits**
+- Online payment (FPX / card) needs a payment gateway — planned with the go-live work; the method stays switched off.
+- Package transfers between students are not built yet: the package only records the transfer rules; staff can refund and sell a new package instead.
+- Notifications are in-app records; the bell and email/WhatsApp arrive in Phase 6.
 
 ## Phase 3 — delivered
 

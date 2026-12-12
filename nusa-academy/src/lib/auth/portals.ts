@@ -5,7 +5,7 @@ export type PortalKey = "admin" | "manager" | "coach" | "student" | "parent";
 export type NavIcon =
   | "overview" | "users" | "shield" | "audit" | "calendar" | "students"
   | "account" | "family" | "settings" | "coaches" | "locations" | "programmes"
-  | "book" | "availability" | "requests";
+  | "book" | "availability" | "requests" | "packages" | "payments" | "attendance" | "earnings";
 
 export interface NavItem {
   href: string;
@@ -41,7 +41,11 @@ export const PORTALS: Record<PortalKey, Portal> = {
       { href: "/admin", label: "Overview", icon: "overview", mobile: true },
       { href: "/admin/schedule", label: "Schedule", icon: "calendar", mobile: true },
       { href: "/admin/students", label: "Students", icon: "students", mobile: true },
-      { href: "/admin/coaches", label: "Coaches", icon: "coaches", mobile: true },
+      { href: "/admin/payments", label: "Payments", icon: "payments", mobile: true },
+      { href: "/admin/attendance", label: "Attendance", icon: "attendance" },
+      { href: "/admin/packages", label: "Packages", icon: "packages" },
+      { href: "/admin/coach-pay", label: "Coach pay", icon: "earnings" },
+      { href: "/admin/coaches", label: "Coaches", icon: "coaches" },
       { href: "/admin/locations", label: "Locations", icon: "locations" },
       { href: "/admin/programmes", label: "Programmes", icon: "programmes" },
       { href: "/admin/users", label: "Users & roles", icon: "users" },
@@ -60,8 +64,12 @@ export const PORTALS: Record<PortalKey, Portal> = {
       { href: "/manager", label: "Overview", icon: "overview", mobile: true },
       { href: "/manager/schedule", label: "Schedule", icon: "calendar", permission: "bookings.view_all", mobile: true },
       { href: "/manager/students", label: "Students", icon: "students", permission: "students.view", mobile: true },
-      { href: "/manager/coaches", label: "Coaches", icon: "coaches", permission: "coaches.view", mobile: true },
-      { href: "/manager/locations", label: "Locations", icon: "locations", permission: "locations.manage", mobile: true },
+      { href: "/manager/payments", label: "Payments", icon: "payments", permission: "payments.view", mobile: true },
+      { href: "/manager/attendance", label: "Attendance", icon: "attendance", permission: "attendance.manage" },
+      { href: "/manager/packages", label: "Packages", icon: "packages", permission: "packages.manage" },
+      { href: "/manager/coach-pay", label: "Coach pay", icon: "earnings", permission: "finance.view" },
+      { href: "/manager/coaches", label: "Coaches", icon: "coaches", permission: "coaches.view" },
+      { href: "/manager/locations", label: "Locations", icon: "locations", permission: "locations.manage" },
       { href: "/manager/programmes", label: "Programmes", icon: "programmes", permission: "programmes.manage" },
       { href: "/manager/users", label: "Users", icon: "users", permission: "users.view" },
       { href: "/manager/settings", label: "Settings", icon: "settings", permission: "settings.manage" },
@@ -77,7 +85,9 @@ export const PORTALS: Record<PortalKey, Portal> = {
     nav: [
       { href: "/coach", label: "Today", icon: "overview", mobile: true },
       { href: "/coach/bookings", label: "Bookings", icon: "requests", mobile: true },
-      { href: "/coach/availability", label: "Availability", icon: "availability", mobile: true },
+      { href: "/coach/attendance", label: "Attendance", icon: "attendance", mobile: true },
+      { href: "/coach/earnings", label: "Earnings", icon: "earnings", mobile: true },
+      { href: "/coach/availability", label: "Availability", icon: "availability" },
     ],
   },
   student: {
@@ -90,6 +100,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
       { href: "/student", label: "My journey", icon: "overview", mobile: true },
       { href: "/student/book", label: "Book", icon: "book", mobile: true },
       { href: "/student/bookings", label: "My bookings", icon: "calendar", mobile: true },
+      { href: "/student/packages", label: "Packages", icon: "packages", mobile: true },
     ],
   },
   parent: {
@@ -102,7 +113,8 @@ export const PORTALS: Record<PortalKey, Portal> = {
       { href: "/parent", label: "My family", icon: "family", mobile: true },
       { href: "/parent/book", label: "Book", icon: "book", mobile: true },
       { href: "/parent/bookings", label: "Bookings", icon: "calendar", mobile: true },
-      { href: "/parent/register-junior", label: "Add a junior", icon: "students", mobile: true },
+      { href: "/parent/packages", label: "Packages", icon: "packages", mobile: true },
+      { href: "/parent/register-junior", label: "Add a junior", icon: "students" },
     ],
   },
 };
