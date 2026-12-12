@@ -28,7 +28,8 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Supabase
 
 **Phase 1 complete** (setup, design system, authentication, roles, full database, RLS).
 **Phase 2 complete** (admin dashboard, settings, students, coaches, locations, programmes & location pricing).
-Next: Phase 3 — availability and bookings.
+**Phase 3 complete** (coach availability & time off, available slots, instant and request booking, approvals, schedule day/week, reschedule & cancellation policy).
+Next: Phase 4 — packages, payments, attendance and coach pay.
 
 ## Project layout
 
@@ -56,4 +57,5 @@ tests/e2e/            browser end-to-end checks
 | `npm run test:db` | migrations + security tests on a throw-away PostgreSQL |
 | `npm run test:e2e` | Phase 1 browser tests (needs local Supabase + running app) |
 | `npm run test:e2e:phase2` | Phase 2 browser tests (fresh `supabase db reset` first) |
+| `npm run test:e2e:phase3` | Phase 3 browser tests (fresh `supabase db reset` first) |
 | `npm run db:setup-sql` | regenerate `supabase/setup_all.sql` after adding a migration |

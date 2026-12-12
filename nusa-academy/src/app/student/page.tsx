@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CalendarDays, Dumbbell, MessageSquareText, Ticket } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
@@ -67,7 +68,7 @@ export default async function StudentHome() {
         <Card>
           <CardHeader title="Upcoming lessons" />
           {upcoming.length === 0 ? (
-            <EmptyState icon={CalendarDays} title="No lessons booked" description="Online booking opens in Phase 3. For now, book with the academy." />
+            <EmptyState icon={CalendarDays} title="No lessons booked" description="Pick a coach and a time that suits you." action={<ButtonLink href="/student/book">Book a lesson</ButtonLink>} />
           ) : (
             <ul className="divide-y divide-mist">
               {upcoming.map((b) => (
