@@ -1,6 +1,6 @@
 import {
   Building2, CalendarDays, ClipboardList, Home, LayoutDashboard, MapPin, Settings, ShieldCheck,
-  UserCircle2, Users, UsersRound, Dumbbell, type LucideIcon,
+  UserCircle2, Users, UsersRound, Dumbbell, Layers, type LucideIcon,
 } from "lucide-react";
 import type { NavIcon } from "@/lib/auth/portals";
 
@@ -16,5 +16,6 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   settings: Settings,
   coaches: Dumbbell,
   locations: MapPin,
+  programmes: Layers,
 };
 export const AcademyIcon = Building2;

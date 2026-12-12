@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { MoreHorizontal } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "@/lib/auth/portals";
 import { cn } from "@/lib/utils";
@@ -38,30 +40,92 @@ export function SidebarLinks({ items, rootHref }: { items: NavItem[]; rootHref: 
 
 export function BottomNav({ items, rootHref }: { items: NavItem[]; rootHref: string }) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  // Close the sheet whenever the page changes.
+  useEffect(() => setOpen(false), [pathname]);
+
   const shown = items.filter((i) => i.mobile).slice(0, 4);
-  const all = [...shown, { href: "/account", label: "Account", icon: "account" as const }];
+  const rest = items.filter((i) => !shown.includes(i));
+  const account: NavItem = { href: "/account", label: "Account", icon: "account" };
+  const inMore = [...rest, account];
+  const useMore = rest.length > 0;
+  const bar = useMore ? shown : [...shown, account];
+  const moreActive = inMore.some((i) => isActive(pathname, i.href, false));
+  const cols = bar.length + (useMore ? 1 : 0);
+
+  const cell = (active: boolean) =>
+    cn("flex w-full flex-col items-center gap-1 py-2.5 text-[0.68rem] font-medium", active ? "text-white" : "text-silver/70");
+  const pill = (active: boolean) => cn("grid h-7 w-12 place-items-center rounded-full transition", active && "bg-white/12");
+
   return (
-    <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-steel bg-ink/95 backdrop-blur lg:hidden">
-      <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${all.length}, minmax(0, 1fr))` }}>
-        {all.map((item) => {
-          const Icon = NAV_ICONS[item.icon];
-          const active = isActive(pathname, item.href, item.href === rootHref);
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn("flex flex-col items-center gap-1 py-2.5 text-[0.68rem] font-medium", active ? "text-white" : "text-silver/70")}
+    <>
+      {open && (
+        <div className="fixed inset-0 z-30 bg-ink/50 backdrop-blur-sm lg:hidden" onClick={() => setOpen(false)} aria-hidden="true" />
+      )}
+      {open && (
+        <div
+          id="more-menu"
+          role="dialog"
+          aria-label="More"
+          className="safe-bottom fixed inset-x-0 bottom-[4.25rem] z-40 mx-3 rounded-2xl border border-steel bg-graphite p-2 shadow-[var(--shadow-pop)] lg:hidden"
+        >
+          <ul className="grid grid-cols-2 gap-1">
+            {inMore.map((item) => {
+              const Icon = NAV_ICONS[item.icon];
+              const active = isActive(pathname, item.href, false);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-3 rounded-xl px-3 py-3 text-sm",
+                      active ? "bg-white text-ink" : "text-silver hover:bg-steel hover:text-white",
+                    )}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-steel bg-ink/95 backdrop-blur lg:hidden">
+        <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+          {bar.map((item) => {
+            const Icon = NAV_ICONS[item.icon];
+            const active = isActive(pathname, item.href, item.href === rootHref);
+            return (
+              <li key={item.href}>
+                <Link href={item.href} aria-current={active ? "page" : undefined} className={cell(active)}>
+                  <span className={pill(active)}>
+                    <Icon className="h-[1.15rem] w-[1.15rem]" aria-hidden="true" />
+                  </span>
+                  <span className="max-w-full truncate px-1">{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+          {useMore && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setOpen((o) => !o)}
+                aria-expanded={open}
+                aria-controls="more-menu"
+                className={cell(open || moreActive)}
               >
-                <span className={cn("grid h-7 w-12 place-items-center rounded-full transition", active && "bg-white/12")}>
-                  <Icon className="h-[1.15rem] w-[1.15rem]" aria-hidden="true" />
+                <span className={pill(open || moreActive)}>
+                  <MoreHorizontal className="h-[1.15rem] w-[1.15rem]" aria-hidden="true" />
                 </span>
-                <span className="max-w-full truncate px-1">{item.label}</span>
-              </Link>
+                <span>More</span>
+              </button>
             </li>
-          );
-        })}
-      </ul>
-    </nav>
+          )}
+        </ul>
+      </nav>
+    </>
   );
 }

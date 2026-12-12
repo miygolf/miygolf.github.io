@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { LocationSummaryCard } from "@/features/overview/location-summary";
 import { OverviewCards } from "@/features/overview/overview-cards";
 import { getOverview } from "@/features/overview/queries";
 import { can, requirePortal } from "@/lib/auth/access";
@@ -13,6 +14,7 @@ export default async function ManagerHome() {
   const access = await requirePortal("manager");
   const supabase = await createClient();
   const showOverview = can(access, "students.view") || can(access, "users.view");
+  const showLocations = can(access, "locations.manage") || can(access, "students.view") || can(access, "coaches.view");
   const [overview, { data: permissions }] = await Promise.all([
     showOverview ? getOverview() : Promise.resolve(null),
     supabase.from("permissions").select("key, module, name").order("sort_order"),
@@ -24,6 +26,11 @@ export default async function ManagerHome() {
     <>
       <PageHeader eyebrow="Manager" title="Academy operations" description="Live figures and the permissions the Super Admin has given you." />
       {overview && <OverviewCards {...overview} />}
+      {showLocations && (
+        <div className="mt-6">
+          <LocationSummaryCard base="/manager" linkable={can(access, "locations.manage")} />
+        </div>
+      )}
       <Card className="mt-6">
         <CardHeader title="Your permissions" description="Set by the Super Admin. Ask them if you need more access." />
         <CardBody>

@@ -6,12 +6,40 @@ role-permission tests, database verification, documentation, roadmap update.
 | Phase | Scope | Status |
 |---|---|---|
 | **1** | Project setup · design system · authentication · user roles · database architecture (all 47 tables) · RLS | ✅ **Complete** — see below |
-| 2 | Admin dashboard (figures, system settings) · student management · coach management · location management (hours, closures, facilities, programmes & location pricing) | Next |
-| 3 | Availability management · booking calendar (day/week) · manual booking + approval queue · automatic booking · `get_available_slots` · reschedule/cancel policy | Planned |
+| **2** | Admin dashboard (figures, system settings) · student management · coach management · location management (hours, closures, facilities, programmes & location pricing) | ✅ **Complete** — see below |
+| 3 | Availability management · booking calendar (day/week) · manual booking + approval queue · automatic booking · `get_available_slots` · reschedule/cancel policy | Next |
 | 4 | Packages & purchases · payments (manual verification, receipts PDF) · refunds · attendance + credit deduction · coach pay rules, earnings, monthly statements | Planned |
 | 5 | Coaching records (NUSA stages) · assessments · milestones · drill library & assignments · practice logs · swing video upload (resumable) & signed playback | Planned |
 | 6 | Student portal & parent portal completion · in-app notifications + email/WhatsApp outbox worker · reports & exports | Planned |
-| 7 | PWA (service worker, offline public pages, install, push) · security review & penetration checklist · mobile testing · performance · production deployment & backups | Planned |
+| 7 | PWA (service worker, offline public pages, install, push) · security review & penetration checklist · mobile testing · performance · production deployment & backups · data-retention clean-up job (archived students, withdrawn consents) | Planned |
+
+## Phase 2 — delivered
+
+**Database (migration `…1300_phase2_admin`)**
+- Students: contact email/phone; archive date stamped automatically; coaches still cannot change contact or status fields.
+- Staff-recorded consent: `consent_records` can now hold consent taken on paper, by phone or email (method, who gave it, who recorded it). Juniors need guardian consent, adults PDPA consent, before a record is created.
+- New RPCs, each checking its permission inside the function: `staff_create_student`, `link_guardian`, `assign_student_coach`, `set_primary_coach_location`, `set_location_hours`, `set_programme_locations`, `location_summary`; `admin_overview` extended.
+- Guards: overlapping opening hours refused; a coach cannot be removed from a location, nor a location switched off, while future lessons are booked there; one primary location per coach; one primary coach per student.
+- System settings: only the value can change, it must keep its type and stay in range, and the editor is recorded. Opening-hour and closure changes are audited.
+
+**App (Super Admin, and Manager where the permission is granted)**
+- Overview: live figures (students, juniors, parents, coaches, facilities) and a per-location summary; setup checklist links to every new page.
+- Locations: create/edit, switch on/off, weekly hours with breaks, closures, facilities (bays, putting green, simulator…), programmes offered here and coaches here.
+- Programmes: create/edit, offer per location with an optional location price (else the base price).
+- Coaches: list and profile, bio/specialties, locations (primary, add, remove), assigned students.
+- Students: search (name/email), filters (status, adult/junior, location), paging; add a student with consent capture; edit; status (active, paused, archived); link a parent by email; assign coaches; consent history and withdrawal.
+- Settings: grouped system settings with units and limits; currency and timezone locked.
+- Phone: bottom bar shows four items plus a **More** sheet for the rest.
+
+**Verification**
+- `npm run test:db`: Phase 1 suite + new Phase 2 suite (50+ checks: permissions per role, consent rules, guards, audit, settings) — passing; `setup_all.sql` regenerated and loads in one transaction.
+- `npm run test:e2e:phase2`: 36 browser checks — passing (every form saves to Supabase, refused actions show a clear message, manager blocked without permission, coach blocked from admin pages, parent sees the linked student, phone More menu).
+- `npm run test:e2e` (Phase 1) re-run — passing. `npm run typecheck` and `npm run build` — passing.
+
+**Known limits**
+- Coaches are added through **Users & roles** (invite + grant Coach role); the Coaches page then manages their profile and locations.
+- Packages and pricing per package arrive in Phase 4; booking, availability and capacity use in Phase 3.
+- A parent must have signed up before staff can link them (by email).
 
 ## Phase 1 — delivered
 

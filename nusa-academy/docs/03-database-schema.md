@@ -20,6 +20,7 @@ rows change — `updated_at` kept current by trigger. Row Level Security is enab
 | `…1000_rls_policies` | grants, RLS policies for all tables, guard triggers |
 | `…1100_auth_rpc_audit` | sign-up trigger, `get_my_access`, role RPCs, `register_junior`, bootstrap, audit triggers |
 | `…1200_storage` | private buckets and storage policies |
+| `…1300_phase2_admin` | student contact fields, staff-recorded consent, admin RPCs, hours/location/coach guards, settings guard, extra audit triggers |
 
 ## 1. Identity & access
 
@@ -115,12 +116,13 @@ Writes that span several rows run inside a single Postgres function (RPC), so th
 either fully succeed or fully roll back:
 
 * Phase 1 (built): `grant_role`, `revoke_role`, `set_role_permission`, `set_profile_status`, `register_junior`, `give_pdpa_consent`.
+* Phase 2 (built): `staff_create_student` (student + consent records together), `link_guardian`, `assign_student_coach`, `set_primary_coach_location`, `set_location_hours` (replace a week at once), `set_programme_locations`, `location_summary`, `admin_overview`.
 * Phase 3: `request_booking`, `book_lesson_auto`, `approve_booking`, `reject_booking`, `cancel_booking`, `reschedule_booking`, `get_available_slots`.
 * Phase 4: `purchase_package`, `verify_payment`, `record_refund`, `adjust_credits`, `extend_package`, `mark_attendance` (deducts credit per policy), `calculate_coach_earnings`.
 
 ## Testing the schema
 
 ```bash
-npm run test:db        # plain PostgreSQL 15+: all migrations + 70 assertions + seed check
+npm run test:db        # plain PostgreSQL 15+: all migrations + Phase 1 and Phase 2 suites + seed + setup_all check
 ```
 The same suite also passes against the real local Supabase stack (`supabase start`).
