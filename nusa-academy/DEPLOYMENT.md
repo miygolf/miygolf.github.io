@@ -31,10 +31,17 @@ separate Supabase project** for NUSA — do not reuse another app's project.
    |---|---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | Project URL | no |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | no (safe in browser; RLS protects data) |
-   | `NEXT_PUBLIC_SITE_URL` | `https://nusa-academy.vercel.app` | no |
+   | `NEXT_PUBLIC_SITE_URL` | your app address, e.g. `https://nusa-academy.vercel.app` (optional on Vercel: falls back to the production .vercel.app address) | no |
    | `SUPABASE_SECRET_KEY` | `sb_secret_…` | **yes — never prefix with NEXT_PUBLIC_** |
 
 5. **Deploy**. Open the URL — you should see the NUSA landing page.
+
+   **Phone shortcut:** Supabase → your project → **Connect** (top bar) → **App Frameworks** →
+   Next.js → copy the `.env.local` block. In Vercel → Settings → Environment Variables, paste
+   it into the first **Key** box: Vercel splits it into separate variables. Either key name
+   (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`) works.
+   `SUPABASE_SECRET_KEY` is only needed to invite staff and can be added later.
+   Environment variables take effect on the next deployment (Redeploy, or the next push to main).
 
 ## 3. Create the first Super Admin (one time)
 
