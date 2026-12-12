@@ -1,0 +1,77 @@
+# Nightly encrypted backup of the NUSA Golf Academy database.
+# This repository is public, so the backup is encrypted (AES-256, gpg) with
+# BACKUP_PASSPHRASE before it is stored as a workflow artifact for 30 days.
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     Supabase → Connect → Session pooler connection string (with the password)
+#   BACKUP_PASSPHRASE   a long random passphrase; keep a copy somewhere safe
+# Without them the job does nothing. Restore: nusa-academy/DEPLOYMENT.md §8.
+# Anyone with a GitHub account can download artifacts of a public repository:
+# that is why the file is encrypted first. Never upload an unencrypted dump.
+name: NUSA database backup
+
+on:
+  schedule:
+    - cron: "17 18 * * *" # 02:17 Kuala Lumpur
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nusa-db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check the secrets are set
+        id: ready
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB" ] || [ "${#PASSPHRASE}" -lt 20 ]; then
+            echo "::notice::Backup skipped: add SUPABASE_DB_URL and BACKUP_PASSPHRASE (20+ characters) as repository secrets."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          sparse-checkout: nusa-academy/scripts
+
+      - name: Install PostgreSQL 17 client
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Dump and encrypt
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          bash nusa-academy/scripts/backup-db.sh "$DB" "$work/nusa-backup"
+          stamp="$(date -u +%Y%m%d-%H%M)"
+          tar -C "$work" -czf - nusa-backup \
+            | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+                  -o "nusa-backup-$stamp.tar.gz.gpg" 3<<<"$PASSPHRASE"
+          rm -rf "$work"
+          ls -l nusa-backup-*.gpg
+
+      - uses: actions/upload-artifact@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          name: nusa-backup-${{ github.run_number }}
+          path: nusa-backup-*.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error

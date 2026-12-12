@@ -5,8 +5,8 @@ export const GROUPS: { prefix: string; title: string; note?: string }[] = [
   { prefix: "credits", title: "Lesson credits", note: "Applied with packages and attendance (Phase 4)." },
   { prefix: "packages", title: "Packages", note: "Applied with packages (Phase 4)." },
   { prefix: "videos", title: "Swing videos", note: "Applied with video upload (Phase 5)." },
-  { prefix: "notifications", title: "Notifications", note: "Email and WhatsApp also need their server settings (see Messages → Delivery)." },
-  { prefix: "data", title: "Data retention", note: "Applied by the data clean-up job (Phase 7)." },
+  { prefix: "notifications", title: "Notifications", note: "Email, WhatsApp and phone notifications also need their server settings (see Messages → Delivery set-up)." },
+  { prefix: "data", title: "Data retention", note: "Applied every evening by the clean-up job: archived students are anonymised after the retention period." },
 ];
 
 /** Settings that must not be edited from the screen (they would break other data). */
@@ -23,6 +23,8 @@ export const UNITS: Record<string, string> = {
   "videos.max_upload_mb": "MB",
   "data.retention_months": "months",
   "notifications.reminder_hours": "hours",
+  "privacy.video_removal_days": "days",
+  "data.audit_retention_months": "months",
 };
 
 export const LIMITS: Record<string, [number, number]> = {
@@ -36,4 +38,6 @@ export const LIMITS: Record<string, [number, number]> = {
   "videos.max_upload_mb": [10, 500],
   "data.retention_months": [6, 120],
   "notifications.reminder_hours": [24, 72],
+  "privacy.video_removal_days": [0, 365],
+  "data.audit_retention_months": [12, 120],
 };

@@ -12,7 +12,7 @@ import { can } from "@/lib/auth/access";
 import type { Access } from "@/lib/auth/types";
 import { formatDate } from "@/lib/utils";
 import { revokeRoleAction, setStatusAction } from "./actions";
-import { GrantRoleForm, InviteUserPanel } from "./components";
+import { GrantRoleForm, InviteUserPanel, ResendInvite } from "./components";
 import { ROLE_OPTIONS } from "./roles";
 import { listUsers } from "./queries";
 
@@ -108,7 +108,13 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                 </div>
                 <div>
                   <p className="text-xs uppercase tracking-wider text-slate">Account</p>
-                  <div className="mt-2">
+                  <div className="mt-2 space-y-3">
+                    {canManage && u.status === "invited" && (
+                      <div>
+                        <p className="mb-2 text-sm text-slate">Has not set up the account yet. Invite links expire.</p>
+                        <ResendInvite userId={u.id} />
+                      </div>
+                    )}
                     {canManage && !self && u.status !== "suspended" && (
                       <ConfirmDialog
                         trigger={<><UserX className="h-4 w-4" /> Suspend</>}

@@ -98,6 +98,11 @@ const HINTS: Record<string, string> = {
   LOCATION_INVALID: "That location no longer exists.",
   RETRY_STATE: "Only failed or skipped messages can be sent again.",
   REPORT_RANGE: "Choose a period of up to one year, with the end on or after the start.",
+  PUSH_INVALID: "This phone could not turn on notifications. Please try again.",
+  ALREADY_ANONYMISED: "This student's data was already erased.",
+  ARCHIVE_FIRST: "Archive the student first.",
+  HAS_UPCOMING: "Cancel the student's upcoming lessons first.",
+  NOT_FOUND: "Not found."
 };
 
 interface PgLikeError {

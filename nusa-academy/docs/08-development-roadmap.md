@@ -11,7 +11,39 @@ role-permission tests, database verification, documentation, roadmap update.
 | **4** | Packages & purchases · payments (manual verification, receipts PDF) · refunds · attendance + credit deduction · coach pay rules, earnings, monthly statements | ✅ **Complete** — see below |
 | **5** | Coaching records (NUSA stages) · assessments · milestones · drill library & assignments · practice logs · swing video upload (resumable) & signed playback | ✅ **Complete** — see below |
 | **6** | Student portal & parent portal completion · in-app notifications + email/WhatsApp outbox worker · reports & exports | ✅ **Complete** — see below |
-| 7 | Next — PWA (service worker, offline public pages, install, push) · security review & penetration checklist · mobile testing · performance · production deployment & backups · data-retention clean-up job (archived students, withdrawn consents) | Planned |
+| **7** | PWA (service worker, offline page, install, phone notifications) · security review & penetration checklist · mobile testing · performance · production deployment & backups · data-retention clean-up (archived students, withdrawn consents) | ✅ **Complete** — see below |
+| Later | Online payment gateway (FPX / cards) · WhatsApp go-live once Meta approves the template · own domain · optional storage-file backup | Not started — ask when needed |
+
+## Phase 7 — delivered
+
+**Database (migration `…1800_phase7_pwa_retention`)**
+- Phone-notification devices: `save_push_subscription` / `delete_push_subscription` (own devices only, https push services only, at most 10 per person; a phone that changes hands moves to the person signed in). The outbox now also queues a `push` copy for people with a device; `notifications.push_enabled` switches it off for everyone.
+- File removal queue `app_private.storage_deletions`: removing a swing video row queues its file; the server deletes it through the Storage API (`claim_storage_deletions` / `finish_storage_deletion`, server-only).
+- PDPA erasure `anonymise_student` (*Manage users*, archived students without upcoming lessons): bookings, packages and payments stay as "Former student"; coaching records, videos, family/coach links, the login (when not used for anything else) and the person's details in audit logs are removed. `students.anonymised_at` records when.
+- Daily clean-up `retention_jobs` (added to the daily job): videos `privacy.video_removal_days` (30) after video consent is withdrawn, uploads never finished after 2 days, archived students after `data.retention_months` (24, at most 200 a run), audit logs after `data.audit_retention_months` (36), notifications after a year. `retention_overview` (*Manage settings*) shows what the next run will do.
+- An index on every foreign key (about 50 added) for speed as data grows.
+
+**Server & app**
+- Service worker `public/sw.js`: caches only the offline page, icons, manifest and versioned static files; private pages always come from the network; offline shows the offline page. Shows push notifications and opens the linked page on tap. Registered in production only.
+- Web Push sender (`src/lib/notify/push.ts`): VAPID signing, encrypted payload (title, short text, in-app link only), known push services only, gone devices removed. `/api/push/subscription` (same-origin, signed-in only).
+- **My account → App & phone notifications**: *Install app* (Android/desktop) or *Add to Home Screen* steps (iPhone); turn phone notifications on/off for this device; *Send a test*. Signing out removes this device first.
+- Messages → Delivery set-up shows *Phone notifications* (keys set, devices) and a *Phone* row in the delivery counts.
+- Students → archived student → **Erase data** (Super Admin; managers do not see it). Settings → **Data clean-up (PDPA)** card with the next run's counts; new settings for video removal days and audit-log months.
+- Users → invited person → **Resend invite** (a new invitation, or a "set your password" link).
+- Security headers on every page: Content-Security-Policy, no framing, HSTS, `nosniff`, referrer and permissions policies, COOP.
+- Encrypted nightly database backup (GitHub Action), `scripts/backup-db.sh` / `restore-db.sh`.
+
+**Verification**
+- `npm run test:db`: Phase 1–6 suites + new Phase 7 suite (push device rules and takeover, push queue and skip, file-removal queue server-only, erasure rules and results, retention job results, permission checks) and a **whole-schema security and performance audit** (RLS on every table, invoker views, pinned `search_path`, nothing callable or readable by signed-out visitors, private tables unreachable, worker functions server-only, no public bucket, every foreign key indexed, `auth.uid()` wrapped in policies) — passing; `setup_all.sql` regenerated (48 tables).
+- `npm run test:e2e:phase7` against the **production build**: 47 checks — security headers; every page of every portal on a Pixel 7 (loads, no error screen, no sideways scrolling, no CSP errors); speed (median ~0.7 s, slowest under 1 s, login JavaScript ~254 KB); service worker installed and caching no private page, offline page; push shown on the phone and opening the right page; push API rules; real delivery through a local mock push service (VAPID signature, encrypted payload decrypted by the test, 410 removes the device, a foreign host is never called); resend invite; erasure (database, login and storage file); clean-up card; daily job; permission blocks.
+- Phase 1–6 browser suites re-run against the production build — passing. `npm run typecheck`, `npm run build`, `npm audit` (0 vulnerabilities) — passing.
+- Backup → encrypt → decrypt → restore round trip on the local Supabase database (after a reset to different data): every table's row count and the data itself match, and a restored account signs in.
+- Security review and manual penetration checklist: `docs/09-security-review.md`.
+
+**Known limits**
+- iPhone: phone notifications need iOS 16.4+ and the app added to the Home Screen.
+- Pages need a connection; offline shows a friendly page (private data is deliberately not stored on the phone).
+- The nightly backup holds the database, not the files in Storage.
 
 ## Phase 6 — delivered
 

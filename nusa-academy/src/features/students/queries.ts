@@ -80,6 +80,7 @@ export interface StudentRow {
   home_location_id: string | null;
   status: string;
   archived_at: string | null;
+  anonymised_at: string | null;
   created_at: string;
 }
 

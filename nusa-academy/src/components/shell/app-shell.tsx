@@ -1,3 +1,4 @@
+import { SignOutButton } from "@/components/pwa/sign-out-button";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
@@ -55,11 +56,9 @@ export function AppShell({ access, portal, children }: { access: Access; portal:
             <p className="truncate text-sm font-medium text-white">{access.full_name || "My account"}</p>
             <p className="truncate text-xs text-silver/70">{access.email}</p>
           </Link>
-          <form action="/auth/signout" method="post">
-            <button className="grid h-8 w-8 place-items-center rounded-lg text-silver hover:bg-steel hover:text-white" aria-label="Sign out" title="Sign out">
-              <LogOut className="h-4 w-4" />
-            </button>
-          </form>
+          <SignOutButton className="grid h-8 w-8 place-items-center rounded-lg text-silver hover:bg-steel hover:text-white">
+            <LogOut className="h-4 w-4" />
+          </SignOutButton>
         </div>
       </aside>
 
@@ -82,11 +81,9 @@ export function AppShell({ access, portal, children }: { access: Access; portal:
               </div>
             </details>
           )}
-          <form action="/auth/signout" method="post">
-            <button className="grid h-9 w-9 place-items-center rounded-lg text-silver" aria-label="Sign out">
-              <LogOut className="h-4 w-4" />
-            </button>
-          </form>
+          <SignOutButton className="grid h-9 w-9 place-items-center rounded-lg text-silver">
+            <LogOut className="h-4 w-4" />
+          </SignOutButton>
         </div>
       </header>
 

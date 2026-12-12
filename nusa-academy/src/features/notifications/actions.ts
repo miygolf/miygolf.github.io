@@ -7,6 +7,8 @@ import { echo, failed, invalid, type ActionState } from "@/lib/errors";
 import { checked, safePath, text } from "@/lib/forms";
 import { emailConfigured, NotSetUp, sendEmail } from "@/lib/notify/channels";
 import { kickOutbox, processOutbox } from "@/lib/notify/outbox";
+import { sendPush } from "@/lib/notify/push";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { AUDIENCE_KEYS } from "./constants";
 
@@ -178,6 +180,26 @@ export async function testEmailAction(_prev: ActionState, _formData: FormData): 
       academy: "NUSA Golf Academy",
     });
     return { ok: true, message: `Test email sent to ${access.email}.` };
+  } catch (e) {
+    return { ok: false, error: e instanceof NotSetUp ? e.message : `Sending failed: ${e instanceof Error ? e.message.split("\n")[0] : "unknown error"}` };
+  }
+}
+
+/** Sends a test notification to the caller's own phones (Account page). */
+export async function testPushAction(_prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const access = await requireAccess();
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: "The server key SUPABASE_SECRET_KEY is not set on the server." };
+  try {
+    await sendPush(admin, access.user_id, {
+      title: "Test notification",
+      body: "Notifications are working on this device.",
+      link: "/account",
+      recipientName: access.full_name,
+      academy: "NUSA Golf Academy",
+      tag: "test",
+    });
+    return { ok: true, message: "Sent. It should appear in a few seconds." };
   } catch (e) {
     return { ok: false, error: e instanceof NotSetUp ? e.message : `Sending failed: ${e instanceof Error ? e.message.split("\n")[0] : "unknown error"}` };
   }

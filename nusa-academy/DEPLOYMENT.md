@@ -42,6 +42,7 @@ separate Supabase project** for NUSA — do not reuse another app's project.
    | `CRON_SECRET` | any long random text (16+ characters) — protects the daily job | **yes** |
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | email sending (Gmail: `smtp.gmail.com`, `465`, your Gmail, a 16-letter App Password, `NUSA Golf Academy <you@gmail.com>`) | `SMTP_PASS` **yes** |
    | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`, `WHATSAPP_TEMPLATE_LANG` | optional — Meta WhatsApp Cloud API; template with 3 body variables: title, message, link | `WHATSAPP_TOKEN` **yes** |
+   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | phone notifications (step 7); optional `VAPID_SUBJECT` = `mailto:you@example.com` | `VAPID_PRIVATE_KEY` **yes** |
 
 5. **Deploy**. Open the URL — you should see the NUSA landing page.
 
@@ -76,6 +77,9 @@ separate Supabase project** for NUSA — do not reuse another app's project.
 - [ ] Confirm email ON.
 - [ ] Supabase **Database → Backups** checked; consider PITR on the Pro plan.
 - [ ] Your own domain (optional): Vercel → Domains, then add it to Supabase redirect URLs.
+- [ ] Phone notifications set up (step 7) and tried on your own phone.
+- [ ] Backups running (step 8) and the passphrase stored somewhere safe.
+- [ ] Go through the production checklist (step 9).
 
 ## 5. Updating the database later
 
@@ -96,9 +100,69 @@ npm run typecheck && npm run build
 ```
 Promote your local admin with the bootstrap SQL above (`psql` to port 54322).
 
+## 7. Phone notifications (Web Push)
+
+1. Make a key pair once: the setup page has a generator, or on a computer
+   `npx web-push generate-vapid-keys`.
+2. Vercel → Settings → Environment Variables: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (public key)
+   and `VAPID_PRIVATE_KEY` (private key, secret). Optional `VAPID_SUBJECT`
+   (`mailto:` your email). **Redeploy.**
+3. On the phone: open the app → **My account → App & phone notifications** →
+   *Turn on* → allow. *Send a test* should pop up a notification.
+   - Android (Chrome): works in the browser or installed.
+   - iPhone (iOS 16.4+): first *Share → Add to Home Screen*, open the app from the
+     home screen, then turn it on there.
+4. Keep the same keys: new keys make every phone turn notifications on again.
+5. Settings → Notifications → `notifications.push_enabled` switches it off for everyone.
+
+## 8. Backups and restore
+
+Supabase keeps its own daily backups (Database → Backups). On top of that, a
+GitHub Action (`.github/workflows/nusa-db-backup.yml`) takes an **encrypted**
+copy of all academy data every night at 02:17 Malaysia time and keeps it 30 days.
+
+**Set up (one time):** GitHub → the repo → **Settings → Secrets and variables →
+Actions → New repository secret**:
+
+| Name | Value |
+|---|---|
+| `SUPABASE_DB_URL` | Supabase → **Connect** → *Session pooler* connection string, with the database password filled in |
+| `BACKUP_PASSPHRASE` | a long random passphrase (20+ characters). **Keep a copy somewhere safe** — without it a backup cannot be opened |
+
+Then **Actions → NUSA database backup → Run workflow** once and check it turns green.
+The repository is public: anyone with a GitHub account can download the file, which
+is why it is encrypted. Never change the workflow to upload an unencrypted dump.
+
+**Restore** (on a computer with PostgreSQL 17 tools; replaces every row):
+```bash
+gpg -d nusa-backup-YYYYMMDD-HHMM.tar.gz.gpg | tar -xz      # asks for the passphrase
+# a new or emptied project: run supabase/setup_all.sql first (and any later migrations)
+bash scripts/restore-db.sh "<session pooler connection string>" nusa-backup
+```
+`nusa-backup/manifest.txt` lists the row count of every table at backup time.
+The backup holds the database (including sign-in accounts, passwords hashed), not the
+files in Storage (videos, receipts).
+
+## 9. Production checklist
+
+- [ ] Vercel production uses the **production** Supabase project; it was never seeded.
+- [ ] All migrations applied (Settings → Data clean-up card shows; Messages → Delivery set-up all ticks).
+- [ ] `CRON_SECRET` set; Vercel → Cron Jobs shows `/api/cron/daily`.
+- [ ] Supabase → Authentication: *Confirm email* on; Site URL and redirect URLs = the app address;
+      custom SMTP; optionally Email OTP expiration 86400 (invite links last 24 h).
+- [ ] Supabase → Authentication → Attack protection: leaked-password protection on (Pro plan).
+- [ ] Backups (step 8) green; Supabase Backups checked.
+- [ ] Privacy page filled in; `privacy.video_removal_days`, `data.retention_months`,
+      `data.audit_retention_months` agreed with the academy (Settings).
+- [ ] Phone check: sign in on Android and iPhone, install the app, turn on notifications,
+      airplane mode shows the offline page.
+- [ ] Security review (`docs/09-security-review.md` §8) repeated by hand.
+
 ## Security notes
 
 - The secret key bypasses Row Level Security. It is read only in
   `src/lib/supabase/admin.ts`, which is marked `server-only`.
 - Never commit `.env.local` (it is git-ignored).
 - Rotate the secret key in Supabase if it is ever exposed.
+- The service worker never caches private pages; signing out removes the device's
+  phone-notification subscription. Full review: `docs/09-security-review.md`.

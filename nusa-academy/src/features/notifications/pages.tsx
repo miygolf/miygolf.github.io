@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/states";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import type { StaffPageProps } from "@/lib/auth/staff";
 import { emailConfigured, whatsappConfigured } from "@/lib/notify/channels";
+import { pushConfigured } from "@/lib/notify/push";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
 import { audienceLabel } from "./constants";
@@ -14,6 +15,8 @@ import { AnnouncementForm, ProcessNow, RetryDelivery, RunDailyJobs, TestEmail } 
 type Overview = {
   email_enabled: boolean;
   whatsapp_enabled: boolean;
+  push_enabled?: boolean;
+  push_devices?: number;
   counts: Record<string, number>;
   due: number;
   problems: { id: string; channel: string; status: string; attempts: number; error: string | null; at: string; title: string; recipient: string }[];
@@ -45,15 +48,17 @@ export async function MessagesPage(_props: StaffPageProps) {
   const cron = (process.env.CRON_SECRET ?? "").length >= 16;
   const smtp = emailConfigured();
   const wa = whatsappConfigured();
+  const push = pushConfigured();
+  const CHANNEL = { email: "Email", whatsapp: "WhatsApp", push: "Phone" } as Record<string, string>;
 
   return (
     <>
-      <PageHeader eyebrow="Communication" title="Messages" description="Announcements to the academy, and how email and WhatsApp delivery is doing." />
+      <PageHeader eyebrow="Communication" title="Messages" description="Announcements to the academy, and how email, WhatsApp and phone delivery is doing." />
       {error && <p className="mb-4 text-sm text-danger">Could not load the delivery status.</p>}
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title="New announcement" description="Appears under everyone's bell; email / WhatsApp copies go to people who allow them." />
+            <CardHeader title="New announcement" description="Appears under everyone's bell; email, WhatsApp and phone copies go to people who allow them." />
             <CardBody>
               <AnnouncementForm locations={locations ?? []} />
             </CardBody>
@@ -118,6 +123,17 @@ export async function MessagesPage(_props: StaffPageProps) {
                   label="WhatsApp"
                   hint={!wa ? "Optional: needs a WhatsApp Cloud API number and approved template." : o.whatsapp_enabled ? "On." : "Switched off in Settings."}
                 />
+                <Check
+                  ok={push && o.push_enabled !== false}
+                  label="Phone notifications"
+                  hint={
+                    !push
+                      ? "Optional: add the VAPID keys in Vercel."
+                      : o.push_enabled === false
+                        ? "Switched off in Settings."
+                        : `On. ${o.push_devices ?? 0} device${o.push_devices === 1 ? "" : "s"} turned it on (Account → App & phone notifications).`
+                  }
+                />
               </ul>
               <div className="flex flex-wrap gap-3">
                 <TestEmail />
@@ -138,9 +154,9 @@ export async function MessagesPage(_props: StaffPageProps) {
                 </tr>
               </THead>
               <tbody>
-                {(["email", "whatsapp"] as const).map((ch) => (
+                {(["email", "whatsapp", "push"] as const).map((ch) => (
                   <TR key={ch} data-testid={`delivery-${ch}`}>
-                    <TD className="capitalize">{ch === "whatsapp" ? "WhatsApp" : "Email"}</TD>
+                    <TD>{CHANNEL[ch]}</TD>
                     <TD className="text-right tabular-nums">{count(`${ch}.sent`)}</TD>
                     <TD className="text-right tabular-nums">{count(`${ch}.pending`)}</TD>
                     <TD className="text-right tabular-nums">{count(`${ch}.failed`)}</TD>
@@ -158,7 +174,7 @@ export async function MessagesPage(_props: StaffPageProps) {
                   <li key={p.id} className="flex items-start justify-between gap-3 px-5 py-3 text-sm">
                     <div className="min-w-0">
                       <p className="font-medium">
-                        {p.recipient || "Someone"} · {p.channel === "whatsapp" ? "WhatsApp" : "Email"}{" "}
+                        {p.recipient || "Someone"} · {CHANNEL[p.channel] ?? p.channel}{" "}
                         <Badge tone={p.status === "failed" ? "danger" : p.status === "skipped" ? "neutral" : "warning"}>
                           {p.status === "pending" ? `retrying (${p.attempts})` : p.status}
                         </Badge>
