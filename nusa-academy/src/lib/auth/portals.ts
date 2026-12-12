@@ -4,7 +4,7 @@ export type PortalKey = "admin" | "manager" | "coach" | "student" | "parent";
 
 export type NavIcon =
   | "overview" | "users" | "shield" | "audit" | "calendar" | "students"
-  | "account" | "family" | "settings" | "coaches" | "locations";
+  | "account" | "family" | "settings" | "coaches" | "locations" | "programmes";
 
 export interface NavItem {
   href: string;
@@ -12,7 +12,7 @@ export interface NavItem {
   icon: NavIcon;
   /** Hidden unless the user holds this permission (Super Admin holds all). */
   permission?: string;
-  /** Shown in the phone bottom bar (max 4 + Account). */
+  /** Shown in the phone bottom bar (max 4; the rest sit under "More"). */
   mobile?: boolean;
 }
 
@@ -38,8 +38,13 @@ export const PORTALS: Record<PortalKey, Portal> = {
     tagline: "Academy command centre",
     nav: [
       { href: "/admin", label: "Overview", icon: "overview", mobile: true },
-      { href: "/admin/users", label: "Users & roles", icon: "users", mobile: true },
-      { href: "/admin/access", label: "Permissions", icon: "shield", mobile: true },
+      { href: "/admin/students", label: "Students", icon: "students", mobile: true },
+      { href: "/admin/coaches", label: "Coaches", icon: "coaches", mobile: true },
+      { href: "/admin/locations", label: "Locations", icon: "locations", mobile: true },
+      { href: "/admin/programmes", label: "Programmes", icon: "programmes" },
+      { href: "/admin/users", label: "Users & roles", icon: "users" },
+      { href: "/admin/access", label: "Permissions", icon: "shield" },
+      { href: "/admin/settings", label: "Settings", icon: "settings" },
       { href: "/admin/audit", label: "Audit log", icon: "audit" },
     ],
   },
@@ -51,7 +56,12 @@ export const PORTALS: Record<PortalKey, Portal> = {
     tagline: "Academy operations",
     nav: [
       { href: "/manager", label: "Overview", icon: "overview", mobile: true },
-      { href: "/manager/users", label: "Users", icon: "users", permission: "users.view", mobile: true },
+      { href: "/manager/students", label: "Students", icon: "students", permission: "students.view", mobile: true },
+      { href: "/manager/coaches", label: "Coaches", icon: "coaches", permission: "coaches.view", mobile: true },
+      { href: "/manager/locations", label: "Locations", icon: "locations", permission: "locations.manage", mobile: true },
+      { href: "/manager/programmes", label: "Programmes", icon: "programmes", permission: "programmes.manage" },
+      { href: "/manager/users", label: "Users", icon: "users", permission: "users.view" },
+      { href: "/manager/settings", label: "Settings", icon: "settings", permission: "settings.manage" },
       { href: "/manager/audit", label: "Audit log", icon: "audit", permission: "audit.view" },
     ],
   },

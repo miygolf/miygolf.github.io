@@ -27,7 +27,8 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Supabase
 ## Status
 
 **Phase 1 complete** (setup, design system, authentication, roles, full database, RLS).
-Next: Phase 2 — admin dashboard, student, coach and location management.
+**Phase 2 complete** (admin dashboard, settings, students, coaches, locations, programmes & location pricing).
+Next: Phase 3 — availability and bookings.
 
 ## Project layout
 
@@ -40,7 +41,7 @@ supabase/tests/       database + RLS test-suite (runs on plain PostgreSQL)
 src/proxy.ts          session refresh + signed-out redirect
 src/app/              routes: (auth), admin, manager, coach, student, parent, account
 src/components/       design system (ui), app shell, brand
-src/features/         business modules (users, access, audit, overview, journey)
+src/features/         business modules (users, access, audit, overview, journey, locations, programmes, coaches, students, settings)
 src/lib/              supabase clients, auth/access helpers, errors, utils
 tests/e2e/            browser end-to-end checks
 ```
@@ -53,5 +54,6 @@ tests/e2e/            browser end-to-end checks
 | `npm run build` / `npm start` | production build / serve |
 | `npm run typecheck` | TypeScript |
 | `npm run test:db` | migrations + security tests on a throw-away PostgreSQL |
-| `npm run test:e2e` | browser tests (needs local Supabase + running app) |
+| `npm run test:e2e` | Phase 1 browser tests (needs local Supabase + running app) |
+| `npm run test:e2e:phase2` | Phase 2 browser tests (fresh `supabase db reset` first) |
 | `npm run db:setup-sql` | regenerate `supabase/setup_all.sql` after adding a migration |

@@ -35,7 +35,7 @@ insert into public.programmes (id, name, slug, description, category, audience, 
   ('5eed1000-0000-0000-0000-000000000006', 'Playing Lesson', 'playing-lesson', 'On-course coaching and evaluation.', 'playing_lesson', 'all', 'achieve', 240, 3, 450, 6);
 
 insert into public.programme_locations (programme_id, location_id, price_myr)
-select p.id, l.id, case when l.slug = 'putrajaya' and p.slug = 'private-lesson' then 280 else null end
+select p.id, l.id, null::numeric
 from public.programmes p cross join public.locations l
 where p.id::text like '5eed1000%' and l.id::text like '5eed0000%'
   and not (p.slug = 'playing-lesson' and l.slug = 'putrajaya');

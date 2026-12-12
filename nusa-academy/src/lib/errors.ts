@@ -12,6 +12,15 @@ const HINTS: Record<string, string> = {
   SELF_STATUS: "You cannot change your own account status.",
   IMMUTABLE_ROLE: "Super Admin always has every permission.",
   REFUND_EXCEEDS_PAYMENT: "The refund is larger than the amount paid.",
+  NAME_REQUIRED: "A first name is required.",
+  HOURS_OVERLAP: "Opening hours overlap on the same day. Please fix the times.",
+  COACH_HAS_SESSIONS: "This coach has upcoming lessons at this location. Move or cancel them first.",
+  LOCATION_HAS_SESSIONS: "This location has upcoming lessons. Move or cancel them first.",
+  PARENT_NOT_FOUND: "No active parent account uses that email. Ask the parent to sign up as Parent / Guardian first.",
+  STUDENT_NOT_FOUND: "Student not found.",
+  COACH_INACTIVE: "This coach is not active.",
+  SETTING_TYPE: "That value has the wrong type for this setting.",
+  SETTING_RANGE: "That value is not allowed for this setting.",
 };
 
 interface PgLikeError {
@@ -60,4 +69,19 @@ export function echo(formData: FormData, omit: string[] = ["password", "confirm"
     if (typeof v === "string" && !omit.includes(k) && !k.startsWith("$")) out[k] = v;
   });
   return out;
+}
+
+/** ActionState for a form that failed validation: first message + per-field messages + typed values. */
+export function invalid(issues: { path: PropertyKey[]; message: string }[], formData: FormData): ActionState {
+  const fieldErrors: Record<string, string> = {};
+  for (const i of issues) {
+    const k = String(i.path[0] ?? "");
+    if (k && !fieldErrors[k]) fieldErrors[k] = i.message;
+  }
+  return { ok: false, error: issues[0]?.message ?? "Please check the form.", fieldErrors, values: echo(formData) };
+}
+
+/** ActionState for a database/server refusal, keeping typed values. */
+export function failed(error: unknown, formData?: FormData): ActionState {
+  return { ok: false, error: friendlyError(error), values: formData ? echo(formData) : undefined };
 }

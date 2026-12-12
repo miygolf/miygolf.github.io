@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:db": "bash supabase/tests/run_local.sh",
     "test:e2e": "node tests/e2e/phase1.e2e.cjs",
+    "test:e2e:phase2": "node tests/e2e/phase2.e2e.cjs",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:setup-sql": "bash scripts/build-setup-sql.sh"
