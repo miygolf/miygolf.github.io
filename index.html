@@ -412,7 +412,7 @@ const CONFIG = {
     { name: "Single Lesson", duration: "60 min", minutes: 60, price: "RM 250", extraPax: 90, maxPax: 3,
       prices: { "XPark Kota Damansara": "RM 250", "KWASA Driving Range": "RM 250", "XPark PJ South": "RM 250", "Puncak Alam Driving Range": "RM 250", "Semarak Range, Cyberjaya": "RM 250" },
       desc: "One 60-minute coaching lesson, tailored to your swing and your goals. Practice balls are provided for short game only." },
-    { name: "Lesson Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 1,100", desc: "5 lessons at RM 220 each (RM 1,100), or 10 lessons at RM 190 each (RM 1,900). Seniors (50 and above) get an extra 5% off packages. Full prices in the rate card below. Message on WhatsApp to buy a package." },
+    { name: "Lesson Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 1,100", desc: "Promo until 31 January 2027 at KWASA, XPark Kota Damansara and Puncak Alam: 5 lessons at RM 220 each (RM 1,100), or 10 lessons at RM 190 each (RM 1,900). Seniors (50 and above) get an extra 5% off. XPark PJ South and Semarak Range: full price. Full prices in the rate card below. Message on WhatsApp to buy a package." },
     { name: "Junior Single Lesson", duration: "60 min", minutes: 60, price: "RM 150",
       prices: { "XPark Kota Damansara": "RM 150", "KWASA Driving Range": "RM 150", "XPark PJ South": "RM 150", "Puncak Alam Driving Range": "RM 150", "Semarak Range, Cyberjaya": "RM 150" },
       desc: "For golfers under 17. A 60-minute lesson for junior golfers — fundamentals, fun drills and building good habits early." },
@@ -428,7 +428,13 @@ const CONFIG = {
     { lessons: 5, off: 12 },    // RM 220 se-sesi
     { lessons: 10, off: 24 }    // RM 190 se-sesi
   ],
-  seniorOff: 5,   // senior (umur 50 ke atas): tambahan % diskaun untuk pakej dewasa sahaja
+  seniorOff: 5,   // senior (umur 50 ke atas): tambahan % diskaun untuk pakej promo sahaja
+  // Harga pakej ikut lokasi: promo: true = harga promo (diskaun di atas), promo: false = harga penuh (single x bilangan lesson).
+  promoNote: "at KWASA, XPark Kota Damansara and Puncak Alam until 31 January 2027",
+  packageRows: [
+    { label: "KWASA, XPark Kota Damansara, Puncak Alam", short: "promo locations", location: "XPark Kota Damansara", promo: true },
+    { label: "XPark PJ South, Semarak Range", location: "XPark PJ South", promo: false }
+  ],
   // Junior: harga single + pakej (harga pakej = single x bilangan, tolak diskaun, dibundarkan ke RM10)
   junior: { service: "Junior Single Lesson", packages: [ { lessons: 5, off: 0 }, { lessons: 10, off: 5 } ] },   // price: harga tetap (ganti kiraan)
   goodToKnow: [
@@ -584,18 +590,22 @@ CONFIG.services.forEach(s => {
 const single = CONFIG.services.find(x => x.prices);
 if (single && CONFIG.rateRows) {
   const paxCols = Array.from({ length: single.maxPax || 1 }, (_, i) => i + 1);
-  const rateTable = (title, sub, mult, showHours, senior) => el("div", { className: "rate" },
+  const rateTable = (title, sub, rows, showHours) => el("div", { className: "rate" },
     el("h3", { textContent: title }), el("p", { textContent: sub }),
     el("div", { className: "rate-scroll" }, el("table", {},
       el("thead", {}, el("tr", {}, el("th", { textContent: "Location" }), ...paxCols.map(n => el("th", { textContent: n > 1 ? `${n} people` : "1 person" })))),
-      el("tbody", {}, ...CONFIG.rateRows.flatMap(r => [[r.label, mult], ...(senior ? [[senior.label, senior.mult]] : [])].map(([label, m], i) => el("tr", {},
-        el("td", {}, label, showHours && !i ? el("small", { textContent: r.hours }) : ""),
-        ...paxCols.map(n => el("td", { textContent: rm(m === 1 ? amt(lessonPrice(single.name, r.location, n)) : round10(amt(lessonPrice(single.name, r.location, n)) * m)) })))))))));
-  $("rates").append(rateTable(`${single.name} · ${single.duration}`, `Per lesson. Each extra person +${rm(single.extraPax)}. Practice balls are provided for short game only.`, 1, true));
-  (CONFIG.packages || []).forEach(p => $("rates").append(rateTable(`Package · ${p.lessons} lessons` + (p.off ? ` · ${p.off}% off` : ""),
-    `${rm(amt(single.price) * (100 - p.off) / 100)} per lesson for 1 person (single lesson ${single.price}). Total for ${p.lessons} lessons.` + (CONFIG.seniorOff ? ` Seniors (50 and above): extra ${CONFIG.seniorOff}% off, ${p.off + CONFIG.seniorOff}% in total.` : ""),
-    p.lessons * (100 - p.off) / 100, false,
-    CONFIG.seniorOff ? { label: `Seniors 50+ · ${p.off + CONFIG.seniorOff}% off`, mult: p.lessons * (100 - p.off - CONFIG.seniorOff) / 100 } : null)));
+      el("tbody", {}, ...rows.map(r => el("tr", {},
+        el("td", {}, r.label, showHours && r.hours ? el("small", { textContent: r.hours }) : ""),
+        ...paxCols.map(n => el("td", { textContent: rm(r.mult === 1 ? amt(lessonPrice(single.name, r.location, n)) : round10(amt(lessonPrice(single.name, r.location, n)) * r.mult)) }))))))));
+  $("rates").append(rateTable(`${single.name} · ${single.duration}`, `Per lesson. Each extra person +${rm(single.extraPax)}. Practice balls are provided for short game only.`,
+    CONFIG.rateRows.map(r => ({ ...r, mult: 1 })), true));
+  const pkgRows = CONFIG.packageRows || CONFIG.rateRows.map(r => ({ ...r, promo: true }));
+  (CONFIG.packages || []).forEach(p => $("rates").append(rateTable(`Package · ${p.lessons} lessons`,
+    `Promo: ${rm(amt(single.price) * (100 - p.off) / 100)} per lesson (${p.off}% off) for 1 person` + (CONFIG.promoNote ? ` ${CONFIG.promoNote}` : "") + `. Other locations: full price, ${p.lessons} × ${single.price}.` + (CONFIG.seniorOff ? ` Seniors (50 and above) get an extra ${CONFIG.seniorOff}% off the promo price.` : "") + ` Totals for ${p.lessons} lessons.`,
+    pkgRows.flatMap(r => r.promo
+      ? [{ ...r, label: `${r.label} · ${p.off}% off`, mult: p.lessons * (100 - p.off) / 100 },
+         ...(CONFIG.seniorOff ? [{ ...r, label: `Seniors 50+ · ${r.short || r.label} · ${p.off + CONFIG.seniorOff}% off`, mult: p.lessons * (100 - p.off - CONFIG.seniorOff) / 100 }] : [])]
+      : [{ ...r, label: `${r.label} · full price`, mult: p.lessons }]), false)));
   const jr = CONFIG.junior && CONFIG.services.find(x => x.name === CONFIG.junior.service);
   if (jr) {
     const base = amt(jr.price);
