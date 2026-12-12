@@ -1,16 +1,24 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
-/** NUSA mark: a ball flight arc rising to a dot — the journey from Nurture to Achieve. */
-export function LogoMark({ className, inverted = false }: { className?: string; inverted?: boolean }) {
-  // Solid colours (no gradient ids): several logos can be on one page, some hidden.
-  const bg = inverted ? "#ffffff" : "#0a0a0b";
-  const fg = inverted ? "#0a0a0b" : "#d3d7dd";
+/** NUSA mark: a ball flight arc rising to a dot — the journey from Nurture to Achieve.
+ *  Same as the app icon (public/icons/icon.svg): black tile, silver arc and ball. */
+export function LogoMark({ className, onDark = false }: { className?: string; onDark?: boolean }) {
+  // A unique gradient id per logo: several logos can be on one page, some hidden.
+  const id = `nusa-silver-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <svg viewBox="0 0 48 48" className={cn("h-9 w-9", className)} aria-hidden="true">
-      <rect width="48" height="48" rx="12" fill={bg} />
-      <path d="M10 36 C 16 18, 28 11, 37 13" fill="none" stroke={fg} strokeWidth="3.2" strokeLinecap="round" />
-      <circle cx="37.5" cy="13" r="3.6" fill={fg} />
-      <path d="M9 38.5 H 39" stroke={fg} strokeWidth="1.6" strokeLinecap="round" opacity="0.55" />
+      <defs>
+        <linearGradient id={id} x1="0" y1="48" x2="48" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#8e949e" />
+          <stop offset="0.55" stopColor="#f1f2f4" />
+          <stop offset="1" stopColor="#b9bec7" />
+        </linearGradient>
+      </defs>
+      <rect width="48" height="48" rx="10.5" fill="#0a0a0b" />
+      {onDark && <rect x="0.5" y="0.5" width="47" height="47" rx="10" fill="none" stroke="#ffffff" strokeOpacity="0.16" />}
+      <path d="M11.25 34.9 C 16.9 18.4, 28.1 12, 36.75 13.7" fill="none" stroke={`url(#${id})`} strokeWidth="2.8" strokeLinecap="round" />
+      <circle cx="37.1" cy="13.7" r="3.2" fill={`url(#${id})`} />
     </svg>
   );
 }
@@ -19,7 +27,7 @@ export function LogoMark({ className, inverted = false }: { className?: string; 
 export function Logo({ className, onDark = false, compact = false }: { className?: string; onDark?: boolean; compact?: boolean }) {
   return (
     <span className={cn("inline-flex items-center gap-3", className)}>
-      <LogoMark inverted={onDark} />
+      <LogoMark onDark={onDark} />
       {!compact && (
         <span className="leading-none">
           <span className={cn("block text-[1.05rem] font-semibold tracking-[0.32em]", onDark ? "text-white" : "text-ink")}>NUSA</span>

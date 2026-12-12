@@ -7,5 +7,4 @@
   <rect width="512" height="512" rx="112" fill="#0a0a0b"/>
   <path d="M120 372 C 180 196, 300 128, 392 146" fill="none" stroke="url(#s)" stroke-width="30" stroke-linecap="round"/>
   <circle cx="396" cy="146" r="34" fill="url(#s)"/>
-  <path d="M110 400 H 402" stroke="url(#s)" stroke-width="14" stroke-linecap="round" opacity="0.55"/>
 </svg>
