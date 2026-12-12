@@ -282,13 +282,13 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Same templates as production (paste them in Supabase → Authentication → Emails).
+      // Their links use the token_hash flow, so they work on any device.
+      "template": {
+        "confirmation": { "subject": "Confirm your NUSA account", "content_path": "./supabase/templates/confirmation.html" },
+        "invite": { "subject": "You are invited to NUSA Golf Academy", "content_path": "./supabase/templates/invite.html" },
+        "recovery": { "subject": "Reset your NUSA password", "content_path": "./supabase/templates/recovery.html" }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
