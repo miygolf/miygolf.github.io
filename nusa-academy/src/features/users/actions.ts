@@ -114,14 +114,18 @@ export async function resendInviteAction(_prev: ActionState, formData: FormData)
     await requirePermission("users.manage");
     const userId = z.uuid().parse(formData.get("user_id"));
     const supabase = await createClient();
-    const { data: profile } = await supabase.from("profiles").select("email, full_name, status").eq("id", userId).maybeSingle();
+    const { data: profile } = await supabase.from("profiles").select("email, full_name").eq("id", userId).maybeSingle();
     if (!profile?.email) return { ok: false, error: "This person has no email address." };
-    if (profile.status !== "invited") {
-      return { ok: false, error: "This account is already set up. They can use “Forgot password?” on the sign-in page." };
-    }
     const admin = createAdminClient();
     if (!admin) {
       return { ok: false, error: "Inviting needs the server key SUPABASE_SECRET_KEY to be set on the server (see DEPLOYMENT.md)." };
+    }
+    // Only for people who have never signed in (granting a role marks the
+    // profile active, so the profile status cannot tell).
+    const { data: account, error: accountError } = await admin.auth.admin.getUserById(userId);
+    if (accountError || !account?.user) return { ok: false, error: "This account was not found." };
+    if (account.user.last_sign_in_at) {
+      return { ok: false, error: "This account is already set up. They can use “Forgot password?” on the sign-in page." };
     }
     const redirectTo = `${SITE_URL}/auth/callback?next=/reset-password`;
     const { error } = await admin.auth.admin.inviteUserByEmail(profile.email, {

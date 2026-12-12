@@ -164,6 +164,11 @@ async function setup() {
     data: { account_type: 'staff_invite', full_name: 'Nadia Newcoach', pdpa_consent: 'false' },
   });
   if (invErr) throw invErr;
+  // As the Invite form does: the role is granted straight away, which marks
+  // the profile active even though the person has never signed in.
+  psql(`insert into user_roles (user_id, role_id) select p.id, r.id from profiles p, roles r
+        where p.email = 'p7newcoach@nusa.test' and r.key = 'coach'`);
+  psql(`update profiles set status = 'active' where email = 'p7newcoach@nusa.test'`);
   return { admin, leila, file };
 }
 
