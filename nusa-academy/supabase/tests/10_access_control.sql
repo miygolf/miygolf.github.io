@@ -406,27 +406,32 @@ commit;
 
 -- -----------------------------------------------------------------------------
 -- 8. Coaching records: drafts and coach-only notes stay private
+-- (written through the Phase 5 functions; direct writes are refused)
 -- -----------------------------------------------------------------------------
 begin;
 select tests.login('a0000000-0000-0000-0000-000000000003');  -- coach A
 set local role authenticated;
-insert into public.coaching_notes (id, student_id, coach_id, stage, lesson_objectives)
-select 'e0000000-0000-0000-0000-000000000001', s.id, c.id, 'understand', 'Club path'
-from public.students s, public.coaches c
-where s.profile_id = 'a0000000-0000-0000-0000-000000000005' and c.profile_id = 'a0000000-0000-0000-0000-000000000003';
-insert into public.coaching_private_notes (coaching_note_id, coach_notes) values ('e0000000-0000-0000-0000-000000000001', 'Confidence low');
-insert into public.drills (id, title, category, created_by) values ('f0000000-0000-0000-0000-000000000001', 'Gate drill', 'putting', auth.uid());
-insert into public.student_drills (id, drill_id, student_id, coach_id)
-select 'f1000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000001', s.id, c.id
-from public.students s, public.coaches c
-where s.profile_id = 'a0000000-0000-0000-0000-000000000005' and c.profile_id = 'a0000000-0000-0000-0000-000000000003';
 do $$
+declare
+  v_sam uuid := (select s.id from public.students s where s.profile_id = 'a0000000-0000-0000-0000-000000000005');
+  v_note uuid;
+  v_drill uuid;
 begin
+  v_note := public.save_coaching_note(null, v_sam, null, 'understand', (now() at time zone 'Asia/Kuala_Lumpur')::date,
+    'Club path', null, null, null, null, null, 'Confidence low', false);
+  perform set_config('tests.note', v_note::text, false);
+  v_drill := public.save_drill(null, 'Gate drill', 'putting', 'Two tees', 'beginner', null, 10, null, null, 'strengthen', true, true);
+  perform tests.assert((select not is_library from public.drills where id = v_drill), 'a coach''s own drill is not in the academy library');
+  perform set_config('tests.sd', public.assign_drill(v_drill, v_sam, 'Ten in a row', 10, null)::text, false);
   begin
-    insert into public.coaching_notes (student_id, coach_id, stage)
-    select s.id, (select id from public.coaches where profile_id = auth.uid()), 'nurture'
-    from public.students s where s.first_name = 'Jay';
-    perform tests.assert((select count(*) from public.coaching_notes where stage = 'nurture') = 0, 'coach cannot see unassigned students to write notes');
+    perform public.save_coaching_note(null, (select id from public.students where first_name = 'Jay'), null, 'nurture',
+      (now() at time zone 'Asia/Kuala_Lumpur')::date, 'x', null, null, null, null, null, null, false);
+    perform tests.assert(false, 'coach cannot write notes for a student they do not teach');
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.coaching_notes (student_id, coach_id, stage) values (v_sam, app_private.my_coach_id(), 'nurture');
+    perform tests.assert(false, 'coaching notes cannot be written directly');
   exception when insufficient_privilege then null;
   end;
 end $$;
@@ -444,7 +449,9 @@ rollback;
 begin;
 select tests.login('a0000000-0000-0000-0000-000000000003');
 set local role authenticated;
-update public.coaching_notes set published_at = now() where id = 'e0000000-0000-0000-0000-000000000001';
+select public.save_coaching_note(current_setting('tests.note')::uuid,
+  (select s.id from public.students s where s.profile_id = 'a0000000-0000-0000-0000-000000000005'), null, 'understand',
+  (now() at time zone 'Asia/Kuala_Lumpur')::date, 'Club path', null, 'Path is out-to-in', null, null, 3, 'Confidence low', true);
 commit;
 
 begin;
@@ -454,15 +461,23 @@ do $$
 begin
   perform tests.assert((select count(*) from public.coaching_notes) = 1, 'published note visible to student');
   perform tests.assert((select count(*) from public.coaching_private_notes) = 0, 'coach-only notes never visible to student');
-  update public.student_drills set status = 'completed', completed_at = now(), student_feedback = 'Holed 8/10';
+  perform public.log_practice(current_setting('tests.sd')::uuid, (now() at time zone 'Asia/Kuala_Lumpur')::date, 10, null, 80,
+    'Holed 8/10', true, 4);
   perform tests.assert((select status from public.student_drills) = 'completed', 'student marks drill complete');
   begin
-    update public.student_drills set coach_review = 'Great';
+    perform public.review_drill(current_setting('tests.sd')::uuid, 'Great');
     perform tests.assert(false, 'student cannot write the coach review');
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.student_drills set coach_review = 'Great';
+    perform tests.assert(false, 'student cannot write to drills directly');
   exception when insufficient_privilege then null;
   end;
 end $$;
 commit;
+-- Later suites count notifications from a clean start.
+delete from public.notifications;
 
 -- -----------------------------------------------------------------------------
 -- 9. Configurable manager permissions + suspension take effect immediately

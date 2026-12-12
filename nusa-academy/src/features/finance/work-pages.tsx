@@ -84,6 +84,11 @@ export async function AttendancePage({ access, base, coachId, sp }: { access: Ac
                 {l !== undefined && <span className="text-xs text-slate">{l} credit{l === 1 ? "" : "s"} left</span>}
               </div>
               <AttendanceButtons bookingId={b.id} current={mark?.status} notes={mark?.notes} />
+              {!staff && mark && ["present", "late"].includes(mark.status) && (
+                <Link href={`/coach/students/${b.student_id}?tab=notes&booking=${b.id}`} className="inline-block text-sm underline">
+                  Lesson notes
+                </Link>
+              )}
             </li>
           );
         })}

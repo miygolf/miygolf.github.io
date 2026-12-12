@@ -5,6 +5,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { StageBadge } from "@/features/journey/stage-badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { requirePortal } from "@/lib/auth/access";
@@ -28,10 +29,10 @@ export default async function ParentHome({ searchParams }: { searchParams: Promi
   const supabase = await createClient();
   const { data: links, error } = await supabase
     .from("parent_students")
-    .select("relationship, can_book, students(id, first_name, last_name, date_of_birth, is_junior, status, experience_level)")
+    .select("relationship, can_book, students(id, first_name, last_name, date_of_birth, is_junior, status, experience_level, nusa_stage)")
     .eq("parent_id", access.parent_id ?? "");
 
-  type Child = { id: string; first_name: string; last_name: string; date_of_birth: string | null; is_junior: boolean; status: string };
+  type Child = { id: string; first_name: string; last_name: string; date_of_birth: string | null; is_junior: boolean; status: string; nusa_stage: string };
   const children = ((links ?? []) as unknown as { relationship: string; students: Child | null }[]).filter((l) => l.students);
   const ids = children.map((c) => c.students!.id);
 
@@ -91,11 +92,22 @@ export default async function ParentHome({ searchParams }: { searchParams: Promi
                 <div className="mt-4 flex flex-wrap gap-2">
                   {s!.is_junior && <Badge tone="info">Junior</Badge>}
                   <Badge tone={s!.status === "active" ? "success" : "neutral"}>{s!.status}</Badge>
+                  <StageBadge stage={s!.nusa_stage} />
                 </div>
                 <p className="mt-4 flex items-center gap-2 border-t border-mist pt-3 text-sm text-slate">
                   <CalendarDays className="h-4 w-4" aria-hidden="true" />
                   {nb ? `Next lesson ${formatDateTime(nb.starts_at, { weekday: "short" })}` : "No upcoming lessons"}
                 </p>
+                {s!.status === "active" && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <ButtonLink href={`/parent/progress?student=${s!.id}`} size="sm" variant="secondary">
+                      Progress
+                    </ButtonLink>
+                    <ButtonLink href={`/parent/practice?student=${s!.id}`} size="sm" variant="ghost">
+                      Practice
+                    </ButtonLink>
+                  </div>
+                )}
               </Card>
             );
           })}

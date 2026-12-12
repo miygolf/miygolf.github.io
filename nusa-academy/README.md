@@ -30,7 +30,8 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Supabase
 **Phase 2 complete** (admin dashboard, settings, students, coaches, locations, programmes & location pricing).
 **Phase 3 complete** (coach availability & time off, available slots, instant and request booking, approvals, schedule day/week, reschedule & cancellation policy).
 **Phase 4 complete** (packages & purchases, payments with receipt upload and manual verification, receipt PDF, refunds, attendance with credit deduction, coach pay rules, earnings and monthly statements).
-Next: Phase 5 — coaching records, assessments, drills, practice logs and swing video.
+**Phase 5 complete** (NUSA stage, lesson notes with coach-only notes, assessments, milestones, drill library and assignments, practice logs, video consent, resumable swing-video upload with signed playback).
+Next: Phase 6 — student & parent portal completion, notification bell, email/WhatsApp, reports.
 
 ## Project layout
 
@@ -60,4 +61,5 @@ tests/e2e/            browser end-to-end checks
 | `npm run test:e2e:phase2` | Phase 2 browser tests (fresh `supabase db reset` first) |
 | `npm run test:e2e:phase3` | Phase 3 browser tests (fresh `supabase db reset` first) |
 | `npm run test:e2e:phase4` | Phase 4 browser tests (fresh `supabase db reset` first) |
+| `npm run test:e2e:phase5` | Phase 5 browser tests (fresh `supabase db reset` first; needs ffmpeg) |
 | `npm run db:setup-sql` | regenerate `supabase/setup_all.sql` after adding a migration |
