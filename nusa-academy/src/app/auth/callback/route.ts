@@ -18,6 +18,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${origin}${next}`);
     }
   }
+  if (!code && !searchParams.get("error")) {
+    // Implicit-flow link: the session is in the #fragment, which the browser keeps
+    // across this redirect. The finish page reads it in the browser.
+    const finish = new URL("/auth/finish", origin);
+    if (asked) finish.searchParams.set("next", asked);
+    return NextResponse.redirect(finish);
+  }
   return NextResponse.redirect(`${origin}/login?error=link`);
 }
 
