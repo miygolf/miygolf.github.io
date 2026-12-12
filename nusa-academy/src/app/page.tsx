@@ -2,11 +2,20 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Logo, NUSA_STAGES } from "@/components/brand/logo";
+import { AuthHashHandler } from "@/components/auth/auth-hash-handler";
 import { ButtonLink } from "@/components/ui/button";
 import { getAccess, defaultPortalPath } from "@/lib/auth/access";
 import { isSupabaseConfigured } from "@/lib/env";
 
-export default async function Home() {
+type HomeProps = { searchParams: Promise<{ code?: string; token_hash?: string; type?: string }> };
+
+export default async function Home({ searchParams }: HomeProps) {
+  // Auth emails fall back to the Site URL when their redirect is not allowed:
+  // hand the link to the matching auth route instead of showing the landing page.
+  const { code, token_hash, type } = await searchParams;
+  if (code) redirect(`/auth/callback?code=${encodeURIComponent(code)}`);
+  if (token_hash && type) redirect(`/auth/confirm?token_hash=${encodeURIComponent(token_hash)}&type=${encodeURIComponent(type)}`);
+
   if (isSupabaseConfigured) {
     const access = await getAccess();
     if (access) redirect(defaultPortalPath(access));
@@ -14,6 +23,7 @@ export default async function Home() {
 
   return (
     <div className="min-h-dvh bg-ink text-white">
+      {isSupabaseConfigured && <AuthHashHandler />}
       <div className="relative mx-auto flex min-h-dvh max-w-6xl flex-col px-6 py-6 sm:px-10">
         <div className="pointer-events-none absolute right-[-12rem] top-[-10rem] h-[40rem] w-[40rem] rounded-full border border-steel" />
         <div className="pointer-events-none absolute right-[-6rem] top-[-4rem] h-[28rem] w-[28rem] rounded-full border border-steel/60" />
