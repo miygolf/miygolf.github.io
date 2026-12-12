@@ -784,7 +784,7 @@ export async function DrillEditPage({ access, base, id }: { access: Access; base
 // =============================================================================
 type Portal = "student" | "parent";
 
-function KidPicker({ kids, current, path }: { kids: Kid[]; current: string; path: string }) {
+export function KidPicker({ kids, current, path }: { kids: Kid[]; current: string; path: string }) {
   if (kids.length < 2) return null;
   return (
     <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -802,14 +802,14 @@ function KidPicker({ kids, current, path }: { kids: Kid[]; current: string; path
   );
 }
 
-async function pickKid(access: Access, portal: Portal, sp: SP) {
+export async function pickKid(access: Access, portal: Portal, sp: SP) {
   const kids = await familyKids(portal, access);
   const wanted = one(sp, "student");
   const kid = kids.find((k) => k.id === wanted) ?? kids[0] ?? null;
   return { kids, kid };
 }
 
-function NoKid({ portal }: { portal: Portal }) {
+export function NoKid({ portal }: { portal: Portal }) {
   return (
     <Alert tone="info">
       {portal === "parent" ? "No junior is linked to your account yet." : "Your student profile is not set up yet. Please contact the academy."}

@@ -1,4 +1,5 @@
 "use server";
+import { kickOutbox } from "@/lib/notify/outbox";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -9,7 +10,10 @@ import { createClient } from "@/lib/supabase/server";
 import { WEEKDAYS } from "@/features/locations/constants";
 import { isYmd, zonedIso } from "./time";
 
-const refresh = () => revalidatePath("/", "layout");
+const refresh = () => {
+  revalidatePath("/", "layout");
+  kickOutbox();
+};
 const hm = z.string().regex(/^\d{2}:\d{2}$/);
 
 /** Only same-site paths are accepted as a place to go back to. */

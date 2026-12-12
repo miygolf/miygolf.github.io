@@ -1,4 +1,5 @@
 "use server";
+import { kickOutbox } from "@/lib/notify/outbox";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -8,7 +9,10 @@ import { checked, safePath, staffBase, text } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { ATTENDANCE, PAY_RULE_TYPES } from "./constants";
 
-const refresh = () => revalidatePath("/", "layout");
+const refresh = () => {
+  revalidatePath("/", "layout");
+  kickOutbox();
+};
 const keys = <T extends readonly { key: string }[]>(list: T) => list.map((x) => x.key) as [string, ...string[]];
 const fail = (msg: string, fd: FormData): ActionState => ({ ok: false, error: msg, values: echo(fd) });
 

@@ -568,6 +568,11 @@ export async function MyBookingsPage({ access, portal, sp }: { access: Access; p
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <StatusBadge status={b.status} />
                   <BookingSummary b={b} showStudent={multi} />
+                  {b.status === "confirmed" && (
+                    <a href={`/api/calendar/${b.id}`} download className="inline-flex w-fit items-center gap-1.5 text-xs text-slate underline-offset-2 hover:text-ink hover:underline">
+                      <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Add to my calendar
+                    </a>
+                  )}
                 </div>
                 {actions(b)}
               </li>

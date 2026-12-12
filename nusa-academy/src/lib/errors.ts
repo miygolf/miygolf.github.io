@@ -92,6 +92,12 @@ const HINTS: Record<string, string> = {
   VIDEO_DATE: "The recording date is not valid.",
   VIDEO_PENDING_LIMIT: "You have too many unfinished uploads. Wait a day, or finish one first.",
   VIDEO_NOT_UPLOADED: "The video file has not finished uploading.",
+  MESSAGE_REQUIRED: "Write the message (up to 1,000 characters).",
+  AUDIENCE_INVALID: "Choose who should get this announcement.",
+  LINK_INVALID: "The link must be a page in this app, starting with / (for example /student/book).",
+  LOCATION_INVALID: "That location no longer exists.",
+  RETRY_STATE: "Only failed or skipped messages can be sent again.",
+  REPORT_RANGE: "Choose a period of up to one year, with the end on or after the start.",
 };
 
 interface PgLikeError {

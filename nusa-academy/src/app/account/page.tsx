@@ -13,6 +13,7 @@ import { PORTALS, portalsForRoles } from "@/lib/auth/portals";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
 import { givePdpaConsent, withdrawConsent } from "./actions";
+import { PreferencesForm } from "@/features/notifications/forms";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "My account" };
@@ -30,13 +31,14 @@ export default async function AccountPage() {
   if (portals.length === 0) redirect("/account/pending");
 
   const supabase = await createClient();
-  const [{ data: profile }, { data: consents }] = await Promise.all([
-    supabase.from("profiles").select("full_name, email, phone, preferred_language").eq("id", access.user_id).single(),
+  const [{ data: profile }, { data: consents }, { data: wa }] = await Promise.all([
+    supabase.from("profiles").select("full_name, email, phone, preferred_language, notify_email, notify_whatsapp").eq("id", access.user_id).single(),
     supabase
       .from("consent_records")
       .select("id, consent_type, policy_version, granted_at, withdrawn_at, student_id")
       .eq("profile_id", access.user_id)
       .order("granted_at", { ascending: false }),
+    supabase.from("system_settings").select("value").eq("key", "notifications.whatsapp_enabled").maybeSingle(),
   ]);
 
   return (
@@ -51,10 +53,24 @@ export default async function AccountPage() {
         </Alert>
       )}
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card>
-          <CardHeader title="Profile" />
-          <CardBody>{profile && <ProfileForm profile={profile} />}</CardBody>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Profile" />
+            <CardBody>{profile && <ProfileForm profile={profile} />}</CardBody>
+          </Card>
+          <Card id="notifications">
+            <CardHeader title="Notifications" description="How the academy reaches you." />
+            <CardBody>
+              {profile && (
+                <PreferencesForm
+                  initial={{ notify_email: profile.notify_email, notify_whatsapp: profile.notify_whatsapp }}
+                  whatsappOffered={wa?.value === true}
+                  hasPhone={Boolean(profile.phone)}
+                />
+              )}
+            </CardBody>
+          </Card>
+        </div>
         <div className="space-y-6">
           <Card>
             <CardHeader title="Roles" description="Granted by the academy." />
