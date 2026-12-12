@@ -22,7 +22,7 @@ export default async function StudentHome() {
   const nowIso = new Date().toISOString();
 
   const [student, coaches, bookings, balances, note, drills] = await Promise.all([
-    supabase.from("students").select("first_name, experience_level, handicap, goals").eq("id", sid).single(),
+    supabase.from("students").select("first_name, experience_level, handicap, goals, nusa_stage").eq("id", sid).single(),
     supabase.from("student_coaches").select("is_primary, coaches(display_name, title)").eq("student_id", sid),
     supabase
       .from("bookings")
@@ -56,7 +56,11 @@ export default async function StudentHome() {
       <PageHeader eyebrow="Your NUSA Journey" title={`Hi, ${student.data?.first_name ?? access.full_name}`} description={student.data?.goals ?? "Set your goals with your coach at your first lesson."} />
       <Card className="mb-6">
         <CardBody>
-          <JourneyRail current={latest?.stage} />
+          <JourneyRail current={student.data?.nusa_stage ?? "nurture"} />
+          <div className="mt-4 flex flex-wrap gap-2">
+            <ButtonLink href="/student/progress" size="sm" variant="secondary">Progress & videos</ButtonLink>
+            <ButtonLink href="/student/practice" size="sm" variant="ghost">My drills</ButtonLink>
+          </div>
         </CardBody>
       </Card>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
@@ -86,7 +90,7 @@ export default async function StudentHome() {
           )}
         </Card>
         <Card>
-          <CardHeader title="Latest coaching feedback" />
+          <CardHeader title="Latest coaching feedback" action={latest ? <ButtonLink href="/student/progress?tab=notes" size="sm" variant="ghost">All notes</ButtonLink> : undefined} />
           {latest ? (
             <CardBody className="space-y-3">
               <div className="flex items-center gap-2">

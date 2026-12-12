@@ -440,6 +440,24 @@ do $$ begin
   perform tests.assert(app_private.has_video_consent(tests.siti()), 'staff-recorded consent counts');
 end $$;
 
+-- Consent status: only for students the caller can see.
+begin;
+select tests.login('a0000000-0000-0000-0000-000000000005');  -- Sam
+set local role authenticated;
+do $$ begin
+  perform tests.assert((select array_agg(x) from public.video_consent_status(array[tests.sam(), tests.siti()]) x) = array[tests.sam()],
+    'family sees consent only for their own student');
+end $$;
+commit;
+begin;
+select tests.login('a0000000-0000-0000-0000-000000000003');  -- Coach A teaches Sam and Siti
+set local role authenticated;
+do $$ begin
+  perform tests.assert((select count(*) from public.video_consent_status(array[tests.sam(), tests.siti(), tests.kay()])) = 2,
+    'coach sees consent for their students only');
+end $$;
+commit;
+
 -- -----------------------------------------------------------------------------
 -- 8. Swing videos
 -- -----------------------------------------------------------------------------

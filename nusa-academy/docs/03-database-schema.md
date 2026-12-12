@@ -21,6 +21,9 @@ rows change — `updated_at` kept current by trigger. Row Level Security is enab
 | `…1100_auth_rpc_audit` | sign-up trigger, `get_my_access`, role RPCs, `register_junior`, bootstrap, audit triggers |
 | `…1200_storage` | private buckets and storage policies |
 | `…1300_phase2_admin` | student contact fields, staff-recorded consent, admin RPCs, hours/location/coach guards, settings guard, extra audit triggers |
+| `…1400_phase3_booking` | availability, slots and booking RPCs, booking guards |
+| `…1500_phase4_finance` | packages, payments, refunds, attendance, credits and coach pay RPCs; write lock on money tables |
+| `…1600_phase5_coaching` | `students.nusa_stage`, coaching RPCs, write lock on coaching tables, video upload tickets and storage rules, audit triggers |
 
 ## 1. Identity & access
 
@@ -95,9 +98,11 @@ rows change — `updated_at` kept current by trigger. Row Level Security is enab
 | `assessments` | NUSA-stage assessments with flexible `scores` JSON; shared when `shared_at` set |
 | `student_milestones` | goals and achievements per stage |
 | `drills` | library (9 categories, difficulty, reps, duration, video) — academy-wide or coach-personal |
-| `student_drills` | personalised assignment; students may only change progress/feedback (guard trigger) |
+| `student_drills` | personalised assignment; written only through RPCs (assign, edit, cancel, practice, review) |
 | `practice_logs` | each practice session a student logs |
-| `swing_videos` | file metadata + coach feedback; size/mime checked; `is_shared` |
+| `swing_videos` | file metadata + coach feedback; size/mime checked; `is_shared`; status `uploading` → `ready` (only the uploader sees an unfinished upload) |
+
+`students.nusa_stage` (with `stage_changed_at`) is the student's current NUSA stage; only their coach or coaching staff change it.
 
 ## 8. Remuneration & notifications
 
@@ -119,6 +124,8 @@ either fully succeed or fully roll back:
 * Phase 2 (built): `staff_create_student` (student + consent records together), `link_guardian`, `assign_student_coach`, `set_primary_coach_location`, `set_location_hours` (replace a week at once), `set_programme_locations`, `location_summary`, `admin_overview`.
 * Phase 3 (built): `get_available_slots`, `booking_mode`, `book_lesson` (instant or request), `staff_book`, `approve_booking`, `reject_booking`, `cancel_booking`, `reschedule_booking`, `set_coach_availability`; guards on overlapping availability and on time off over booked lessons.
 * Phase 4 (built): `set_package_scope`, `purchase_package`, `sell_package`, `cancel_purchase`, `run_package_expiry`, `submit_payment`, `verify_payment` (receipt number, starts the package), `reject_payment`, `record_refund`, `adjust_credits`, `extend_package`, `student_credits`, `mark_attendance` (credit per policy, earnings), `calculate_coach_earnings`, `generate_coach_statement`, `adjust_earning`, `approve_coach_statement`, `mark_statement_paid`. Money tables (purchases, payments, refunds, attendance, earnings, statements) accept writes only through these functions.
+
+* Phase 5 (built): `set_student_stage`, `save_coaching_note` (with coach-only notes, share once), `delete_coaching_note`, `save_assessment` (scores 1–10, shared handicap updates the student), `delete_assessment`, `save_milestone`, `set_milestone_achieved`, `delete_milestone`, `save_drill`, `assign_drill`, `update_drill_assignment`, `cancel_drill_assignment`, `review_drill`, `log_practice`, `delete_practice_log`, `give_video_consent`, `video_consent_status`, `start_video_upload` (upload ticket: the only path storage accepts), `finish_video_upload` (checks the file arrived), `save_video_feedback`, `delete_swing_video`. Coaching tables accept writes only through these functions.
 
 ## Testing the schema
 

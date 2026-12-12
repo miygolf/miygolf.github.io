@@ -1,6 +1,6 @@
 import {
   Building2, CalendarDays, ClipboardList, Home, LayoutDashboard, MapPin, Settings, ShieldCheck,
-  UserCircle2, Users, UsersRound, Dumbbell, Layers, CalendarPlus, Clock, Inbox, Package, Wallet, ClipboardCheck, Banknote, type LucideIcon,
+  UserCircle2, Users, UsersRound, Dumbbell, Layers, CalendarPlus, Clock, Inbox, Package, Wallet, ClipboardCheck, Banknote, ListChecks, TrendingUp, Target, type LucideIcon,
 } from "lucide-react";
 import type { NavIcon } from "@/lib/auth/portals";
 
@@ -24,5 +24,8 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   payments: Wallet,
   attendance: ClipboardCheck,
   earnings: Banknote,
+  drills: ListChecks,
+  progress: TrendingUp,
+  practice: Target,
 };
 export const AcademyIcon = Building2;

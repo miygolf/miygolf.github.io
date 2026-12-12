@@ -931,6 +931,16 @@ begin
 end;
 $$;
 
+-- Which of these students have video consent (only students the caller can see).
+create or replace function public.video_consent_status(p_student_ids uuid[])
+returns setof uuid
+language sql stable security definer set search_path = ''
+as $$
+  select sid from unnest(coalesce(p_student_ids, '{}')) sid
+  where coalesce(app_private.can_view_student(sid), false)
+    and app_private.has_video_consent(sid);
+$$;
+
 -- -----------------------------------------------------------------------------
 -- 11. Swing videos
 -- Upload: start_video_upload makes the record (status uploading) and returns
@@ -1157,6 +1167,7 @@ revoke all on function public.start_video_upload(uuid, text, bigint, text, publi
 revoke all on function public.finish_video_upload(uuid, numeric) from public, anon;
 revoke all on function public.save_video_feedback(uuid, text, text, boolean, text, public.camera_angle, text) from public, anon;
 revoke all on function public.delete_swing_video(uuid) from public, anon;
+revoke all on function public.video_consent_status(uuid[]) from public, anon;
 
 grant execute on function public.set_student_stage(uuid, public.nusa_stage) to authenticated;
 grant execute on function public.save_coaching_note(uuid, uuid, uuid, public.nusa_stage, date, text, text, text, text, text, integer, text, boolean, uuid) to authenticated;
@@ -1178,3 +1189,4 @@ grant execute on function public.start_video_upload(uuid, text, bigint, text, pu
 grant execute on function public.finish_video_upload(uuid, numeric) to authenticated;
 grant execute on function public.save_video_feedback(uuid, text, text, boolean, text, public.camera_angle, text) to authenticated;
 grant execute on function public.delete_swing_video(uuid) to authenticated;
+grant execute on function public.video_consent_status(uuid[]) to authenticated;

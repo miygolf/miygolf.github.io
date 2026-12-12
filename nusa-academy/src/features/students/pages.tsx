@@ -236,7 +236,16 @@ export async function StudentDetailPage({ access, base, id, created }: StaffPage
         ]
           .filter(Boolean)
           .join(" · ")}
-        actions={<Badge tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Badge>}
+        actions={
+          <>
+            <Badge tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Badge>
+            {can(access, "coaching.view_all") && (
+              <ButtonLink href={`${base}/students/${s.id}/coaching`} size="sm" variant="secondary">
+                Coaching record
+              </ButtonLink>
+            )}
+          </>
+        }
       />
       {created && (
         <Alert tone="success" className="mb-6">

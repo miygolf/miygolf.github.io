@@ -9,9 +9,38 @@ role-permission tests, database verification, documentation, roadmap update.
 | **2** | Admin dashboard (figures, system settings) · student management · coach management · location management (hours, closures, facilities, programmes & location pricing) | ✅ **Complete** — see below |
 | **3** | Availability management · booking calendar (day/week) · manual booking + approval queue · automatic booking · `get_available_slots` · reschedule/cancel policy | ✅ **Complete** — see below |
 | **4** | Packages & purchases · payments (manual verification, receipts PDF) · refunds · attendance + credit deduction · coach pay rules, earnings, monthly statements | ✅ **Complete** — see below |
-| 5 | Coaching records (NUSA stages) · assessments · milestones · drill library & assignments · practice logs · swing video upload (resumable) & signed playback | Next |
-| 6 | Student portal & parent portal completion · in-app notifications + email/WhatsApp outbox worker · reports & exports | Planned |
+| **5** | Coaching records (NUSA stages) · assessments · milestones · drill library & assignments · practice logs · swing video upload (resumable) & signed playback | ✅ **Complete** — see below |
+| 6 | Student portal & parent portal completion · in-app notifications + email/WhatsApp outbox worker · reports & exports | Next |
 | 7 | PWA (service worker, offline public pages, install, push) · security review & penetration checklist · mobile testing · performance · production deployment & backups · data-retention clean-up job (archived students, withdrawn consents) | Planned |
+
+## Phase 5 — delivered
+
+**Database (migration `…1600_phase5_coaching`)**
+- Coaching tables (notes, coach-only notes, assessments, milestones, drills, assignments, practice logs, swing videos) are now written **only** through functions that check permissions inside. A coach may record only for students they teach (assigned, or with a lesson); staff need *Manage coaching records*. Managers keep *View all coaching records*, which no longer shows coach-only notes.
+- NUSA stage: `students.nusa_stage` set with `set_student_stage`; moving up notifies the family.
+- Lesson notes: `save_coaching_note` (one note per lesson, date in the last year, sharing needs some feedback, a shared note stays shared, first share notifies the family; coach-only notes kept in their own table), `delete_coaching_note` (drafts only, unless coaching staff).
+- Assessments: `save_assessment` (type, up to 20 scored areas 1–10, strengths / to improve / goals / summary, handicap −10 to 54 — sharing the latest one updates the student's handicap), `delete_assessment` (not once shared).
+- Milestones: `save_milestone`, `set_milestone_achieved` (notifies), `delete_milestone` (a reached milestone stays on the record).
+- Drill library: `save_drill` (https links only; only *Manage drill library* puts a drill in the academy library — a coach's own drills stay personal). Assignments: `assign_drill` (active drill and student, no duplicate open assignment, due date within a year, notifies), `update_drill_assignment`, `cancel_drill_assignment`, `review_drill` (closes it and notifies). Practice: `log_practice` (student or guardian; last 60 days; repetitions or minutes; can mark done, which notifies the coach), `delete_practice_log` (own entries).
+- Video consent: `give_video_consent` (adult student or guardian in the app; staff record paper / email / verbal consent with who gave it), `video_consent_status`.
+- Swing videos: `start_video_upload` gives an upload ticket (consent, MP4 / MOV / WEBM, size up to `videos.max_upload_mb`, at most 5 unfinished uploads); storage accepts a file **only** at that ticket's path from the same person; `finish_video_upload` checks the file arrived, marks it ready and notifies; `save_video_feedback`; `delete_swing_video` (the app deletes the file first — storage allows it for the same people). Playback only through short-lived signed links, which storage signs only for videos the person may see; coach-only videos are never signed for the family.
+- Every change audited.
+
+**App**
+- Coach: **Students** (my students, drills waiting for review) and a student page with the NUSA stage and tabs **Lesson notes**, **Assessments**, **Milestones**, **Drills**, **Videos**; **Drill library** (academy drills + my own). Attendance has a **Lesson notes** link after marking present / late.
+- Super Admin / Manager: student **Coaching record** (view with *View all coaching records*, edit with *Manage coaching records*; staff choose the coach), staff record video consent, **Drill library** (*Manage drill library*).
+- Student and Parent: **Progress** (journey rail, milestones, shared notes and assessments, swing videos with coach feedback, consent, own uploads) and **Practice** (drills, how-to, log practice, mark done, coach reviews). Parents switch between juniors. Home pages show the stage.
+- Video upload: resumable (6 MB chunks straight to private storage, resumes after a dropped connection, fresh sign-in token on each request), progress bar, cancel; the duration is read on the phone.
+
+**Verification**
+- `npm run test:db`: Phase 1–4 suites + new Phase 5 suite (stage, notes, assessments, milestones, drills, assignments and practice, consent, upload tickets and storage rules, write lock, audit) — passing; `setup_all.sql` regenerated.
+- `npm run test:e2e:phase5`: 59 browser checks — passing (coach sets the stage; lesson notes from the attendance link with coach-only notes, draft hidden from the student, empty share refused; assessment with scores updates the handicap; milestone reached; coach and library drills, https rule; assign, duplicate refused; student logs practice on a phone and marks done; coach reviews; student sees only shared records; consent required then given; a 9 MB video uploaded in resumable chunks, signed playback, not reachable without a link; coach feedback; coach-only video not signed for the student; upload without a ticket refused; another coach blocked; manager view only; parent sees only their junior and gives consent; student deletes their video and file).
+- Phase 1–4 browser suites re-run — passing. `npm run typecheck` and `npm run build` — passing.
+
+**Known limits**
+- Supabase Free plan accepts files up to **50 MB** each: set *Settings → videos.max_upload_mb* to 50 there (Pro plan allows larger).
+- Drill demo videos are links (https), not uploads.
+- Notifications are in-app records; the bell and email/WhatsApp arrive in Phase 6.
 
 ## Phase 4 — delivered
 
