@@ -14,9 +14,15 @@ separate Supabase project** for NUSA — do not reuse another app's project.
    - Site URL: your Vercel address, e.g. `https://nusa-academy.vercel.app`
    - Redirect URLs: `https://nusa-academy.vercel.app/**` (add your own domain later)
 4. **Authentication → Sign In / Providers → Email**: keep *Confirm email* ON for production.
-5. **Authentication → Emails → SMTP**: set up custom SMTP (e.g. Resend, Brevo, Amazon SES)
+5. **Authentication → Emails → Templates**: for **Confirm signup**, **Invite user** and
+   **Reset password**, replace the message body with the matching file in
+   `supabase/templates/` (`confirmation.html`, `invite.html`, `recovery.html`). Their links
+   use the token_hash flow, so they work even when the email is opened on another phone
+   or in the Gmail app. With Supabase's default templates a reset link only works in the
+   browser that asked for it.
+6. **Authentication → Emails → SMTP**: set up custom SMTP (e.g. Resend, Brevo, Amazon SES)
    before launch. The built-in mailer only sends a few emails per hour.
-6. **Project Settings → API Keys**: copy the **Project URL**, the **publishable key**
+7. **Project Settings → API Keys**: copy the **Project URL**, the **publishable key**
    (`sb_publishable_…`) and the **secret key** (`sb_secret_…`). The secret key goes
    only into Vercel's environment variables.
 
