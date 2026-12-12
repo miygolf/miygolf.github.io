@@ -387,13 +387,15 @@ begin
     perform tests.assert(false, 'payer cannot create a verified payment');
   exception when insufficient_privilege then null;
   end;
-  insert into public.payments (student_id, method_id, amount_myr, reference, submitted_by)
-  values (v_sam, v_bank, 250, 'DuitNow 123', auth.uid());
-  update public.payments set status = 'verified';
-  perform tests.assert((select status from public.payments) = 'submitted', 'payer cannot verify own payment (update silently filtered)');
+  -- Since Phase 4 payers (and staff) cannot write payments directly at all:
+  -- proof goes through submit_payment, which always stores 'submitted'.
   begin
-    insert into public.payments (student_id, method_id, amount_myr, submitted_by)
-    select s.id, v_bank, 10, auth.uid() from public.students s where false;  -- cannot even see others
+    insert into public.payments (student_id, method_id, amount_myr, reference, submitted_by)
+    values (v_sam, v_bank, 250, 'DuitNow 123', auth.uid());
+    perform tests.assert(false, 'payer cannot insert payments directly');
+  exception when insufficient_privilege then null;
+  end;
+  begin
     insert into public.payments (student_id, method_id, amount_myr, submitted_by)
     values (gen_random_uuid(), v_bank, 10, auth.uid());
     perform tests.assert(false, 'payer cannot submit payment for another student');
