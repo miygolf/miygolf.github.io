@@ -1,0 +1,189 @@
+# A. System Architecture — NUSA Golf Academy Platform
+
+> **The NUSA Journey:** Nurture → Understand → Strengthen → Achieve
+
+## 1. Goals that drive the architecture
+
+| Goal | Architectural answer |
+|---|---|
+| One academy, many locations, coaches, programmes | Single Postgres database, location is a first-class dimension on sessions, pricing and availability |
+| Five role-based portals | One Next.js app, five route areas (`/admin`, `/manager`, `/coach`, `/student`, `/parent`) sharing one design system and feature modules |
+| Data must be safe even if the UI has a bug | Row Level Security (RLS) on **every** table; the browser only ever holds the user's own JWT |
+| No double bookings, ever | Postgres exclusion constraints (`btree_gist`) + transaction-safe booking functions with advisory locks |
+| Grow without rebuilding | Modular feature folders, config tables instead of hard-coded rules (permissions, pay rules, settings, payment methods), outbox tables for email/WhatsApp/push and payment gateway webhooks |
+| PDPA compliance | Consent records, guardian consent for juniors, private storage, audit trails, minimum-necessary access |
+
+## 2. High-level diagram
+
+```mermaid
+flowchart LR
+  subgraph Client["Browser / Installed PWA"]
+    UI["Next.js React UI<br/>(Server + Client Components)"]
+    SW["Service worker<br/>(public assets only)"]
+  end
+
+  subgraph Vercel["Vercel (Node runtime)"]
+    PX["proxy.ts<br/>session refresh + route guard"]
+    RSC["Server Components<br/>data reads with user JWT"]
+    SA["Server Actions / Route Handlers<br/>validated writes (zod)"]
+    ADM["Admin client (service role)<br/>server-only: invites, webhooks"]
+  end
+
+  subgraph Supabase
+    AUTH["Supabase Auth"]
+    PG[("PostgreSQL<br/>RLS · constraints · RPC")]
+    ST["Storage<br/>private buckets"]
+    EF["Edge Functions / cron<br/>reminders · outbox · gateway webhooks"]
+  end
+
+  UI --> PX --> RSC
+  UI --> SA
+  RSC -->|user JWT| PG
+  SA -->|user JWT| PG
+  SA --> ADM -->|service role| AUTH
+  UI -->|signed URL upload/download| ST
+  AUTH --> PG
+  PG --> EF
+  EF -->|email / WhatsApp / Web Push| Ext["External providers"]
+  GW["Malaysian payment gateway<br/>(future)"] -->|signed webhook| EF
+```
+
+## 3. Layers
+
+### 3.1 Presentation (Next.js App Router, TypeScript, Tailwind CSS)
+
+```
+src/
+  app/
+    (auth)/login, signup, forgot-password, reset-password   public pages
+    auth/callback, auth/confirm, auth/signout              auth route handlers
+    admin/      Super Admin portal
+    manager/    Manager portal
+    coach/      Coach portal
+    student/    Student portal
+    parent/     Parent / Guardian portal
+    account/    profile, consents, security (any signed-in user)
+  components/
+    ui/         design system primitives (Button, Card, Table, Dialog …)
+    shell/      AppShell, Sidebar, BottomNav, PortalSwitcher
+    brand/      Logo, NUSA Journey badges
+  features/     one folder per business module (users, locations, bookings …)
+                each with queries.ts (reads), actions.ts (server actions), components
+  lib/
+    supabase/   client.ts (browser), server.ts (RSC/actions), admin.ts (server-only)
+    auth/       session context, role → portal mapping, guards
+    validation/ shared zod schemas
+  types/        generated database types
+proxy.ts        (Next 16 "middleware") refreshes the session cookie and guards routes
+```
+
+* **Reads** happen in Server Components using the signed-in user's JWT, so RLS decides
+  what comes back. No API layer duplicates the rules.
+* **Writes** go through Server Actions that validate input with zod and then either
+  write directly (RLS checks it again) or call a Postgres function (RPC) when the
+  write spans several tables and must be atomic (bookings, credit ledger, payments).
+* The **service-role key** is used only in `lib/supabase/admin.ts`, which imports
+  `server-only`, so a build fails if it is ever pulled into browser code. It is used
+  for: inviting staff, payment-gateway webhooks, scheduled jobs.
+
+### 3.2 Data (Supabase PostgreSQL)
+
+* UUID primary keys everywhere, `created_at` / `updated_at` on every table,
+  `updated_at` maintained by trigger.
+* Enums for closed vocabularies (booking status, NUSA stage, drill category…);
+  lookup tables for anything an admin should be able to extend (roles, permissions,
+  payment methods, facilities, settings).
+* Business rules that protect money and time live **in the database**:
+  - exclusion constraints stop overlapping sessions for a coach or facility,
+    and overlapping bookings for a student;
+  - the credit ledger is append-only; balances are derived, never typed in;
+  - audit triggers write `audit_logs` for every change to sensitive tables.
+* Helper functions in a private schema (`app_private`) answer "who am I?"
+  questions for RLS: `has_permission()`, `my_student_ids()`, `my_coach_id()`,
+  `coach_student_ids()`. They are `SECURITY DEFINER`, `STABLE`, fixed `search_path`,
+  and not exposed through the REST API.
+
+### 3.3 Storage (Supabase Storage)
+
+| Bucket | Public? | Contents | Access |
+|---|---|---|---|
+| `swing-videos` | No | `{student_id}/{video_id}.{ext}` | RLS on `storage.objects` mirrors `swing_videos` row access; delivered by short-lived signed URLs |
+| `payment-receipts` | No | `{payment_id}/{file}` | payer + finance staff |
+| `drill-media` | No | drill demonstration videos | any signed-in user (read), coaches/staff (write) |
+| `avatars` | No | profile photos | signed-in users |
+
+Video uploads use resumable (TUS) upload from the phone, 500 MB limit per file
+(configurable), MP4/MOV/WebM only, with client-side size check before upload.
+
+### 3.4 Background work (Edge Functions + `pg_cron`, Phase 6–7)
+
+* `notification_outbox` rows are created by triggers. A worker sends email /
+  WhatsApp / Web Push and records the result. Providers can be swapped without
+  touching business code.
+* Daily jobs: lesson reminders (24h before), package-expiry warnings, mark
+  expired packages, low-credit alerts.
+* Payment gateway (e.g. Billplz, toyyibPay, iPay88, Stripe MY, Curlec):
+  checkout is created server-side, the gateway's signed webhook marks the
+  payment verified. The browser is never trusted to say "paid".
+
+## 4. Security model (summary — details in `04-roles-permissions.md`)
+
+1. **Authentication**: Supabase Auth (email + password, magic link, password reset).
+   Session stored in HTTP-only cookies via `@supabase/ssr`; refreshed by `proxy.ts`.
+2. **Authorisation**, three layers:
+   * Route layer: `proxy.ts` sends signed-out users to `/login`; each portal layout
+     checks the user holds that portal's role.
+   * Action layer: server actions re-check permission before writing.
+   * **Database layer (authoritative)**: RLS on every table. Even a bug in the UI
+     cannot leak another family's data.
+3. **Least privilege**: coaches see only their students; parents only linked
+   children; academy-wide finance needs `finance.view`.
+4. **Privilege escalation guard**: only a Super Admin can grant the Super Admin or
+   Manager role or change role permissions. Public sign-up can only create
+   Student or Parent accounts — the trigger ignores any other role in metadata.
+5. **Audit**: `audit_logs` (append-only) for users/roles, bookings, packages,
+   credits, payments, refunds, pay rules, settings.
+
+## 5. PDPA (Personal Data Protection Act 2010, Malaysia)
+
+| Principle | How the platform meets it |
+|---|---|
+| General / Consent | Explicit consent checkbox at sign-up, stored in `consent_records` with policy version and timestamp |
+| Notice & Choice | Privacy notice page; separate optional consents for marketing and use of swing videos for coaching content |
+| Disclosure | Data only shared within the academy's coaching relationship; RLS enforces it |
+| Security | RLS, private buckets, signed URLs, HTTPS, audit logs, no private data in offline cache |
+| Retention | `status = archived` for leavers; retention job (Phase 7) anonymises archived students after the configured period |
+| Data Integrity | Users can update their own profile; staff changes are audited |
+| Access | Users can view their data in the portal; export on request (Phase 7) |
+| Juniors (<18) | Junior profiles are created and managed by a parent/guardian, who records guardian consent before bookings or videos are allowed |
+
+## 6. Backup & recovery strategy
+
+* Supabase daily backups (Pro plan: 7 days; enable Point-in-Time Recovery when
+  revenue justifies it).
+* Weekly logical backup (`pg_dump`) via GitHub Action to encrypted storage owned
+  by the academy (Phase 7).
+* All schema changes are migrations in `supabase/migrations`, so the database can
+  be rebuilt from Git at any time.
+* Storage: videos are re-creatable only from backups — bucket backup script in Phase 7.
+
+## 7. Environments
+
+| Env | Supabase project | Vercel | Purpose |
+|---|---|---|---|
+| Local | `supabase start` (Docker) or plain Postgres for SQL tests | `npm run dev` | development, seed data |
+| Preview | separate "nusa-staging" project | Vercel preview deployments per branch | testing with seed data |
+| Production | "nusa-production" project | `main` branch | real academy data, **never seeded** |
+
+## 8. Key technology choices
+
+| Concern | Choice | Why |
+|---|---|---|
+| Framework | Next.js 16 App Router | Server Components keep data access server-side; Vercel-native |
+| Auth/session | `@supabase/ssr` cookies | works with RSC, server actions and proxy |
+| Styling | Tailwind CSS v4 with design tokens in CSS | one source of truth for the black/white/silver system |
+| Fonts | Geist Sans / Geist Mono (self-hosted via npm) | modern sports-tech feel, no runtime font fetch |
+| Icons | lucide-react | consistent stroke icons |
+| Validation | zod | same schema for forms and server actions |
+| Charts (Phase 2) | Recharts | lightweight, accessible SVG charts |
+| Dates | native `Intl` + `Asia/Kuala_Lumpur` | all times stored as `timestamptz`, shown in academy time zone |

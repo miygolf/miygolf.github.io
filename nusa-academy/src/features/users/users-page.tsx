@@ -1,0 +1,143 @@
+import { Search, UserX, Users } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Select } from "@/components/ui/form";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/states";
+import { can } from "@/lib/auth/access";
+import type { Access } from "@/lib/auth/types";
+import { formatDate } from "@/lib/utils";
+import { revokeRoleAction, setStatusAction } from "./actions";
+import { GrantRoleForm, InviteUserPanel } from "./components";
+import { ROLE_OPTIONS } from "./roles";
+import { listUsers } from "./queries";
+
+const ROLE_LABEL = Object.fromEntries(ROLE_OPTIONS.map((r) => [r.key, r.label])) as Record<string, string>;
+const STATUS_TONE = { active: "success", invited: "info", suspended: "danger", archived: "neutral" } as const;
+
+/** Shared by the Super Admin and Manager portals. */
+export async function UsersPage({ access, searchParams }: { access: Access; searchParams: { q?: string; role?: string } }) {
+  const { users, error } = await listUsers(searchParams);
+  const canManage = can(access, "users.manage");
+  const isSuper = access.roles.includes("super_admin");
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Users"
+        title="Users & roles"
+        description="Everyone with an account. Roles decide which portal and data a person can reach."
+        actions={canManage ? <InviteUserPanel canInviteManager={isSuper} /> : undefined}
+      />
+      <form className="mb-4 flex flex-col gap-2 sm:flex-row" role="search">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" aria-hidden="true" />
+          <Input name="q" defaultValue={searchParams.q} placeholder="Search name or email" aria-label="Search users" className="pl-9" />
+        </div>
+        <Select name="role" defaultValue={searchParams.role ?? ""} aria-label="Filter by role" className="sm:w-52">
+          <option value="">All roles</option>
+          {ROLE_OPTIONS.map((r) => (
+            <option key={r.key} value={r.key}>
+              {r.label}
+            </option>
+          ))}
+          <option value="none">No role yet</option>
+        </Select>
+        <Button type="submit" variant="secondary">
+          Filter
+        </Button>
+      </form>
+
+      {error && <Alert tone="danger">Could not load users: {error}</Alert>}
+
+      <Card className="divide-y divide-mist">
+        {users.length === 0 && !error && (
+          <EmptyState icon={Users} title="No users found" description="Try a different search, or invite someone." />
+        )}
+        {users.map((u) => {
+          const self = u.id === access.user_id;
+          return (
+            <details key={u.id} className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 hover:bg-paper/60">
+                <Avatar name={u.full_name || u.email || "?"} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">
+                    {u.full_name || "—"} {self && <span className="text-slate">(you)</span>}
+                  </p>
+                  <p className="truncate text-xs text-slate">{u.email}</p>
+                </div>
+                <div className="hidden flex-wrap justify-end gap-1.5 sm:flex">
+                  {u.roles.length === 0 ? <Badge>No role</Badge> : u.roles.map((r) => <Badge key={r} tone="dark">{ROLE_LABEL[r]}</Badge>)}
+                </div>
+                <Badge tone={STATUS_TONE[u.status]}>{u.status}</Badge>
+              </summary>
+              <div className="grid gap-5 bg-paper/50 px-5 pb-5 pt-2 sm:grid-cols-3">
+                <div className="text-sm">
+                  <p className="text-xs uppercase tracking-wider text-slate">Details</p>
+                  <p className="mt-1">{u.phone ?? "No phone"}</p>
+                  <p className="text-slate">Joined {formatDate(u.created_at)}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-slate">Roles</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {u.roles.length === 0 && <span className="text-sm text-slate">None — the person cannot open any portal.</span>}
+                    {u.roles.map((r) =>
+                      canManage && (isSuper || (r !== "manager" && r !== "super_admin")) ? (
+                        <ConfirmDialog
+                          key={r}
+                          trigger={`${ROLE_LABEL[r]} ✕`}
+                          title={`Remove ${ROLE_LABEL[r]} role?`}
+                          description={`${u.full_name || u.email} will lose access to the ${ROLE_LABEL[r]} portal immediately.`}
+                          confirmLabel="Remove role"
+                          confirmVariant="danger"
+                          action={revokeRoleAction}
+                          hidden={{ user_id: u.id, role: r }}
+                        />
+                      ) : (
+                        <Badge key={r} tone="dark">
+                          {ROLE_LABEL[r]}
+                        </Badge>
+                      ),
+                    )}
+                  </div>
+                  {canManage && <div className="mt-3"><GrantRoleForm userId={u.id} existing={u.roles} canGrantAdmin={isSuper} /></div>}
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-slate">Account</p>
+                  <div className="mt-2">
+                    {canManage && !self && u.status !== "suspended" && (
+                      <ConfirmDialog
+                        trigger={<><UserX className="h-4 w-4" /> Suspend</>}
+                        title="Suspend this account?"
+                        description="The person is signed out of every portal and cannot see any academy data until reactivated."
+                        confirmLabel="Suspend"
+                        confirmVariant="danger"
+                        action={setStatusAction}
+                        hidden={{ user_id: u.id, status: "suspended" }}
+                      />
+                    )}
+                    {canManage && !self && u.status === "suspended" && (
+                      <ConfirmDialog
+                        trigger="Reactivate"
+                        title="Reactivate this account?"
+                        confirmLabel="Reactivate"
+                        action={setStatusAction}
+                        hidden={{ user_id: u.id, status: "active" }}
+                      />
+                    )}
+                    {!canManage && <p className="text-sm text-slate">View only.</p>}
+                  </div>
+                </div>
+              </div>
+            </details>
+          );
+        })}
+      </Card>
+      <p className="mt-3 text-xs text-slate">{users.length} user{users.length === 1 ? "" : "s"}</p>
+    </>
+  );
+}
