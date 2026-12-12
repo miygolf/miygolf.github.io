@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   NUSA design tokens — black · white · silver
+   ========================================================================== */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-ink: #0a0a0b;        /* primary text, primary buttons, sidebar */
+  --color-graphite: #141518;   /* dark surfaces */
+  --color-steel: #24262b;      /* dark borders / hover */
+  --color-slate: #5b6068;      /* secondary text */
+  --color-silver: #b9bec7;     /* accents on dark */
+  --color-silver-light: #dde0e5;
+  --color-mist: #eceef1;       /* borders on light */
+  --color-paper: #f6f7f8;      /* app background */
+  --color-white: #ffffff;
+
+  --color-success: #1d7a52;
+  --color-success-soft: #e6f3ec;
+  --color-warning: #a3620a;
+  --color-warning-soft: #fbf1e2;
+  --color-danger: #b4321f;
+  --color-danger-soft: #fbe9e6;
+  --color-info: #2c5c8f;
+  --color-info-soft: #e7eff8;
+
+  /* NUSA Journey stage tones (monochrome ladder, readable on white) */
+  --color-nurture: #8a9099;
+  --color-understand: #5f656e;
+  --color-strengthen: #33373d;
+  --color-achieve: #0a0a0b;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(10 10 11 / 0.04), 0 4px 16px rgb(10 10 11 / 0.04);
+  --shadow-pop: 0 12px 40px rgb(10 10 11 / 0.18);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-paper text-ink antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-silver-light);
+  }
+}
+
+@utility silver-text {
+  background: linear-gradient(100deg, #f4f5f7 0%, #b9bec7 45%, #ffffff 60%, #9aa0aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}

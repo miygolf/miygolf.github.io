@@ -1,0 +1,86 @@
+# Deployment — NUSA Golf Academy platform
+
+Everything below can be done from a browser (phone or computer). Use a **new,
+separate Supabase project** for NUSA — do not reuse another app's project.
+
+## 1. Supabase (database, sign-in, file storage)
+
+1. supabase.com → **New project** → name `nusa-production`, region **Southeast Asia
+   (Singapore)**, strong database password (keep it private — never paste it into chat or code).
+2. **SQL Editor → New query** → paste the whole of `supabase/setup_all.sql` → **Run**.
+   It creates all 47 tables, security rules, storage buckets and reference data in one
+   transaction (all or nothing). Do **not** run `seed.sql` on production — it is sample data.
+3. **Authentication → URL Configuration**
+   - Site URL: your Vercel address, e.g. `https://nusa-academy.vercel.app`
+   - Redirect URLs: `https://nusa-academy.vercel.app/**` (add your own domain later)
+4. **Authentication → Sign In / Providers → Email**: keep *Confirm email* ON for production.
+5. **Authentication → Emails → SMTP**: set up custom SMTP (e.g. Resend, Brevo, Amazon SES)
+   before launch. The built-in mailer only sends a few emails per hour.
+6. **Project Settings → API Keys**: copy the **Project URL**, the **publishable key**
+   (`sb_publishable_…`) and the **secret key** (`sb_secret_…`). The secret key goes
+   only into Vercel's environment variables.
+
+## 2. Vercel (the app)
+
+1. vercel.com → **Add New → Project** → import the GitHub repo `miygolf/miygolf.github.io`.
+2. **Root Directory**: `nusa-academy` (important — the repo also holds the website).
+3. Framework: Next.js (auto-detected). Build command and output: defaults.
+4. **Environment Variables** (Production and Preview):
+
+   | Name | Value | Secret? |
+   |---|---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | Project URL | no |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | no (safe in browser; RLS protects data) |
+   | `NEXT_PUBLIC_SITE_URL` | `https://nusa-academy.vercel.app` | no |
+   | `SUPABASE_SECRET_KEY` | `sb_secret_…` | **yes — never prefix with NEXT_PUBLIC_** |
+
+5. **Deploy**. Open the URL — you should see the NUSA landing page.
+
+## 3. Create the first Super Admin (one time)
+
+1. Supabase → **Authentication → Users → Add user → Create new user** with the owner's
+   email and a password, tick *Auto confirm*. (Accounts created here start with no role.)
+2. Supabase → **SQL Editor**:
+   ```sql
+   select app_private.bootstrap_super_admin('owner@your-email.com');
+   ```
+   It refuses to run a second time once a Super Admin exists.
+3. Sign in on the app → you land in the **Super Admin** portal.
+4. **Users & roles → Invite user** for managers and coaches. They receive an email,
+   set a password and land in their portal.
+5. **Permissions**: review what managers may do.
+
+## 4. Before inviting real students
+
+- [ ] Edit `src/app/privacy/page.tsx` with the academy's legal name, registration
+      number and data-protection contact (PDPA).
+- [ ] Custom SMTP configured (step 1.5).
+- [ ] Confirm email ON.
+- [ ] Supabase **Database → Backups** checked; consider PITR on the Pro plan.
+- [ ] Your own domain (optional): Vercel → Domains, then add it to Supabase redirect URLs.
+
+## 5. Updating the database later
+
+Each new phase adds files to `supabase/migrations/`. Apply **only the new files**, in
+order, in the SQL Editor (or `supabase db push` from a computer with the Supabase CLI).
+`setup_all.sql` is only for a brand-new empty project.
+
+## 6. Local development (computer)
+
+```bash
+cd nusa-academy
+npm install
+npx supabase start            # needs Docker; applies migrations + dev seed
+cp .env.example .env.local    # fill with the keys `supabase start` prints
+npm run dev                   # http://localhost:3000
+npm run test:db               # database + security tests (plain PostgreSQL)
+npm run typecheck && npm run build
+```
+Promote your local admin with the bootstrap SQL above (`psql` to port 54322).
+
+## Security notes
+
+- The secret key bypasses Row Level Security. It is read only in
+  `src/lib/supabase/admin.ts`, which is marked `server-only`.
+- Never commit `.env.local` (it is git-ignored).
+- Rotate the secret key in Supabase if it is ever exposed.

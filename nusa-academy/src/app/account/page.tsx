@@ -1,0 +1,109 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { ShieldCheck } from "lucide-react";
+import { AppShell } from "@/components/shell/app-shell";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PageHeader } from "@/components/ui/page-header";
+import { requireAccess } from "@/lib/auth/access";
+import { PORTALS, portalsForRoles } from "@/lib/auth/portals";
+import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/utils";
+import { givePdpaConsent, withdrawConsent } from "./actions";
+import { ProfileForm } from "./profile-form";
+
+export const metadata: Metadata = { title: "My account" };
+
+const CONSENT_LABELS: Record<string, string> = {
+  pdpa_processing: "Personal data processing (PDPA)",
+  guardian_consent: "Guardian consent for a junior",
+  video_recording: "Swing video recording",
+  marketing: "Academy news and offers",
+};
+
+export default async function AccountPage() {
+  const access = await requireAccess();
+  const portals = portalsForRoles(access.roles);
+  if (portals.length === 0) redirect("/account/pending");
+
+  const supabase = await createClient();
+  const [{ data: profile }, { data: consents }] = await Promise.all([
+    supabase.from("profiles").select("full_name, email, phone, preferred_language").eq("id", access.user_id).single(),
+    supabase
+      .from("consent_records")
+      .select("id, consent_type, policy_version, granted_at, withdrawn_at, student_id")
+      .eq("profile_id", access.user_id)
+      .order("granted_at", { ascending: false }),
+  ]);
+
+  return (
+    <AppShell access={access} portal={portals[0]!.key}>
+      <PageHeader eyebrow="Account" title="My account" description="Your personal details and privacy choices." />
+      {!access.has_pdpa_consent && (
+        <Alert tone="warning" title="Privacy consent needed" className="mb-6">
+          <p>Please confirm you agree to the privacy notice so the academy can process your data.</p>
+          <form action={givePdpaConsent} className="mt-3">
+            <Button size="sm">I agree to the privacy notice</Button>
+          </form>
+        </Alert>
+      )}
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <Card>
+          <CardHeader title="Profile" />
+          <CardBody>{profile && <ProfileForm profile={profile} />}</CardBody>
+        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Roles" description="Granted by the academy." />
+            <CardBody className="flex flex-wrap gap-2">
+              {portals.map((p) => (
+                <Badge key={p.key} tone="dark">
+                  {PORTALS[p.key].label}
+                </Badge>
+              ))}
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Privacy & consent" description="PDPA 2010 records." />
+            <CardBody className="space-y-3">
+              {(consents ?? []).length === 0 && <p className="text-sm text-slate">No consent records yet.</p>}
+              {(consents ?? []).map((c) => (
+                <div key={c.id} className="flex items-start justify-between gap-3 rounded-xl border border-mist p-3">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-sm font-medium">
+                      <ShieldCheck className="h-4 w-4 text-slate" aria-hidden="true" />
+                      {CONSENT_LABELS[c.consent_type] ?? c.consent_type}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate">
+                      Given {formatDate(c.granted_at)} · v{c.policy_version}
+                      {c.withdrawn_at && ` · withdrawn ${formatDate(c.withdrawn_at)}`}
+                    </p>
+                  </div>
+                  {c.withdrawn_at ? (
+                    <Badge>Withdrawn</Badge>
+                  ) : c.consent_type === "marketing" || c.consent_type === "video_recording" ? (
+                    <ConfirmDialog
+                      trigger="Withdraw"
+                      title="Withdraw this consent?"
+                      description="The academy will stop using your data for this purpose."
+                      confirmLabel="Withdraw"
+                      confirmVariant="danger"
+                      action={withdrawConsent}
+                      hidden={{ id: c.id }}
+                    />
+                  ) : (
+                    <Badge tone="success">Active</Badge>
+                  )}
+                </div>
+              ))}
+              <p className="text-xs text-slate">To withdraw consent to data processing or request deletion, contact the academy.</p>
+            </CardBody>
+          </Card>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

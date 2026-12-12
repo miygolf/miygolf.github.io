@@ -1,0 +1,57 @@
+# NUSA Golf Academy Platform
+
+**Nurture · Understand · Strengthen · Achieve**
+
+Multi-location golf academy management: five role-based portals (Super Admin,
+Manager, Coach, Student, Parent/Guardian), bookings with database-level
+double-booking protection, packages and lesson credits, MYR payments, coach
+remuneration, NUSA-Journey coaching records, drills, swing videos and notifications.
+
+Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Supabase
+(PostgreSQL, Auth, Storage, Row Level Security) · Vercel · PWA.
+
+## Documents
+
+| | |
+|---|---|
+| A. System architecture | [docs/01-system-architecture.md](docs/01-system-architecture.md) |
+| B. Entity relationship diagram | [docs/02-entity-relationship-diagram.md](docs/02-entity-relationship-diagram.md) |
+| C. Database schema | [docs/03-database-schema.md](docs/03-database-schema.md) · [supabase/migrations](supabase/migrations) |
+| D. Role & permission matrix | [docs/04-roles-permissions.md](docs/04-roles-permissions.md) |
+| E. User journeys | [docs/05-user-journeys.md](docs/05-user-journeys.md) |
+| F. Booking workflow | [docs/06-booking-workflow.md](docs/06-booking-workflow.md) |
+| G. Multi-location workflow | [docs/07-multi-location-workflow.md](docs/07-multi-location-workflow.md) |
+| H. Roadmap & phase status | [docs/08-development-roadmap.md](docs/08-development-roadmap.md) |
+| Deployment | [DEPLOYMENT.md](DEPLOYMENT.md) |
+
+## Status
+
+**Phase 1 complete** (setup, design system, authentication, roles, full database, RLS).
+Next: Phase 2 — admin dashboard, student, coach and location management.
+
+## Project layout
+
+```
+docs/                 design documents (A–H)
+supabase/migrations/  the database, in order (source of truth)
+supabase/setup_all.sql   all migrations in one file for a new project (generated)
+supabase/seed.sql     development sample data — never production
+supabase/tests/       database + RLS test-suite (runs on plain PostgreSQL)
+src/proxy.ts          session refresh + signed-out redirect
+src/app/              routes: (auth), admin, manager, coach, student, parent, account
+src/components/       design system (ui), app shell, brand
+src/features/         business modules (users, access, audit, overview, journey)
+src/lib/              supabase clients, auth/access helpers, errors, utils
+tests/e2e/            browser end-to-end checks
+```
+
+## Scripts
+
+| | |
+|---|---|
+| `npm run dev` | local app |
+| `npm run build` / `npm start` | production build / serve |
+| `npm run typecheck` | TypeScript |
+| `npm run test:db` | migrations + security tests on a throw-away PostgreSQL |
+| `npm run test:e2e` | browser tests (needs local Supabase + running app) |
+| `npm run db:setup-sql` | regenerate `supabase/setup_all.sql` after adding a migration |
