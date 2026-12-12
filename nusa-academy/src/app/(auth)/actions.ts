@@ -15,6 +15,15 @@ function safeNext(value: FormDataEntryValue | null) {
   return v.startsWith("/") && !v.startsWith("//") ? v : "/";
 }
 
+/** Say what really went wrong instead of blaming the password for every failure. */
+function signInMessage(code: string | undefined, status: number | undefined) {
+  if (code === "invalid_credentials") return "Email or password is incorrect.";
+  if (code === "email_not_confirmed") return "Please confirm your email first — check your inbox.";
+  if (code === "user_banned") return "This account is blocked. Please contact the academy.";
+  if (code === "over_request_rate_limit" || status === 429) return "Too many sign-in attempts. Wait a few minutes, then try again.";
+  return `Sign-in failed (${code ?? status ?? "unknown error"}). Please try again or contact the academy.`;
+}
+
 const loginSchema = z.object({
   email: z.email("Enter a valid email address").max(200),
   password: z.string().min(1, "Enter your password").max(200),
@@ -31,7 +40,7 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
     return {
       ok: false,
       values: echo(formData),
-      error: error.code === "email_not_confirmed" ? "Please confirm your email first — check your inbox." : "Email or password is incorrect.",
+      error: signInMessage(error.code, error.status),
     };
   }
   redirect(safeNext(formData.get("next")));
