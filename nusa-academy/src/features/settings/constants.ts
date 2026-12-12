@@ -5,6 +5,7 @@ export const GROUPS: { prefix: string; title: string; note?: string }[] = [
   { prefix: "credits", title: "Lesson credits", note: "Applied with packages and attendance (Phase 4)." },
   { prefix: "packages", title: "Packages", note: "Applied with packages (Phase 4)." },
   { prefix: "videos", title: "Swing videos", note: "Applied with video upload (Phase 5)." },
+  { prefix: "notifications", title: "Notifications", note: "Email and WhatsApp also need their server settings (see Messages → Delivery)." },
   { prefix: "data", title: "Data retention", note: "Applied by the data clean-up job (Phase 7)." },
 ];
 
@@ -21,6 +22,7 @@ export const UNITS: Record<string, string> = {
   "packages.expiry_warning_days": "days",
   "videos.max_upload_mb": "MB",
   "data.retention_months": "months",
+  "notifications.reminder_hours": "hours",
 };
 
 export const LIMITS: Record<string, [number, number]> = {
@@ -33,4 +35,5 @@ export const LIMITS: Record<string, [number, number]> = {
   "packages.expiry_warning_days": [0, 90],
   "videos.max_upload_mb": [10, 500],
   "data.retention_months": [6, 120],
+  "notifications.reminder_hours": [24, 72],
 };

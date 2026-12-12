@@ -1,4 +1,5 @@
 "use server";
+import { kickOutbox } from "@/lib/notify/outbox";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -8,7 +9,10 @@ import { checked, safePath, text } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { ASSESSMENT_KEYS, CAMERA_KEYS, CATEGORY_KEYS, DIFFICULTY_KEYS, STAGE_KEYS } from "./constants";
 
-const refresh = () => revalidatePath("/", "layout");
+const refresh = () => {
+  revalidatePath("/", "layout");
+  kickOutbox();
+};
 const fail = (msg: string, fd: FormData): ActionState => ({ ok: false, error: msg, values: echo(fd) });
 
 const id = z.guid();

@@ -39,6 +39,9 @@ separate Supabase project** for NUSA — do not reuse another app's project.
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | no (safe in browser; RLS protects data) |
    | `NEXT_PUBLIC_SITE_URL` | your app address, e.g. `https://nusa-academy.vercel.app` (optional on Vercel: falls back to the production .vercel.app address) | no |
    | `SUPABASE_SECRET_KEY` | `sb_secret_…` | **yes — never prefix with NEXT_PUBLIC_** |
+   | `CRON_SECRET` | any long random text (16+ characters) — protects the daily job | **yes** |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | email sending (Gmail: `smtp.gmail.com`, `465`, your Gmail, a 16-letter App Password, `NUSA Golf Academy <you@gmail.com>`) | `SMTP_PASS` **yes** |
+   | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`, `WHATSAPP_TEMPLATE_LANG` | optional — Meta WhatsApp Cloud API; template with 3 body variables: title, message, link | `WHATSAPP_TOKEN` **yes** |
 
 5. **Deploy**. Open the URL — you should see the NUSA landing page.
 
@@ -46,7 +49,9 @@ separate Supabase project** for NUSA — do not reuse another app's project.
    Next.js → copy the `.env.local` block. In Vercel → Settings → Environment Variables, paste
    it into the first **Key** box: Vercel splits it into separate variables. Either key name
    (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`) works.
-   `SUPABASE_SECRET_KEY` is only needed to invite staff and can be added later.
+   `SUPABASE_SECRET_KEY` is needed to invite staff and to send email / WhatsApp notifications.
+   The daily job (reminders, expiry warnings, delivery) is set in `vercel.json` and runs at
+   20:00 Malaysia time once `CRON_SECRET` is set. Check everything on **Messages → Delivery set-up**.
    Environment variables take effect on the next deployment (Redeploy, or the next push to main).
 
 ## 3. Create the first Super Admin (one time)

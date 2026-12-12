@@ -10,8 +10,39 @@ role-permission tests, database verification, documentation, roadmap update.
 | **3** | Availability management · booking calendar (day/week) · manual booking + approval queue · automatic booking · `get_available_slots` · reschedule/cancel policy | ✅ **Complete** — see below |
 | **4** | Packages & purchases · payments (manual verification, receipts PDF) · refunds · attendance + credit deduction · coach pay rules, earnings, monthly statements | ✅ **Complete** — see below |
 | **5** | Coaching records (NUSA stages) · assessments · milestones · drill library & assignments · practice logs · swing video upload (resumable) & signed playback | ✅ **Complete** — see below |
-| 6 | Student portal & parent portal completion · in-app notifications + email/WhatsApp outbox worker · reports & exports | Next |
-| 7 | PWA (service worker, offline public pages, install, push) · security review & penetration checklist · mobile testing · performance · production deployment & backups · data-retention clean-up job (archived students, withdrawn consents) | Planned |
+| **6** | Student portal & parent portal completion · in-app notifications + email/WhatsApp outbox worker · reports & exports | ✅ **Complete** — see below |
+| 7 | Next — PWA (service worker, offline public pages, install, push) · security review & penetration checklist · mobile testing · performance · production deployment & backups · data-retention clean-up job (archived students, withdrawn consents) | Planned |
+
+## Phase 6 — delivered
+
+**Database (migration `…1700_phase6_notifications_reports`)**
+- Delivery preferences: `profiles.notify_email` (on) and `notify_whatsapp` (off), changed by the person only. Academy switches `notifications.email_enabled`, `notifications.whatsapp_enabled` and `notifications.reminder_hours` (Settings → Notifications).
+- Every new notification queues an email and/or WhatsApp copy in `notification_outbox` when the academy and the person allow it (not for suspended accounts or in-app-only messages).
+- Worker functions for the server only (service role — the browser gets *permission denied*): `claim_outbox` leases due messages for 10 minutes (no double sending; a crashed worker's rows come back), skips people who opted out since, and drops messages older than 3 days; `finish_outbox` records sent / retry with back-off (5, 10, 20, 40 min) / failed after 5 tries / skipped.
+- Daily jobs `run_daily_jobs`: expire finished packages, remind families of confirmed lessons in the next 36 hours, warn about packages expiring within `packages.expiry_warning_days` that still have credits; each reminder only once (`app_private.reminders_sent`, not reachable from the app); removes read notifications older than 180 days and old delivery rows.
+- Announcements: `send_announcement` (*Send notifications*; everyone / students / parents / coaches / staff, optional location, in-app link only, optional email/WhatsApp) with the `announcements` log (audited). Delivery status `outbox_overview`, `retry_outbox`, `staff_run_daily_jobs`.
+- Reports: `report_overview` (*Generate reports*; a period up to a year, optional location): lessons by status, attendance, by coach / programme / location, weekly lessons, students and NUSA stages, packages and credits; money (received, refunds, waiting, by method, coach pay, weekly) only for *View finance* / *View payments*.
+
+**Server**
+- Email by SMTP (any provider — Gmail with an App Password works) and WhatsApp Cloud API (approved template `nusa_update` with 3 variables), both server-only (`src/lib/notify`). Messages are sent right after the action that created them (`after()`), by the daily job, or with *Send waiting messages now*. A channel without settings marks its messages *skipped* (no endless retries); errors are stored without secrets.
+- `/api/cron/daily` (Vercel Cron, 20:00 Malaysia time, `vercel.json`): needs `Authorization: Bearer CRON_SECRET`; runs the daily jobs, then delivery.
+
+**App**
+- Bell with unread count in every portal (phone top bar and desktop sidebar), refreshed every minute while the tab is open; **Notifications** page (open → marks read and goes to the page, mark all read, remove, unread filter). Nothing is cached on the device.
+- **My account → Notifications**: email / WhatsApp choices (WhatsApp needs a mobile number).
+- Super Admin / Manager **Messages** (*Send notifications*): new announcement, sent announcements, delivery set-up check (server key, daily job, email, WhatsApp), test email, run daily reminders now, last-30-days counts, problems with Retry.
+- Super Admin / Manager **Reports** (*Generate reports*): period presets, location filter, figures, weekly charts (hover / keyboard tooltips), tables by coach / programme / location, stages, packages, money; **CSV exports** (lessons & attendance, students, packages sold, payments, coach pay) that run with the person's own access (RLS) and their permission, cells protected against spreadsheet formulas.
+- Student and Parent: **Golf profile(s)** (name, experience, handicap, home range, goals, how I learn, health notes, emergency contact; date of birth, stage and links stay with the academy); confirmed lessons have **Add to my calendar** (.ics with a 2-hour alert, only for people who can see the lesson).
+
+**Verification**
+- `npm run test:db`: Phase 1–5 suites + new Phase 6 suite (preferences, queue rules, worker functions service-only, leasing, back-off and give-up, opt-out skip, retry, daily jobs once only, announcements by audience and location, in-app only, report figures add up, money hidden without finance access) — passing; `setup_all.sql` regenerated (48 tables).
+- `npm run test:e2e:phase6`: 54 browser checks with local mock email and WhatsApp servers — passing.
+- Phase 1–5 browser suites re-run — passing. `npm run typecheck` and `npm run build` — passing.
+
+**Known limits**
+- Vercel Hobby runs the cron once a day; messages are normally sent straight away, and the daily run (or *Send waiting messages now*) picks up any left.
+- WhatsApp needs a Meta WhatsApp Business number and an approved template; until then keep it switched off.
+- Web Push (phone notifications while the app is closed) comes with the PWA work in Phase 7.
 
 ## Phase 5 — delivered
 
@@ -40,7 +71,7 @@ role-permission tests, database verification, documentation, roadmap update.
 **Known limits**
 - Supabase Free plan accepts files up to **50 MB** each: set *Settings → videos.max_upload_mb* to 50 there (Pro plan allows larger).
 - Drill demo videos are links (https), not uploads.
-- Notifications are in-app records; the bell and email/WhatsApp arrive in Phase 6.
+- Notifications are in-app records; the bell and email/WhatsApp arrive in Phase 6 (now delivered).
 
 ## Phase 4 — delivered
 
@@ -68,7 +99,7 @@ role-permission tests, database verification, documentation, roadmap update.
 **Known limits**
 - Online payment (FPX / card) needs a payment gateway — planned with the go-live work; the method stays switched off.
 - Package transfers between students are not built yet: the package only records the transfer rules; staff can refund and sell a new package instead.
-- Notifications are in-app records; the bell and email/WhatsApp arrive in Phase 6.
+- Notifications are in-app records; the bell and email/WhatsApp arrive in Phase 6 (now delivered).
 
 ## Phase 3 — delivered
 
@@ -97,7 +128,7 @@ role-permission tests, database verification, documentation, roadmap update.
 
 **Known limits**
 - Facilities (bays, simulator) are not assigned to lessons yet; location capacity limits concurrent lessons.
-- Notifications are in-app records; showing them in a bell and sending email/WhatsApp come in Phase 6.
+- Notifications are in-app records; showing them in a bell and sending email/WhatsApp come in Phase 6 (now delivered).
 - Credits are reserved, not deducted, until attendance is taken (Phase 4).
 
 ## Phase 2 — delivered

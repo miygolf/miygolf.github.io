@@ -24,6 +24,7 @@ rows change — `updated_at` kept current by trigger. Row Level Security is enab
 | `…1400_phase3_booking` | availability, slots and booking RPCs, booking guards |
 | `…1500_phase4_finance` | packages, payments, refunds, attendance, credits and coach pay RPCs; write lock on money tables |
 | `…1600_phase5_coaching` | `students.nusa_stage`, coaching RPCs, write lock on coaching tables, video upload tickets and storage rules, audit triggers |
+| `…1700_phase6_notifications_reports` | delivery preferences on `profiles`, outbox trigger and worker functions, daily jobs, `announcements`, reports overview |
 
 ## 1. Identity & access
 
@@ -114,6 +115,7 @@ rows change — `updated_at` kept current by trigger. Row Level Security is enab
 | `notifications` | in-app notifications (recipient may only mark read/delete) |
 | `notification_outbox` | email / WhatsApp / push delivery queue — service role only |
 | `push_subscriptions` | Web Push endpoints per device |
+| `announcements` | academy announcements: title, message, audience, optional location, how many people got it — read by *Send notifications* staff, written only by `send_announcement`, audited |
 
 ## Transaction-safe operations
 
@@ -126,6 +128,8 @@ either fully succeed or fully roll back:
 * Phase 4 (built): `set_package_scope`, `purchase_package`, `sell_package`, `cancel_purchase`, `run_package_expiry`, `submit_payment`, `verify_payment` (receipt number, starts the package), `reject_payment`, `record_refund`, `adjust_credits`, `extend_package`, `student_credits`, `mark_attendance` (credit per policy, earnings), `calculate_coach_earnings`, `generate_coach_statement`, `adjust_earning`, `approve_coach_statement`, `mark_statement_paid`. Money tables (purchases, payments, refunds, attendance, earnings, statements) accept writes only through these functions.
 
 * Phase 5 (built): `set_student_stage`, `save_coaching_note` (with coach-only notes, share once), `delete_coaching_note`, `save_assessment` (scores 1–10, shared handicap updates the student), `delete_assessment`, `save_milestone`, `set_milestone_achieved`, `delete_milestone`, `save_drill`, `assign_drill`, `update_drill_assignment`, `cancel_drill_assignment`, `review_drill`, `log_practice`, `delete_practice_log`, `give_video_consent`, `video_consent_status`, `start_video_upload` (upload ticket: the only path storage accepts), `finish_video_upload` (checks the file arrived), `save_video_feedback`, `delete_swing_video`. Coaching tables accept writes only through these functions.
+
+* Phase 6 (built): a trigger on `notifications` queues email / WhatsApp copies in `notification_outbox` (academy switches `notifications.email_enabled` / `whatsapp_enabled` and each person's `profiles.notify_email` / `notify_whatsapp`; never for suspended people or in-app-only messages). Server-only (service role): `claim_outbox` (leases due rows for 10 minutes, skips opted-out or 3-day-old ones), `finish_outbox` (sent / retried with back-off / failed after 5 tries / skipped), `run_daily_jobs` (expire packages, lesson reminders within `notifications.reminder_hours`, package-expiry warnings — each sent once, remembered in `app_private.reminders_sent` — and clean-up of old read notifications). Staff (*Send notifications*): `send_announcement`, `outbox_overview`, `retry_outbox`, `staff_run_daily_jobs`. Reports (*Generate reports*): `report_overview` (money figures only with *View finance* or *View payments*).
 
 ## Testing the schema
 

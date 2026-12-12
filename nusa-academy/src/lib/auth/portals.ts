@@ -6,7 +6,7 @@ export type NavIcon =
   | "overview" | "users" | "shield" | "audit" | "calendar" | "students"
   | "account" | "family" | "settings" | "coaches" | "locations" | "programmes"
   | "book" | "availability" | "requests" | "packages" | "payments" | "attendance" | "earnings"
-  | "drills" | "progress" | "practice";
+  | "drills" | "progress" | "practice" | "messages" | "reports" | "golfer";
 
 export interface NavItem {
   href: string;
@@ -48,6 +48,8 @@ export const PORTALS: Record<PortalKey, Portal> = {
       { href: "/admin/coach-pay", label: "Coach pay", icon: "earnings" },
       { href: "/admin/coaches", label: "Coaches", icon: "coaches" },
       { href: "/admin/drills", label: "Drill library", icon: "drills" },
+      { href: "/admin/reports", label: "Reports", icon: "reports" },
+      { href: "/admin/messages", label: "Messages", icon: "messages" },
       { href: "/admin/locations", label: "Locations", icon: "locations" },
       { href: "/admin/programmes", label: "Programmes", icon: "programmes" },
       { href: "/admin/users", label: "Users & roles", icon: "users" },
@@ -72,6 +74,8 @@ export const PORTALS: Record<PortalKey, Portal> = {
       { href: "/manager/coach-pay", label: "Coach pay", icon: "earnings", permission: "finance.view" },
       { href: "/manager/coaches", label: "Coaches", icon: "coaches", permission: "coaches.view" },
       { href: "/manager/drills", label: "Drill library", icon: "drills", permission: "drills.manage" },
+      { href: "/manager/reports", label: "Reports", icon: "reports", permission: "reports.generate" },
+      { href: "/manager/messages", label: "Messages", icon: "messages", permission: "notifications.send" },
       { href: "/manager/locations", label: "Locations", icon: "locations", permission: "locations.manage" },
       { href: "/manager/programmes", label: "Programmes", icon: "programmes", permission: "programmes.manage" },
       { href: "/manager/users", label: "Users", icon: "users", permission: "users.view" },
@@ -108,6 +112,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
       { href: "/student/practice", label: "Practice", icon: "practice", mobile: true },
       { href: "/student/progress", label: "Progress & videos", icon: "progress" },
       { href: "/student/packages", label: "Packages", icon: "packages" },
+      { href: "/student/profile", label: "Golf profile", icon: "golfer" },
     ],
   },
   parent: {
@@ -123,6 +128,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
       { href: "/parent/progress", label: "Progress", icon: "progress", mobile: true },
       { href: "/parent/practice", label: "Practice", icon: "practice" },
       { href: "/parent/packages", label: "Packages", icon: "packages" },
+      { href: "/parent/profile", label: "Golf profiles", icon: "golfer" },
       { href: "/parent/register-junior", label: "Add a junior", icon: "students" },
     ],
   },

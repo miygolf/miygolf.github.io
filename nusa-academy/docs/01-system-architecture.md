@@ -115,13 +115,20 @@ proxy.ts        (Next 16 "middleware") refreshes the session cookie and guards r
 Video uploads use resumable (TUS) upload from the phone, 500 MB limit per file
 (configurable), MP4/MOV/WebM only, with client-side size check before upload.
 
-### 3.4 Background work (Edge Functions + `pg_cron`, Phase 6–7)
+### 3.4 Background work (built in Phase 6)
 
-* `notification_outbox` rows are created by triggers. A worker sends email /
-  WhatsApp / Web Push and records the result. Providers can be swapped without
-  touching business code.
-* Daily jobs: lesson reminders (24h before), package-expiry warnings, mark
-  expired packages, low-credit alerts.
+* `notification_outbox` rows are created by a trigger on `notifications`. The
+  worker (`src/lib/notify`, server-only, service role) claims due rows, sends
+  email (SMTP) or WhatsApp (Cloud API template) and records the result
+  (retry with back-off, give up after 5 tries, skip when a channel is not set
+  up). Providers can be swapped without touching business code.
+* It runs right after the action that created the notification (`after()`),
+  from the daily Vercel Cron call `/api/cron/daily` (protected by
+  `CRON_SECRET`), and on demand from the Messages page.
+* Daily jobs (`run_daily_jobs`): lesson reminders (confirmed lessons in the
+  next 36 h), package-expiry warnings, mark expired packages, clean-up.
+  Low-credit alerts are sent when a credit is used (Phase 4).
+* Web Push arrives with the PWA work (Phase 7).
 * Payment gateway (e.g. Billplz, toyyibPay, iPay88, Stripe MY, Curlec):
   checkout is created server-side, the gateway's signed webhook marks the
   payment verified. The browser is never trusted to say "paid".

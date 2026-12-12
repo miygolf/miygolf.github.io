@@ -88,13 +88,15 @@ async function fillWeek(form) {
 async function pickFirstSlot(page) {
   for (let i = 0; i < 3; i++) {
     const slot = page.locator('a[href*="at="]').first();
-    if (await slot.count()) {
+    if (await slot.waitFor({ timeout: 5000 }).then(() => true, () => false)) {
       await slot.click();
       await page.waitForURL(/at=/, { timeout: 30000 });
       await page.waitForLoadState('networkidle');
       return true;
     }
+    const before = page.url();
     await page.click('a[aria-label="Next week"]');
+    await page.waitForURL((u) => u.href !== before, { timeout: 30000 });
     await page.waitForLoadState('networkidle');
   }
   return false;
@@ -180,10 +182,13 @@ async function confirmBooking(page, label) {
 
   // Request with Coach B
   await s.goto(`${BASE}/student/book?location=${RANGE}&programme=5eed1000-0000-0000-0000-000000000001&coach=${coachB}`, { waitUntil: 'networkidle' });
-  // skip the slot the student already holds (students cannot be in two lessons)
+  // Same week as the first lesson (next week), so the slots are always there;
+  // skip the slot the student already holds (students cannot be in two lessons).
+  await clickTo(s, 'a[aria-label="Next week"]', 'week=');
   const slots = s.locator('a[href*="at="]');
+  await slots.first().waitFor({ timeout: 15000 });
   if ((await slots.count()) > 4) await slots.nth(4).click();
-  else await pickFirstSlot(s);
+  else await slots.last().click();
   await s.waitForURL(/at=/);
   await s.waitForLoadState('networkidle');
   await s.fill('#note', 'Driver slicing');

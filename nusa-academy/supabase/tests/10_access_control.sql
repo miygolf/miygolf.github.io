@@ -6,7 +6,7 @@
 \set ON_ERROR_STOP 1
 
 create schema tests;
-grant usage on schema tests to authenticated, anon;
+grant usage on schema tests to authenticated, anon, service_role;
 
 create function tests.assert(p_ok boolean, p_msg text) returns void language plpgsql as $$
 begin

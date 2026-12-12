@@ -8,6 +8,7 @@ import type { Access } from "@/lib/auth/types";
 import { cn } from "@/lib/utils";
 import { BottomNav, SidebarLinks } from "./nav-links";
 import { NetworkStatus } from "./network-status";
+import { NotificationBell } from "./notification-bell";
 
 export function AppShell({ access, portal, children }: { access: Access; portal: PortalKey; children: ReactNode }) {
   const current = PORTALS[portal];
@@ -21,9 +22,12 @@ export function AppShell({ access, portal, children }: { access: Access; portal:
 
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-ink px-4 py-5 lg:flex">
-        <Link href={current.basePath} className="px-2">
-          <Logo onDark />
-        </Link>
+        <div className="flex items-center justify-between gap-2 px-2">
+          <Link href={current.basePath}>
+            <Logo onDark />
+          </Link>
+          <NotificationBell userId={access.user_id} />
+        </div>
         <div className="mt-6 rounded-xl border border-steel bg-graphite px-3 py-2.5">
           <p className="text-[0.65rem] font-medium uppercase tracking-[0.22em] text-silver/70">Portal</p>
           <p className="silver-text text-sm font-semibold">{roleLabel}</p>
@@ -65,6 +69,7 @@ export function AppShell({ access, portal, children }: { access: Access; portal:
           <Logo onDark />
         </Link>
         <div className="flex items-center gap-2">
+          <NotificationBell userId={access.user_id} />
           {others.length > 0 && (
             <details className="relative">
               <summary className="cursor-pointer list-none rounded-lg border border-steel px-2.5 py-1.5 text-xs text-silver">{roleLabel} ▾</summary>
