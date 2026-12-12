@@ -1,5 +1,14 @@
 // Public configuration. Values are inlined at build time by Next.js.
-export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+// Keep only scheme + host: a URL pasted with a path (e.g. ".../rest/v1/" from the
+// Data API page) would send every auth call to a wrong address.
+function projectOrigin(raw: string) {
+  try {
+    return raw ? new URL(raw.trim()).origin : "";
+  } catch {
+    return "";
+  }
+}
+export const SUPABASE_URL = projectOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
 export const SUPABASE_PUBLISHABLE_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 // Address used in email links. On Vercel it falls back to the project's production
