@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parseBusy } from "./busy-parse";
+import { readBusy, type BusyStats } from "./busy-parse";
 
 /**
  * Reads coaches' own calendars (private iCal addresses) and stores their busy
@@ -93,15 +93,19 @@ function ownerFromUrl(raw: string): string[] {
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 type Due = { coach_id: string; url: string; timezone: string; advance_days: number };
-export type BusyResult = { coachId: string; ok: boolean; count: number; error?: string };
+export type BusyResult = { coachId: string; ok: boolean; count: number; error?: string; stats?: BusyStats };
 
 /** Reads one calendar now and stores what it shows. */
 async function syncOne(admin: Admin, due: Due, timeoutMs: number): Promise<BusyResult> {
   try {
+    if (/^https:\/\/calendar\.google\.com\/calendar\/ical\/[^/]+\/public\//i.test(due.url))
+      throw new Error(
+        "This is Google's Public address, which shows nothing unless the calendar is public. Copy the Secret address in iCal format (just below it).",
+      );
     const text = await fetchCalendar(due.url, timeoutMs);
     if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error("That address did not return a calendar. Check you copied the iCal address.");
     const now = Date.now();
-    const blocks = parseBusy(text, {
+    const { blocks, stats } = readBusy(text, {
       from: new Date(now - 86_400_000),
       to: new Date(now + (due.advance_days + 2) * 86_400_000),
       fallbackTz: due.timezone,
@@ -109,7 +113,7 @@ async function syncOne(admin: Admin, due: Due, timeoutMs: number): Promise<BusyR
     });
     const { error } = await admin.rpc("store_busy_blocks", { p_coach_id: due.coach_id, p_url: due.url, p_blocks: blocks, p_error: null });
     if (error) throw new Error(`Could not save busy times: ${error.message}`);
-    return { coachId: due.coach_id, ok: true, count: blocks.length };
+    return { coachId: due.coach_id, ok: true, count: blocks.length, stats };
   } catch (e) {
     const message =
       e instanceof Error
