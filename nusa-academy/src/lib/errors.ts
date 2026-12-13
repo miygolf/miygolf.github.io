@@ -102,6 +102,7 @@ const HINTS: Record<string, string> = {
   ALREADY_ANONYMISED: "This student's data was already erased.",
   ARCHIVE_FIRST: "Archive the student first.",
   HAS_UPCOMING: "Cancel the student's upcoming lessons first.",
+  NOT_A_COACH: "Only an active coach can link a calendar.",
   NOT_FOUND: "Not found."
 };
 

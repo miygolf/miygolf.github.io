@@ -485,9 +485,14 @@ export async function CoachBookingsPage({ access }: { access: Access }) {
         title="Bookings"
         description="Approve or decline requests, and see who you are teaching in the next 60 days."
         actions={
-          <ButtonLink href="/coach/availability" variant="secondary">
-            <Clock className="h-4 w-4" /> My availability
-          </ButtonLink>
+          <>
+            <ButtonLink href="/account#calendar" variant="secondary">
+              <CalendarPlus className="h-4 w-4" /> Google Calendar
+            </ButtonLink>
+            <ButtonLink href="/coach/availability" variant="secondary">
+              <Clock className="h-4 w-4" /> My availability
+            </ButtonLink>
+          </>
         }
       />
       {(requests.error || upcoming.error) && <Alert tone="danger" className="mb-6">Could not load bookings: {requests.error ?? upcoming.error}</Alert>}

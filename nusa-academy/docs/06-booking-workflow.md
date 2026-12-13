@@ -151,3 +151,16 @@ zero. Marks lock once the coach's pay for the lesson is approved.
 Expired packages lose their unused credits (an `expiry` row), except credits
 still reserved by lessons booked before the last day. Staff can extend a
 package (an expired one gets its credits back) or adjust credits with a reason.
+
+## Coach's own calendar (Google Calendar and others)
+
+A coach opens **My account → Google Calendar → Create my calendar link** (also
+reachable from **Bookings → Google Calendar**). The app shows a private link
+once, with **Copy** and **Add to Google Calendar** (Google's "add calendar"
+screen, pre-filled). Google then polls the link by itself, so new, moved and
+cancelled lessons follow within a few hours (Google sets the pace; Apple and
+Outlook honour the 1-hour refresh hint). The feed covers 30 days back and 120
+days ahead, confirmed lessons only (requests waiting for approval are not
+shown). **Make a new link** replaces it (the old one stops working at once);
+**Turn off** removes it. Only the hash of the secret is stored.
+
