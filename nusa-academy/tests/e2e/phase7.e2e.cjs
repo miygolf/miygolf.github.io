@@ -421,7 +421,39 @@ async function sweep(page, role, extra = []) {
   check('two invitation emails were delivered', mails);
   await a.goto(`${BASE}/admin/users?q=p7mgr`, { waitUntil: 'networkidle' });
   await a.locator('summary:has-text("p7mgr@nusa.test")').click();
-  check('active accounts have no resend button', (await a.locator('[data-testid=resend-invite]').count()) === 0);
+  check('accounts in use get no invite button', (await a.locator('[data-testid=resend-invite]').count()) === 0);
+  const pwLink = a.locator('[data-testid=send-password-link]');
+  check('accounts in use can be sent a password link', (await pwLink.count()) === 1);
+  if (await pwLink.count()) {
+    await pwLink.click();
+    check('the password link goes out', await seen(a, 'text=link was sent to p7mgr@nusa.test'));
+  }
+
+  // Email links are used only when the person taps Continue: an email app
+  // that opens the link first (link checking) does not use it up.
+  const { data: gl, error: glErr } = await admin.auth.admin.generateLink({ type: 'recovery', email: 'p7newcoach@nusa.test' });
+  if (glErr) throw glErr;
+  const confirmUrl = `${BASE}/auth/confirm?token_hash=${gl.properties.hashed_token}&type=recovery`;
+  const scan1 = await fetch(confirmUrl, { redirect: 'manual' });
+  const scan2 = await fetch(confirmUrl, { redirect: 'manual' });
+  check('opening an email link does not use it', scan1.status === 200 && scan2.status === 200
+    && psql(`select last_sign_in_at is null from auth.users where email = 'p7newcoach@nusa.test'`) === 't');
+  const nc = await browser.newContext(devices['Pixel 7']);
+  const ncp = await nc.newPage();
+  await ncp.goto(confirmUrl, { waitUntil: 'networkidle' });
+  await ncp.locator('[data-testid=confirm-link]').click();
+  await ncp.waitForURL(/\/reset-password/, { timeout: 30000 }).catch(() => {});
+  check('tapping Continue signs in and asks for a password', /\/reset-password/.test(ncp.url()), ncp.url());
+  const nc2 = await browser.newContext(devices['Pixel 7']);
+  const ncp2 = await nc2.newPage();
+  await ncp2.goto(confirmUrl, { waitUntil: 'networkidle' });
+  await ncp2.locator('[data-testid=confirm-link]').click();
+  await ncp2.waitForURL(/\/login/, { timeout: 30000 }).catch(() => {});
+  check('a used link is refused', /error=link/.test(ncp2.url()) && (await seen(ncp2, 'text=Forgot password')), ncp2.url());
+  await nc.close(); await nc2.close();
+  await a.goto(`${BASE}/admin/users?q=p7newcoach`, { waitUntil: 'networkidle' });
+  await a.locator('summary:has-text("p7newcoach@nusa.test")').click();
+  check('after signing in once, a password link is offered instead', (await a.locator('[data-testid=send-password-link]').count()) === 1);
 
   // ---------------------------------------------------------------- PDPA erasure
   psql(`update students set status = 'archived' where id = '${leila}'`);

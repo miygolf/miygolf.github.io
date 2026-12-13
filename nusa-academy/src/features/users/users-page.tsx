@@ -113,8 +113,14 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                   <div className="mt-2 space-y-3">
                     {canManage && notSetUp.has(u.id) && (
                       <div>
-                        <p className="mb-2 text-sm text-slate">Has not set up the account yet. Invite links expire.</p>
-                        <ResendInvite userId={u.id} />
+                        <p className="mb-2 text-sm text-slate">Has never signed in. Invite links expire.</p>
+                        <ResendInvite userId={u.id} invite />
+                      </div>
+                    )}
+                    {canManage && !self && !notSetUp.has(u.id) && u.email && (
+                      <div>
+                        <p className="mb-2 text-sm text-slate">Can’t sign in or never chose a password? Email a link to set one.</p>
+                        <ResendInvite userId={u.id} invite={false} />
                       </div>
                     )}
                     {canManage && !self && u.status !== "suspended" && (

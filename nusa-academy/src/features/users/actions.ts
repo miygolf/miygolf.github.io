@@ -106,8 +106,8 @@ export async function inviteUserAction(_prev: ActionState, formData: FormData): 
 }
 
 /**
- * Sends a fresh invitation to someone who has not set up their account yet
- * (invite links expire). Falls back to a "set your password" email.
+ * Sends a fresh invitation to someone who has never signed in (invite links
+ * expire), or a "set your password" link to anyone else.
  */
 export async function resendInviteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
@@ -124,10 +124,14 @@ export async function resendInviteAction(_prev: ActionState, formData: FormData)
     // profile active, so the profile status cannot tell).
     const { data: account, error: accountError } = await admin.auth.admin.getUserById(userId);
     if (accountError || !account?.user) return { ok: false, error: "This account was not found." };
-    if (account.user.last_sign_in_at) {
-      return { ok: false, error: "This account is already set up. They can use “Forgot password?” on the sign-in page." };
-    }
     const redirectTo = `${SITE_URL}/auth/callback?next=/reset-password`;
+    if (account.user.last_sign_in_at) {
+      // Signed in before (perhaps only through the invite link, without
+      // choosing a password): send a "set your password" link instead.
+      const { error: resetError } = await admin.auth.resetPasswordForEmail(profile.email, { redirectTo });
+      if (resetError) return { ok: false, error: friendlyError(resetError) };
+      return { ok: true, message: `A “set your password” link was sent to ${profile.email}.` };
+    }
     const { error } = await admin.auth.admin.inviteUserByEmail(profile.email, {
       data: { account_type: "staff_invite", full_name: profile.full_name, pdpa_consent: "false" },
       redirectTo,
