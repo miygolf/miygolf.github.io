@@ -18,6 +18,8 @@ import { ProfileForm } from "./profile-form";
 import { AppOnPhone } from "@/components/pwa/app-on-phone";
 import { pushConfigured, vapidPublicKey } from "@/lib/notify/push";
 import { CalendarFeedCard } from "@/features/calendar-feed/card";
+import { CalendarInvitesCard } from "@/features/calendar-feed/invites";
+import { emailConfigured, mailbox, senderAddress } from "@/lib/notify/channels";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -34,7 +36,7 @@ export default async function AccountPage() {
   if (portals.length === 0) redirect("/account/pending");
 
   const supabase = await createClient();
-  const [{ data: profile }, { data: consents }, { data: flags }, { data: feed }] = await Promise.all([
+  const [{ data: profile }, { data: consents }, { data: flags }, { data: feed }, { data: invitesOn }] = await Promise.all([
     supabase.from("profiles").select("full_name, email, phone, preferred_language, notify_email, notify_whatsapp").eq("id", access.user_id).single(),
     supabase
       .from("consent_records")
@@ -43,6 +45,7 @@ export default async function AccountPage() {
       .order("granted_at", { ascending: false }),
     supabase.from("system_settings").select("key, value").in("key", ["notifications.whatsapp_enabled", "notifications.push_enabled"]),
     access.coach_id ? supabase.rpc("calendar_feed_status") : Promise.resolve({ data: null }),
+    access.coach_id ? supabase.rpc("calendar_invites_enabled") : Promise.resolve({ data: false }),
   ]);
   const feedStatus = (feed as { created_at: string; last_fetched_at: string | null }[] | null)?.[0] ?? null;
   const flag = (k: string) => flags?.find((f) => f.key === k)?.value;
@@ -74,8 +77,20 @@ export default async function AccountPage() {
           {access.coach_id && (
             <Card id="calendar">
               <CardHeader title="Google Calendar" description="Your booked lessons in your own calendar." />
-              <CardBody>
-                <CalendarFeedCard status={feedStatus} />
+              <CardBody className="space-y-6">
+                <section aria-labelledby="cal-instant">
+                  <h3 id="cal-instant" className="mb-2 text-sm font-semibold">Instant updates by email <span className="font-normal text-slate">· recommended</span></h3>
+                  <CalendarInvitesCard
+                    on={invitesOn === true}
+                    email={profile?.email ?? ""}
+                    emailReady={emailConfigured()}
+                    sameAsSender={Boolean(profile?.email) && mailbox(profile!.email!) === mailbox(senderAddress())}
+                  />
+                </section>
+                <section aria-labelledby="cal-link" className="border-t border-mist pt-5">
+                  <h3 id="cal-link" className="mb-2 text-sm font-semibold">Calendar link <span className="font-normal text-slate">· updates every few hours</span></h3>
+                  <CalendarFeedCard status={feedStatus} />
+                </section>
               </CardBody>
             </Card>
           )}

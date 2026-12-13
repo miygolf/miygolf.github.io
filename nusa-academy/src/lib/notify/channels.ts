@@ -59,6 +59,42 @@ export function appUrl(link: string | null) {
   return `${SITE_URL}${link && link.startsWith("/") ? link : "/notifications"}`;
 }
 
+/** The address emails are sent from (the organiser of calendar invitations). */
+export function senderAddress() {
+  const from = env("EMAIL_FROM") || env("SMTP_USER");
+  return (from.match(/<([^>]+)>/)?.[1] ?? from).trim().toLowerCase();
+}
+
+/**
+ * The mailbox an address reaches. Gmail ignores dots and anything after "+",
+ * so ali+coach@gmail.com and a.li@gmail.com both reach ali@gmail.com.
+ */
+export function mailbox(address: string) {
+  const [local = "", domain = ""] = address.trim().toLowerCase().split("@");
+  if (domain === "gmail.com" || domain === "googlemail.com") return `${local.split("+")[0]!.replace(/\./g, "")}@gmail.com`;
+  return `${local}@${domain}`;
+}
+
+/**
+ * A calendar invitation (REQUEST) or cancellation (CANCEL). The iCalendar part
+ * goes in as a text/calendar alternative, which Gmail, Outlook and Apple Mail
+ * turn into a calendar event (added, moved or removed).
+ */
+export async function sendCalendarEmail(
+  to: string,
+  m: Message & { subject: string; ics: string; method: "REQUEST" | "CANCEL" },
+) {
+  const { text, html } = renderEmail(m);
+  await smtp().sendMail({
+    from: emailFrom(m.academy),
+    to,
+    subject: m.subject,
+    text,
+    html,
+    icalEvent: { method: m.method, content: m.ics, filename: m.method === "CANCEL" ? "cancel.ics" : "invite.ics" },
+  });
+}
+
 export function renderEmail(m: Message) {
   const url = appUrl(m.link);
   const hello = m.recipientName ? `Hi ${m.recipientName.split(" ")[0]},` : "Hi,";

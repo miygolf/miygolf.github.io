@@ -23,13 +23,13 @@ export function icsFold(line: string) {
 }
 
 /** A whole calendar from header lines and VEVENT blocks (each a list of lines). */
-export function icsCalendar(header: string[], events: string[][]) {
+export function icsCalendar(header: string[], events: string[][], method: "PUBLISH" | "REQUEST" | "CANCEL" = "PUBLISH") {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//NUSA Golf Academy//Lessons//EN",
     "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
+    `METHOD:${method}`,
     ...header,
     ...events.flatMap((e) => ["BEGIN:VEVENT", ...e, "END:VEVENT"]),
     "END:VCALENDAR",

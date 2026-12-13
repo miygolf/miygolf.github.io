@@ -164,3 +164,19 @@ days ahead, confirmed lessons only (requests waiting for approval are not
 shown). **Make a new link** replaces it (the old one stops working at once);
 **Turn off** removes it. Only the hash of the secret is stored.
 
+### Instant: invitations by email (recommended)
+
+On the same card a coach can **Turn on email invitations**. Every change to one
+of their lessons (booked, moved, golfer added, cancelled, from any portal or
+the daily jobs) is queued by database triggers; right after the change the
+server emails the coach an iCalendar invitation (`REQUEST`, or `CANCEL` when
+the lesson is gone or moved to another coach) with a rising `SEQUENCE`. Gmail
+adds, moves or removes the event in Google Calendar by itself, usually within
+a minute (the e2e test measures about 2 seconds to the mail server). Turning
+on also sends the lessons already booked in the next 30 days; turning off stops
+everything. Unchanged lessons are never sent twice. Nothing is sent to the
+academy's own mailbox (Google ignores invitations from yourself, including
+Gmail `+aliases` of the sending address). If events do not appear, Google
+Calendar → Settings → Event settings → "Add invitations to my calendar" must
+allow them.
+
