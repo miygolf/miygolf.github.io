@@ -203,3 +203,21 @@ booking, approval or move is saved (older than 1 minute), on **Check now**,
 and by the daily job. If a read fails the last busy times stay in force and
 the coach sees the reason. The card also warns about lessons booked before a
 clashing busy time was added. **Disconnect** frees the times at once.
+
+## Students' and parents' own calendars
+
+Every confirmed lesson is emailed as an iCalendar invitation to the student
+(own login) and to each linked parent, so Gmail puts it in Google Calendar by
+itself — including the student's own bookings, which get no other message.
+A moved lesson is cancelled at the old time and invited at the new one
+(UID `<booking>.lesson@nusa-golf-academy`, rising `SEQUENCE`); a cancelled one
+is removed. Invitations carry a 2-hour reminder (calendars that honour it) and
+a link back to Bookings. Requests waiting for approval are not sent until
+approved.
+
+On for everyone with an email. **My account → Lessons in my calendar** turns it
+off for that person (nothing more is sent, not even cancellations) or on again
+(their lessons in the next 30 days are sent). The queue fills from triggers on
+bookings and lessons; the worker runs right after each change and in the daily
+job. As with coaches, nothing is sent to the academy's own mailbox, so Gmail
+`+alias` test accounts of the sending address do not receive them.

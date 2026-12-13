@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NotSetUp, sendEmail, sendWhatsApp } from "./channels";
 import { sendPush } from "./push";
+import { processStudentInvites } from "./student-invites";
 import { processCalendarInvites } from "./calendar-invites";
 
 type Claimed = {
@@ -96,6 +97,7 @@ export function kickOutbox(opts: { files?: boolean } = {}) {
     for (const [name, job] of [
       ["outbox", () => processOutbox()],
       ["calendar invites", () => processCalendarInvites()],
+      ["lesson invites", () => processStudentInvites()],
       ...(opts.files ? ([["files", () => processStorageDeletions()]] as const) : []),
     ] as const) {
       try {

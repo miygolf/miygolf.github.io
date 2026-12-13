@@ -21,7 +21,8 @@
     "test:e2e:phase7": "node tests/e2e/phase7.e2e.cjs",
     "test:e2e:calendar-feed": "node tests/e2e/calendar-feed.e2e.cjs",
     "test:e2e:calendar-invites": "node tests/e2e/calendar-invites.e2e.cjs",
-    "test:e2e:busy-calendar": "node tests/e2e/busy-calendar.e2e.cjs"
+    "test:e2e:busy-calendar": "node tests/e2e/busy-calendar.e2e.cjs",
+    "test:e2e:student-invites": "node tests/e2e/student-invites.e2e.cjs"
   },
   "engines": {
     "node": ">=20.9"
