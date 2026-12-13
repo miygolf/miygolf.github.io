@@ -7,6 +7,8 @@ Manager, Coach, Student, Parent/Guardian), bookings with database-level
 double-booking protection, packages and lesson credits, MYR payments, coach
 remuneration, NUSA-Journey coaching records, drills, swing videos and notifications.
 
+Live: **https://www.nusagolf.com** (Vercel; `nusagolf.com` redirects to `www`).
+
 Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Supabase
 (PostgreSQL, Auth, Storage, Row Level Security) · Vercel · PWA.
 
