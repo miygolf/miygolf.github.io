@@ -76,7 +76,11 @@ separate Supabase project** for NUSA — do not reuse another app's project.
 - [ ] Custom SMTP configured (step 1.5).
 - [ ] Confirm email ON.
 - [ ] Supabase **Database → Backups** checked; consider PITR on the Pro plan.
-- [ ] Your own domain (optional): Vercel → Domains, then add it to Supabase redirect URLs.
+- [x] Own domain: **www.nusagolf.com** (bought at Namecheap). Vercel → Settings → Domains
+      (`nusagolf.com` redirects to `www`); Namecheap → Advanced DNS: `A @ 76.76.21.21` and
+      `CNAME www` → the value Vercel shows. Supabase → Authentication → URL Configuration:
+      Site URL `https://www.nusagolf.com`, Redirect URLs `https://www.nusagolf.com/**` and
+      `https://nusagolf.com/**`. Redeploy so email links use it.
 - [ ] Phone notifications set up (step 7) and tried on your own phone.
 - [ ] Backups running (step 8) and the passphrase stored somewhere safe.
 - [ ] Go through the production checklist (step 9).
