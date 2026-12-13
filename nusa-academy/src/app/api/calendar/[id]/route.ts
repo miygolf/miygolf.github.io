@@ -2,27 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccess } from "@/lib/auth/access";
 import { SITE_URL } from "@/lib/env";
+import { icsCalendar, icsStamp, icsText } from "@/lib/ics";
 import { createClient } from "@/lib/supabase/server";
 
 // "Add to calendar" for one confirmed lesson (.ics). Row Level Security means
 // only the student, their guardians, the coach and staff can fetch it.
 export const dynamic = "force-dynamic";
-
-const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-// RFC 5545 text: escape \ ; , and new lines; fold long lines at 74 octets.
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-function fold(line: string) {
-  const out: string[] = [];
-  let rest = line;
-  while (Buffer.byteLength(rest) > 74) {
-    let cut = 74;
-    while (Buffer.byteLength(rest.slice(0, cut)) > 74) cut--;
-    out.push(rest.slice(0, cut));
-    rest = " " + rest.slice(cut);
-  }
-  out.push(rest);
-  return out.join("\r\n");
-}
 
 export async function GET(_request: Request, ctx: { params: Promise<{ id: string }> }) {
   const access = await getAccess();
@@ -45,30 +30,27 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
   const loc = one<{ name: string; address_line1: string | null; city: string | null }>(b.locations);
   const where = [loc?.name, loc?.address_line1, loc?.city].filter(Boolean).join(", ");
 
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//NUSA Golf Academy//Lessons//EN",
-    "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
-    "BEGIN:VEVENT",
-    `UID:${b.id}@nusa-golf-academy`,
-    `DTSTAMP:${stamp(new Date().toISOString())}`,
-    `DTSTART:${stamp(b.starts_at)}`,
-    `DTEND:${stamp(b.ends_at)}`,
-    `SUMMARY:${esc(`${prog} · ${st?.first_name ?? ""}`.trim())}`,
-    `DESCRIPTION:${esc(`With ${coach}. Manage this lesson: ${SITE_URL}/`)}`,
-    `LOCATION:${esc(where)}`,
-    "BEGIN:VALARM",
-    "TRIGGER:-PT2H",
-    "ACTION:DISPLAY",
-    "DESCRIPTION:Golf lesson in 2 hours",
-    "END:VALARM",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].map(fold);
+  const body = icsCalendar(
+    [],
+    [
+      [
+        `UID:${b.id}@nusa-golf-academy`,
+        `DTSTAMP:${icsStamp(new Date().toISOString())}`,
+        `DTSTART:${icsStamp(b.starts_at)}`,
+        `DTEND:${icsStamp(b.ends_at)}`,
+        `SUMMARY:${icsText(`${prog} · ${st?.first_name ?? ""}`.trim())}`,
+        `DESCRIPTION:${icsText(`With ${coach}. Manage this lesson: ${SITE_URL}/`)}`,
+        `LOCATION:${icsText(where)}`,
+        "BEGIN:VALARM",
+        "TRIGGER:-PT2H",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Golf lesson in 2 hours",
+        "END:VALARM",
+      ],
+    ],
+  );
 
-  return new NextResponse(lines.join("\r\n") + "\r\n", {
+  return new NextResponse(body, {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `attachment; filename="golf-lesson-${b.starts_at.slice(0, 10)}.ics"`,

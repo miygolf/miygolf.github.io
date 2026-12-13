@@ -17,6 +17,7 @@ import { PreferencesForm } from "@/features/notifications/forms";
 import { ProfileForm } from "./profile-form";
 import { AppOnPhone } from "@/components/pwa/app-on-phone";
 import { pushConfigured, vapidPublicKey } from "@/lib/notify/push";
+import { CalendarFeedCard } from "@/features/calendar-feed/card";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -33,7 +34,7 @@ export default async function AccountPage() {
   if (portals.length === 0) redirect("/account/pending");
 
   const supabase = await createClient();
-  const [{ data: profile }, { data: consents }, { data: flags }] = await Promise.all([
+  const [{ data: profile }, { data: consents }, { data: flags }, { data: feed }] = await Promise.all([
     supabase.from("profiles").select("full_name, email, phone, preferred_language, notify_email, notify_whatsapp").eq("id", access.user_id).single(),
     supabase
       .from("consent_records")
@@ -41,7 +42,9 @@ export default async function AccountPage() {
       .eq("profile_id", access.user_id)
       .order("granted_at", { ascending: false }),
     supabase.from("system_settings").select("key, value").in("key", ["notifications.whatsapp_enabled", "notifications.push_enabled"]),
+    access.coach_id ? supabase.rpc("calendar_feed_status") : Promise.resolve({ data: null }),
   ]);
+  const feedStatus = (feed as { created_at: string; last_fetched_at: string | null }[] | null)?.[0] ?? null;
   const flag = (k: string) => flags?.find((f) => f.key === k)?.value;
   const vapidKey = pushConfigured() && flag("notifications.push_enabled") !== false ? vapidPublicKey() : null;
 
@@ -68,6 +71,14 @@ export default async function AccountPage() {
               <AppOnPhone vapidKey={vapidKey} />
             </CardBody>
           </Card>
+          {access.coach_id && (
+            <Card id="calendar">
+              <CardHeader title="Google Calendar" description="Your booked lessons in your own calendar." />
+              <CardBody>
+                <CalendarFeedCard status={feedStatus} />
+              </CardBody>
+            </Card>
+          )}
           <Card id="notifications">
             <CardHeader title="Notifications" description="How the academy reaches you." />
             <CardBody>

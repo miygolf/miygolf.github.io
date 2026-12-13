@@ -18,7 +18,8 @@
     "db:reset": "supabase db reset",
     "db:setup-sql": "bash scripts/build-setup-sql.sh",
     "test:e2e:phase6": "node tests/e2e/phase6.e2e.cjs",
-    "test:e2e:phase7": "node tests/e2e/phase7.e2e.cjs"
+    "test:e2e:phase7": "node tests/e2e/phase7.e2e.cjs",
+    "test:e2e:calendar-feed": "node tests/e2e/calendar-feed.e2e.cjs"
   },
   "engines": {
     "node": ">=20.9"
