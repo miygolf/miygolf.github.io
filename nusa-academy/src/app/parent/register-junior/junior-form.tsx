@@ -7,7 +7,7 @@ import { Checkbox, Field, Input, Select } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { registerJunior } from "../actions";
 
-export function JuniorForm() {
+export function JuniorForm({ academy }: { academy: string }) {
   const [state, action] = useActionState(registerJunior, null);
   const fe = state?.fieldErrors ?? {};
   const v = state?.values ?? {};
@@ -46,7 +46,7 @@ export function JuniorForm() {
         <p className="text-sm font-semibold">Consent (PDPA 2010)</p>
         <Checkbox
           name="guardian_consent"
-          label="I am this child's parent or legal guardian and I consent to NUSA Golf Academy processing their personal data for coaching, as described in the privacy notice."
+          label={`I am this child's parent or legal guardian and I consent to ${academy} processing their personal data for coaching, as described in the privacy notice.`}
         />
         {fe.guardian_consent && <p className="text-sm text-danger">{fe.guardian_consent}</p>}
         <Checkbox name="video_consent" defaultChecked={v.video_consent === "on"} label="I consent to coaches recording swing videos of my child for coaching feedback (optional — you can withdraw it later)." />

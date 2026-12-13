@@ -93,7 +93,7 @@ export class PdfPage {
       "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
       "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
       `<< /Length ${Buffer.byteLength(content, "latin1")} >>\nstream\n${content}\nendstream`,
-      `<< /Title ${literal(title)} /Producer (NUSA Golf Academy) >>`,
+      `<< /Title ${literal(title)} /Producer (Nusa) >>`,
     ];
     let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
     const offsets: number[] = [];

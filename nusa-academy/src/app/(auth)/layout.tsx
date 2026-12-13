@@ -1,7 +1,9 @@
-import { Logo, NUSA_STAGES } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
+import { NUSA_STAGES } from "@/components/brand/stages";
 import Link from "next/link";
+import { academyName } from "@/lib/academy";
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       <aside className="relative hidden overflow-hidden bg-ink p-12 text-white lg:flex lg:flex-col">
@@ -35,7 +37,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">{children}</div>
         <p className="text-center text-xs text-slate">
-          © {new Date().getFullYear()} NUSA Golf Academy ·{" "}
+          © {new Date().getFullYear()} {await academyName()} ·{" "}
           <Link href="/privacy" className="underline underline-offset-2">
             Privacy notice
           </Link>

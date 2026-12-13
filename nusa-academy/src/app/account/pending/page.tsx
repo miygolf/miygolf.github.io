@@ -1,5 +1,6 @@
 import { Clock } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { academyName } from "@/lib/academy";
 import { requireAccess } from "@/lib/auth/access";
 
 export default async function PendingPage() {
@@ -13,7 +14,7 @@ export default async function PendingPage() {
         <h1 className="mt-4 text-xl font-semibold tracking-tight">{suspended ? "Your account is paused" : "Almost ready"}</h1>
         <p className="mt-2 text-sm text-slate">
           {suspended
-            ? "Please contact NUSA Golf Academy to reactivate your account."
+            ? `Please contact ${await academyName()} to reactivate your account.`
             : "Your account exists, but the academy has not assigned your role yet. You will get access as soon as they do."}
         </p>
         <form action="/auth/signout" method="post" className="mt-6">

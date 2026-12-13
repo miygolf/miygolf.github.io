@@ -12,7 +12,6 @@ const M = 56; // page margin
 function header(page: PdfPage, academy: string, title: string, sub: string) {
   page.rect(0, 0, page.width, 96, [0.07, 0.09, 0.12]);
   page.text(M, 46, academy.toUpperCase(), { size: 15, bold: true, color: [1, 1, 1] });
-  page.text(M, 66, "Golf Academy Management", { size: 9, color: [0.75, 0.77, 0.8] });
   page.text(page.width - M, 46, title, { size: 15, bold: true, align: "right", color: [1, 1, 1] });
   page.text(page.width - M, 66, sub, { size: 9, align: "right", color: [0.75, 0.77, 0.8] });
 }

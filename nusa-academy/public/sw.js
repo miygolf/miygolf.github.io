@@ -1,4 +1,4 @@
-/* NUSA Golf Academy service worker.
+/* Nusa service worker.
  *
  * Privacy rule: only public, non-personal files are ever stored here: the
  * offline page, icons, the manifest and the build's static files (scripts,
@@ -106,10 +106,10 @@ self.addEventListener("push", (event) => {
   try {
     d = event.data ? event.data.json() : {};
   } catch {
-    d = { title: "NUSA Golf Academy", body: event.data ? event.data.text() : "" };
+    d = { title: "Nusa", body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(d.title || "NUSA Golf Academy", {
+    self.registration.showNotification(d.title || "Nusa", {
       body: d.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",

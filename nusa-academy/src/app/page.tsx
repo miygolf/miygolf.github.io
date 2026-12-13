@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { Logo, NUSA_STAGES } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
+import { NUSA_STAGES } from "@/components/brand/stages";
 import { AuthHashHandler } from "@/components/auth/auth-hash-handler";
 import { ButtonLink } from "@/components/ui/button";
 import { getAccess, defaultPortalPath } from "@/lib/auth/access";
 import { isSupabaseConfigured } from "@/lib/env";
+import { academyName } from "@/lib/academy";
 
 type HomeProps = { searchParams: Promise<{ code?: string; token_hash?: string; type?: string }> };
 
@@ -67,7 +69,7 @@ export default async function Home({ searchParams }: HomeProps) {
           ))}
         </ol>
         <footer className="relative mt-8 flex justify-between text-xs text-silver/60">
-          <span>© {new Date().getFullYear()} NUSA Golf Academy</span>
+          <span>© {new Date().getFullYear()} {await academyName()}</span>
           <Link href="/privacy" className="hover:text-white">
             Privacy notice
           </Link>

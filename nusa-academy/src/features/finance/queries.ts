@@ -1,4 +1,5 @@
 import "server-only";
+import { DEFAULT_ACADEMY_NAME } from "@/lib/academy";
 import { createClient } from "@/lib/supabase/server";
 
 type Named = { name: string } | null;
@@ -343,5 +344,5 @@ export async function coachList() {
 export async function academyName() {
   const supabase = await createClient();
   const { data } = await supabase.from("system_settings").select("value").eq("key", "academy.name").maybeSingle();
-  return typeof data?.value === "string" ? data.value : "NUSA Golf Academy";
+  return typeof data?.value === "string" ? data.value : DEFAULT_ACADEMY_NAME;
 }
