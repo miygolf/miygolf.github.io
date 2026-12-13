@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { BookingStatus } from "./constants";
+import { addDays } from "./time";
 
 type Named = { name: string } | null;
 
@@ -165,4 +166,27 @@ export async function bookingSettings() {
     leadHours: get("booking.min_lead_hours", 12),
     advanceDays: get("booking.max_advance_days", 60),
   };
+}
+
+/**
+ * The first free start time (ISO) for this coach, location and lesson between two
+ * dates (inclusive, "YYYY-MM-DD"), or null when there is none. Uses the same
+ * database rules as the time picker, in 31-day steps.
+ */
+export async function firstFreeSlot(coachId: string, locationId: string, programmeId: string, fromYmd: string, toYmd: string) {
+  const supabase = await createClient();
+  for (let from = fromYmd; from <= toYmd; from = addDays(from, 31)) {
+    const end = addDays(from, 30);
+    const { data, error } = await supabase.rpc("get_available_slots", {
+      p_coach_id: coachId,
+      p_location_id: locationId,
+      p_programme_id: programmeId,
+      p_from: from,
+      p_to: end < toYmd ? end : toYmd,
+    });
+    if (error) return null;
+    const first = (data as { starts_at: string }[] | null)?.[0]?.starts_at;
+    if (first) return first;
+  }
+  return null;
 }

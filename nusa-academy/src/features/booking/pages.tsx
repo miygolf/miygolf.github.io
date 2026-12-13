@@ -19,7 +19,7 @@ import { cancelBookingAction, removeTimeOffAction } from "./actions";
 import { BookingSummary, DayHeading, RequestList, StaffCancel, StatusBadge, TextLink, when } from "./components";
 import { AUDIENCE_LABEL } from "./constants";
 import { AvailabilityForm, ConfirmSlotForm, ReasonAction, StaffBookingForm, StaffMoveForm, type AvailabilityRow } from "./forms";
-import { bookableStudents, bookingCatalogue, bookingSettings, listBookings, listSessions, studentName, type BookingRow } from "./queries";
+import { bookableStudents, bookingCatalogue, bookingSettings, firstFreeSlot, listBookings, listSessions, studentName, type BookingRow } from "./queries";
 import { addDays, dayLabel, isYmd, timeOf, timeRange, todayYmd, weekStart, ymdOf, zonedIso } from "./time";
 import { TimeOffForm } from "./forms";
 
@@ -76,6 +76,27 @@ export async function AvailabilityPage({ access, coachId, back }: { access: Acce
   const own = coachId === access.coach_id;
   const canEdit = can(access, "schedules.manage") || (own && can(access, "availability.manage_own"));
 
+  // Can anyone actually book these hours? Hours, closures, time off and lesson
+  // length all have to line up, so ask the same database rules students use.
+  const today = todayYmd();
+  const { data: offered } = await supabase
+    .from("programme_locations")
+    .select("location_id, programme_id, programmes!inner(is_active)")
+    .eq("is_active", true)
+    .eq("programmes.is_active", true)
+    .in("location_id", links.length ? links.map((l) => l.location_id) : ["00000000-0000-0000-0000-000000000000"]);
+  const bookable = new Map<string, { next: string | null; lessons: number }>();
+  await Promise.all(
+    links
+      .filter((l) => l.locations?.is_active && rows.some((r) => r.location_id === l.location_id))
+      .map(async (l) => {
+        const lessons = (offered ?? []).filter((o) => o.location_id === l.location_id).map((o) => o.programme_id as string);
+        const firsts = await Promise.all(lessons.map((pid) => firstFreeSlot(coachId, l.location_id, pid, today, addDays(today, 60))));
+        const next = firsts.filter((x): x is string => Boolean(x)).sort()[0] ?? null;
+        bookable.set(l.location_id, { next, lessons: lessons.length });
+      }),
+  );
+
   return (
     <>
       {back && <BackLink {...back} />}
@@ -114,6 +135,25 @@ export async function AvailabilityPage({ access, coachId, back }: { access: Acce
                   action={l.is_primary ? <Badge tone="silver">Home base</Badge> : !l.locations?.is_active ? <Badge>Closed</Badge> : undefined}
                 />
                 <CardBody>
+                  {(() => {
+                    const b = bookable.get(l.location_id);
+                    if (!b) return null;
+                    if (b.next)
+                      return (
+                        <p className="mb-4 text-sm text-success" data-testid="next-bookable">
+                          Next free time: {formatDateTime(b.next, { weekday: "short" })}
+                        </p>
+                      );
+                    return (
+                      <div className="mb-4" data-testid="not-bookable">
+                      <Alert tone="warning" title="Students can’t book these hours yet">
+                        {b.lessons === 0
+                          ? "No lesson is offered at this location yet. Add one under Programmes → Locations & prices."
+                          : "Nothing is free in the next 60 days. Check that the location’s opening hours cover these times, that each block is at least as long as the lesson, and that there is no closure or time off."}
+                      </Alert>
+                      </div>
+                    );
+                  })()}
                   {canEdit ? (
                     <AvailabilityForm coachId={coachId} locationId={l.location_id} rows={mine} />
                   ) : mine.length === 0 ? (
@@ -768,11 +808,19 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
   }
   // 4. Who teaches
   if (!coach) {
-    const modes = await Promise.all(
-      coachesHere.map((c) =>
-        supabase.rpc("booking_mode", { p_coach_id: c.id, p_location_id: location.id, p_programme_id: programme.id }).then((r) => r.data as string | null),
-      ),
+    const today = todayYmd(location.timezone);
+    const until = addDays(today, policy.advanceDays);
+    const info = await Promise.all(
+      coachesHere.map(async (c) => {
+        const [mode, next] = await Promise.all([
+          supabase.rpc("booking_mode", { p_coach_id: c.id, p_location_id: location.id, p_programme_id: programme.id }).then((r) => r.data as string | null),
+          firstFreeSlot(c.id, location.id, programme.id, today, until),
+        ]);
+        return { c, mode, next };
+      }),
     );
+    const open = info.filter((x) => x.next);
+    const closed = info.filter((x) => !x.next);
     return (
       <>
         {header}
@@ -780,21 +828,37 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
         <h2 className="mb-3 font-semibold">Choose a coach</h2>
         {coachesHere.length === 0 ? (
           <Card><EmptyState icon={UserRound} title="No coach teaches here yet" /></Card>
+        ) : open.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={CalendarDays}
+              title="No open times for this lesson yet"
+              description={`No coach has a free time for ${programme.name} at ${location.name} in the next ${policy.advanceDays} days. Try another lesson or location, or ask the academy.`}
+              action={<ButtonLink href={step({ programme: undefined, coach: undefined })} variant="secondary">Choose another lesson</ButtonLink>}
+            />
+          </Card>
         ) : (
-          <div className={grid}>
-            {coachesHere.map((c, i) => (
-              <Link key={c.id} href={step({ coach: c.id })} className="group">
+          <div className={grid} data-testid="coach-choices">
+            {open.map(({ c, mode, next }) => (
+              <Link key={c.id} href={step({ coach: c.id, week: weekStart(ymdOf(next!, location.timezone)) })} className="group">
                 <Card className="flex h-full items-center gap-3 p-4 transition group-hover:border-silver group-hover:shadow-[var(--shadow-pop)]">
                   <Avatar name={c.display_name} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{c.display_name}</p>
-                    <p className="text-sm text-slate">{c.title ?? "Coach"}</p>
+                    <p className="text-sm text-slate">
+                      Next free: {dayLabel(ymdOf(next!, location.timezone))}, {timeOf(next!, location.timezone)}
+                    </p>
                   </div>
-                  <Badge tone={modes[i] === "automatic" ? "success" : "neutral"}>{modes[i] === "automatic" ? "Instant" : "On request"}</Badge>
+                  <Badge tone={mode === "automatic" ? "success" : "neutral"}>{mode === "automatic" ? "Instant" : "On request"}</Badge>
                 </Card>
               </Link>
             ))}
           </div>
+        )}
+        {open.length > 0 && closed.length > 0 && (
+          <p className="mt-4 text-sm text-slate" data-testid="coaches-without-times">
+            No open times in the next {policy.advanceDays} days: {closed.map((x) => x.c.display_name).join(", ")}.
+          </p>
         )}
       </>
     );
@@ -863,7 +927,11 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
   const thisWeek = weekStart(today);
   const lastDay = addDays(today, policy.advanceDays);
   const requested = one(sp, "week");
-  const week = isYmd(requested) && requested >= thisWeek && requested <= lastDay ? weekStart(requested) : thisWeek;
+  let week = isYmd(requested) && requested >= thisWeek && requested <= lastDay ? weekStart(requested) : thisWeek;
+  if (!isYmd(requested)) {
+    const first = await firstFreeSlot(coach.id, location.id, programme.id, today, lastDay);
+    if (first) week = weekStart(ymdOf(first, tz));
+  }
   const from = week < today ? today : week;
   const to = addDays(week, 6);
   const { data: slotData, error: slotError } = await supabase.rpc("get_available_slots", {
@@ -876,6 +944,9 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
   type Slot = { starts_at: string; ends_at: string; session_id: string | null; spots_left: number | null };
   const slots = ((slotData ?? []) as Slot[]).filter((s) => !moving || s.starts_at !== new Date(moving.starts_at).toISOString());
   const dayList = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+  // Nothing this week: point at the next free time instead of a blank week.
+  const later = slots.length === 0 && addDays(week, 7) <= lastDay ? await firstFreeSlot(coach.id, location.id, programme.id, addDays(week, 7), lastDay) : null;
+  const anyEarlier = slots.length === 0 && !later && week > today ? await firstFreeSlot(coach.id, location.id, programme.id, today, addDays(week, -1)) : null;
 
   return (
     <>
@@ -906,12 +977,27 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
       </div>
       {slotError && <Alert tone="danger" className="mb-4">Could not load times: {slotError.message}</Alert>}
       <Card>
-        {slots.length === 0 ? (
+        {slots.length === 0 && (later || anyEarlier) ? (
           <EmptyState
             icon={CalendarDays}
             title="No free times this week"
-            description="Try the next week, another coach, or ask the academy."
-            action={addDays(week, 7) <= lastDay ? <ButtonLink href={step({ week: addDays(week, 7) })} variant="secondary">Next week</ButtonLink> : undefined}
+            description={`Next free time: ${dayLabel(ymdOf((later ?? anyEarlier)!, tz), { weekday: "long" })}, ${timeOf((later ?? anyEarlier)!, tz)}.`}
+            action={
+              <ButtonLink href={step({ week: weekStart(ymdOf((later ?? anyEarlier)!, tz)) })} variant="secondary">
+                Go to that week
+              </ButtonLink>
+            }
+          />
+        ) : slots.length === 0 ? (
+          <EmptyState
+            icon={CalendarDays}
+            title={`${coach.display_name} has no open times`}
+            description={
+              moving
+                ? `Nothing free in the next ${policy.advanceDays} days. Please contact the academy to change this lesson.`
+                : `Nothing free in the next ${policy.advanceDays} days. Choose another coach, or ask the academy.`
+            }
+            action={moving ? undefined : <ButtonLink href={step({ coach: undefined, week: undefined })} variant="secondary">Choose another coach</ButtonLink>}
           />
         ) : (
           <div className="divide-y divide-mist">
