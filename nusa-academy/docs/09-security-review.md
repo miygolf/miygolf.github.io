@@ -54,6 +54,7 @@ Lines marked ☐ are for the academy to do on the live project.
 | Server actions are same-origin (Next.js); `/api/push/subscription` refuses other origins (403) and signed-out callers | ✅ |
 | `/api/cron/daily` needs `Authorization: Bearer CRON_SECRET` | ✅ |
 | Coach calendar feed (`/api/calendar/feed/<secret>.ics`, for Google Calendar "From URL"): the link's random secret is the only key, the database stores only its SHA-256 hash, only the server key may read a feed, a new link or "Turn off" kills the old one at once, an inactive coach's link shows nothing; the feed carries lesson, place, time and students' first name + initial only | ✅ (calendar feed suite + e2e) |
+| Coach calendar invitations by email: the queue fills from triggers and is readable only with the server key; coaches can only turn their own on or off; invitations go only to the coach's own login email and carry the same reduced details as the feed | ✅ (calendar invites suite + e2e) |
 | Push is sent only to known push services (Google, Mozilla, Apple, Microsoft) — a stored address on any other host is never called and is removed (no server-side request forgery) | ✅ |
 | CSV exports protect cells against spreadsheet formulas | ✅ (Phase 6) |
 | Uploads: declared type and size checked by the bucket (videos MP4/MOV/WebM 500 MB; receipts images/PDF 10 MB) and the upload ticket; files are private and served with `nosniff`, so a mislabelled file is never run | ✅ (Phase 4–5) |

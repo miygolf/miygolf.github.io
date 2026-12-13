@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NotSetUp, sendEmail, sendWhatsApp } from "./channels";
 import { sendPush } from "./push";
+import { processCalendarInvites } from "./calendar-invites";
 
 type Claimed = {
   id: string;
@@ -91,11 +92,17 @@ export async function processStorageDeletions(limit = 100): Promise<CleanupRun |
 export function kickOutbox(opts: { files?: boolean } = {}) {
   if (!process.env.SUPABASE_SECRET_KEY && !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
   after(async () => {
-    try {
-      await processOutbox();
-      if (opts.files) await processStorageDeletions();
-    } catch (e) {
-      console.error("[outbox]", reason(e));
+    // Each queue on its own, so a problem in one never holds up the others.
+    for (const [name, job] of [
+      ["outbox", () => processOutbox()],
+      ["calendar invites", () => processCalendarInvites()],
+      ...(opts.files ? ([["files", () => processStorageDeletions()]] as const) : []),
+    ] as const) {
+      try {
+        await job();
+      } catch (e) {
+        console.error(`[${name}]`, reason(e));
+      }
     }
   });
 }
