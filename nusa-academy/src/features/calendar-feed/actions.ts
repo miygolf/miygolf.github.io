@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireAccess } from "@/lib/auth/access";
 import { SITE_URL } from "@/lib/env";
 import { friendlyError } from "@/lib/errors";
-import { refreshBusyTimes } from "@/lib/calendar/busy-sync";
+import { refreshBusyTimes, type BusyResult } from "@/lib/calendar/busy-sync";
 import { kickOutbox } from "@/lib/notify/outbox";
 import { createClient } from "@/lib/supabase/server";
 
@@ -50,10 +50,21 @@ export async function setCalendarInvitesAction(_prev: InviteState, formData: For
 
 export type BusyState = { ok: boolean; message?: string; error?: string } | null;
 
-const busyMessage = (count: number) =>
-  count === 0
-    ? "Connected. Your calendar has no busy times in the coming weeks right now; anything you add will be blocked here."
-    : `Connected. ${count} busy ${count === 1 ? "time" : "times"} in the coming weeks will not be offered for booking.`;
+/** What was read, in words: also says when the calendar looks empty or like the wrong one. */
+function busyMessage(r: BusyResult): string {
+  const name = r.stats?.calendarName ? `“${r.stats.calendarName}”` : "your calendar";
+  const events = r.stats?.events ?? 0;
+  if (events === 0)
+    return `Read ${name}, but it has no entries at all. Check you copied the Secret address in iCal format of the calendar where you put your appointments.`;
+  const skipped = r.stats?.ignoredInWindow ?? 0;
+  const busy =
+    r.count === 0
+      ? "none of them are busy times in the coming weeks"
+      : `${r.count} busy ${r.count === 1 ? "time" : "times"} in the coming weeks will not be offered for booking`;
+  return `Read ${name}: ${events} ${events === 1 ? "entry" : "entries"} in total; ${busy}.${
+    skipped ? ` ${skipped} coming up ${skipped === 1 ? "is" : "are"} not counted (marked Free, cancelled, declined or an academy lesson).` : ""
+  }`;
+}
 
 /**
  * Saves the coach's private iCal address and reads it straight away. If it
@@ -74,7 +85,7 @@ export async function saveBusyCalendarAction(_prev: BusyState, formData: FormDat
     return { ok: false, error: `Could not read that calendar: ${result?.error ?? "the server could not reach it."} Nothing was saved.` };
   }
   revalidatePath("/account");
-  return { ok: true, message: busyMessage(result.count) };
+  return { ok: true, message: `Connected. ${busyMessage(result)}` };
 }
 
 /** Reads the calendar again now. */
@@ -84,7 +95,7 @@ export async function checkBusyCalendarAction(_prev: BusyState, _formData: FormD
   const [result] = await refreshBusyTimes([access.coach_id], { maxAgeMinutes: 0, timeoutMs: 12000 });
   revalidatePath("/account");
   if (!result) return { ok: false, error: "No calendar is connected." };
-  return result.ok ? { ok: true, message: busyMessage(result.count) } : { ok: false, error: result.error };
+  return result.ok ? { ok: true, message: busyMessage(result) } : { ok: false, error: result.error };
 }
 
 /** Disconnects the calendar: its busy times stop blocking bookings at once. */

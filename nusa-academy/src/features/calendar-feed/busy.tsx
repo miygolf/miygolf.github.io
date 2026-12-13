@@ -47,6 +47,7 @@ export function BusyCalendarCard({ status }: { status: BusyStatus | null }) {
               {status.synced_at
                 ? `${status.busy_upcoming} busy ${status.busy_upcoming === 1 ? "time" : "times"} coming up · last read ${fmt(status.synced_at)}.`
                 : "Not read yet."}
+              {status.synced_at && status.busy_upcoming === 0 && " Expected some? Tap Check now to see what was read."}
             </span>
           </span>
         </p>

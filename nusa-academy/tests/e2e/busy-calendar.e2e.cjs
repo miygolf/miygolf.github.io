@@ -129,11 +129,19 @@ const slots = (from, to) =>
   check('an address that does not work is read, refused and not kept',
     hits.length > before && psql(`select count(*) from app_private.coach_busy_sources where coach_id='${coachId}'`) === '0');
 
+  await c.fill('#busy-url', 'https://calendar.google.com/calendar/ical/p3coacha%40nusa.test/public/basic.ics');
+  await c.click('button:has-text("Connect and block busy times")');
+  await c.locator('text=Public address').first().waitFor({ timeout: 30000 });
+  check('Google\'s Public address is refused with a pointer to the Secret one',
+    psql(`select count(*) from app_private.coach_busy_sources where coach_id='${coachId}'`) === '0');
+
   // ---------------------------------------------------------------- connect
   await c.fill('#busy-url', GOOD);
   await c.click('button:has-text("Connect and block busy times")');
   await c.locator('text=Connected.').first().waitFor({ timeout: 30000 });
-  check('connecting reads the calendar at once', /busy times? in the coming weeks/.test(await c.locator('[data-testid=busy-calendar-on]').innerText()));
+  const said = await c.locator('[data-testid=busy-calendar-on]').innerText();
+  check('connecting reads the calendar at once', /busy times? in the coming weeks/.test(said));
+  check('it says which calendar was read and what was skipped', /p3coacha@nusa\.test/.test(said) && /5 entries in total/.test(said) && /not counted/.test(said), said.split('\n')[0]);
   await c.reload({ waitUntil: 'networkidle' });
   check('the card shows it is connected to Google Calendar', /Connected to your Google Calendar/.test(await c.locator('[data-testid=busy-calendar-on]').innerText()));
   check('the secret address is never shown again', !(await c.content()).includes('0f1e2d3c4b5a'));

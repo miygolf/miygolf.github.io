@@ -125,7 +125,8 @@ function tzOf(c: ICAL.Component): string | undefined {
   return typeof tz === "string" ? tz : undefined;
 }
 
-function push(out: BusyBlock[], start: ICAL.Time, end: ICAL.Time, ctx: Ctx, tzHint?: string) {
+/** Adds the entry if it falls in the window; says whether it did. */
+function push(out: BusyBlock[], start: ICAL.Time, end: ICAL.Time, ctx: Ctx, tzHint?: string): boolean {
   if (start.isDate) {
     let last = end;
     if (!end || end.compare(start) <= 0) {
@@ -134,20 +135,31 @@ function push(out: BusyBlock[], start: ICAL.Time, end: ICAL.Time, ctx: Ctx, tzHi
     }
     const s = Date.UTC(start.year, start.month - 1, start.day);
     const e = Date.UTC(last.year, last.month - 1, last.day);
-    if (e <= ctx.from - 86_400_000 || s >= ctx.to + 86_400_000) return;
+    if (e <= ctx.from - 86_400_000 || s >= ctx.to + 86_400_000) return false;
     out.push({ d: ymd(start), to: ymd(last) });
-    return;
+    return true;
   }
   const s = instant(start, ctx, tzHint);
   const e = end ? instant(end, ctx, tzHint) : s;
-  if (!(e > s) || e <= ctx.from || s >= ctx.to) return;
+  if (!(e > s) || e <= ctx.from || s >= ctx.to) return false;
   out.push({ s: new Date(s).toISOString(), e: new Date(e).toISOString() });
+  return true;
 }
+
+/** What was in the file, so a coach can tell an empty or wrong calendar from a working one. */
+export type BusyStats = { calendarName: string | null; events: number; ignoredInWindow: number };
 
 export function parseBusy(
   ics: string,
   opts: { from: Date; to: Date; fallbackTz: string; ownerEmails?: string[] },
 ): BusyBlock[] {
+  return readBusy(ics, opts).blocks;
+}
+
+export function readBusy(
+  ics: string,
+  opts: { from: Date; to: Date; fallbackTz: string; ownerEmails?: string[] },
+): { blocks: BusyBlock[]; stats: BusyStats } {
   const root = new ICAL.Component(ICAL.parse(ics));
   const cal = root.name === "vcalendar" ? root : root.getFirstSubcomponent("vcalendar") ?? root;
   const ctx: Ctx = {
@@ -157,7 +169,8 @@ export function parseBusy(
     from: opts.from.getTime(),
     to: opts.to.getTime(),
   };
-  const calName = mailboxOf(cal.getFirstPropertyValue("x-wr-calname"));
+  const rawName = cal.getFirstPropertyValue("x-wr-calname");
+  const calName = mailboxOf(rawName);
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(calName)) ctx.owners.add(calName);
   for (const vtz of cal.getAllSubcomponents("vtimezone")) {
     const id = vtz.getFirstPropertyValue("tzid");
@@ -166,11 +179,13 @@ export function parseBusy(
 
   const masters = new Map<string, ICAL.Event>();
   const exceptions: ICAL.Event[] = [];
-  for (const v of cal.getAllSubcomponents("vevent")) {
+  const vevents = cal.getAllSubcomponents("vevent");
+  let noUid = 0;
+  for (const v of vevents) {
     const ev = new ICAL.Event(v);
     if (!v.getFirstProperty("dtstart")) continue;
     if (ev.isRecurrenceException()) exceptions.push(ev);
-    else masters.set(ev.uid, ev);
+    else masters.set(ev.uid || `no-uid-${noUid++}`, ev);
   }
   const loose: ICAL.Event[] = [];
   for (const ex of exceptions) {
@@ -183,10 +198,12 @@ export function parseBusy(
   // into the window from later on is still found.
   const walkUntil = ctx.to + 31 * 86_400_000;
   const out: BusyBlock[] = [];
+  let ignoredInWindow = 0;
   for (const ev of [...masters.values(), ...loose]) {
     const tzHint = tzOf(ev.component);
     if (!ev.isRecurring() || ev.isRecurrenceException()) {
       if (!ignored(ev.component, ctx)) push(out, ev.startDate, ev.endDate, ctx, tzHint);
+      else if (push([], ev.startDate, ev.endDate, ctx, tzHint)) ignoredInWindow++;
       continue;
     }
     const it = ev.iterator();
@@ -195,11 +212,17 @@ export function parseBusy(
       if (!next) break;
       if (instant(next, ctx, tzHint) > walkUntil) break;
       const d = ev.getOccurrenceDetails(next);
-      if (ignored(d.item.component, ctx)) continue;
+      if (ignored(d.item.component, ctx)) {
+        if (push([], d.startDate, d.endDate, ctx, tzOf(d.item.component) ?? tzHint)) ignoredInWindow++;
+        continue;
+      }
       push(out, d.startDate, d.endDate, ctx, tzOf(d.item.component) ?? tzHint);
     }
   }
-  return merge(out).slice(0, MAX_BLOCKS);
+  return {
+    blocks: merge(out).slice(0, MAX_BLOCKS),
+    stats: { calendarName: typeof rawName === "string" && rawName.trim() ? rawName.trim().slice(0, 120) : null, events: vevents.length, ignoredInWindow },
+  };
 }
 
 /** Joins overlapping timed blocks and repeated days, so fewer rows are stored. */
