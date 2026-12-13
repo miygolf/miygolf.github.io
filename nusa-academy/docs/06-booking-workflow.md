@@ -180,3 +180,26 @@ Gmail `+aliases` of the sending address). If events do not appear, Google
 Calendar → Settings → Event settings → "Add invitations to my calendar" must
 allow them.
 
+
+### No double booking: busy times from the coach's own calendar
+
+A coach opens **My account → No double booking** and pastes the private iCal
+address of their own calendar once (Google Calendar → Settings → their
+calendar → Integrate calendar → "Secret address in iCal format"; Outlook and
+iCloud addresses work too). The server reads it straight away (a wrong or
+dead address is refused and not kept) and stores **busy start/end times only**
+— never titles, places or guests.
+
+From then on every booking rule refuses a time that overlaps a busy time
+(`COACH_BUSY`): the free times students see, booking, staff booking, approving
+a request and moving a lesson. Like time off, it holds for staff too. Not busy:
+entries marked **Free**, cancelled entries, invitations the coach declined,
+and the academy's own lessons (UIDs `…@nusa-golf-academy`, and any busy time
+exactly matching one of the coach's lessons).
+
+When it is read: when a student opens the coach list (calendars older than
+5 minutes), the time and confirm pages (older than 3 minutes), right before a
+booking, approval or move is saved (older than 1 minute), on **Check now**,
+and by the daily job. If a read fails the last busy times stay in force and
+the coach sees the reason. The card also warns about lessons booked before a
+clashing busy time was added. **Disconnect** frees the times at once.

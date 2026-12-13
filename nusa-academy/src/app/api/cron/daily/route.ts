@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { refreshBusyTimes } from "@/lib/calendar/busy-sync";
 import { processCalendarInvites } from "@/lib/notify/calendar-invites";
 import { processOutbox, processStorageDeletions } from "@/lib/notify/outbox";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -33,7 +34,8 @@ export async function GET(request: Request) {
     const delivery = await processOutbox(50);
     const files = await processStorageDeletions(200);
     const invites = await processCalendarInvites(50);
-    return NextResponse.json({ ok: true, jobs, delivery, files, invites });
+    const busy = await refreshBusyTimes(null, { maxAgeMinutes: 30, timeoutMs: 15000, limit: 200 });
+    return NextResponse.json({ ok: true, jobs, delivery, files, invites, busyCalendars: { read: busy.length, failed: busy.filter((b) => !b.ok).length } });
   } catch (e) {
     return NextResponse.json({ ok: false, jobs, error: e instanceof Error ? e.message : "Delivery failed" }, { status: 500 });
   }

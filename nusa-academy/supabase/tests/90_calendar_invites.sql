@@ -25,6 +25,11 @@ begin
     from public.coach_locations cl join public.programme_locations pl on pl.location_id = cl.location_id
     where cl.coach_id = v_coach limit 1;
     v_at := date_trunc('day', now()) + interval '5 days' + make_interval(hours => 2 + i * 3, mins => 11);
+    -- Earlier suites book lessons relative to now(): step past any of them (and leave room to move this one by an hour).
+    while exists (select 1 from public.lesson_sessions s where s.coach_id = v_coach
+                  and s.during && tstzrange(v_at - interval '1 hour', v_at + interval '3 hours')) loop
+      v_at := v_at + interval '1 hour';
+    end loop;
     insert into public.lesson_sessions (coach_id, location_id, programme_id, starts_at, ends_at)
     values (v_coach, v_loc, v_prog, v_at, v_at + interval '1 hour') returning id into v_s;
     insert into public.bookings (session_id, student_id, coach_id, location_id, programme_id, starts_at, ends_at, status, method)

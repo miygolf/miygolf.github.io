@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/form";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { can } from "@/lib/auth/access";
+import { refreshBusyTimes } from "@/lib/calendar/busy-sync";
 import type { Access } from "@/lib/auth/types";
 import type { StaffBase } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
@@ -86,6 +87,7 @@ export async function AvailabilityPage({ access, coachId, back }: { access: Acce
     .eq("programmes.is_active", true)
     .in("location_id", links.length ? links.map((l) => l.location_id) : ["00000000-0000-0000-0000-000000000000"]);
   const bookable = new Map<string, { next: string | null; lessons: number }>();
+  await refreshBusyTimes([coachId], { maxAgeMinutes: 5, timeoutMs: 4000 });
   await Promise.all(
     links
       .filter((l) => l.locations?.is_active && rows.some((r) => r.location_id === l.location_id))
@@ -815,6 +817,8 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
   if (!coach) {
     const today = todayYmd(location.timezone);
     const until = addDays(today, policy.advanceDays);
+    // Coaches' own calendars (busy elsewhere): read again if older than a few minutes.
+    await refreshBusyTimes(coachesHere.map((c) => c.id), { maxAgeMinutes: 5, timeoutMs: 4000 });
     const info = await Promise.all(
       coachesHere.map(async (c) => {
         const [mode, next] = await Promise.all([
@@ -871,6 +875,7 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
 
   const tz = location.timezone;
   const today = todayYmd(tz);
+  await refreshBusyTimes([coach.id], { maxAgeMinutes: 3, timeoutMs: 4000 });
   const { data: modeData } = await supabase.rpc("booking_mode", { p_coach_id: coach.id, p_location_id: location.id, p_programme_id: programme.id });
   const mode = modeData === "automatic" ? "automatic" : "request";
 
