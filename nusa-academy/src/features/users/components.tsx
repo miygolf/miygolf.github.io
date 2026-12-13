@@ -9,13 +9,13 @@ import { grantRoleAction, inviteUserAction, resendInviteAction } from "./actions
 import { ROLE_OPTIONS } from "./roles";
 
 /** For people who have not set up their account yet: a fresh invite link. */
-export function ResendInvite({ userId }: { userId: string }) {
+export function ResendInvite({ userId, invite }: { userId: string; invite: boolean }) {
   const [state, action] = useActionState(resendInviteAction, null);
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="user_id" value={userId} />
-      <SubmitButton size="sm" variant="secondary" pendingText="Sending…" data-testid="resend-invite">
-        Resend invite
+      <SubmitButton size="sm" variant="secondary" pendingText="Sending…" data-testid={invite ? "resend-invite" : "send-password-link"}>
+        {invite ? "Resend invite" : "Send password link"}
       </SubmitButton>
       <FormMessage state={state} />
     </form>

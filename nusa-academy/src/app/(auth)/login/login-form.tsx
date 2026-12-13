@@ -10,7 +10,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError?: strin
   const [state, action] = useActionState(signIn, null);
   return (
     <form action={action} className="mt-8 space-y-4" noValidate>
-      {linkError && <Alert tone="danger">That link has expired or was already used. Please try again.</Alert>}
+      {linkError && <Alert tone="danger">That link has expired or was already used. Use “Forgot password?” below to get a new one, or ask the academy to resend your invite.</Alert>}
       <FormMessage state={state} />
       <input type="hidden" name="next" value={next} />
       <Field label="Email" htmlFor="email">
