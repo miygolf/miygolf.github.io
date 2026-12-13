@@ -19,6 +19,7 @@ import { AppOnPhone } from "@/components/pwa/app-on-phone";
 import { pushConfigured, vapidPublicKey } from "@/lib/notify/push";
 import { BusyCalendarCard, type BusyStatus } from "@/features/calendar-feed/busy";
 import { CalendarFeedCard } from "@/features/calendar-feed/card";
+import { LessonInvitesCard } from "@/features/calendar-feed/lesson-invites";
 import { CalendarInvitesCard } from "@/features/calendar-feed/invites";
 import { emailConfigured, mailbox, senderAddress } from "@/lib/notify/channels";
 
@@ -37,7 +38,7 @@ export default async function AccountPage() {
   if (portals.length === 0) redirect("/account/pending");
 
   const supabase = await createClient();
-  const [{ data: profile }, { data: consents }, { data: flags }, { data: feed }, { data: invitesOn }, { data: busy }] = await Promise.all([
+  const [{ data: profile }, { data: consents }, { data: flags }, { data: feed }, { data: invitesOn }, { data: busy }, { data: lessonInvitesOn }] = await Promise.all([
     supabase.from("profiles").select("full_name, email, phone, preferred_language, notify_email, notify_whatsapp").eq("id", access.user_id).single(),
     supabase
       .from("consent_records")
@@ -48,6 +49,7 @@ export default async function AccountPage() {
     access.coach_id ? supabase.rpc("calendar_feed_status") : Promise.resolve({ data: null }),
     access.coach_id ? supabase.rpc("calendar_invites_enabled") : Promise.resolve({ data: false }),
     access.coach_id ? supabase.rpc("busy_calendar_status") : Promise.resolve({ data: null }),
+    access.student_id || access.parent_id ? supabase.rpc("my_calendar_invites_enabled") : Promise.resolve({ data: false }),
   ]);
   const busyStatus = (busy as BusyStatus[] | null)?.[0] ?? null;
   const feedStatus = (feed as { created_at: string; last_fetched_at: string | null }[] | null)?.[0] ?? null;
@@ -77,6 +79,19 @@ export default async function AccountPage() {
               <AppOnPhone vapidKey={vapidKey} />
             </CardBody>
           </Card>
+          {(access.student_id || access.parent_id) && (
+            <Card id="lesson-calendar">
+              <CardHeader title="Lessons in my calendar" description="Your golf lessons in Google Calendar (or any calendar), kept up to date." />
+              <CardBody>
+                <LessonInvitesCard
+                  on={lessonInvitesOn === true}
+                  email={profile?.email ?? ""}
+                  emailReady={emailConfigured()}
+                  sameAsSender={Boolean(profile?.email) && mailbox(profile!.email!) === mailbox(senderAddress())}
+                />
+              </CardBody>
+            </Card>
+          )}
           {access.coach_id && (
             <Card id="calendar">
               <CardHeader title="Google Calendar" description="Your booked lessons in your own calendar." />

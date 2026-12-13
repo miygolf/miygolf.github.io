@@ -105,3 +105,18 @@ export async function removeBusyCalendarAction(_formData: FormData): Promise<voi
   await supabase.rpc("delete_busy_calendar");
   revalidatePath("/account");
 }
+
+/** Students and parents: lessons emailed as calendar invitations (on unless turned off). */
+export async function setMyCalendarInvitesAction(_prev: InviteState, formData: FormData): Promise<InviteState> {
+  await requireAccess();
+  const on = formData.get("on") === "1";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_my_calendar_invites", { p_on: on });
+  if (error) return { ok: false, error: friendlyError(error) };
+  kickOutbox();
+  revalidatePath("/account");
+  return {
+    ok: true,
+    message: on ? "On. Your lessons in the next 30 days are on their way to your email now." : "Off. Lessons will no longer be emailed to your calendar.",
+  };
+}
