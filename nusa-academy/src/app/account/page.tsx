@@ -17,6 +17,7 @@ import { PreferencesForm } from "@/features/notifications/forms";
 import { ProfileForm } from "./profile-form";
 import { AppOnPhone } from "@/components/pwa/app-on-phone";
 import { pushConfigured, vapidPublicKey } from "@/lib/notify/push";
+import { BusyCalendarCard, type BusyStatus } from "@/features/calendar-feed/busy";
 import { CalendarFeedCard } from "@/features/calendar-feed/card";
 import { CalendarInvitesCard } from "@/features/calendar-feed/invites";
 import { emailConfigured, mailbox, senderAddress } from "@/lib/notify/channels";
@@ -36,7 +37,7 @@ export default async function AccountPage() {
   if (portals.length === 0) redirect("/account/pending");
 
   const supabase = await createClient();
-  const [{ data: profile }, { data: consents }, { data: flags }, { data: feed }, { data: invitesOn }] = await Promise.all([
+  const [{ data: profile }, { data: consents }, { data: flags }, { data: feed }, { data: invitesOn }, { data: busy }] = await Promise.all([
     supabase.from("profiles").select("full_name, email, phone, preferred_language, notify_email, notify_whatsapp").eq("id", access.user_id).single(),
     supabase
       .from("consent_records")
@@ -46,7 +47,9 @@ export default async function AccountPage() {
     supabase.from("system_settings").select("key, value").in("key", ["notifications.whatsapp_enabled", "notifications.push_enabled"]),
     access.coach_id ? supabase.rpc("calendar_feed_status") : Promise.resolve({ data: null }),
     access.coach_id ? supabase.rpc("calendar_invites_enabled") : Promise.resolve({ data: false }),
+    access.coach_id ? supabase.rpc("busy_calendar_status") : Promise.resolve({ data: null }),
   ]);
+  const busyStatus = (busy as BusyStatus[] | null)?.[0] ?? null;
   const feedStatus = (feed as { created_at: string; last_fetched_at: string | null }[] | null)?.[0] ?? null;
   const flag = (k: string) => flags?.find((f) => f.key === k)?.value;
   const vapidKey = pushConfigured() && flag("notifications.push_enabled") !== false ? vapidPublicKey() : null;
@@ -91,6 +94,14 @@ export default async function AccountPage() {
                   <h3 id="cal-link" className="mb-2 text-sm font-semibold">Calendar link <span className="font-normal text-slate">· updates every few hours</span></h3>
                   <CalendarFeedCard status={feedStatus} />
                 </section>
+              </CardBody>
+            </Card>
+          )}
+          {access.coach_id && (
+            <Card id="busy">
+              <CardHeader title="No double booking" description="Times you are busy in your own calendar cannot be booked here." />
+              <CardBody>
+                <BusyCalendarCard status={busyStatus} />
               </CardBody>
             </Card>
           )}

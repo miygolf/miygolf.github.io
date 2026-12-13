@@ -1,5 +1,6 @@
 "use server";
 import { kickOutbox } from "@/lib/notify/outbox";
+import { refreshBusyTimes } from "@/lib/calendar/busy-sync";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -15,6 +16,19 @@ const refresh = () => {
   kickOutbox();
 };
 const hm = z.string().regex(/^\d{2}:\d{2}$/);
+
+/**
+ * Just before a booking is made, approved or moved: read the coach's own
+ * calendar again if it was not read in the last minute, so a time they have
+ * just filled elsewhere is refused (COACH_BUSY).
+ */
+async function freshBusyTimes(coachId: string | null | undefined) {
+  if (coachId) await refreshBusyTimes([coachId], { maxAgeMinutes: 1, timeoutMs: 5000 });
+}
+async function bookingCoach(supabase: Awaited<ReturnType<typeof createClient>>, id: string): Promise<string | null> {
+  const { data } = await supabase.from("bookings").select("coach_id").eq("id", id).maybeSingle();
+  return data?.coach_id ?? null;
+}
 
 /** Only same-site paths are accepted as a place to go back to. */
 async function locationTz(supabase: Awaited<ReturnType<typeof createClient>>, id: string): Promise<string> {
@@ -126,6 +140,7 @@ export async function bookSlotAction(_prev: ActionState, fd: FormData): Promise<
     if (note && note.length > 1000) return { ok: false, error: "The note is too long (1000 characters at most).", values: echo(fd) };
     const supabase = await createClient();
     const rescheduleId = text(fd, "reschedule_id");
+    await freshBusyTimes(rescheduleId ? await bookingCoach(supabase, z.guid().parse(rescheduleId)) : z.guid().parse(fd.get("coach_id")));
     const { data, error } = rescheduleId
       ? await supabase.rpc("reschedule_booking", { p_booking_id: z.guid().parse(rescheduleId), p_starts_at: startsAt })
       : await supabase.rpc("book_lesson", {
@@ -168,6 +183,7 @@ export async function approveBookingAction(_prev: ActionState, fd: FormData): Pr
     await requireAccess();
     const id = z.guid().parse(fd.get("booking_id"));
     const supabase = await createClient();
+    await freshBusyTimes(await bookingCoach(supabase, id));
     const { error } = await supabase.rpc("approve_booking", { p_booking_id: id });
     if (error) return failed(error);
     refresh();
@@ -228,6 +244,7 @@ export async function staffBookAction(_prev: ActionState, fd: FormData): Promise
     const v = fields.data;
     const supabase = await createClient();
     const tz = await locationTz(supabase, v.location_id);
+    await freshBusyTimes(v.coach_id);
     const { error } = await supabase.rpc("staff_book", {
       p_student_id: v.student_id,
       p_coach_id: v.coach_id,
@@ -255,9 +272,10 @@ export async function staffRescheduleAction(_prev: ActionState, fd: FormData): P
     const time = text(fd, "time");
     if (!isYmd(date) || !time || !hm.safeParse(time).success) return { ok: false, error: "Choose the new date and time.", values: echo(fd) };
     const supabase = await createClient();
-    const { data: b } = await supabase.from("bookings").select("location_id").eq("id", id).maybeSingle();
+    const { data: b } = await supabase.from("bookings").select("location_id, coach_id").eq("id", id).maybeSingle();
     if (!b) return { ok: false, error: "Booking not found." };
     const tz = await locationTz(supabase, b.location_id);
+    await freshBusyTimes(b.coach_id);
     const { error } = await supabase.rpc("reschedule_booking", { p_booking_id: id, p_starts_at: zonedIso(date, time, tz) });
     if (error) return failed(error, fd);
     refresh();

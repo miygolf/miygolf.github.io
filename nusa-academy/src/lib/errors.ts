@@ -32,6 +32,8 @@ const HINTS: Record<string, string> = {
   LOCATION_CLOSED: "The location is closed on that day.",
   COACH_UNAVAILABLE: "The coach is not available at that time.",
   COACH_TIME_OFF: "The coach is away at that time.",
+  COACH_BUSY: "The coach is busy at that time (their own calendar shows another appointment).",
+  BUSY_CALENDAR_URL: "Paste the private iCal address from Google Calendar (\"Secret address in iCal format\"), Outlook or iCloud.",
   SLOT_TAKEN: "Sorry — that time was just taken. Please choose another.",
   STUDENT_BUSY: "This student already has a lesson (or a request) at that time.",
   STUDENT_INACTIVE: "This student's profile is not active.",
