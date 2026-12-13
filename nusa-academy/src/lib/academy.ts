@@ -4,7 +4,7 @@ import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Shown only if the academy.name setting cannot be read. */
-export const DEFAULT_ACADEMY_NAME = "Nusa";
+export const DEFAULT_ACADEMY_NAME = "Nusa Golf";
 export const ACADEMY_NAME_TAG = "academy-name";
 
 /**

@@ -27,7 +27,7 @@ export function icsCalendar(header: string[], events: string[][], method: "PUBLI
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Nusa//Lessons//EN",
+    "PRODID:-//Nusa Golf//Lessons//EN",
     "CALSCALE:GREGORIAN",
     `METHOD:${method}`,
     ...header,
