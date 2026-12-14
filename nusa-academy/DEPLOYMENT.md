@@ -165,6 +165,49 @@ files in Storage (videos, receipts).
       airplane mode shows the offline page.
 - [ ] Security review (`docs/09-security-review.md` §8) repeated by hand.
 
+## 10. Demo academy (for people trying the system)
+
+A second, separate copy of the app with **made-up data only**, so a possible buyer
+or tester can sign in as any role without seeing a real student. It never shares a
+database with the live academy.
+
+1. **Supabase:** create a *new* project (e.g. `nusa-demo`). Do not run any SQL in it.
+2. **GitHub secret** `DEMO_DB_URL`: that project's *Session pooler* connection string,
+   with its password. Then **Actions → NUSA demo reset → Run workflow**. The first run
+   creates every table (all migrations) and loads the example academy; after that it
+   runs every night at 03:07 (Kuala Lumpur), bringing in new migrations and putting
+   the example data back.
+3. **Vercel:** a *new* project from the same repository, root directory `nusa-academy`,
+   with these variables (values from the **demo** Supabase project):
+
+   | Name | Value |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | demo project URL |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | demo publishable key |
+   | `SUPABASE_SECRET_KEY` | demo secret key |
+   | `NEXT_PUBLIC_SITE_URL` | `https://demo.nusagolf.com` |
+   | `NEXT_PUBLIC_DEMO_MODE` | `true` |
+
+   No email, WhatsApp, push or cron variables: the demo sends nothing.
+4. **Domain:** add `demo.nusagolf.com` to that Vercel project and the CNAME record it
+   shows at the DNS provider.
+
+In demo mode the app shows a banner on every page and one-tap sign-in for each role
+(the accounts and the shared password are in `src/lib/demo.ts` and
+`supabase/demo/data.sql`). Sign-up, invitations, password emails, password changes,
+suspending accounts and removing roles are off, so the demo accounts keep working
+for everyone until the nightly reset.
+
+**Safety.** `scripts/demo-reset.sh` first runs `supabase/demo/guard.sql`, which marks a
+brand-new, empty project as the demo and refuses any other database (one that has the
+academy's tables or any sign-in account) without changing anything. The workflow also
+refuses when `DEMO_DB_URL` and `SUPABASE_DB_URL` point at the same project. Never set
+`NEXT_PUBLIC_DEMO_MODE` on the live project.
+
+Files uploaded in the demo (receipts, videos) stay in its storage after a reset; the
+Supabase free plan allows 1 GB. A free project that is idle for a week may be paused:
+restore it from the Supabase dashboard.
+
 ## Security notes
 
 - The secret key bypasses Row Level Security. It is read only in

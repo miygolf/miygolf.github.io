@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { DEMO_MODE, DEMO_OFF } from "@/lib/demo";
 import { SITE_URL, isSupabaseConfigured } from "@/lib/env";
 import { echo, friendlyError, type ActionState } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -65,6 +66,7 @@ const signupSchema = z
 
 export async function signUp(_prev: ActionState, formData: FormData): Promise<ActionState> {
   if (!isSupabaseConfigured) return NOT_CONFIGURED;
+  if (DEMO_MODE) return { ok: false, error: `Creating accounts: ${DEMO_OFF} Sign in with a demo account instead.`, values: echo(formData) };
   const parsed = signupSchema.safeParse({
     full_name: formData.get("full_name"),
     email: formData.get("email"),
@@ -104,6 +106,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
 
 export async function requestPasswordReset(_prev: ActionState, formData: FormData): Promise<ActionState> {
   if (!isSupabaseConfigured) return NOT_CONFIGURED;
+  if (DEMO_MODE) return { ok: false, error: `Password emails: ${DEMO_OFF}` };
   const email = z.email().safeParse(formData.get("email"));
   if (!email.success) return { ok: false, error: "Enter a valid email address" };
   const supabase = await createClient();
@@ -113,6 +116,7 @@ export async function requestPasswordReset(_prev: ActionState, formData: FormDat
 }
 
 export async function updatePassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (DEMO_MODE) return { ok: false, error: `Changing the password: ${DEMO_OFF}` };
   const password = z.string().min(8, "Use at least 8 characters").max(72).safeParse(formData.get("password"));
   if (!password.success) return { ok: false, error: password.error.issues[0]?.message };
   if (formData.get("password") !== formData.get("confirm")) return { ok: false, error: "Passwords do not match" };

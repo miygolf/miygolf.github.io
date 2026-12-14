@@ -12,6 +12,7 @@ import { can } from "@/lib/auth/access";
 import type { Access } from "@/lib/auth/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatDate } from "@/lib/utils";
+import { DEMO_MODE } from "@/lib/demo";
 import { revokeRoleAction, setStatusAction } from "./actions";
 import { GrantRoleForm, InviteUserPanel, ResendInvite } from "./components";
 import { ROLE_OPTIONS } from "./roles";
@@ -88,7 +89,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                   <div className="mt-2 flex flex-wrap gap-2">
                     {u.roles.length === 0 && <span className="text-sm text-slate">None — the person cannot open any portal.</span>}
                     {u.roles.map((r) =>
-                      canManage && (isSuper || (r !== "manager" && r !== "super_admin")) ? (
+                      canManage && !DEMO_MODE && (isSuper || (r !== "manager" && r !== "super_admin")) ? (
                         <ConfirmDialog
                           key={r}
                           trigger={`${ROLE_LABEL[r]} ✕`}
@@ -111,19 +112,20 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                 <div>
                   <p className="text-xs uppercase tracking-wider text-slate">Account</p>
                   <div className="mt-2 space-y-3">
-                    {canManage && notSetUp.has(u.id) && (
+                    {canManage && DEMO_MODE && <p className="text-sm text-slate">Removing roles, suspending and invitation emails are off in the demo, so the demo accounts keep working for everyone.</p>}
+                    {canManage && !DEMO_MODE && notSetUp.has(u.id) && (
                       <div>
                         <p className="mb-2 text-sm text-slate">Has never signed in. Invite links expire.</p>
                         <ResendInvite userId={u.id} invite />
                       </div>
                     )}
-                    {canManage && !self && !notSetUp.has(u.id) && u.email && (
+                    {canManage && !DEMO_MODE && !self && !notSetUp.has(u.id) && u.email && (
                       <div>
                         <p className="mb-2 text-sm text-slate">Can’t sign in or never chose a password? Email a link to set one.</p>
                         <ResendInvite userId={u.id} invite={false} />
                       </div>
                     )}
-                    {canManage && !self && u.status !== "suspended" && (
+                    {canManage && !DEMO_MODE && !self && u.status !== "suspended" && (
                       <ConfirmDialog
                         trigger={<><UserX className="h-4 w-4" /> Suspend</>}
                         title="Suspend this account?"
@@ -134,7 +136,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                         hidden={{ user_id: u.id, status: "suspended" }}
                       />
                     )}
-                    {canManage && !self && u.status === "suspended" && (
+                    {canManage && !DEMO_MODE && !self && u.status === "suspended" && (
                       <ConfirmDialog
                         trigger="Reactivate"
                         title="Reactivate this account?"
