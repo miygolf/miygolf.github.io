@@ -6,7 +6,8 @@
 # Usage: scripts/backup-db.sh "<postgres connection string>" OUT_DIR
 # Treat the output as secret: it holds every student's personal data.
 set -euo pipefail
-DB="${1:?connection string}"
+. "$(dirname "$0")/db-url.sh"
+DB="$(clean_db_url "${1:?connection string}")"
 OUT="${2:?output folder}"
 mkdir -p "$OUT"
 common=(--data-only --no-owner --no-privileges --quote-all-identifiers)

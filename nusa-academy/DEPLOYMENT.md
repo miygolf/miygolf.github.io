@@ -134,6 +134,9 @@ Actions → New repository secret**:
 | `BACKUP_PASSPHRASE` | a long random passphrase (20+ characters). **Keep a copy somewhere safe** — without it a backup cannot be opened |
 
 Then **Actions → NUSA database backup → Run workflow** once and check it turns green.
+Spaces, line breaks and quotes around the connection string are ignored. If it is
+still wrong (a psql command, `[YOUR-PASSWORD]` left in, the Direct connection that
+GitHub cannot reach), the run fails with that reason and never prints the value.
 The repository is public: anyone with a GitHub account can download the file, which
 is why it is encrypted. Never change the workflow to upload an unencrypted dump.
 

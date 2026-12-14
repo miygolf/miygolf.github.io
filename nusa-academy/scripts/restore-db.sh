@@ -5,7 +5,8 @@
 # transaction: if anything fails, nothing changes.
 # Usage: scripts/restore-db.sh "<postgres connection string>" BACKUP_DIR
 set -euo pipefail
-DB="${1:?connection string}"
+. "$(dirname "$0")/db-url.sh"
+DB="$(clean_db_url "${1:?connection string}")"
 DIR="${2:?backup folder}"
 [ -f "$DIR/data.sql" ] && [ -f "$DIR/auth.sql" ] || { echo "data.sql / auth.sql not found in $DIR" >&2; exit 1; }
 # 1. empty the academy tables; 2. remove sign-in accounts (their sessions and
