@@ -1,4 +1,4 @@
-// Phone notifications for PinOrbit. Loaded by the app's service worker (sw.js).
+// Phone notifications for NGShot. Loaded by the app's service worker (sw.js).
 // The `notify` Edge Function sends { title, body, url, tag }; `url` is relative to the app,
 // e.g. "coaching" or "coaching/students/<id>".
 
@@ -11,7 +11,7 @@ self.addEventListener('push', event => {
   }
   event.waitUntil(
     (async () => {
-      await self.registration.showNotification(d.title || 'PinOrbit', {
+      await self.registration.showNotification(d.title || 'NGShot', {
         body: d.body || '',
         icon: 'icons/icon-192.png',
         badge: 'icons/badge-96.png',

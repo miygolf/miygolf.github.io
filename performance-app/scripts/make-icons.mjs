@@ -1,4 +1,4 @@
-// Renders brand/logo-source.png (the round PinOrbit logo, transparent outside the circle)
+// Renders brand/logo.svg (the NGShot logo: black tile, silver arc and ball)
 // to the PNG sizes the app and the PWA manifest need.
 // Uses the Playwright/Chromium already installed in the dev container.
 import { createRequire } from 'node:module'
@@ -10,21 +10,29 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dir = root + 'public/icons/'
-const src = 'data:image/png;base64,' + readFileSync(root + 'brand/logo-source.png').toString('base64')
+const logo = readFileSync(root + 'brand/logo.svg', 'utf8')
+// Full-bleed square: Android crops maskable icons and iOS rounds the corners itself.
+const square = logo.replace('rx="120"', 'rx="0"')
+// Notification badge: the arc and ball alone, white on transparent, filling the icon.
+const badge = logo
+  .replace('viewBox="0 0 512 512"', 'viewBox="118 122 272 272"')
+  .replace(/<rect id="bg"[^>]*\/>/, '')
+  .replace(/url\(#arc\)|url\(#ball\)/g, '#ffffff')
+  .replace('stroke-width="22"', 'stroke-width="26"')
+
 const browser = await chromium.launch()
 const page = await browser.newPage()
-async function render(file, size, { pad = 0, bg = 'transparent' } = {}) {
-  const inner = size - pad * 2
+async function render(file, size, svg = logo) {
   await page.setViewportSize({ width: size, height: size })
-  await page.setContent(`<body style="margin:0;background:${bg}"><div style="width:${size}px;height:${size}px;display:grid;place-items:center"><img src="${src}" width="${inner}" height="${inner}"></div></body>`)
-  await page.waitForFunction(() => document.images[0].complete)
-  await page.screenshot({ path: dir + file, omitBackground: bg === 'transparent' })
+  await page.setContent(`<body style="margin:0;background:transparent">${svg.replace('<svg ', `<svg width="${size}" height="${size}" style="display:block" `)}</body>`)
+  await page.screenshot({ path: dir + file, omitBackground: true })
 }
 await render('logo.png', 256)
 await render('icon-192.png', 192)
 await render('icon-512.png', 512)
-await render('maskable-512.png', 512, { pad: 56, bg: '#ffffff' }) // inside the maskable safe zone
-await render('apple-touch-icon.png', 180, { pad: 8, bg: '#ffffff' }) // iOS fills transparency with black
+await render('maskable-512.png', 512, square) // the arc and ball sit inside the maskable safe zone
+await render('apple-touch-icon.png', 180, square)
 await render('favicon-64.png', 64)
+await render('badge-96.png', 96, badge)
 await browser.close()
 console.log('icons written to', dir)

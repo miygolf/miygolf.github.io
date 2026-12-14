@@ -62,9 +62,9 @@ export default function AppShell() {
       {/* Desktop / tablet landscape side rail */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-white/[0.06] bg-ink-950 px-4 py-6 md:flex">
         <Link to="/" className="mb-8 flex items-center gap-3 px-2">
-          <img src={logo} alt="" className="size-10" />
+          <img src={logo} alt="" className="size-10 rounded-[10px] ring-1 ring-white/15" />
           <div>
-            <div className="text-base font-bold tracking-[0.02em] text-white">PinOrbit</div>
+            <div className="text-base font-bold tracking-[0.02em] text-white">NGShot</div>
             <div className="text-[10px] font-medium uppercase tracking-[0.3em] text-silver-400">Golf performance</div>
           </div>
         </Link>
@@ -91,9 +91,9 @@ export default function AppShell() {
         {/* Top bar */}
         <header className="pt-safe sticky top-0 z-30 border-b border-white/[0.05] bg-ink-950/85 backdrop-blur-xl">
           <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
-            <Link to="/" className="flex items-center gap-2.5 md:invisible" aria-label="PinOrbit home">
-              <img src={logo} alt="" className="size-8" />
-              <span className="text-[15px] font-bold tracking-[0.02em] text-white">PinOrbit</span>
+            <Link to="/" className="flex items-center gap-2.5 md:invisible" aria-label="NGShot home">
+              <img src={logo} alt="" className="size-8 rounded-lg ring-1 ring-white/15" />
+              <span className="text-[15px] font-bold tracking-[0.02em] text-white">NGShot</span>
             </Link>
             <div className="flex items-center gap-2.5">
               <StatusChip />
