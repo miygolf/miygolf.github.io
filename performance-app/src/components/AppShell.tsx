@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation, Link } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import { CloudOff, RefreshCw } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { desktopNav, mobileNav, moreNav } from './nav'
@@ -44,6 +44,15 @@ function Avatar() {
 
 export default function AppShell() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const { recovery } = useAuth()
+  // A password reset link that lands anywhere else still opens Profile, where the new password is set.
+  const sentToProfile = useRef(false)
+  useEffect(() => {
+    if (!recovery || sentToProfile.current) return
+    sentToProfile.current = true
+    if (pathname !== '/profile') navigate('/profile')
+  }, [recovery, pathname, navigate])
   useNoticeRunner()
   const { count } = useNotices()
   const main = useRef<HTMLElement>(null)
