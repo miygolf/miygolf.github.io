@@ -5,15 +5,15 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 export { cx }
 
 export function Card({ children, className, as: As = 'section' }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'li' }) {
-  return <As className={cx('rounded-2xl border border-white/[0.07] bg-ink-900 p-4', className)}>{children}</As>
+  return <As className={cx('rounded-2xl border border-white/[0.08] bg-ink-900 p-4 shadow-[var(--shadow-card)]', className)}>{children}</As>
 }
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 const variants: Record<Variant, string> = {
-  primary: 'bg-gradient-to-b from-white to-silver-300 text-ink-950 shadow-[0_1px_0_rgba(255,255,255,.6)_inset,0_8px_24px_-8px_rgba(255,255,255,.35)] active:from-silver-200 active:to-silver-400',
-  secondary: 'bg-ink-800 text-silver-100 border border-white/10 active:bg-ink-700',
+  primary: 'bg-white text-ink-950 shadow-sm active:bg-silver-200',
+  secondary: 'bg-ink-900 text-silver-100 border border-white/10 active:bg-ink-800',
   ghost: 'text-silver-200 active:bg-white/5',
-  danger: 'bg-ink-800 text-bad border border-bad/30 active:bg-bad/10',
+  danger: 'bg-ink-900 text-bad border border-bad/30 active:bg-bad/10',
 }
 const base = 'inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 text-[15px] font-semibold transition disabled:opacity-40 disabled:pointer-events-none'
 
@@ -36,8 +36,8 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 
 export function StatTile({ label, value, unit, hint }: { label: string; value: string; unit?: string; hint?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-white/[0.07] bg-ink-900 px-4 py-3.5">
-      <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-silver-400">{label}</div>
+    <div className="rounded-2xl border border-white/[0.08] bg-ink-900 px-4 py-3.5 shadow-[var(--shadow-card)]">
+      <div className="text-[13px] text-silver-400">{label}</div>
       <div className="mt-1.5 flex items-baseline gap-1">
         <span className="tabular text-[28px] font-semibold leading-none tracking-tight text-white">{value}</span>
         {unit && <span className="text-sm text-silver-400">{unit}</span>}
@@ -68,7 +68,7 @@ export function PageHeader({ title, subtitle, back, action }: { title: string; s
     <header className="mb-5 flex items-start justify-between gap-3">
       <div className="min-w-0">
         {back}
-        <h1 className="text-silver text-[28px] font-bold leading-tight tracking-tight">{title}</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-white">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-silver-400">{subtitle}</p>}
       </div>
       {action}
@@ -81,7 +81,7 @@ export function Field({ label, hint, children, group }: { label: string; hint?: 
   const Tag = group ? 'div' : 'label'
   return (
     <Tag className="block">
-      <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.12em] text-silver-400">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium text-silver-200">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-silver-500">{hint}</span>}
     </Tag>
@@ -93,7 +93,7 @@ export const inputCls =
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-white/10 bg-ink-850 p-1">
+    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-white/10 bg-ink-800 p-1">
       {options.map(o => (
         <button
           key={o.value}
@@ -101,7 +101,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cx('h-10 rounded-lg text-sm font-semibold transition', value === o.value ? 'bg-silver-100 text-ink-950' : 'text-silver-300 active:bg-white/5')}
+          className={cx('h-10 rounded-lg text-sm font-semibold transition', value === o.value ? 'bg-ink-900 text-white shadow-sm ring-1 ring-white/[0.08]' : 'text-silver-400 active:bg-white/5')}
         >
           {o.label}
         </button>
