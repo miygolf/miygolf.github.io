@@ -1,35 +1,83 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/geist";
 
+/*
+ * NGShot follows the Nusa Golf look (www.nusagolf.com): a light "paper" page with
+ * white cards and black buttons, framed by a black top bar and tab bar.
+ *
+ * The colour names come from the app's first, all-dark design and are used as
+ * roles, not literal colours:
+ *   ink-950 = page background   ink-900/850 = card and input surface
+ *   ink-800/700/600 = raised / pressed / strong surfaces
+ *   white = strongest text and primary button   silver-100…600 = text, strongest to faintest
+ * :root holds the light values. `.chrome-dark` puts back the dark values for the
+ * top bar, side rail, tab bar and the Home welcome card.
+ */
 @theme {
-  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-ink-950: #f6f7f8;
+  --color-ink-900: #ffffff;
+  --color-ink-850: #ffffff;
+  --color-ink-800: #f1f2f4;
+  --color-ink-700: #e4e6ea;
+  --color-ink-600: #d3d6db;
+  --color-silver-600: #9aa0a8;
+  --color-silver-500: #6b7079;
+  --color-silver-400: #5b6068;
+  --color-silver-300: #3d4148;
+  --color-silver-200: #24262b;
+  --color-silver-100: #141518;
+  --color-white: #0a0a0b;
+  --color-black: #ffffff;
+  --color-good: #1d7a52;
+  --color-warn: #a3620a;
+  --color-bad: #b4321f;
+}
+
+:root {
+  --shadow-card: 0 1px 2px rgb(10 10 11 / 0.04), 0 4px 16px rgb(10 10 11 / 0.04);
+  --silver-a: #0a0a0b;
+  --silver-b: #24262b;
+  --silver-c: #0a0a0b;
+}
+
+.chrome-dark {
   --color-ink-950: #0a0a0b;
   --color-ink-900: #111113;
   --color-ink-850: #16161a;
   --color-ink-800: #1c1c21;
   --color-ink-700: #2a2b31;
   --color-ink-600: #3a3c43;
+  --color-silver-600: #6f727a;
   --color-silver-500: #8d9097;
   --color-silver-400: #a9acb3;
   --color-silver-300: #c7c9ce;
   --color-silver-200: #dfe0e4;
   --color-silver-100: #f1f1f3;
+  --color-white: #ffffff;
+  --color-black: #000000;
   --color-good: #7ee2b8;
   --color-warn: #f5c76b;
   --color-bad: #ff8a80;
+  --shadow-card: none;
+  --silver-a: #ffffff;
+  --silver-b: #d9dade;
+  --silver-c: #9a9da4;
+  color-scheme: dark;
 }
 
 @layer base {
   @media (min-width: 48rem) { html { scroll-padding-bottom: 24px; } }
-  html { scroll-padding-top: 72px; scroll-padding-bottom: 104px; background: var(--color-ink-950); color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+  html { scroll-padding-top: 72px; scroll-padding-bottom: 104px; background: var(--color-ink-950); color-scheme: light; -webkit-tap-highlight-color: transparent; }
   body { @apply bg-ink-950 text-silver-100 font-sans antialiased; min-height: 100dvh; font-feature-settings: "cv11", "ss01"; }
   button, a, input, select, textarea { outline-offset: 2px; }
-  :focus-visible { outline: 2px solid var(--color-silver-200); }
+  :focus-visible { outline: 2px solid var(--color-white); }
+  ::selection { background: #dde0e5; }
   input, select, textarea { font-size: 16px; } /* stops Android/iOS zooming on focus */
 }
 
 @utility text-silver {
-  background: linear-gradient(180deg, #ffffff 0%, #d9dade 48%, #9a9da4 100%);
+  background: linear-gradient(180deg, var(--silver-a) 0%, var(--silver-b) 48%, var(--silver-c) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

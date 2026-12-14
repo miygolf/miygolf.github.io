@@ -24,7 +24,7 @@ export default function Home() {
   return (
     <>
       {/* Welcome */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[radial-gradient(120%_90%_at_100%_0%,#2a2b31_0%,#141417_45%,#0d0d0f_100%)] p-5">
+      <section className="chrome-dark relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[radial-gradient(120%_90%_at_100%_0%,#2a2b31_0%,#141417_45%,#0d0d0f_100%)] p-5">
         <svg className="pointer-events-none absolute -right-12 -top-16 size-64 opacity-40" viewBox="0 0 200 200" aria-hidden>
           <circle cx="100" cy="100" r="86" fill="none" stroke="url(#g)" strokeWidth="1.5" />
           <circle cx="100" cy="100" r="62" fill="none" stroke="url(#g)" strokeWidth="1" />

@@ -69,7 +69,7 @@ export default function AppShell() {
       </a>
 
       {/* Desktop / tablet landscape side rail */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-white/[0.06] bg-ink-950 px-4 py-6 md:flex">
+      <aside className="chrome-dark sticky top-0 hidden h-dvh flex-col border-r border-white/[0.06] bg-ink-950 px-4 py-6 md:flex">
         <Link to="/" className="mb-8 flex items-center gap-3 px-2">
           <img src={logo} alt="" className="size-10 rounded-[10px] ring-1 ring-white/15" />
           <div>
@@ -98,7 +98,7 @@ export default function AppShell() {
 
       <div className="min-w-0">
         {/* Top bar */}
-        <header className="pt-safe sticky top-0 z-30 border-b border-white/[0.05] bg-ink-950/85 backdrop-blur-xl">
+        <header className="chrome-dark pt-safe sticky top-0 z-30 border-b border-white/[0.05] bg-ink-950">
           <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
             <Link to="/" className="flex items-center gap-2.5 md:invisible" aria-label="NGShot home">
               <img src={logo} alt="" className="size-8 rounded-lg ring-1 ring-white/15" />
@@ -117,7 +117,7 @@ export default function AppShell() {
       </div>
 
       {/* Mobile bottom tab bar */}
-      <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.07] bg-ink-950/90 backdrop-blur-xl md:hidden">
+      <nav aria-label="Main" className="chrome-dark pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.07] bg-ink-950/95 backdrop-blur-xl md:hidden">
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {mobileNav.map(n => {
             const active = n.to === '/more' ? moreActive : n.to === '/' ? pathname === '/' : pathname.startsWith(n.to) || (n.to === '/scorecard' && pathname.startsWith('/round')) || (n.to === '/gps' && pathname.startsWith('/courses'))
