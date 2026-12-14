@@ -54,7 +54,7 @@ export default async function StudentHome() {
   return (
     <>
       <PageHeader eyebrow="Your NUSA Journey" title={`Hi, ${student.data?.first_name ?? access.full_name}`} description={student.data?.goals ?? "Set your goals with your coach at your first lesson."} />
-      <Card className="mb-6">
+      <Card className="mb-6" data-tour="journey">
         <CardBody>
           <JourneyRail current={student.data?.nusa_stage ?? "nurture"} />
           <div className="mt-4 flex flex-wrap gap-2">
@@ -63,13 +63,13 @@ export default async function StudentHome() {
           </div>
         </CardBody>
       </Card>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+      <div data-tour="stats" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         <StatCard label="Upcoming lessons" value={upcoming.length} icon={CalendarDays} />
         <StatCard label="Lesson credits left" value={credits} icon={Ticket} />
         <StatCard label="Drills to practise" value={drills.count ?? 0} icon={Dumbbell} />
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+        <Card data-tour="upcoming">
           <CardHeader title="Upcoming lessons" />
           {upcoming.length === 0 ? (
             <EmptyState icon={CalendarDays} title="No lessons booked" description="Pick a coach and a time that suits you." action={<ButtonLink href="/student/book">Book a lesson</ButtonLink>} />
@@ -89,7 +89,7 @@ export default async function StudentHome() {
             </ul>
           )}
         </Card>
-        <Card>
+        <Card data-tour="feedback">
           <CardHeader title="Latest coaching feedback" action={latest ? <ButtonLink href="/student/progress?tab=notes" size="sm" variant="ghost">All notes</ButtonLink> : undefined} />
           {latest ? (
             <CardBody className="space-y-3">

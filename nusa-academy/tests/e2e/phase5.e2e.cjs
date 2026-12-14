@@ -84,6 +84,7 @@ function pastLesson(studentFirst) {
 }
 
 async function login(browser, email, opts = {}) {
+  psql(`insert into guided_tours_seen (profile_id, tour) select p.id, t from profiles p, unnest(array['student','parent','coach']) t where lower(p.email) = lower('${email}') on conflict do nothing`); // the guided tour has its own suite
   const ctx = await browser.newContext(opts.mobile ? { ...devices['Pixel 7'] } : { viewport: { width: 1360, height: 900 } });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/login`);
