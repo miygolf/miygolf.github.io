@@ -71,7 +71,7 @@ export async function SettingsPage(_props: StaffPageProps) {
           </CardBody>
         </Card>
       )}
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
         {groups.map((g) => {
           const items = rows.filter((r) => r.key.split(".")[0] === g.prefix);
           if (items.length === 0) return null;

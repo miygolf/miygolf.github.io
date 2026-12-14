@@ -1,4 +1,4 @@
-// Guided tour of the home page for students, parents and coaches.
+// Guided tour of the home page for students, parents, coaches, managers and the Super Admin.
 // Needs: the phase 3 e2e state (run phase3.e2e.cjs right after `npx supabase db reset`),
 // the app on http://localhost:3000, and Playwright.
 // Checks: it opens by itself the first time, on a phone and on a computer; each step
@@ -40,6 +40,8 @@ async function walk(page, shot) {
   const total = +(await card.innerText()).match(/of (\d+)/i)[1];
   const problems = [];
   const titles = [];
+  const bodies = {};
+  let manual = null;
   for (let i = 0; i < total; i++) {
     await page.waitForTimeout(250);
     const info = await page.evaluate(() => {
@@ -48,12 +50,16 @@ async function walk(page, shot) {
       const r = ring ? ring.getBoundingClientRect() : null;
       return {
         title: document.getElementById('tour-title').textContent,
+        body: document.getElementById('tour-body').textContent,
+        manual: document.querySelector('[data-testid=tour-manual]')?.getAttribute('href') ?? null,
         cardIn: c.left >= 0 && c.top >= 0 && c.right <= innerWidth + 1 && c.bottom <= innerHeight + 1,
         ring: r && { visible: r.bottom > 0 && r.top < innerHeight && r.width > 10, top: r.top, bottom: r.bottom },
         overlap: r ? !(c.bottom <= r.top + 8 || c.top >= r.bottom - 8 || r.height > innerHeight * 0.5) : false,
       };
     });
     titles.push(info.title);
+    bodies[info.title] = info.body;
+    if (i === total - 1) manual = info.manual;
     if (!info.cardIn) problems.push(`${info.title}: card off screen`);
     if (i > 0 && !info.ring) problems.push(`${info.title}: nothing highlighted`);
     if (info.ring && !info.ring.visible) problems.push(`${info.title}: highlight off screen`);
@@ -62,7 +68,7 @@ async function walk(page, shot) {
     await page.click('[data-testid=tour-next]');
   }
   await card.waitFor({ state: 'detached', timeout: 5000 });
-  return { total, titles, problems };
+  return { total, titles, bodies, manual, problems };
 }
 
 (async () => {
@@ -117,10 +123,39 @@ async function walk(page, shot) {
   await c.waitForTimeout(800);
   check('coach: saved', seenRows('p3coacha@nusa.test') === 'coach');
 
-  // ---------------------------------------------------------------- staff portals have no guide
-  const m = await login(browser, 'p3mgr@nusa.test');
-  await m.waitForTimeout(1200);
-  check('manager: no guide and no "?"', (await m.locator('[data-testid=tour-card]').count()) === 0 && (await m.locator('[data-testid=tour-help]').count()) === 0);
+  // ---------------------------------------------------------------- manager on a phone
+  const m = await login(browser, 'p3mgr@nusa.test', 'Pixel 7');
+  r = await walk(m, 'manager-phone');
+  check('manager: every step shows its part of the page', r.problems.length === 0, r.problems.join('; ') || `${r.total} steps`);
+  check('manager: covers permissions, schedule, students, payments, more',
+    ['Your permissions', 'Schedule', 'Students', 'Payments', 'More pages'].every((t) => r.titles.includes(t)), r.titles.join(' / '));
+  check('manager: "More pages" names the pages they can open', /Attendance/.test(r.bodies['More pages']) && /Reports/.test(r.bodies['More pages']), r.bodies['More pages']);
+  check('manager: the last step offers the manager manual', r.manual === '/manual/nusa-golf-manager-manual.pdf', r.manual);
+  // Every manual is a public PDF (no sign-in, no private data in it).
+  for (const role of ['student', 'parent', 'coach', 'manager', 'admin']) {
+    const res = await fetch(`${BASE}/manual/nusa-golf-${role}-manual.pdf`, { redirect: 'manual' });
+    check(`manual: ${role} PDF downloads`, res.status === 200 && /application\/pdf/.test(res.headers.get('content-type') ?? ''), `${res.status} ${res.headers.get('content-type')}`);
+  }
+  await m.waitForTimeout(800);
+  check('manager: saved', seenRows('p3mgr@nusa.test') === 'manager');
+  // Without a permission, its page is hidden and the guide leaves it out.
+  psql("delete from role_permissions where role_id = (select id from roles where key = 'manager') and permission_key in ('payments.view', 'reports.generate')");
+  await m.reload({ waitUntil: 'networkidle' });
+  await m.click('header [data-testid=tour-help]');
+  r = await walk(m);
+  check('manager: a page they cannot open is left out', !r.titles.includes('Payments') && !/Reports/.test(r.bodies['More pages']) && r.problems.length === 0,
+    `${r.titles.join(' / ')} | ${r.bodies['More pages']}`);
+  psql("insert into role_permissions (role_id, permission_key) select id, k from roles, unnest(array['payments.view', 'reports.generate']) k where key = 'manager'");
+
+  // ---------------------------------------------------------------- Super Admin on a computer
+  const a = await login(browser, 'p3owner@nusa.test');
+  r = await walk(a, 'admin-desktop');
+  check('admin: every step shows its part of the page (sidebar)', r.problems.length === 0, r.problems.join('; ') || `${r.total} steps`);
+  check('admin: covers setup, schedule, students, payments, more',
+    ['Academy setup', 'Schedule', 'Students', 'Payments', 'More pages'].every((t) => r.titles.includes(t)), r.titles.join(' / '));
+  check('admin: "More pages" names every other page', ['Attendance', 'Coach pay', 'Users & roles', 'Permissions', 'Audit log'].every((n) => r.bodies['More pages'].includes(n)), r.bodies['More pages']);
+  await a.waitForTimeout(800);
+  check('admin: saved', seenRows('p3owner@nusa.test') === 'admin');
 
   await browser.close();
   const failed = results.filter(([, ok]) => !ok);

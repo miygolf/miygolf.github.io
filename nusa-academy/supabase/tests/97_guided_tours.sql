@@ -17,7 +17,7 @@ insert into public.guided_tours_seen (tour) values ('student') on conflict do no
 do $$ begin
   perform tests.assert((select count(*) from public.guided_tours_seen where tour = 'student') = 1, 'a tour is recorded once');
 end $$;
-select tests.expect_fail($$insert into public.guided_tours_seen (tour) values ('admin')$$, '23514', 'unknown tours are refused');
+select tests.expect_fail($$insert into public.guided_tours_seen (tour) values ('finance')$$, '23514', 'unknown tours are refused');
 select tests.expect_fail($$insert into public.guided_tours_seen (profile_id, tour)
   values ('a0000000-0000-0000-0000-000000000007', 'parent')$$, '42501', 'nobody records a tour for someone else');
 select tests.expect_fail($$update public.guided_tours_seen set seen_at = now()$$, '42501', 'rows cannot be changed');
@@ -33,12 +33,21 @@ insert into public.guided_tours_seen (tour) values ('coach');
 commit;
 
 begin;
+select tests.login('a0000000-0000-0000-0000-000000000001');  -- Super Admin
+set local role authenticated;
+insert into public.guided_tours_seen (tour) values ('admin'), ('manager');
+do $$ begin
+  perform tests.assert((select count(*) from public.guided_tours_seen) = 2, 'the admin and manager tours are recorded');
+end $$;
+commit;
+
+begin;
 set local role anon;
 select tests.expect_fail('select * from public.guided_tours_seen', '42501', 'signed-out visitors cannot read tours');
 commit;
 
 do $$ begin
-  perform tests.assert((select count(*) from public.guided_tours_seen) = 2, 'two tours recorded in all');
+  perform tests.assert((select count(*) from public.guided_tours_seen) = 4, 'four tours recorded in all');
 end $$;
 
 select 'guided tours suite passed' as result;

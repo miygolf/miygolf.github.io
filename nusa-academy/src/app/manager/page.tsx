@@ -25,13 +25,17 @@ export default async function ManagerHome() {
   return (
     <>
       <PageHeader eyebrow="Manager" title="Academy operations" description="Live figures and the permissions the Super Admin has given you." />
-      {overview && <OverviewCards {...overview} />}
+      {overview && (
+        <div data-tour="stats">
+          <OverviewCards {...overview} />
+        </div>
+      )}
       {showLocations && (
-        <div className="mt-6">
+        <div className="mt-6" data-tour="locations">
           <LocationSummaryCard base="/manager" linkable={can(access, "locations.manage")} />
         </div>
       )}
-      <Card className="mt-6">
+      <Card className="mt-6" data-tour="permissions">
         <CardHeader title="Your permissions" description="Set by the Super Admin. Ask them if you need more access." />
         <CardBody>
           {mine.length === 0 ? (

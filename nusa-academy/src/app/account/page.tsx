@@ -67,7 +67,7 @@ export default async function AccountPage() {
           </form>
         </Alert>
       )}
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
         <div className="space-y-6">
           <Card>
             <CardHeader title="Profile" />

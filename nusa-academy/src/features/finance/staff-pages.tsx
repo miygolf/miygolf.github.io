@@ -117,7 +117,7 @@ export async function PackageDetailPage({ base, id, created }: StaffPageProps & 
       <BackLink href={`${base}/packages`} label="Packages" />
       <PageHeader eyebrow="Package" title={pkg.name} description={`${pkg.credits} lessons · ${formatMYR(pkg.price_myr)} · ${pkg.validity_days} days`} />
       {created && <Alert tone="success" title="Package created" className="mb-6">Now choose which lessons and locations it covers (or leave all open).</Alert>}
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader title="Details" />
           <CardBody>
@@ -213,7 +213,7 @@ export async function PaymentDetailPage({ access, base, id }: StaffPageProps & {
     <>
       <BackLink href={`${base}/payments`} label="Payments" />
       <PageHeader eyebrow={personName(p.students)} title={`${formatMYR(p.amount_myr)} · ${paymentFor(p)}`} actions={<PaymentBadge status={p.status} />} />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader title="Details" />
           <CardBody>
@@ -345,7 +345,7 @@ export async function PaymentMethodsPage({ base }: StaffPageProps) {
         title="Payment methods"
         description="What payers see when they send a payment. Put the bank account and DuitNow details in the instructions."
       />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         {methods.map((m) => (
           <Card key={m.id}>
             <CardHeader title={m.name} action={m.is_online ? <Badge tone="info">Online (later)</Badge> : undefined} />
@@ -387,7 +387,7 @@ export async function StudentPackagesPage({ access, base, studentId }: StaffPage
       <BackLink href={`${base}/students/${studentId}`} label={name} />
       <PageHeader eyebrow={name} title="Packages & payments" description="Sell packages, record payments, and adjust credits. Every change is kept in the history." />
       {fin.error && <Alert tone="danger" className="mb-6">Could not load: {fin.error}</Alert>}
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
+      <div className="grid gap-6 xl:grid-cols-[1fr_24rem] [&>*]:min-w-0">
         <div className="space-y-6">
           {open.length === 0 && (
             <Card>

@@ -8467,3 +8467,43 @@ grant execute on function public.my_calendar_invites_enabled() to authenticated;
 grant execute on function public.claim_student_invites(integer) to service_role;
 grant execute on function public.finish_student_invite(uuid, integer, jsonb) to service_role;
 grant execute on function public.fail_student_invite(uuid, text) to service_role;
+
+-- >>> 20261214000100_guided_tours.sql
+-- =============================================================================
+-- Guided tours: the short "what is this page" walk-through that students,
+-- parents and coaches see the first time they open their home page.
+--   * One row per person and tour once they finish or skip it, so it is not
+--     shown again on any phone or computer they sign in from.
+--   * Each person reads and adds only their own rows; nothing else.
+-- =============================================================================
+
+create table public.guided_tours_seen (
+  profile_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  tour       text not null check (tour in ('student', 'parent', 'coach')),
+  seen_at    timestamptz not null default now(),
+  primary key (profile_id, tour)
+);
+alter table public.guided_tours_seen enable row level security;
+revoke all on public.guided_tours_seen from public, anon, authenticated;
+grant select, insert on public.guided_tours_seen to authenticated;
+comment on table public.guided_tours_seen is
+  'Guided tours each person has finished or skipped (student, parent, coach home pages).';
+
+create policy guided_tours_seen_select on public.guided_tours_seen for select to authenticated
+  using (profile_id = (select auth.uid()));
+create policy guided_tours_seen_insert on public.guided_tours_seen for insert to authenticated
+  with check (profile_id = (select auth.uid()));
+
+-- >>> 20261215000100_guided_tours_staff.sql
+-- =============================================================================
+-- Guided tours for the Super Admin and Manager home pages too.
+-- Same table and rules as 20261214000100_guided_tours.sql: only the list of
+-- tours grows.
+-- =============================================================================
+
+alter table public.guided_tours_seen drop constraint guided_tours_seen_tour_check;
+alter table public.guided_tours_seen
+  add constraint guided_tours_seen_tour_check
+  check (tour in ('student', 'parent', 'coach', 'manager', 'admin'));
+comment on table public.guided_tours_seen is
+  'Guided tours each person has finished or skipped (student, parent, coach, manager and admin home pages).';

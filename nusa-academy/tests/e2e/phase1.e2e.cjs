@@ -27,7 +27,7 @@ async function setPassword(email, password) {
   });
 }
 async function login(page, email, password) {
-  psql(`insert into guided_tours_seen (profile_id, tour) select p.id, t from profiles p, unnest(array['student','parent','coach']) t where lower(p.email) = lower('${email}') on conflict do nothing`); // the guided tour has its own suite
+  psql(`insert into guided_tours_seen (profile_id, tour) select p.id, t from profiles p, unnest(array['student','parent','coach','manager','admin']) t where lower(p.email) = lower('${email}') on conflict do nothing`); // the guided tour has its own suite
   await page.goto(`${BASE}/login`);
   await page.fill('#email', email);
   await page.fill('#password', password);

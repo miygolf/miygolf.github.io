@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { GuidedTour } from "@/features/tour/guided-tour";
 import { TourHelpButton } from "@/features/tour/help-button";
 import { isTourKey } from "@/features/tour/steps";
+import { manualHref } from "@/features/tour/manual";
 import { academyName } from "@/lib/academy";
 import { PORTALS, portalsForRoles, type PortalKey } from "@/lib/auth/portals";
 import type { Access } from "@/lib/auth/types";
@@ -18,7 +19,7 @@ import { NotificationBell } from "./notification-bell";
 
 export async function AppShell({ access, portal, children }: { access: Access; portal: PortalKey; children: ReactNode }) {
   const current = PORTALS[portal];
-  // Guided tour of the home page for students, parents and coaches: shown until they finish or skip it.
+  // Guided tour of the portal's home page: shown until they finish or skip it.
   const tour = isTourKey(portal) ? portal : null;
   let tourSeen = true;
   if (tour) {
@@ -27,6 +28,9 @@ export async function AppShell({ access, portal, children }: { access: Access; p
     tourSeen = Boolean(data) || Boolean(error);
   }
   const nav = current.nav.filter((i) => !i.permission || access.permissions.includes(i.permission));
+  // The pages under "More" on a phone (as BottomNav splits them), named in the staff tours.
+  const inBar = nav.filter((i) => i.mobile).slice(0, 4);
+  const morePages = nav.filter((i) => !inBar.includes(i)).map((i) => i.label);
   const others = portalsForRoles(access.roles).filter((p) => p.key !== portal);
   const roleLabel = current.label;
 
@@ -118,6 +122,8 @@ export async function AppShell({ access, portal, children }: { access: Access; p
           autoStart={!tourSeen}
           academy={await academyName()}
           firstName={access.full_name.split(/\s+/)[0] ?? ""}
+          morePages={morePages}
+          manual={manualHref(tour)}
         />
       )}
     </div>

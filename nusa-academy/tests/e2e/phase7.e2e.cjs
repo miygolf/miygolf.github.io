@@ -173,7 +173,7 @@ async function setup() {
 }
 
 async function login(browser, email, opts = {}) {
-  psql(`insert into guided_tours_seen (profile_id, tour) select p.id, t from profiles p, unnest(array['student','parent','coach']) t where lower(p.email) = lower('${email}') on conflict do nothing`); // the guided tour has its own suite
+  psql(`insert into guided_tours_seen (profile_id, tour) select p.id, t from profiles p, unnest(array['student','parent','coach','manager','admin']) t where lower(p.email) = lower('${email}') on conflict do nothing`); // the guided tour has its own suite
   const ctx = await browser.newContext({ ...(opts.desktop ? { viewport: { width: 1360, height: 900 } } : devices['Pixel 7']) });
   const page = await ctx.newPage();
   page.problems = [];
