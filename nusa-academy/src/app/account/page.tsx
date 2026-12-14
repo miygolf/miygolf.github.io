@@ -88,6 +88,7 @@ export default async function AccountPage() {
                   email={profile?.email ?? ""}
                   emailReady={emailConfigured()}
                   sameAsSender={Boolean(profile?.email) && mailbox(profile!.email!) === mailbox(senderAddress())}
+                  sender={senderAddress()}
                 />
               </CardBody>
             </Card>
@@ -103,6 +104,7 @@ export default async function AccountPage() {
                     email={profile?.email ?? ""}
                     emailReady={emailConfigured()}
                     sameAsSender={Boolean(profile?.email) && mailbox(profile!.email!) === mailbox(senderAddress())}
+                    sender={senderAddress()}
                   />
                 </section>
                 <section aria-labelledby="cal-link" className="border-t border-mist pt-5">

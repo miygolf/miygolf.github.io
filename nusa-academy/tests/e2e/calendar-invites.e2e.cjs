@@ -100,7 +100,9 @@ async function login(browser, email) {
   return page;
 }
 async function bookFirstFree(page, skip = 0) {
-  await page.goto(`${BASE}/student/book?location=${RANGE}&programme=${PRIVATE}&coach=${coachId}`, { waitUntil: 'networkidle' });
+  // Three weeks ahead: outside the 24-hour change window whatever today is, and clear of earlier suites' lessons.
+  const week = psql("select (now() at time zone 'Asia/Kuala_Lumpur')::date + 21");
+  await page.goto(`${BASE}/student/book?location=${RANGE}&programme=${PRIVATE}&coach=${coachId}&week=${week}`, { waitUntil: 'networkidle' });
   const slots = page.locator('a[href*="at="]');
   await slots.first().waitFor({ timeout: 15000 });
   await slots.nth(Math.min(skip, (await slots.count()) - 1)).click();
@@ -142,6 +144,7 @@ let coachId;
   check('students appear as first name and initial', /SUMMARY:Private Lesson · Sara S\./.test(first?.ics), field(first?.ics ?? '', 'SUMMARY'));
   await c.reload({ waitUntil: 'networkidle' });
   check('the card says invitations are on', await c.locator('[data-testid=calendar-invites-on]').count() === 1);
+  check('coaches see the Spam tip with the academy address', /Spam[\s\S]*academy@nusa\.test/.test(await c.locator('[data-testid=spam-tip]').innerText()));
 
   // ---------------------------------------------------------------- a student books: arrives within seconds
   const s = await login(browser, 'p3student@nusa.test');

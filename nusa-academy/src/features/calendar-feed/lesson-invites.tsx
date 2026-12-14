@@ -4,9 +4,22 @@ import { CalendarCheck2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { setMyCalendarInvitesAction } from "./actions";
+import { SpamTip } from "./spam-tip";
 
 /** Students and parents: every booked, moved or cancelled lesson goes into their own calendar by email. */
-export function LessonInvitesCard({ on, email, emailReady, sameAsSender }: { on: boolean; email: string; emailReady: boolean; sameAsSender: boolean }) {
+export function LessonInvitesCard({
+  on,
+  email,
+  emailReady,
+  sameAsSender,
+  sender,
+}: {
+  on: boolean;
+  email: string;
+  emailReady: boolean;
+  sameAsSender: boolean;
+  sender: string;
+}) {
   const [state, run] = useActionState(setMyCalendarInvitesAction, null);
 
   if (!emailReady) return <p className="text-sm text-slate">Email is not set up yet. Use “Add to calendar” next to each lesson in Bookings.</p>;
@@ -41,10 +54,7 @@ export function LessonInvitesCard({ on, email, emailReady, sameAsSender }: { on:
           {on ? "Turn off" : "Turn on lessons in my calendar"}
         </SubmitButton>
       </form>
-      <p className="text-xs text-slate">
-        Not appearing in Google Calendar? Settings → <strong>Event settings</strong> → <strong>Add invitations to my calendar</strong> → choose
-        “From everyone”.
-      </p>
+      {on && <SpamTip sender={sender} />}
     </div>
   );
 }
