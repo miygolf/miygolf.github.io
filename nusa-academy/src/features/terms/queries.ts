@@ -6,7 +6,8 @@ import { fillTerms, type TermsValues } from "./render";
 export type TermsVersion = { id: string; version: number; body: string; published_at: string };
 export type Terms = TermsVersion & { text: string; values: TermsValues };
 
-const KEYS = [
+/** The settings the terms text quotes. */
+export const TERMS_SETTING_KEYS = [
   "booking.cancel_window_hours",
   "booking.reschedule_window_hours",
   "booking.late_cancel_fee_percent",
@@ -17,7 +18,7 @@ const KEYS = [
 /** The values the terms text refers to, from the academy's settings. */
 export async function termsValues(): Promise<TermsValues> {
   const supabase = await createClient();
-  const [{ data }, academy] = await Promise.all([supabase.from("system_settings").select("key, value").in("key", KEYS), academyName()]);
+  const [{ data }, academy] = await Promise.all([supabase.from("system_settings").select("key, value").in("key", TERMS_SETTING_KEYS), academyName()]);
   const get = (k: string) => data?.find((r) => r.key === k)?.value;
   const num = (k: string, d: number) => (typeof get(k) === "number" ? (get(k) as number) : d);
   const yes = (k: string) => get(k) !== false;

@@ -95,7 +95,7 @@ function staffSteps(
 ): TourStep[] {
   const base = `/${tour}`;
   // On a computer: the first sidebar page after Payments that this person can open.
-  const desktopMore = ["attendance", "packages", "coach-pay", "coaches", "drills", "reports", "messages", "locations", "programmes", "users", "settings", "audit"];
+  const desktopMore = ["attendance", "packages", "coach-pay", "coaches", "drills", "reports", "messages", "locations", "programmes", "users", "settings", "terms", "audit"];
   const intro: TourStep =
     tour === "admin"
       ? { title: hi, body: "This is the academy command centre. Here is a quick tour of what each part is for. It takes under a minute." }

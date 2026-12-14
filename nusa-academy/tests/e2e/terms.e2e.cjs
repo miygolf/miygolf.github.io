@@ -160,13 +160,25 @@ const seen = (page, selector) =>
 
   // ---------------------------------------------------------------- Admin publishes a new version
   await a.goto(`${BASE}/admin/settings`, { waitUntil: 'networkidle' });
+  check('settings link to the Terms & Conditions tab', (await a.locator('[data-testid=terms-link] a[href="/admin/terms"]').count()) === 1);
+  await a.locator('nav a[href="/admin/terms"]').first().click();
+  await a.waitForURL('**/admin/terms');
+  await a.waitForLoadState('networkidle');
   const card = a.locator('[data-testid=terms-settings]');
-  check('settings show the terms editor', await seen(a, '[data-testid=terms-settings] >> text=version 1'));
+  check('the tab shows the current version', await seen(a, '[data-testid=terms-settings] >> text=version 1'));
+  check('the tab shows the fee setting', (await a.locator('[data-testid=terms-rules] input[name="v_booking.late_cancel_fee_percent"]').inputValue()) === '50');
+  check('publish waits for a change', await card.locator('button[type=submit]:has-text("Publish as version 2")').isDisabled());
   const box = card.locator('textarea[name=body]');
   await box.fill(((await box.inputValue()) + '\n- Please bring your own water bottle.').trim());
+  check('unpublished changes are flagged', await seen(a, '[data-testid=terms-unsaved]'));
+  await card.locator('button[role=tab]:has-text("Preview")').click();
+  const preview = ((await a.locator('[data-testid=terms-preview]').textContent()) ?? '');
+  check('preview shows the new line with the fee filled in', preview.includes('water bottle') && preview.includes('50% of the lesson price'));
+  await a.screenshot({ path: path.join(SHOTS, 'tc-preview.png'), fullPage: true });
   await card.locator('button[type=submit]:has-text("Publish as version 2")').click();
   check('version 2 is published', await seen(a, 'text=Version 2 published'));
-  await a.screenshot({ path: path.join(SHOTS, 'tc-settings.png'), fullPage: true });
+  check('the version list counts agreements', ((await a.locator('[data-testid=terms-versions]').textContent()) ?? '').includes('agreed'));
+  await a.screenshot({ path: path.join(SHOTS, 'tc-terms-tab.png'), fullPage: true });
   await s.goto(`${BASE}/terms`, { waitUntil: 'networkidle' });
   check('students now read version 2', ((await s.locator('[data-testid=terms]').textContent()) ?? '').includes('water bottle'));
   await s.goto(`${BASE}/terms?v=1`, { waitUntil: 'networkidle' });

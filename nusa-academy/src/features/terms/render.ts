@@ -1,5 +1,5 @@
 /**
- * Terms & conditions text. The academy writes it in Settings as plain text:
+ * Terms & conditions text. The academy writes it on the Terms & Conditions page as plain text:
  *   "## Heading" starts a section, "- item" is a bullet, other lines are
  *   paragraphs. Words in braces are filled from the settings when shown.
  */
@@ -15,11 +15,11 @@ export type TermsValues = {
 
 export const PLACEHOLDERS: { key: keyof TermsValues; means: string }[] = [
   { key: "academy", means: "the academy's name" },
-  { key: "cancel_window_hours", means: "Booking rules → cancellation window (hours)" },
-  { key: "reschedule_window_hours", means: "Booking rules → reschedule window (hours)" },
-  { key: "late_fee_percent", means: "Booking rules → late cancellation fee (%)" },
-  { key: "package_late_cancel", means: "what a late cancellation costs a package lesson (Lesson credits setting)" },
-  { key: "package_no_show", means: "what a no-show costs a package lesson (Lesson credits setting)" },
+  { key: "cancel_window_hours", means: "cancellation notice in hours (Fee and notice)" },
+  { key: "reschedule_window_hours", means: "reschedule notice in hours (Fee and notice)" },
+  { key: "late_fee_percent", means: "late cancellation fee for a single lesson, in % (Fee and notice)" },
+  { key: "package_late_cancel", means: "what a late cancellation costs a package lesson (Fee and notice)" },
+  { key: "package_no_show", means: "what a no-show costs a package lesson (Fee and notice)" },
 ];
 
 export function fillTerms(body: string, v: TermsValues): string {
