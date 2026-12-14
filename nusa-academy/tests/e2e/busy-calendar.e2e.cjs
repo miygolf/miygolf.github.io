@@ -167,6 +167,7 @@ const slots = (from, to) =>
   calendar = calendar.replace('END:VCALENDAR', ics([timed(target.s, target.e, [], 'late@google.com')]).split('END:VTIMEZONE\r\n')[1]);
   psql(`update app_private.coach_busy_sources set checked_at = now() - interval '2 minutes' where coach_id='${coachId}'`);
   const bookingsBefore = psql(`select count(*) from bookings where coach_id='${coachId}'`);
+  await s.check('input[name=terms_version_id]');
   await s.click('button[type=submit]:has-text("Confirm booking")');
   await s.locator('text=The coach is busy at that time').waitFor({ timeout: 30000 });
   check('a time filled in the coach\'s calendar a moment ago is refused at confirm',

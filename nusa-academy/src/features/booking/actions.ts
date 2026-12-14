@@ -1,4 +1,5 @@
 "use server";
+import { formatMYR } from "@/lib/utils";
 import { kickOutbox } from "@/lib/notify/outbox";
 import { refreshBusyTimes } from "@/lib/calendar/busy-sync";
 import { revalidatePath } from "next/cache";
@@ -150,6 +151,7 @@ export async function bookSlotAction(_prev: ActionState, fd: FormData): Promise<
           p_programme_id: z.guid().parse(fd.get("programme_id")),
           p_starts_at: startsAt,
           p_note: note,
+          p_terms_version_id: fd.get("terms_version_id") ? z.guid().parse(fd.get("terms_version_id")) : null,
         });
     if (error) return failed(error, fd);
     status = (data as { status?: string } | null)?.status ?? "requested";
@@ -169,9 +171,14 @@ export async function cancelBookingAction(_prev: ActionState, fd: FormData): Pro
     if (error) return failed(error, fd);
     refresh();
     const late = Boolean((data as { late?: boolean } | null)?.late);
+    if (!late) return { ok: true, message: "Booking cancelled." };
+    const { data: b } = await supabase.from("bookings").select("price_myr, late_fee_percent").eq("id", id).maybeSingle();
     return {
       ok: true,
-      message: late ? "Cancelled. This was inside the cancellation window, so it counts as a late cancellation." : "Booking cancelled.",
+      message:
+        b?.late_fee_percent && Number(b.price_myr) > 0
+          ? `Cancelled. This was a late cancellation: a fee of ${formatMYR(b.price_myr)} (${b.late_fee_percent}% of the lesson price) is due under Packages & payments.`
+          : "Cancelled. This was inside the cancellation window, so it counts as a late cancellation.",
     };
   } catch (e) {
     return failed(e, fd);

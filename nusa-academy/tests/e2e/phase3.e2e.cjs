@@ -115,6 +115,8 @@ const seen = (page, selector) =>
 
 async function confirmBooking(page, label) {
   const done = page.waitForURL(/booked=/, { timeout: 60000 });
+  const tick = page.locator('input[name=terms_version_id]');
+  if (await tick.count()) await tick.check(); // new bookings ask for the Terms & Conditions
   await page.click(`button[type=submit]:has-text("${label}")`);
   await done;
   await page.waitForLoadState('networkidle');

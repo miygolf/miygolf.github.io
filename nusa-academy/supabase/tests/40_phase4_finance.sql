@@ -107,27 +107,27 @@ set local role authenticated;
 do $$
 declare v uuid;
 begin
-  v := public.purchase_package(tests.sam(), 'd0000000-0000-0000-0000-000000000001');
+  v := public.purchase_package(tests.sam(), 'd0000000-0000-0000-0000-000000000001', p_terms_version_id => tests.terms());
   perform tests.assert((select status = 'pending_payment' and price_myr = 600 and credits_total = 4 and package_name = 'P4 Four Lessons'
                         and starts_at is null from public.package_purchases where id = v), 'a purchase waits for payment with a snapshot');
   perform tests.assert(tests.bal(v) = 0, 'no credits before payment');
   -- remember it for later sections
   perform set_config('tests.p1', v::text, false);
 end $$;
-select tests.expect_fail($$select public.purchase_package(tests.sam(), 'd0000000-0000-0000-0000-000000000001')$$,
+select tests.expect_fail($$select public.purchase_package(tests.sam(), 'd0000000-0000-0000-0000-000000000001', p_terms_version_id => tests.terms())$$,
   'PURCHASE_PENDING', 'the same package cannot wait for payment twice');
-select tests.expect_fail($$select public.purchase_package(tests.sam(), 'd0000000-0000-0000-0000-000000000002')$$,
+select tests.expect_fail($$select public.purchase_package(tests.sam(), 'd0000000-0000-0000-0000-000000000002', p_terms_version_id => tests.terms())$$,
   'STUDENT_AUDIENCE', 'adults cannot buy junior packages');
-select tests.expect_fail($$select public.purchase_package(tests.sam(), 'd0000000-0000-0000-0000-000000000004')$$,
+select tests.expect_fail($$select public.purchase_package(tests.sam(), 'd0000000-0000-0000-0000-000000000004', p_terms_version_id => tests.terms())$$,
   'PACKAGE_UNAVAILABLE', 'a package that is off sale cannot be bought');
-select tests.expect_fail($$select public.purchase_package(tests.jay(), 'd0000000-0000-0000-0000-000000000002')$$,
+select tests.expect_fail($$select public.purchase_package(tests.jay(), 'd0000000-0000-0000-0000-000000000002', p_terms_version_id => tests.terms())$$,
   '42501', 'a student cannot buy for someone else');
 select tests.expect_fail($$insert into public.package_purchases (student_id, package_id, package_name, price_myr, credits_total)
   values (tests.sam(), 'd0000000-0000-0000-0000-000000000001', 'x', 0, 99)$$, '42501', 'purchases cannot be written directly');
 do $$
 declare v uuid;
 begin
-  v := public.purchase_package(tests.sam(), 'd0000000-0000-0000-0000-000000000003');
+  v := public.purchase_package(tests.sam(), 'd0000000-0000-0000-0000-000000000003', p_terms_version_id => tests.terms());
   perform tests.assert((select status = 'active' and expires_at > now() + interval '13 days' from public.package_purchases where id = v)
     and tests.bal(v) = 1, 'a free package starts at once');
 end $$;
@@ -139,7 +139,7 @@ set local role authenticated;
 do $$
 declare v uuid;
 begin
-  v := public.purchase_package(tests.jay(), 'd0000000-0000-0000-0000-000000000002');
+  v := public.purchase_package(tests.jay(), 'd0000000-0000-0000-0000-000000000002', p_terms_version_id => tests.terms());
   perform tests.assert((select student_id from public.package_purchases where id = v) = tests.jay(), 'a guardian buys for a junior');
   perform public.cancel_purchase(v, 'Changed my mind');
   perform tests.assert((select status from public.package_purchases where id = v) = 'cancelled', 'an unpaid purchase can be withdrawn');

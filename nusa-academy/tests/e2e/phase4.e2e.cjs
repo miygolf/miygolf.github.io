@@ -159,6 +159,7 @@ const fetchIn = (page, url) =>
   const dlg = s.locator('dialog[open]');
   await dlg.waitFor();
   const toPay = s.waitForURL(/\/student\/packages\/pay\?purchase=/, { timeout: 60000 });
+  await dlg.locator('input[name=terms_version_id]').check();
   await dlg.locator('button[type=submit]:has-text("Continue")').click();
   await toPay;
   await s.waitForLoadState('networkidle');

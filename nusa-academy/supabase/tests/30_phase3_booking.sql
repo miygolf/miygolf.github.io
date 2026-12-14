@@ -25,6 +25,9 @@ $$;
 create function tests.student(p_profile uuid) returns uuid language sql stable security definer as $$
   select id from public.students where profile_id = p_profile;
 $$;
+create function tests.terms() returns uuid language sql stable security definer as $$
+  select id from public.terms_versions order by version desc limit 1;
+$$;
 create function tests.jay() returns uuid language sql stable security definer as $$
   select id from public.students where first_name = 'Jay';
 $$;
@@ -126,7 +129,7 @@ update public.locations set is_active = false where id = 'b0000000-0000-0000-000
 select tests.login('a0000000-0000-0000-0000-000000000005');
 set local role authenticated;
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '10:00'))$$, 'LOCATION_INACTIVE', 'inactive location');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '10:00'), p_terms_version_id => tests.terms())$$, 'LOCATION_INACTIVE', 'inactive location');
 rollback;
 
 -- Time off removes slots; academy-wide auto booking switch.
@@ -156,7 +159,7 @@ declare
   a uuid := tests.coach('a0000000-0000-0000-0000-000000000003');
 begin
   r := public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), a, 'b0000000-0000-0000-0000-000000000003',
-    'c0000000-0000-0000-0000-000000000003', tests.kl(0, '09:00'), 'First lesson');
+    'c0000000-0000-0000-0000-000000000003', tests.kl(0, '09:00'), 'First lesson', p_terms_version_id => tests.terms());
   perform tests.assert(r ->> 'status' = 'confirmed', 'automatic booking is confirmed at once');
   perform tests.assert((select session_id is not null and method = 'automatic' and price_myr = 120 and package_purchase_id is null
       and ends_at = tests.kl(0, '10:00') and student_note = 'First lesson' and requested_by = auth.uid()
@@ -165,23 +168,23 @@ begin
     'c0000000-0000-0000-0000-000000000003', tests.d(0), tests.d(0))) = 6, 'booked hour no longer offered (09:00 and 09:30 gone)');
 end $$;
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000004'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '09:30'))$$, 'STUDENT_BUSY', 'a student cannot be in two lessons at once');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '09:30'), p_terms_version_id => tests.terms())$$, 'STUDENT_BUSY', 'a student cannot be in two lessons at once');
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000006'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '09:00'))$$, '42501', 'cannot book for another student');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '09:00'), p_terms_version_id => tests.terms())$$, '42501', 'cannot book for another student');
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '12:00'))$$, 'COACH_UNAVAILABLE', 'outside the coach''s hours');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '12:00'), p_terms_version_id => tests.terms())$$, 'COACH_UNAVAILABLE', 'outside the coach''s hours');
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '14:30'))$$, 'COACH_TIME_OFF', 'during time off');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '14:30'), p_terms_version_id => tests.terms())$$, 'COACH_TIME_OFF', 'during time off');
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(3, '09:00'))$$, 'LOCATION_CLOSED', 'on a closure day');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(3, '09:00'), p_terms_version_id => tests.terms())$$, 'LOCATION_CLOSED', 'on a closure day');
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', now() + interval '2 hours')$$, 'TOO_SOON', 'inside the minimum notice');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', now() + interval '2 hours', p_terms_version_id => tests.terms())$$, 'TOO_SOON', 'inside the minimum notice');
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(70, '09:00'))$$, 'TOO_FAR', 'beyond the booking horizon');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(70, '09:00'), p_terms_version_id => tests.terms())$$, 'TOO_FAR', 'beyond the booking horizon');
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', now() - interval '1 day')$$, 'IN_PAST', 'in the past');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', now() - interval '1 day', p_terms_version_id => tests.terms())$$, 'IN_PAST', 'in the past');
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000001', tests.kl(0, '10:00'))$$, 'PROGRAMME_NOT_OFFERED', 'programme not offered at the location');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000001', tests.kl(0, '10:00'), p_terms_version_id => tests.terms())$$, 'PROGRAMME_NOT_OFFERED', 'programme not offered at the location');
 commit;
 
 begin;
@@ -189,7 +192,7 @@ insert into public.programme_locations (programme_id, location_id) values ('c000
 select tests.login('a0000000-0000-0000-0000-000000000005');
 set local role authenticated;
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '10:00'))$$, 'COACH_NOT_AT_LOCATION', 'coach does not work there');
+  'b0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '10:00'), p_terms_version_id => tests.terms())$$, 'COACH_NOT_AT_LOCATION', 'coach does not work there');
 rollback;
 
 begin;
@@ -197,7 +200,7 @@ update public.programmes set audience = 'junior' where id = 'c0000000-0000-0000-
 select tests.login('a0000000-0000-0000-0000-000000000005');
 set local role authenticated;
 select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '10:00'))$$, 'STUDENT_AUDIENCE', 'adult cannot book a junior programme');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '10:00'), p_terms_version_id => tests.terms())$$, 'STUDENT_AUDIENCE', 'adult cannot book a junior programme');
 rollback;
 
 -- Academy switch off → everything becomes a request.
@@ -236,7 +239,7 @@ begin;
 select tests.login('a0000000-0000-0000-0000-000000000005');
 set local role authenticated;
 select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000004', tests.kl(0, '10:00'));
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000004', tests.kl(0, '10:00'), p_terms_version_id => tests.terms());
 commit;
 begin;
 select tests.login('a0000000-0000-0000-0000-000000000006');  -- Siti
@@ -254,7 +257,7 @@ begin
     'c0000000-0000-0000-0000-000000000004', tests.d(0), tests.d(0)) x where x.starts_at = tests.kl(0, '10:30')),
     'a time that overlaps the group lesson is not offered');
   r := public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000006'), a, 'b0000000-0000-0000-0000-000000000003',
-    'c0000000-0000-0000-0000-000000000004', tests.kl(0, '10:00'));
+    'c0000000-0000-0000-0000-000000000004', tests.kl(0, '10:00'), p_terms_version_id => tests.terms());
   perform tests.assert((select session_id from public.bookings where id = (r ->> 'booking_id')::uuid) = s.session_id, 'second student joins the same session');
   perform tests.assert(not exists (select 1 from public.get_available_slots(a, 'b0000000-0000-0000-0000-000000000003',
     'c0000000-0000-0000-0000-000000000004', tests.d(0), tests.d(0)) x where x.starts_at = tests.kl(0, '10:00')),
@@ -266,7 +269,7 @@ begin;
 select tests.login('a0000000-0000-0000-0000-000000000007');  -- Pat books for junior Jay
 set local role authenticated;
 select tests.expect_fail($$select public.book_lesson(tests.jay(), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000004', tests.kl(0, '10:00'))$$, 'SLOT_TAKEN', 'a full group lesson cannot be joined');
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000004', tests.kl(0, '10:00'), p_terms_version_id => tests.terms())$$, 'SLOT_TAKEN', 'a full group lesson cannot be joined');
 rollback;
 
 -- -----------------------------------------------------------------------------
@@ -279,7 +282,7 @@ do $$
 declare r jsonb;
 begin
   r := public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000006'), tests.coach('a0000000-0000-0000-0000-000000000004'),
-    'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '11:00'));
+    'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '11:00'), p_terms_version_id => tests.terms());
   perform tests.assert(r ->> 'status' = 'requested', 'coach B''s bookings wait for approval');
   perform tests.assert((select session_id is null and method = 'manual_request' from public.bookings where id = (r ->> 'booking_id')::uuid),
     'a request has no session yet');
@@ -287,7 +290,7 @@ end $$;
 -- Sam requests Coach B Tuesday 09:00 (to be rejected)
 select tests.login('a0000000-0000-0000-0000-000000000005');
 select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000004'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(1, '09:00'));
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(1, '09:00'), p_terms_version_id => tests.terms());
 commit;
 
 do $$ begin
@@ -471,7 +474,7 @@ begin;
 select tests.login('a0000000-0000-0000-0000-000000000005');
 set local role authenticated;
 select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '15:00'));
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '15:00'), p_terms_version_id => tests.terms());
 do $$
 declare
   v uuid := (select id from public.bookings where status = 'confirmed' and starts_at = tests.kl(0, '15:00')
@@ -547,11 +550,11 @@ do $$
 declare r1 jsonb; r2 jsonb;
 begin
   r1 := public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-    'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(1, '09:00'));
+    'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(1, '09:00'), p_terms_version_id => tests.terms());
   perform tests.assert((select package_purchase_id = 'c2000000-0000-0000-0000-000000000001' and price_myr is null
     from public.bookings where id = (r1 ->> 'booking_id')::uuid), 'a lesson uses the student''s package');
   r2 := public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
-    'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(1, '11:00'));
+    'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(1, '11:00'), p_terms_version_id => tests.terms());
   perform tests.assert((select package_purchase_id is null and price_myr = 120
     from public.bookings where id = (r2 ->> 'booking_id')::uuid), 'when credits are all reserved the lesson is pay-per-lesson');
   perform tests.assert((select credits_remaining from public.package_balances where package_purchase_id = 'c2000000-0000-0000-0000-000000000001') = 1,

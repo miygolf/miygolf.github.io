@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { useFormAction } from "@/components/ui/use-form-action";
 import type { ActionState } from "@/lib/errors";
 import { WEEKDAYS, hhmm } from "@/features/locations/constants";
+import { TermsTick } from "@/features/terms/tick";
 import {
   addTimeOffAction,
   bookSlotAction,
@@ -209,10 +210,13 @@ export function ConfirmSlotForm({
   hidden,
   mode,
   showNote,
+  terms,
 }: {
   hidden: Record<string, string>;
   mode: "automatic" | "request";
   showNote: boolean;
+  /** The current terms to agree to (new bookings; not when moving a lesson). */
+  terms?: { id: string; version: number; feePercent: number };
 }) {
   const { state, run, val } = useFormAction(bookSlotAction);
   return (
@@ -226,6 +230,7 @@ export function ConfirmSlotForm({
           <Textarea id="note" name="note" maxLength={1000} defaultValue={val("note")} />
         </Field>
       )}
+      {terms && <TermsTick terms={terms} feePercent={terms.feePercent} />}
       <SubmitButton size="lg" className="w-full sm:w-auto" pendingText="Booking…">
         {mode === "automatic" ? "Confirm booking" : "Send request"}
       </SubmitButton>

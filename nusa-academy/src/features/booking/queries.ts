@@ -22,6 +22,7 @@ export type BookingRow = {
   rejection_reason: string | null;
   cancellation_reason: string | null;
   is_late_cancellation: boolean;
+  late_fee_percent: number | null;
   rescheduled_from_id: string | null;
   created_at: string;
   students: { first_name: string; last_name: string; is_junior: boolean } | null;
@@ -31,7 +32,7 @@ export type BookingRow = {
 };
 
 const BOOKING_COLS =
-  "id, starts_at, ends_at, status, method, student_id, coach_id, location_id, programme_id, session_id, price_myr, package_purchase_id, student_note, rejection_reason, cancellation_reason, is_late_cancellation, rescheduled_from_id, created_at, students(first_name, last_name, is_junior), coaches(display_name), locations(name, timezone), programmes(name)";
+  "id, starts_at, ends_at, status, method, student_id, coach_id, location_id, programme_id, session_id, price_myr, package_purchase_id, student_note, rejection_reason, cancellation_reason, is_late_cancellation, late_fee_percent, rescheduled_from_id, created_at, students(first_name, last_name, is_junior), coaches(display_name), locations(name, timezone), programmes(name)";
 
 export const studentName = (b: { students: { first_name: string; last_name: string } | null }) =>
   b.students ? `${b.students.first_name} ${b.students.last_name}`.trim() : "Student";
@@ -155,7 +156,7 @@ export async function bookingSettings() {
   const { data } = await supabase
     .from("system_settings")
     .select("key, value")
-    .in("key", ["booking.cancel_window_hours", "booking.reschedule_window_hours", "booking.min_lead_hours", "booking.max_advance_days"]);
+    .in("key", ["booking.cancel_window_hours", "booking.reschedule_window_hours", "booking.min_lead_hours", "booking.max_advance_days", "booking.late_cancel_fee_percent"]);
   const get = (k: string, d: number) => {
     const v = data?.find((r) => r.key === k)?.value;
     return typeof v === "number" ? v : d;
@@ -165,6 +166,7 @@ export async function bookingSettings() {
     rescheduleHours: get("booking.reschedule_window_hours", 24),
     leadHours: get("booking.min_lead_hours", 12),
     advanceDays: get("booking.max_advance_days", 60),
+    lateFeePercent: get("booking.late_cancel_fee_percent", 50),
   };
 }
 

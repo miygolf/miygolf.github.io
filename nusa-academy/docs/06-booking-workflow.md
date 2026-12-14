@@ -139,7 +139,7 @@ Credits are deducted **only** when attendance is marked, by writing a
 | Present, late | one credit |
 | No-show | one credit when `credits.deduct_on_no_show` is on |
 | Excused | none |
-| Late cancellation | one credit when `credits.deduct_on_late_cancel` is on |
+| Late cancellation | one credit when `credits.deduct_on_late_cancel` is on; a single (pay-per-lesson) lesson is charged `booking.late_cancel_fee_percent` of its price instead (50 % by default) |
 
 The package used is the one reserved at booking (still usable if the lesson was
 before its last day), otherwise the best eligible active package; with none, the
@@ -221,3 +221,21 @@ off for that person (nothing more is sent, not even cancellations) or on again
 bookings and lessons; the worker runs right after each change and in the daily
 job. As with coaches, nothing is sent to the academy's own mailbox, so Gmail
 `+alias` test accounts of the sending address do not receive them.
+
+## Terms & Conditions and the late-cancellation fee
+
+* The academy's terms live in `terms_versions` (one row per published version;
+  Super Admin edits them in Settings, which publishes a new version). Signed-in
+  people read them at `/terms` and download them at `/terms/pdf` (`?v=N` for an
+  earlier version). Words in braces are filled from the settings when shown.
+* `book_lesson` and `purchase_package` refuse a student or guardian without
+  `p_terms_version_id` set to the current version (`TERMS_REQUIRED`,
+  `TERMS_CHANGED`). Each tick is stored in `terms_acceptances` with the fee
+  percentage and cancellation window shown at the time. Staff booking or
+  selling for someone are not asked.
+* A late cancellation of a single lesson sets the booking's `price_myr` to the
+  agreed share of the price and `late_fee_percent`; it then appears under
+  *To pay* and is paid with `submit_payment` like any lesson. Staff with
+  `payments.manage` can waive it with a reason (`waive_late_fee`) while nothing
+  has been paid towards it.
+

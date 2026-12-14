@@ -43,7 +43,19 @@ export function BookingSummary({ b, showStudent = true, showCoach = true }: { b:
         <span className="inline-flex items-center gap-1">
           <MapPin className="h-3 w-3" aria-hidden="true" /> {b.locations?.name}
         </span>
-        <span>{b.package_purchase_id ? "Package credit" : b.price_myr !== null ? formatMYR(b.price_myr) : "Price to confirm"}</span>
+        <span>
+          {b.package_purchase_id
+            ? "Package credit"
+            : b.status === "cancelled" && b.late_fee_percent
+              ? Number(b.price_myr) > 0
+                ? `Late cancellation fee ${formatMYR(b.price_myr)} (${b.late_fee_percent}%)`
+                : "Late cancellation fee waived"
+              : b.status === "cancelled"
+                ? "Nothing to pay"
+                : b.price_myr !== null
+                  ? formatMYR(b.price_myr)
+                  : "Price to confirm"}
+        </span>
       </p>
       {b.rescheduled_from_id && (
         <p className="mt-1 inline-flex items-center gap-1 text-xs text-info">
