@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Cloud, Download, LogOut, Mail, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { Cloud, Download, KeyRound, LogOut, Mail, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { useProfile, usePendingCount } from '../hooks/useData'
 import { useOnline } from '../hooks/useOnline'
 import { useInstall } from '../hooks/useInstall'
 import { db, saveProfile } from '../lib/db'
-import { sendMagicLink, signInWithPassword, signOut, signUp, useAuth } from '../lib/auth'
+import { changePassword, sendMagicLink, sendPasswordReset, signInWithPassword, signOut, signUp, useAuth } from '../lib/auth'
 import { cloudConfigured } from '../lib/supabase'
 import { lastSync, syncNow } from '../lib/sync'
 import { clearSampleRounds, loadSampleRounds } from '../lib/sample'
@@ -116,7 +116,7 @@ function UnitsCard() {
 }
 
 function AccountCard() {
-  const { session, email, loading } = useAuth()
+  const { session, email, loading, recovery, endRecovery } = useAuth()
   const online = useOnline()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [em, setEm] = useState('')
@@ -138,14 +138,17 @@ function AccountCard() {
   if (loading) return <Card><p className="text-sm text-silver-400">Checking your account…</p></Card>
   if (session)
     return (
-      <Card className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="text-xs uppercase tracking-[0.12em] text-silver-400">Signed in as</div>
-          <div className="truncate font-semibold text-white">{email}</div>
+      <Card>
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="text-xs uppercase tracking-[0.12em] text-silver-400">Signed in as</div>
+            <div className="truncate font-semibold text-white">{email}</div>
+          </div>
+          <Button onClick={() => signOut()}>
+            <LogOut className="size-4" aria-hidden /> Sign out
+          </Button>
         </div>
-        <Button onClick={() => signOut()}>
-          <LogOut className="size-4" aria-hidden /> Sign out
-        </Button>
+        <PasswordForm recovery={recovery} onDone={endRecovery} />
       </Card>
     )
 
@@ -173,7 +176,10 @@ function AccountCard() {
           if (!valid) return setMsg({ tone: 'error', text: 'Enter a valid email address.' })
           if (pw.length < 8) return setMsg({ tone: 'error', text: 'Password needs at least 8 characters.' })
           void run(async () => {
-            if (mode === 'signin') return void (await signInWithPassword(em.trim(), pw))
+            if (mode === 'signin') {
+              await signInWithPassword(em.trim(), pw)
+              return void endRecovery()
+            }
             const r = await signUp(em.trim(), pw)
             return r.needsConfirm ? 'Check your email to confirm your account, then sign in.' : 'Account created.'
           })
@@ -187,6 +193,23 @@ function AccountCard() {
         <Field label="Password" hint={mode === 'signup' ? 'At least 8 characters' : undefined}>
           <input className={inputCls} type="password" value={pw} onChange={e => setPw(e.target.value)} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} />
         </Field>
+        {mode === 'signin' && (
+          <button
+            type="button"
+            className="-mt-2 text-sm font-semibold text-silver-200 underline-offset-4 hover:underline disabled:opacity-50"
+            disabled={busy || !online}
+            onClick={() => {
+              if (!valid) return setMsg({ tone: 'error', text: 'Type your email above first, then tap Forgot password.' })
+              void run(async () => {
+                await sendPasswordReset(em.trim())
+                return `Password reset link sent to ${em.trim()}. Open it on this phone, then choose a new password.`
+              })
+            }}
+          >
+            Forgot password?
+          </button>
+        )}
+        {recovery && !msg && <Notice tone="error">This password reset link has expired or was already used. Type your email and tap Forgot password to get a new one.</Notice>}
         {!online && <Notice>You are offline. Signing in needs an internet connection.</Notice>}
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
         <Button type="submit" variant="primary" className="w-full" disabled={busy || !online}>
@@ -210,6 +233,80 @@ function AccountCard() {
         )}
       </form>
     </Card>
+  )
+}
+
+/** Change password while signed in. Opens by itself after a "reset your password" email link. */
+function PasswordForm({ recovery, onDone }: { recovery: boolean; onDone: () => void }) {
+  const [open, setOpen] = useState(recovery)
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const online = useOnline()
+  const ref = useRef<HTMLFormElement>(null)
+
+  useEffect(() => {
+    if (!recovery) return
+    setOpen(true)
+    // The reset link lands on Profile: bring the form into view.
+    setTimeout(() => ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)
+  }, [recovery])
+
+  const close = () => {
+    setOpen(false)
+    setPw('')
+    setPw2('')
+    onDone()
+  }
+
+  if (!open)
+    return (
+      <div className="mt-4 border-t border-white/10 pt-4">
+        {msg && <div className="mb-3"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
+        <Button variant="ghost" className="w-full" onClick={() => { setMsg(null); setOpen(true) }}>
+          <KeyRound className="size-4" aria-hidden /> Change password
+        </Button>
+      </div>
+    )
+
+  return (
+    <form
+      ref={ref}
+      className="mt-4 space-y-4 border-t border-white/10 pt-4"
+      noValidate
+      onSubmit={async e => {
+        e.preventDefault()
+        if (pw.length < 8) return setMsg({ tone: 'error', text: 'Password needs at least 8 characters.' })
+        if (pw !== pw2) return setMsg({ tone: 'error', text: 'The two passwords do not match.' })
+        setBusy(true)
+        setMsg(null)
+        try {
+          await changePassword(pw)
+          close()
+          setMsg({ tone: 'success', text: 'Password changed. Use the new password next time you sign in.' })
+        } catch (err) {
+          setMsg({ tone: 'error', text: err instanceof Error ? err.message : 'Something went wrong. Please try again.' })
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      <h3 className="font-semibold text-white">{recovery ? 'Choose a new password' : 'Change password'}</h3>
+      {recovery && <p className="text-sm text-silver-400">You opened a password reset link. Type a new password for this account.</p>}
+      <Field label="New password" hint="At least 8 characters">
+        <input className={inputCls} type="password" value={pw} onChange={e => setPw(e.target.value)} autoComplete="new-password" />
+      </Field>
+      <Field label="Type it again">
+        <input className={inputCls} type="password" value={pw2} onChange={e => setPw2(e.target.value)} autoComplete="new-password" />
+      </Field>
+      {!online && <Notice>You are offline. Changing your password needs an internet connection.</Notice>}
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      <div className="grid grid-cols-2 gap-3">
+        <Button onClick={close} disabled={busy}>Cancel</Button>
+        <Button type="submit" variant="primary" disabled={busy || !online}>{busy ? 'Saving…' : 'Save password'}</Button>
+      </div>
+    </form>
   )
 }
 
