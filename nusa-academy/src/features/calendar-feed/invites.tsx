@@ -4,6 +4,7 @@ import { MailCheck } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { setCalendarInvitesAction } from "./actions";
+import { SpamTip } from "./spam-tip";
 
 /** Instant updates: an email invitation per lesson change, which Gmail adds to Google Calendar. */
 export function CalendarInvitesCard({
@@ -11,11 +12,13 @@ export function CalendarInvitesCard({
   email,
   emailReady,
   sameAsSender,
+  sender,
 }: {
   on: boolean;
   email: string;
   emailReady: boolean;
   sameAsSender: boolean;
+  sender: string;
 }) {
   const [state, run] = useActionState(setCalendarInvitesAction, null);
 
@@ -53,11 +56,8 @@ export function CalendarInvitesCard({
           {on ? "Turn off email invitations" : "Turn on email invitations"}
         </SubmitButton>
       </form>
-      <p className="text-xs text-slate">
-        Not appearing? In Google Calendar → Settings → <strong>Event settings</strong> → <strong>Add invitations to my calendar</strong>,
-        choose “From everyone” (or add the academy’s email to your contacts). If you also added the calendar link below, turn the link off
-        so lessons do not show twice.
-      </p>
+      {on && <SpamTip sender={sender} />}
+      <p className="text-xs text-slate">If you also added the calendar link below, turn the link off so lessons do not show twice.</p>
     </div>
   );
 }

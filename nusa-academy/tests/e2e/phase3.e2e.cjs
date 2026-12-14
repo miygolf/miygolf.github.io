@@ -171,6 +171,11 @@ async function confirmBooking(page, label) {
   await clickTo(s, 'a:has-text("Aiman Coach")', 'coach=');
   // Book next week, so the lesson is still outside the 24-hour change window.
   await clickTo(s, 'a[aria-label="Next week"]', 'week=');
+  // Wait for next week's times to replace this week's (client navigation).
+  await s.waitForFunction(() => {
+    const at = [...document.querySelectorAll('a[href*="at="]')].map((a) => new Date(decodeURIComponent(a.href.split('at=')[1].split('&')[0])));
+    return at.length > 0 && at.every((d) => d.getTime() > Date.now() + 2 * 864e5);
+  }, null, { timeout: 30000 });
   check('free times are listed', await pickFirstSlot(s));
   await s.screenshot({ path: `${SHOTS}/p3-confirm.png` });
   let booked = await confirmBooking(s, 'Confirm booking');

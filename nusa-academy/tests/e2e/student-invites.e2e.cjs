@@ -101,7 +101,9 @@ async function login(browser, email) {
   return page;
 }
 async function bookFirstFree(page, skip = 0) {
-  await page.goto(`${BASE}/student/book?location=${RANGE}&programme=${PRIVATE}&coach=${coachId}`, { waitUntil: 'networkidle' });
+  // Three weeks ahead: outside the 24-hour change window whatever today is, and clear of earlier suites' lessons.
+  const week = psql("select (now() at time zone 'Asia/Kuala_Lumpur')::date + 21");
+  await page.goto(`${BASE}/student/book?location=${RANGE}&programme=${PRIVATE}&coach=${coachId}&week=${week}`, { waitUntil: 'networkidle' });
   const slots = page.locator('a[href*="at="]');
   await slots.first().waitFor({ timeout: 15000 });
   await slots.nth(Math.min(skip, (await slots.count()) - 1)).click();
@@ -124,6 +126,7 @@ let coachId;
   const s = await login(browser, STUDENT);
   await s.goto(`${BASE}/account#lesson-calendar`, { waitUntil: 'networkidle' });
   check('students see "Lessons in my calendar", on by default', (await s.locator('[data-testid=lesson-invites-on]').count()) === 1);
+  check('students see the Spam tip with the academy address', /Spam[\s\S]*academy@nusa\.test/.test(await s.locator('[data-testid=spam-tip]').innerText()));
 
   // ---------------------------------------------------------------- the student books: in their calendar within seconds
   let since = Date.now();
