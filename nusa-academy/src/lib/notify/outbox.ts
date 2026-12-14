@@ -1,4 +1,5 @@
 import "server-only";
+import { DEFAULT_ACADEMY_NAME } from "@/lib/academy";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NotSetUp, sendEmail, sendWhatsApp } from "./channels";
@@ -35,7 +36,7 @@ export async function processOutbox(limit = 25): Promise<OutboxRun | null> {
   const run: OutboxRun = { claimed: 0, sent: 0, failed: 0, skipped: 0 };
 
   const { data: setting } = await admin.from("system_settings").select("value").eq("key", "academy.name").maybeSingle();
-  const academy = typeof setting?.value === "string" ? setting.value : "NUSA Golf Academy";
+  const academy = typeof setting?.value === "string" ? setting.value : DEFAULT_ACADEMY_NAME;
 
   for (let round = 0; round < 4; round++) {
     const { data, error } = await admin.rpc("claim_outbox", { p_limit: limit });

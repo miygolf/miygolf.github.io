@@ -1,4 +1,5 @@
 import "server-only";
+import { DEFAULT_ACADEMY_NAME } from "@/lib/academy";
 import { createHash } from "node:crypto";
 import { SITE_URL } from "@/lib/env";
 import { icsCalendar, icsStamp, icsText } from "@/lib/ics";
@@ -90,7 +91,7 @@ export async function processCalendarInvites(limit = 25): Promise<InviteRun | nu
   if (!admin || !emailConfigured()) return null;
   const run: InviteRun = { claimed: 0, sent: 0, failed: 0 };
   const { data: setting } = await admin.from("system_settings").select("value").eq("key", "academy.name").maybeSingle();
-  const academy = typeof setting?.value === "string" ? setting.value : "NUSA Golf Academy";
+  const academy = typeof setting?.value === "string" ? setting.value : DEFAULT_ACADEMY_NAME;
 
   for (let round = 0; round < 4; round++) {
     const { data, error } = await admin.rpc("claim_calendar_invites", { p_limit: limit });

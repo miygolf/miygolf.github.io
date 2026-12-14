@@ -1,4 +1,4 @@
-import { NUSA_STAGES } from "@/components/brand/logo";
+import { NUSA_STAGES } from "@/components/brand/stages";
 import { cn } from "@/lib/utils";
 
 const TONE: Record<string, string> = {

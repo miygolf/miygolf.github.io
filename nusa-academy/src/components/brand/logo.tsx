@@ -1,3 +1,4 @@
+import { academyName, splitName } from "@/lib/academy";
 import { cn } from "@/lib/utils";
 
 /** NUSA mark: a ball flight arc rising to a dot — the journey from Nurture to Achieve. */
@@ -15,26 +16,22 @@ export function LogoMark({ className, inverted = false }: { className?: string; 
   );
 }
 
-/** Wordmark. `onDark` for black surfaces (sidebar, hero), otherwise for light surfaces. */
-export function Logo({ className, onDark = false, compact = false }: { className?: string; onDark?: boolean; compact?: boolean }) {
+/** Wordmark from the academy name in Settings. `onDark` for black surfaces (sidebar, hero), otherwise for light surfaces. */
+export async function Logo({ className, onDark = false, compact = false }: { className?: string; onDark?: boolean; compact?: boolean }) {
+  const { mark, line } = splitName(await academyName());
   return (
     <span className={cn("inline-flex items-center gap-3", className)}>
       <LogoMark inverted={onDark} />
       {!compact && (
         <span className="leading-none">
-          <span className={cn("block text-[1.05rem] font-semibold tracking-[0.32em]", onDark ? "text-white" : "text-ink")}>NUSA</span>
-          <span className={cn("mt-1 block text-[0.6rem] font-medium uppercase tracking-[0.28em]", onDark ? "text-silver" : "text-slate")}>
-            Golf Academy
-          </span>
+          <span className={cn("block text-[1.05rem] font-semibold tracking-[0.32em]", onDark ? "text-white" : "text-ink")}>{mark}</span>
+          {line && (
+            <span className={cn("mt-1 block text-[0.6rem] font-medium uppercase tracking-[0.28em]", onDark ? "text-silver" : "text-slate")}>
+              {line}
+            </span>
+          )}
         </span>
       )}
     </span>
   );
 }
-
-export const NUSA_STAGES = [
-  { key: "nurture", letter: "N", name: "Nurture", line: "Assess, listen, set goals" },
-  { key: "understand", letter: "U", name: "Understand", line: "Diagnose the swing and game" },
-  { key: "strengthen", letter: "S", name: "Strengthen", line: "Drills, practice, training" },
-  { key: "achieve", letter: "A", name: "Achieve", line: "Milestones on the course" },
-] as const;

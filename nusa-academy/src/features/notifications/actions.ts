@@ -8,6 +8,7 @@ import { checked, safePath, text } from "@/lib/forms";
 import { emailConfigured, NotSetUp, sendEmail } from "@/lib/notify/channels";
 import { kickOutbox, processOutbox } from "@/lib/notify/outbox";
 import { sendPush } from "@/lib/notify/push";
+import { academyName } from "@/lib/academy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { AUDIENCE_KEYS } from "./constants";
@@ -177,7 +178,7 @@ export async function testEmailAction(_prev: ActionState, _formData: FormData): 
       body: "If you can read this, email notifications are working.",
       link: "/notifications",
       recipientName: access.full_name,
-      academy: "NUSA Golf Academy",
+      academy: await academyName(),
     });
     return { ok: true, message: `Test email sent to ${access.email}.` };
   } catch (e) {
@@ -196,7 +197,7 @@ export async function testPushAction(_prev: ActionState, _formData: FormData): P
       body: "Notifications are working on this device.",
       link: "/account",
       recipientName: access.full_name,
-      academy: "NUSA Golf Academy",
+      academy: await academyName(),
       tag: "test",
     });
     return { ok: true, message: "Sent. It should appear in a few seconds." };

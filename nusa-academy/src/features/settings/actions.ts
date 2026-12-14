@@ -1,5 +1,6 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { ACADEMY_NAME_TAG } from "@/lib/academy";
 import { requirePermission } from "@/lib/auth/access";
 import { echo, friendlyError, type ActionState } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -42,6 +43,7 @@ export async function saveSettingsAction(_prev: ActionState, fd: FormData): Prom
       const { error } = await supabase.from("system_settings").update({ value: c.value }).eq("key", c.key);
       if (error) return { ok: false, error: `${c.key}: ${friendlyError(error)}`, values: echo(fd) };
     }
+    if (changes.some((c) => c.key === "academy.name")) updateTag(ACADEMY_NAME_TAG);
     revalidatePath("/", "layout");
     return { ok: true, message: `Saved ${changes.length} setting${changes.length === 1 ? "" : "s"}.` };
   } catch (e) {

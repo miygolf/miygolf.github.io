@@ -240,6 +240,30 @@ async function submitAndRead(page, form, buttonText) {
   msg = await submitAndRead(a, booking, 'Save');
   check('out-of-range setting refused', /between/i.test(msg) && psql("select value from system_settings where key='booking.max_advance_days'") === '60', msg);
 
+  // Academy name: saved in Settings, shown at once on the logo, titles and sign-up text
+  const nameForm = a.locator('form', { has: a.locator('input[name="v_academy.name"]') });
+  const saveName = async (name) => {
+    await a.goto(`${BASE}/admin/settings`, { waitUntil: 'networkidle' });
+    await nameForm.locator('input[name="v_academy.name"]').fill(name);
+    await submitAndRead(a, nameForm, 'Save');
+    await a.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
+    return (await a.locator('aside a').first().innerText()).trim();
+  };
+  let shellLogo = await saveName('Nusa');
+  check('one-word name: logo shows only the wordmark', shellLogo === 'NUSA', shellLogo);
+  shellLogo = await saveName('Nusa Golf');
+  check('two-word name: wordmark with a second line', /^NUSA\s+Golf$/i.test(shellLogo) && !/golf academy/i.test(await a.locator('body').innerText()), shellLogo);
+  check('page title follows the academy name', /· Nusa Golf$/.test(await a.title()), await a.title());
+  {
+    const anon = await browser.newPage();
+    await anon.goto(`${BASE}/signup`, { waitUntil: 'networkidle' });
+    const text = await anon.locator('body').innerText();
+    check('signed-out pages use the new name', text.includes('I agree to Nusa Golf processing') && !/golf academy/i.test(text) && /Nusa Golf/.test(await anon.title()), await anon.title());
+    await anon.close();
+  }
+  shellLogo = await saveName('NUSA Golf Academy'); // back to the seed name for the other suites
+  check('name change can be undone', /NUSA\s+Golf Academy/i.test(shellLogo), shellLogo);
+
   // Dashboard figures come from the database
   await a.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
   const dash = await a.locator('main').textContent();

@@ -12,7 +12,7 @@ const TYPES = [
   { value: "parent", title: "Parent / Guardian", text: "I manage junior golfers" },
 ] as const;
 
-export function SignupForm() {
+export function SignupForm({ academy }: { academy: string }) {
   const [state, action] = useActionState(signUp, null);
   const [type, setType] = useState<"student" | "parent">("student");
   const fe = state?.fieldErrors ?? {};
@@ -68,7 +68,7 @@ export function SignupForm() {
           defaultChecked={v.pdpa_consent === "on"}
           label={
             <>
-              I agree to NUSA Golf Academy processing my personal data as described in the{" "}
+              I agree to {academy} processing my personal data as described in the{" "}
               <Link href="/privacy" target="_blank" className="underline underline-offset-2">
                 privacy notice
               </Link>{" "}

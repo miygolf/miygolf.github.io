@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { academyName } from "@/lib/academy";
 
 export const metadata: Metadata = { title: "Privacy notice" };
 
@@ -8,7 +9,7 @@ export const metadata: Metadata = { title: "Privacy notice" };
  * PDPA 2010 notice. TEMPLATE — the academy must review it with its own
  * details (company name, registration number, data protection contact) before launch.
  */
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
   return (
     <div className="mx-auto max-w-2xl px-5 py-10">
       <Link href="/">
@@ -48,7 +49,7 @@ export default function PrivacyPage() {
           contacting the academy. Withdrawing consent to processing may mean we can no longer provide coaching services.
         </p>
         <h2>Contact</h2>
-        <p>NUSA Golf Academy — data protection contact: to be completed by the academy before launch.</p>
+        <p>{await academyName()} — data protection contact: to be completed by the academy before launch.</p>
       </article>
     </div>
   );

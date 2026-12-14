@@ -2,17 +2,22 @@ import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { ServiceWorkerRegister } from "@/components/pwa/sw-register";
+import { academyName } from "@/lib/academy";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "NUSA Golf Academy", template: "%s · NUSA Golf Academy" },
-  description: "Nurture · Understand · Strengthen · Achieve — the NUSA Golf Academy platform.",
-  applicationName: "NUSA Golf Academy",
-  manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "NUSA", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
-  robots: { index: false, follow: false },
-};
+/** Titles use the academy name from Settings. */
+export async function generateMetadata(): Promise<Metadata> {
+  const name = await academyName();
+  return {
+    title: { default: name, template: `%s · ${name}` },
+    description: `Nurture · Understand · Strengthen · Achieve — the ${name} platform.`,
+    applicationName: name,
+    manifest: "/manifest.webmanifest",
+    appleWebApp: { capable: true, title: name, statusBarStyle: "black-translucent" },
+    icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#0a0a0b",

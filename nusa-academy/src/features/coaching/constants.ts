@@ -1,4 +1,4 @@
-import { NUSA_STAGES } from "@/components/brand/logo";
+import { NUSA_STAGES } from "@/components/brand/stages";
 
 type Tone = "neutral" | "dark" | "success" | "warning" | "danger" | "info" | "silver";
 type Label = { label: string; tone: Tone };
