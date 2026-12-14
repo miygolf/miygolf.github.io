@@ -15,7 +15,7 @@ import type { StaffPageProps } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { academyDayRange, formatDate, formatDateTime, formatMYR } from "@/lib/utils";
 import { ReasonAction } from "@/features/booking/forms";
-import { cancelPurchaseAction, rejectPaymentAction, runExpiryAction, verifyPaymentAction } from "./actions";
+import { cancelPurchaseAction, rejectPaymentAction, runExpiryAction, verifyPaymentAction, waiveLateFeeAction } from "./actions";
 import { LedgerList, PaymentBadge, PaymentList, PurchaseSummary, paymentFor } from "./components";
 import {
   AdjustCreditsButton,
@@ -449,10 +449,24 @@ export async function StudentPackagesPage({ access, base, studentId }: StaffPage
                 {fin.lessons.map((b) => (
                   <li key={b.id} className="space-y-3 px-5 py-3.5">
                     <p className="text-sm">
+                      {b.late_fee_percent ? <Badge tone="warning">Late cancellation fee ({b.late_fee_percent}%)</Badge> : null}{" "}
                       <span className="font-medium">{b.programmes?.name}</span> · {formatDateTime(b.starts_at)} ·{" "}
                       <span className="font-medium text-warning">{formatMYR(b.due)} to pay</span>
                       {b.pending > 0 && <span className="text-slate"> · {formatMYR(b.pending)} waiting</span>}
                     </p>
+                    {canPay && b.late_fee_percent && b.pending === 0 && b.due === Number(b.price_myr) ? (
+                      <ReasonAction
+                        trigger="Waive fee"
+                        triggerVariant="ghost"
+                        title="Waive this late cancellation fee?"
+                        description="Nothing will be due for this lesson. The student (and guardian) are told."
+                        required
+                        placeholder="e.g. Family emergency"
+                        confirmLabel="Waive fee"
+                        action={waiveLateFeeAction}
+                        hidden={{ booking_id: b.id }}
+                      />
+                    ) : null}
                     {canPay && b.due > 0 && (
                       <details className="rounded-xl border border-mist px-4 py-3">
                         <summary className="cursor-pointer text-sm font-medium">Record a payment</summary>

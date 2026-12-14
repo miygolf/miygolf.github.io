@@ -15,6 +15,8 @@ import { buyPackageAction, cancelPurchaseAction } from "./actions";
 import { LedgerList, PaymentList, PurchaseSummary } from "./components";
 import { PaymentForm } from "./forms";
 import { familyFinance, forStudent, listPackages, paymentMethods } from "./queries";
+import { currentTermsRef, termsValues } from "@/features/terms/queries";
+import { TermsTick } from "@/features/terms/tick";
 
 type Portal = "student" | "parent";
 type SP = Record<string, string | string[] | undefined>;
@@ -115,7 +117,9 @@ export async function MyPackagesPage({ access, portal, sp }: { access: Access; p
                 <CardBody className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-medium">{b.programmes?.name} (pay per lesson)</p>
+                      <p className="font-medium">
+                        {b.late_fee_percent ? `Late cancellation fee (${b.late_fee_percent}%) · ${b.programmes?.name}` : `${b.programmes?.name} (pay per lesson)`}
+                      </p>
                       <p className="text-sm text-slate">
                         {multi && nameOf(b.student_id) && <>{nameOf(b.student_id)} · </>}
                         {formatDateTime(b.starts_at)} · {b.coaches?.display_name}
@@ -210,7 +214,7 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
     );
   }
   const today = academyDayRange().ymd;
-  const { rows } = await listPackages(true);
+  const [{ rows }, terms, values] = await Promise.all([listPackages(true), currentTermsRef(), termsValues()]);
   const list = forStudent(rows, chosen.is_junior, today);
   return (
     <>
@@ -248,9 +252,14 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
                   triggerSize="md"
                   title={`Buy ${p.name}?`}
                   description={
-                    Number(p.price_myr) === 0
-                      ? "It is free and starts straight away."
-                      : `${formatMYR(p.price_myr)} for ${p.credits} lesson${p.credits === 1 ? "" : "s"}. Next you send the payment (bank transfer / DuitNow with the receipt, or pay at the counter).`
+                    <div className="space-y-4">
+                      <p>
+                        {Number(p.price_myr) === 0
+                          ? "It is free and starts straight away."
+                          : `${formatMYR(p.price_myr)} for ${p.credits} lesson${p.credits === 1 ? "" : "s"}. Next you send the payment (bank transfer / DuitNow with the receipt, or pay at the counter).`}
+                      </p>
+                      {terms && <TermsTick terms={terms} feePercent={values.late_fee_percent} />}
+                    </div>
                   }
                   confirmLabel="Continue"
                   action={buyPackageAction}

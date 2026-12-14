@@ -111,6 +111,7 @@ async function bookFirstFree(page, skip = 0) {
   await page.waitForURL(/at=/);
   await page.waitForLoadState('networkidle');
   const done = page.waitForURL(/booked=/, { timeout: 60000 });
+  await page.check('input[name=terms_version_id]');
   await page.click('button[type=submit]:has-text("Confirm booking")');
   await done;
 }
@@ -157,6 +158,7 @@ let coachId;
   await s.waitForURL(/at=/);
   await s.waitForLoadState('networkidle');
   const moved = s.waitForURL(/booked=/, { timeout: 60000 });
+  await s.check('input[name=terms_version_id]');
   await s.click('button[type=submit]:has-text("Confirm booking")');
   await moved;
   const newId = psql(`select id from bookings where rescheduled_from_id='${bookingId}'`);

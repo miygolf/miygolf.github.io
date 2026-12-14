@@ -20,7 +20,8 @@ export function PaymentBadge({ status }: { status: string }) {
 /** What a payment is for, in a few words. */
 export function paymentFor(p: PaymentRow) {
   if (p.package_purchases) return p.package_purchases.package_name;
-  if (p.bookings) return `${p.bookings.programmes?.name ?? "Lesson"} · ${formatDateTime(p.bookings.starts_at)}`;
+  if (p.bookings)
+    return `${p.bookings.late_fee_percent ? "Late cancellation fee · " : ""}${p.bookings.programmes?.name ?? "Lesson"} · ${formatDateTime(p.bookings.starts_at)}`;
   return "Payment";
 }
 

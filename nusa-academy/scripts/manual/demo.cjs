@@ -101,7 +101,7 @@ asUser(OWNER, `select public.submit_payment('${saraPkg}', null, '${bank}', 1190,
 psql(`update package_purchases set created_at = now() - interval '21 days' where id = '${saraPkg}'`);
 
 // Nurul bought the junior package for Danish and sent a transfer: waiting for the academy to check it.
-const danPkg = asUser(PARENT, `select public.purchase_package('${danish}', '${pkgJr}')`);
+const danPkg = asUser(PARENT, `select public.purchase_package('${danish}', '${pkgJr}', (select id from public.terms_versions order by version desc limit 1))`);
 const receipt = await receiptImage();
 const receiptPath = `${danish}/${randomUUID()}.png`;
 const admin = createClient('http://127.0.0.1:54321', process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });

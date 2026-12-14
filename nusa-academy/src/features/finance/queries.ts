@@ -92,15 +92,27 @@ export type PaymentRow = {
   payment_methods: Named;
   students: Person;
   package_purchases: { package_name: string } | null;
-  bookings: { starts_at: string; programmes: Named } | null;
+  bookings: { starts_at: string; late_fee_percent: number | null; programmes: Named } | null;
   refunds: { id: string; amount_myr: number; reason: string; credits_reversed: number; processed_at: string | null; status: string }[];
 };
 const PAYMENT_COLS =
-  "id, student_id, package_purchase_id, booking_id, amount_myr, status, reference, receipt_path, paid_at, created_at, verified_at, receipt_number, rejection_reason, notes, submitted_by, payment_methods(name), students(first_name, last_name), package_purchases(package_name), bookings(starts_at, programmes(name)), refunds(id, amount_myr, reason, credits_reversed, processed_at, status)";
+  "id, student_id, package_purchase_id, booking_id, amount_myr, status, reference, receipt_path, paid_at, created_at, verified_at, receipt_number, rejection_reason, notes, submitted_by, payment_methods(name), students(first_name, last_name), package_purchases(package_name), bookings(starts_at, late_fee_percent, programmes(name)), refunds(id, amount_myr, reason, credits_reversed, processed_at, status)";
 
 export type LedgerRow = { id: string; package_purchase_id: string; entry_type: string; credits: number; reason: string | null; created_at: string; booking_id: string | null };
 
-export type DueLesson = { id: string; student_id: string; starts_at: string; price_myr: number; status: string; programmes: Named; coaches: { display_name: string } | null; due: number; pending: number };
+export type DueLesson = {
+  id: string;
+  student_id: string;
+  starts_at: string;
+  price_myr: number;
+  status: string;
+  /** Set when this is the fee for a late cancellation (share of the lesson price). */
+  late_fee_percent: number | null;
+  programmes: Named;
+  coaches: { display_name: string } | null;
+  due: number;
+  pending: number;
+};
 
 /** Everything money-related for some students (RLS decides what is visible). */
 export async function familyFinance(studentIds: string[]) {
@@ -116,11 +128,11 @@ export async function familyFinance(studentIds: string[]) {
     supabase.from("payments").select(PAYMENT_COLS).in("student_id", ids).order("created_at", { ascending: false }).limit(200),
     supabase
       .from("bookings")
-      .select("id, student_id, starts_at, price_myr, status, programmes(name), coaches(display_name)")
+      .select("id, student_id, starts_at, price_myr, status, late_fee_percent, programmes(name), coaches(display_name)")
       .in("student_id", ids)
       .is("package_purchase_id", null)
       .not("price_myr", "is", null)
-      .in("status", ["confirmed", "completed", "no_show"])
+      .or("status.in.(confirmed,completed,no_show),and(status.eq.cancelled,late_fee_percent.not.is.null)")
       .order("starts_at", { ascending: false })
       .limit(100),
   ]);

@@ -132,7 +132,8 @@ export async function buyPackageAction(_prev: ActionState, fd: FormData): Promis
     const studentId = z.guid().parse(fd.get("student_id"));
     const packageId = z.guid().parse(fd.get("package_id"));
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("purchase_package", { p_student_id: studentId, p_package_id: packageId });
+    const terms = fd.get("terms_version_id") ? z.guid().parse(fd.get("terms_version_id")) : null;
+    const { data, error } = await supabase.rpc("purchase_package", { p_student_id: studentId, p_package_id: packageId, p_terms_version_id: terms });
     if (error) return failed(error, fd);
     const { data: pp } = await supabase.from("package_purchases").select("status").eq("id", data as string).maybeSingle();
     target = pp?.status === "active" ? `${portal}/packages?started=1` : `${portal}/packages/pay?purchase=${data}`;
@@ -141,6 +142,20 @@ export async function buyPackageAction(_prev: ActionState, fd: FormData): Promis
   }
   refresh();
   redirect(target);
+}
+
+export async function waiveLateFeeAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    await requireAccess();
+    const id = z.guid().parse(fd.get("booking_id"));
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("waive_late_fee", { p_booking_id: id, p_reason: text(fd, "reason") ?? "" });
+    if (error) return failed(error, fd);
+    refresh();
+    return { ok: true, message: "Fee waived." };
+  } catch (e) {
+    return failed(e, fd);
+  }
 }
 
 export async function cancelPurchaseAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

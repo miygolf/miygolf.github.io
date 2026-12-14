@@ -44,7 +44,7 @@ export function receiptPdf(p: PaymentRow, academy: string): Uint8Array {
   const what = p.package_purchases
     ? `Lesson package: ${p.package_purchases.package_name}`
     : p.bookings
-      ? `Lesson: ${p.bookings.programmes?.name ?? ""} on ${formatDateTime(p.bookings.starts_at, { year: "numeric" })}`
+      ? `${p.bookings.late_fee_percent ? `Late cancellation fee (${p.bookings.late_fee_percent}%) for lesson` : "Lesson"}: ${p.bookings.programmes?.name ?? ""} on ${formatDateTime(p.bookings.starts_at, { year: "numeric" })}`
       : "Payment";
   page.text(M + 12, y, fit(what, page.width - 2 * M - 150, 11), { size: 11 });
   page.text(page.width - M - 12, y, formatMYR(p.amount_myr), { size: 11, align: "right" });

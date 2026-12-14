@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/shell/app-shell";
@@ -38,6 +39,14 @@ export default async function AccountPage() {
   if (portals.length === 0) redirect("/account/pending");
 
   const supabase = await createClient();
+  const { data: lastTermsRow } = await (await createClient())
+    .from("terms_acceptances")
+    .select("accepted_at, terms_versions(version)")
+    .eq("accepted_by", access.user_id)
+    .order("accepted_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const lastTerms = lastTermsRow as unknown as { accepted_at: string; terms_versions: { version: number } | null } | null;
   const [{ data: profile }, { data: consents }, { data: flags }, { data: feed }, { data: invitesOn }, { data: busy }, { data: lessonInvitesOn }] = await Promise.all([
     supabase.from("profiles").select("full_name, email, phone, preferred_language, notify_email, notify_whatsapp").eq("id", access.user_id).single(),
     supabase
@@ -179,6 +188,27 @@ export default async function AccountPage() {
                   )}
                 </div>
               ))}
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-mist p-3" data-testid="account-terms">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <ShieldCheck className="h-4 w-4 text-slate" aria-hidden="true" />
+                    Terms &amp; Conditions
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate">
+                    {lastTerms
+                      ? `Last agreed ${formatDate(lastTerms.accepted_at)} · v${lastTerms.terms_versions?.version ?? "?"}`
+                      : "Agreed each time you book a lesson or buy a package."}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-3 text-sm">
+                  <Link href="/terms" className="font-medium underline underline-offset-2">
+                    Read
+                  </Link>
+                  <a href="/terms/pdf" download className="font-medium underline underline-offset-2">
+                    PDF
+                  </a>
+                </div>
+              </div>
               <p className="text-xs text-slate">To withdraw consent to data processing or request deletion, contact the academy.</p>
             </CardBody>
           </Card>

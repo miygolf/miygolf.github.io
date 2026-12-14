@@ -255,7 +255,7 @@ begin
   -- Nurul bought Danish's junior term in the app; Mira noted the transfer for checking.
   perform pg_temp.act('parent@demo.nusagolf.com');
   set role authenticated;
-  k_danish := public.purchase_package(danish, p_jr);
+  k_danish := public.purchase_package(danish, p_jr, p_terms_version_id => (select id from public.terms_versions order by version desc limit 1));
   reset role;
   perform pg_temp.act('manager@demo.nusagolf.com');
   set role authenticated;
@@ -322,7 +322,7 @@ begin
   set role authenticated;
   -- Bella teaches Tuesday to Thursday afternoons: the first of those a week or more away.
   select x into d from generate_series(7, 13) x where extract(isodow from pg_temp.day(x)) in (2, 3, 4) order by x limit 1;
-  perform public.book_lesson(danish, bella, range_, private, pg_temp.at(d, '15:00'), 'Can we work on bunker shots?');
+  perform public.book_lesson(danish, bella, range_, private, pg_temp.at(d, '15:00'), 'Can we work on bunker shots?', p_terms_version_id => (select id from public.terms_versions order by version desc limit 1));
   reset role;
   insert into public.bookings (student_id, coach_id, location_id, programme_id, starts_at, ends_at, status, method, price_myr, student_note, requested_by)
   values (marcus, bella, range_, private, pg_temp.at(3, '17:00'), pg_temp.at(3, '17:00') + interval '60 minutes',

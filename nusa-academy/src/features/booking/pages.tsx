@@ -23,6 +23,7 @@ import { AvailabilityForm, ConfirmSlotForm, ReasonAction, StaffBookingForm, Staf
 import { bookableStudents, bookingCatalogue, bookingSettings, firstFreeSlot, listBookings, listSessions, studentName, type BookingRow } from "./queries";
 import { addDays, dayLabel, isYmd, timeOf, timeRange, todayYmd, weekStart, ymdOf, zonedIso } from "./time";
 import { TimeOffForm } from "./forms";
+import { currentTermsRef } from "@/features/terms/queries";
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
@@ -545,6 +546,21 @@ export async function MyBookingsPage({ access, portal, sp }: { access: Access; p
     bookingSettings(),
   ]);
   const recentClosed = (await listBookings({ from: now, statuses: ["rejected", "cancelled"], studentIds: ids, limit: 20 })).rows;
+  // The late-cancellation rate each student agreed to when booking (else today's rate).
+  const upcomingIds = upcoming.rows.map((b) => b.id);
+  const agreed = new Map<string, number>();
+  if (upcomingIds.length) {
+    const { data } = await (await createClient())
+      .from("terms_acceptances")
+      .select("booking_id, late_fee_percent")
+      .in("booking_id", upcomingIds);
+    for (const r of data ?? []) if (r.booking_id) agreed.set(r.booking_id, r.late_fee_percent);
+  }
+  const lateFee = (b: BookingRow) => {
+    if (b.package_purchase_id || b.price_myr === null || Number(b.price_myr) <= 0) return null;
+    const pct = agreed.get(b.id) ?? policy.lateFeePercent;
+    return pct > 0 ? { pct, amount: Math.round(Number(b.price_myr) * pct) / 100 } : null;
+  };
   const bookHref = `/${portal}/book`;
   const canBookFor = new Set(students.map((s) => s.id));
   const multi = portal === "parent";
@@ -553,6 +569,7 @@ export async function MyBookingsPage({ access, portal, sp }: { access: Access; p
     if (!canBookFor.has(b.student_id)) return null;
     const hoursLeft = (Date.parse(b.starts_at) - Date.now()) / 3600000;
     const late = b.status === "confirmed" && hoursLeft < policy.cancelHours;
+    const fee = late ? lateFee(b) : null;
     return (
       <div className="flex shrink-0 flex-wrap items-start gap-2">
         {hoursLeft >= policy.rescheduleHours ? (
@@ -567,7 +584,10 @@ export async function MyBookingsPage({ access, portal, sp }: { access: Access; p
           description={
             late ? (
               <span className="text-warning">
-                This lesson starts in less than {policy.cancelHours} hours, so it counts as a <strong>late cancellation</strong> and may still use a credit.
+                This lesson starts in less than {policy.cancelHours} hours, so it counts as a <strong>late cancellation</strong>
+                {fee
+                  ? <>: a fee of <strong>{formatMYR(fee.amount)}</strong> ({fee.pct}% of the lesson price) is charged, unless a package you hold covers the lesson (then one credit is used).</>
+                  : " and may still use a credit."}
               </span>
             ) : (
               `${when(b)} · ${b.programmes?.name}`
@@ -885,6 +905,7 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
     const start = new Date(at).toISOString();
     const end = new Date(Date.parse(start) + programme.default_duration_minutes * 60000).toISOString();
     const price = programme.programme_locations.find((pl) => pl.location_id === location.id)?.price_myr ?? programme.base_price_myr;
+    const terms = moving ? null : await currentTermsRef();
     return (
       <>
         <BackLink href={step({ week: weekStart(ymdOf(start, tz)) })} label="Choose another time" />
@@ -906,6 +927,13 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
                 <>
                   <dt className="text-slate">Price</dt>
                   <dd>{price !== null ? `${formatMYR(price)} — or one credit if you hold a package for this lesson` : "The academy will confirm"}</dd>
+                  <dt className="text-slate">Cancelling</dt>
+                  <dd>
+                    Free up to {policy.cancelHours} hours before.
+                    {policy.lateFeePercent > 0 && price !== null && Number(price) > 0
+                      ? ` Later, a single lesson is charged ${policy.lateFeePercent}% (${formatMYR(Math.round(Number(price) * policy.lateFeePercent) / 100)}).`
+                      : ""}
+                  </dd>
                 </>
               )}
             </dl>
@@ -917,6 +945,7 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
             <ConfirmSlotForm
               mode={mode}
               showNote={!moving}
+              terms={terms ? { ...terms, feePercent: policy.lateFeePercent } : undefined}
               hidden={{
                 student_id: student.id,
                 coach_id: coach.id,
