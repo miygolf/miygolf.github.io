@@ -4,15 +4,28 @@ import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
+import { GuidedTour } from "@/features/tour/guided-tour";
+import { TourHelpButton } from "@/features/tour/help-button";
+import { isTourKey } from "@/features/tour/steps";
+import { academyName } from "@/lib/academy";
 import { PORTALS, portalsForRoles, type PortalKey } from "@/lib/auth/portals";
 import type { Access } from "@/lib/auth/types";
+import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { BottomNav, SidebarLinks } from "./nav-links";
 import { NetworkStatus } from "./network-status";
 import { NotificationBell } from "./notification-bell";
 
-export function AppShell({ access, portal, children }: { access: Access; portal: PortalKey; children: ReactNode }) {
+export async function AppShell({ access, portal, children }: { access: Access; portal: PortalKey; children: ReactNode }) {
   const current = PORTALS[portal];
+  // Guided tour of the home page for students, parents and coaches: shown until they finish or skip it.
+  const tour = isTourKey(portal) ? portal : null;
+  let tourSeen = true;
+  if (tour) {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("guided_tours_seen").select("tour").eq("tour", tour).maybeSingle();
+    tourSeen = Boolean(data) || Boolean(error);
+  }
   const nav = current.nav.filter((i) => !i.permission || access.permissions.includes(i.permission));
   const others = portalsForRoles(access.roles).filter((p) => p.key !== portal);
   const roleLabel = current.label;
@@ -27,7 +40,12 @@ export function AppShell({ access, portal, children }: { access: Access; portal:
           <Link href={current.basePath}>
             <Logo onDark />
           </Link>
-          <NotificationBell userId={access.user_id} />
+          <div className="flex items-center gap-1">
+            {tour && <TourHelpButton />}
+            <span data-tour="bell">
+              <NotificationBell userId={access.user_id} />
+            </span>
+          </div>
         </div>
         <div className="mt-6 rounded-xl border border-steel bg-graphite px-3 py-2.5">
           <p className="text-[0.65rem] font-medium uppercase tracking-[0.22em] text-silver/70">Portal</p>
@@ -68,7 +86,10 @@ export function AppShell({ access, portal, children }: { access: Access; portal:
           <Logo onDark />
         </Link>
         <div className="flex items-center gap-2">
-          <NotificationBell userId={access.user_id} />
+          {tour && <TourHelpButton />}
+          <span data-tour="bell">
+            <NotificationBell userId={access.user_id} />
+          </span>
           {others.length > 0 && (
             <details className="relative">
               <summary className="cursor-pointer list-none rounded-lg border border-steel px-2.5 py-1.5 text-xs text-silver">{roleLabel} ▾</summary>
@@ -90,6 +111,15 @@ export function AppShell({ access, portal, children }: { access: Access; portal:
       <main className={cn("mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12")}>{children}</main>
 
       <BottomNav items={nav} rootHref={current.basePath} />
+      {tour && (
+        <GuidedTour
+          tour={tour}
+          home={current.basePath}
+          autoStart={!tourSeen}
+          academy={await academyName()}
+          firstName={access.full_name.split(/\s+/)[0] ?? ""}
+        />
+      )}
     </div>
   );
 }

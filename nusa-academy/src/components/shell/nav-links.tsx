@@ -22,6 +22,7 @@ export function SidebarLinks({ items, rootHref }: { items: NavItem[]; rootHref: 
           <li key={item.href}>
             <Link
               href={item.href}
+              data-tour={`nav:${item.href}`}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition",
@@ -99,7 +100,7 @@ export function BottomNav({ items, rootHref }: { items: NavItem[]; rootHref: str
             const active = isActive(pathname, item.href, item.href === rootHref);
             return (
               <li key={item.href}>
-                <Link href={item.href} aria-current={active ? "page" : undefined} className={cell(active)}>
+                <Link href={item.href} data-tour={`nav:${item.href}`} aria-current={active ? "page" : undefined} className={cell(active)}>
                   <span className={pill(active)}>
                     <Icon className="h-[1.15rem] w-[1.15rem]" aria-hidden="true" />
                   </span>
@@ -112,6 +113,7 @@ export function BottomNav({ items, rootHref }: { items: NavItem[]; rootHref: str
             <li>
               <button
                 type="button"
+                data-tour="more"
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
                 aria-controls="more-menu"

@@ -24,6 +24,9 @@ begin
     select t into v_at
     from generate_series(date_trunc('hour', now()) + interval '3 days', date_trunc('hour', now()) + interval '20 days', interval '1 hour') t
     where app_private.slot_problem(v_coach, v_loc, v_prog, t, t + interval '1 hour', false) is null
+      -- The checks below also use the hour after and 15 minutes before: those must be open too, whatever the time of day.
+      and app_private.slot_problem(v_coach, v_loc, v_prog, t + interval '1 hour', t + interval '2 hours', true) is null
+      and app_private.slot_problem(v_coach, v_loc, v_prog, t - interval '15 minutes', t + interval '30 minutes', true) is null
       and not exists (select 1 from public.lesson_sessions s where s.coach_id = v_coach and s.during && tstzrange(t - interval '1 day', t + interval '1 day'))
     order by t limit 1;
     exit when v_at is not null;

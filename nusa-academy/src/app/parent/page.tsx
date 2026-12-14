@@ -55,7 +55,7 @@ export default async function ParentHome({ searchParams }: { searchParams: Promi
         title="My family"
         description="Only the juniors linked to your account are visible to you."
         actions={
-          <ButtonLink href="/parent/register-junior">
+          <ButtonLink href="/parent/register-junior" data-tour="add-junior">
             <Plus className="h-4 w-4" /> Add a junior
           </ButtonLink>
         }
@@ -63,7 +63,7 @@ export default async function ParentHome({ searchParams }: { searchParams: Promi
       {added && <Alert tone="success" className="mb-4">Junior registered. Guardian consent has been recorded.</Alert>}
       {error && <Alert tone="danger">Could not load your family: {error.message}</Alert>}
       {children.length === 0 ? (
-        <Card>
+        <Card data-tour="family">
           <EmptyState
             icon={UsersRound}
             title="No juniors linked yet"
@@ -72,7 +72,7 @@ export default async function ParentHome({ searchParams }: { searchParams: Promi
           />
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-tour="family" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {children.map(({ relationship, students: s }) => {
             const a = age(s!.date_of_birth);
             const nb = nextByStudent.get(s!.id);

@@ -63,13 +63,13 @@ export default async function CoachHome() {
         title={`Today, ${coach.data?.display_name ?? access.full_name}`}
         description={locations.length ? `Coaching at ${locations.join(" · ")}` : "No locations assigned yet — the academy will add them."}
       />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+      <div data-tour="stats" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         <StatCard label="Lessons today" value={sessions.length} icon={CalendarDays} />
         <StatCard label="Next 7 days" value={upcoming.count ?? 0} icon={CalendarDays} />
         <StatCard label="Assigned students" value={myStudents.length} icon={UsersRound} />
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+        <Card data-tour="today">
           <CardHeader title="Today's schedule" />
           {sessions.length === 0 ? (
             <EmptyState icon={CalendarDays} title="No lessons today" description="Booked lessons appear here automatically." />
@@ -92,7 +92,7 @@ export default async function CoachHome() {
             </ul>
           )}
         </Card>
-        <Card>
+        <Card data-tour="students">
           <CardHeader title="My students" />
           {myStudents.length === 0 ? (
             <EmptyState icon={UsersRound} title="No students assigned yet" description="The academy assigns students to you, and students who book you appear here." />

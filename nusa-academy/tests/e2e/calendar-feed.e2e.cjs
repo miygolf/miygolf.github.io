@@ -24,7 +24,7 @@ const get=async(u)=>{const r=await fetch(u.replace(/^https?:\/\/[^/]+/,BASE));re
    join coaches c on c.id=s.coach_id where c.display_name='Aiman Coach' and s.status<>'cancelled' and s.starts_at >= now()-interval '30 days'`);
  ok('Aiman has lessons to show', +expected>0, expected);
  const b=await chromium.launch();
- const login=async(email)=>{const ctx=await b.newContext(devices['Pixel 7']);await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:BASE});const p=await ctx.newPage();
+ const login=async(email)=>{psql(`insert into guided_tours_seen (profile_id, tour) select p.id, t from profiles p, unnest(array['student','parent','coach']) t where lower(p.email) = lower('${email}') on conflict do nothing`);const ctx=await b.newContext(devices['Pixel 7']);await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:BASE});const p=await ctx.newPage();
   await p.goto(BASE+'/login');await p.fill('input[name=email]',email);await p.fill('input[name=password]','Test-pass-2026');
   await Promise.all([p.waitForURL(u=>!u.pathname.startsWith('/login')),p.click('button[type=submit]')]);return p;};
  const c=await login('p3coacha@nusa.test');
