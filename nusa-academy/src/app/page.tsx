@@ -6,6 +6,7 @@ import { NUSA_STAGES } from "@/components/brand/stages";
 import { AuthHashHandler } from "@/components/auth/auth-hash-handler";
 import { ButtonLink } from "@/components/ui/button";
 import { getAccess, defaultPortalPath } from "@/lib/auth/access";
+import { DEMO_MODE } from "@/lib/demo";
 import { isSupabaseConfigured } from "@/lib/env";
 import { academyName } from "@/lib/academy";
 
@@ -45,9 +46,15 @@ export default async function Home({ searchParams }: HomeProps) {
             Book lessons, follow your coach&apos;s feedback, practise with purpose and track every milestone — at every NUSA location.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
-            <ButtonLink href="/signup" variant="silver" size="lg">
-              Create account <ArrowRight className="h-4 w-4" />
-            </ButtonLink>
+            {DEMO_MODE ? (
+              <ButtonLink href="/login" variant="silver" size="lg">
+                Try the demo <ArrowRight className="h-4 w-4" />
+              </ButtonLink>
+            ) : (
+              <ButtonLink href="/signup" variant="silver" size="lg">
+                Create account <ArrowRight className="h-4 w-4" />
+              </ButtonLink>
+            )}
             <ButtonLink href="/login" size="lg" className="border border-steel bg-transparent hover:bg-steel">
               Sign in
             </ButtonLink>

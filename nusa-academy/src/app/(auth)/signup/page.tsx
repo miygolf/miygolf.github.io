@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Alert } from "@/components/ui/alert";
 import { academyName } from "@/lib/academy";
+import { DEMO_MODE } from "@/lib/demo";
 import { SignupForm } from "./signup-form";
 
 export const metadata: Metadata = { title: "Create account" };
@@ -10,6 +12,12 @@ export default async function SignupPage() {
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Start your NUSA Journey</h1>
       <p className="mt-1 text-sm text-slate">Create a student account, or a parent account to manage junior golfers.</p>
+      {DEMO_MODE && (
+        <Alert tone="warning" className="mt-6">
+          Creating accounts is off in the demo.{" "}
+          <Link href="/login" className="font-medium underline underline-offset-2">Sign in with a demo account</Link> instead.
+        </Alert>
+      )}
       <SignupForm academy={await academyName()} />
       <p className="mt-8 text-center text-sm text-slate">
         Already have an account?{" "}

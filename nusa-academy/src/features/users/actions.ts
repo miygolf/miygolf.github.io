@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/access";
+import { DEMO_MODE, DEMO_OFF } from "@/lib/demo";
 import { SITE_URL } from "@/lib/env";
 import { friendlyError, type ActionState } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -31,6 +32,7 @@ export async function grantRoleAction(_prev: ActionState, formData: FormData): P
 
 export async function revokeRoleAction(formData: FormData): Promise<void> {
   await requirePermission("users.manage");
+  if (DEMO_MODE) return; // the buttons are hidden in the demo
   const userId = z.uuid().parse(formData.get("user_id"));
   const role = roleKey.parse(formData.get("role"));
   const supabase = await createClient();
@@ -41,6 +43,7 @@ export async function revokeRoleAction(formData: FormData): Promise<void> {
 
 export async function setStatusAction(formData: FormData): Promise<void> {
   await requirePermission("users.manage");
+  if (DEMO_MODE) return; // the buttons are hidden in the demo
   const userId = z.uuid().parse(formData.get("user_id"));
   const status = z.enum(["active", "suspended"]).parse(formData.get("status"));
   const supabase = await createClient();
@@ -64,6 +67,7 @@ const inviteSchema = z.object({
 export async function inviteUserAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
     const access = await requirePermission("users.manage");
+    if (DEMO_MODE) return { ok: false, error: `Invitations: ${DEMO_OFF}` };
     const parsed = inviteSchema.safeParse({
       email: formData.get("email"),
       full_name: formData.get("full_name"),
@@ -112,6 +116,7 @@ export async function inviteUserAction(_prev: ActionState, formData: FormData): 
 export async function resendInviteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
     await requirePermission("users.manage");
+    if (DEMO_MODE) return { ok: false, error: `Invitation emails: ${DEMO_OFF}` };
     const userId = z.uuid().parse(formData.get("user_id"));
     const supabase = await createClient();
     const { data: profile } = await supabase.from("profiles").select("email, full_name").eq("id", userId).maybeSingle();

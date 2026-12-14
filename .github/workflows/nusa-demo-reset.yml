@@ -1,0 +1,63 @@
+# Nightly reset of the NUSA DEMO academy (a separate Supabase project used for
+# people trying the system; see nusa-academy/DEPLOYMENT.md "Demo").
+# Brings in any new migrations, wipes everything, and loads fresh example data
+# (nusa-academy/scripts/demo-reset.sh).
+# Needs one repository secret (Settings → Secrets and variables → Actions):
+#   DEMO_DB_URL   the DEMO project's Session pooler connection string, with its password
+# Without it the job does nothing. It refuses to touch any database that is not
+# the demo: a project with the academy's tables or accounts is never changed,
+# and DEMO_DB_URL may not point at the same project as SUPABASE_DB_URL.
+name: NUSA demo reset
+
+on:
+  schedule:
+    - cron: "7 19 * * *" # 03:07 Kuala Lumpur
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nusa-demo-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check the secret is set
+        id: ready
+        env:
+          DEMO: ${{ secrets.DEMO_DB_URL }}
+        run: |
+          if [ -z "$DEMO" ]; then
+            echo "::notice::Demo reset skipped: add DEMO_DB_URL as a repository secret."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          sparse-checkout: |
+            nusa-academy/scripts
+            nusa-academy/supabase/migrations
+            nusa-academy/supabase/demo
+            nusa-academy/supabase/seed.sql
+          sparse-checkout-cone-mode: false
+
+      - name: Install PostgreSQL 17 client
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Reset the demo
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          DEMO: ${{ secrets.DEMO_DB_URL }}
+          LIVE: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash nusa-academy/scripts/demo-reset.sh "$DEMO" "$LIVE"
