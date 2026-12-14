@@ -225,7 +225,10 @@ job. As with coaches, nothing is sent to the academy's own mailbox, so Gmail
 ## Terms & Conditions and the late-cancellation fee
 
 * The academy's terms live in `terms_versions` (one row per published version;
-  Super Admin edits them in Settings, which publishes a new version). Signed-in
+  Super Admin, or a manager with `settings.manage`, edits them on the
+  Terms & Conditions tab, with a preview; publishing makes a new version. The
+  same tab holds the fee % and notice windows the text quotes, and counts the
+  agreements made on each version). Signed-in
   people read them at `/terms` and download them at `/terms/pdf` (`?v=N` for an
   earlier version). Words in braces are filled from the settings when shown.
 * `book_lesson` and `purchase_package` refuse a student or guardian without

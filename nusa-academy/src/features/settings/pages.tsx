@@ -7,10 +7,8 @@ import { SettingsGroupForm } from "./forms";
 import { listSettings } from "./queries";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { formatDate } from "@/lib/utils";
-import { TermsEditor } from "@/features/terms/editor";
-import { getTerms, listTermsVersions } from "@/features/terms/queries";
-import { PLACEHOLDERS } from "@/features/terms/render";
+import { buttonClass } from "@/components/ui/button";
+import { currentTermsRef } from "@/features/terms/queries";
 
 type Retention = {
   retention_months: number;
@@ -22,12 +20,11 @@ type Retention = {
   files_failing: number;
 };
 
-export async function SettingsPage(_props: StaffPageProps) {
-  const [{ rows, error }, { data: retention }, terms, versions] = await Promise.all([
+export async function SettingsPage({ base }: StaffPageProps) {
+  const [{ rows, error }, { data: retention }, terms] = await Promise.all([
     listSettings(),
     (await createClient()).rpc("retention_overview"),
-    getTerms(),
-    listTermsVersions(),
+    currentTermsRef(),
   ]);
   const r = retention as Retention | null;
   const known = new Set(GROUPS.map((g) => g.prefix));
@@ -100,56 +97,15 @@ export async function SettingsPage(_props: StaffPageProps) {
           );
         })}
       </div>
-      <Card className="mt-6" data-testid="terms-settings">
+      <Card className="mt-6" data-testid="terms-link">
         <CardHeader
           title="Terms & Conditions"
-          description="Students and guardians tick to agree when they book a lesson or buy a package. Each agreement is recorded with its version. Publishing a change makes a new version; earlier agreements keep theirs."
+          description={terms ? `Version ${terms.version} is current. Edit the text and the late-cancellation fee on its own page.` : "No terms published yet."}
         />
-        <CardBody className="space-y-5">
-          {terms ? (
-            <p className="text-sm">
-              Current: <strong>version {terms.version}</strong> · {formatDate(terms.published_at)} ·{" "}
-              <Link href="/terms" className="font-medium underline underline-offset-2">
-                View
-              </Link>{" "}
-              ·{" "}
-              <a href="/terms/pdf" download className="font-medium underline underline-offset-2">
-                Download PDF
-              </a>
-            </p>
-          ) : (
-            <Alert tone="warning">No terms published yet.</Alert>
-          )}
-          <Alert tone="info">
-            A starting text is provided. Check it with the academy (and its lawyer if needed) before relying on it.
-          </Alert>
-          <details className="rounded-xl border border-mist px-4 py-3 text-sm">
-            <summary className="cursor-pointer font-medium">Words filled in from the settings</summary>
-            <ul className="mt-3 space-y-1">
-              {PLACEHOLDERS.map((p) => (
-                <li key={p.key}>
-                  <code className="font-mono text-xs">{`{${p.key}}`}</code> — {p.means}
-                  {terms ? <span className="text-slate"> (now: {String(terms.values[p.key])})</span> : null}
-                </li>
-              ))}
-            </ul>
-          </details>
-          <TermsEditor body={terms?.body.trim() ?? ""} next={(terms?.version ?? 0) + 1} />
-          {versions.length > 1 && (
-            <ul className="divide-y divide-mist text-sm">
-              {versions.map((v) => (
-                <li key={v.id} className="flex flex-wrap justify-between gap-2 py-2">
-                  <Link href={`/terms?v=${v.version}`} className="font-medium underline underline-offset-2">
-                    Version {v.version}
-                  </Link>
-                  <span className="text-slate">
-                    {formatDate(v.published_at)}
-                    {v.profiles?.full_name ? ` · ${v.profiles.full_name}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+        <CardBody>
+          <Link href={`${base}/terms`} className={buttonClass("secondary", "sm")}>
+            Open Terms &amp; Conditions
+          </Link>
         </CardBody>
       </Card>
     </>

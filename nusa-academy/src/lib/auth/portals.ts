@@ -6,7 +6,7 @@ export type NavIcon =
   | "overview" | "users" | "shield" | "audit" | "calendar" | "students"
   | "account" | "family" | "settings" | "coaches" | "locations" | "programmes"
   | "book" | "availability" | "requests" | "packages" | "payments" | "attendance" | "earnings"
-  | "drills" | "progress" | "practice" | "messages" | "reports" | "golfer";
+  | "drills" | "progress" | "practice" | "messages" | "reports" | "golfer" | "terms";
 
 export interface NavItem {
   href: string;
@@ -55,6 +55,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
       { href: "/admin/users", label: "Users & roles", icon: "users" },
       { href: "/admin/access", label: "Permissions", icon: "shield" },
       { href: "/admin/settings", label: "Settings", icon: "settings" },
+      { href: "/admin/terms", label: "Terms & Conditions", icon: "terms" },
       { href: "/admin/audit", label: "Audit log", icon: "audit" },
     ],
   },
@@ -80,6 +81,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
       { href: "/manager/programmes", label: "Programmes", icon: "programmes", permission: "programmes.manage" },
       { href: "/manager/users", label: "Users", icon: "users", permission: "users.view" },
       { href: "/manager/settings", label: "Settings", icon: "settings", permission: "settings.manage" },
+      { href: "/manager/terms", label: "Terms & Conditions", icon: "terms", permission: "settings.manage" },
       { href: "/manager/audit", label: "Audit log", icon: "audit", permission: "audit.view" },
     ],
   },

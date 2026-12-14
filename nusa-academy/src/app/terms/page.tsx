@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { requireAccess } from "@/lib/auth/access";
 import { formatDate } from "@/lib/utils";
 import { getTerms } from "@/features/terms/queries";
-import { termsBlocks } from "@/features/terms/render";
+import { ARTICLE_CLASS, TermsArticleBody } from "@/features/terms/article";
 
 export const metadata: Metadata = { title: "Terms & Conditions" };
 
@@ -28,7 +28,7 @@ export default async function TermsPage({ searchParams }: { searchParams: Promis
         </Alert>
       ) : (
         <article
-          className="mt-10 space-y-4 text-[0.95rem] leading-relaxed text-ink/90 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-ink [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5"
+          className={`mt-10 ${ARTICLE_CLASS}`}
           data-testid="terms"
         >
           <h1 className="text-3xl font-semibold tracking-tight text-ink">Terms &amp; Conditions</h1>
@@ -45,19 +45,7 @@ export default async function TermsPage({ searchParams }: { searchParams: Promis
               This is an earlier version. <Link href="/terms" className="font-medium underline">Read the current version ({current.version})</Link>.
             </Alert>
           )}
-          {termsBlocks(terms.text).map((b, i) =>
-            b.kind === "h" ? (
-              <h2 key={i}>{b.text}</h2>
-            ) : b.kind === "p" ? (
-              <p key={i}>{b.text}</p>
-            ) : (
-              <ul key={i}>
-                {b.items.map((it, j) => (
-                  <li key={j}>{it}</li>
-                ))}
-              </ul>
-            ),
-          )}
+          <TermsArticleBody text={terms.text} />
         </article>
       )}
     </div>
