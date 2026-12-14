@@ -78,7 +78,7 @@ export default function ProgressReport({ studentId, name, handicap, homeClub, si
 
       <article className="report space-y-4">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-silver-400">PinOrbit · Student progress report</div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-silver-400">NGShot · Student progress report</div>
           <h1 className="text-silver mt-1 text-[26px] font-bold leading-tight tracking-tight">{name}</h1>
           <p className="mt-1 text-sm text-silver-400">
             {[handicap != null ? `Handicap ${formatHandicap(handicap)}` : null, homeClub || null, `Coach: ${coachName}`].filter(Boolean).join(' · ')}
@@ -181,7 +181,7 @@ export default function ProgressReport({ studentId, name, handicap, homeClub, si
             </table>
           </Section>
         )}
-        <p className="text-xs text-silver-500">Built from the lessons, assessments and practice recorded in PinOrbit, and the rounds the player finished.</p>
+        <p className="text-xs text-silver-500">Built from the lessons, assessments and practice recorded in NGShot, and the rounds the player finished.</p>
       </article>
     </>
   )

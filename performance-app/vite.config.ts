@@ -25,9 +25,9 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['icons/*.png', 'icons/*.svg'],
         manifest: {
           id: base,
-          name: 'PinOrbit',
-          short_name: 'PinOrbit',
-          description: 'PinOrbit — GPS, scorecard, shot tracking, strokes gained and coaching for golfers.',
+          name: 'NGShot',
+          short_name: 'NGShot',
+          description: 'NGShot — GPS, scorecard, shot tracking, strokes gained and coaching for golfers.',
           lang: 'en',
           start_url: base,
           scope: base,
