@@ -7,3 +7,6 @@ next-env.d.ts
 .env.local
 .env.*.local
 .vercel
+
+# User-manual screenshots (scripts/manual)
+scripts/manual/.shots

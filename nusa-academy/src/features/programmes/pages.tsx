@@ -154,7 +154,7 @@ export async function ProgrammeDetailPage({ base, id, created }: StaffPageProps 
           Not offered at any location yet — students cannot book it.
         </Alert>
       )}
-      <div className="grid gap-6 2xl:grid-cols-[1.3fr_1fr]">
+      <div className="grid gap-6 2xl:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
         <Card>
           <CardHeader title="Locations & prices" description="Tick where this programme runs. A location price replaces the base price there." />
           <CardBody>

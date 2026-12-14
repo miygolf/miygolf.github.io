@@ -136,10 +136,11 @@ function DayRow({
 }: { day: number; label: string; short: string; val: (k: string) => string; on: (k: string) => boolean }) {
   const [split, setSplit] = useState(Boolean(val(`d${day}_s2`) || val(`d${day}_e2`)));
   const range = (n: number) => (
+    // Inline width: cn() does not merge classes, so a width class would lose to the field's w-full.
     <div className="flex items-center gap-1.5">
-      <Input aria-label={`${label} from`} name={`d${day}_s${n}`} type="time" step={900} defaultValue={val(`d${day}_s${n}`)} className="h-9 w-[6.75rem] px-2 text-sm" />
+      <Input aria-label={`${label} from`} name={`d${day}_s${n}`} type="time" step={900} defaultValue={val(`d${day}_s${n}`)} className="h-9 px-2 text-sm" style={{ width: "6.75rem" }} />
       <span className="text-slate">–</span>
-      <Input aria-label={`${label} until`} name={`d${day}_e${n}`} type="time" step={900} defaultValue={val(`d${day}_e${n}`)} className="h-9 w-[6.75rem] px-2 text-sm" />
+      <Input aria-label={`${label} until`} name={`d${day}_e${n}`} type="time" step={900} defaultValue={val(`d${day}_e${n}`)} className="h-9 px-2 text-sm" style={{ width: "6.75rem" }} />
     </div>
   );
   return (

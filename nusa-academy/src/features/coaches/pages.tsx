@@ -125,7 +125,7 @@ export async function CoachDetailPage({ access, base, id }: StaffPageProps & { i
           This coach has no location yet, so they cannot be booked. Add at least one location.
         </Alert>
       )}
-      <div className="grid gap-6 2xl:grid-cols-[1fr_1.3fr]">
+      <div className="grid gap-6 2xl:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
         <div className="space-y-6">
           <Card>
             <CardHeader title="Locations" description="Where this coach teaches. The home base is shown first to students." />

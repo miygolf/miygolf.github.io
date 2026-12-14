@@ -438,7 +438,7 @@ export async function CoachEarningsPage({ access, sp }: { access: Access; sp: SP
         <StatCard label="This month so far" value={formatMYR(total)} icon={Banknote} />
         <StatCard label="Paid lessons" value={new Set(lines.rows.map((e) => e.session_id)).size} icon={CalendarDays} />
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem] [&>*]:min-w-0">
         <Card>
           <CardHeader title="Lessons" />
           {lines.rows.length === 0 ? (

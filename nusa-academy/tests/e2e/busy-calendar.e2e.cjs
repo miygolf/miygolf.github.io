@@ -60,7 +60,7 @@ function ics(events) {
 const timed = (start, end, extra = [], uid) => ({ uid, lines: [`DTSTART;TZID=Asia/Kuala_Lumpur:${kl(start)}`, `DTEND;TZID=Asia/Kuala_Lumpur:${kl(end)}`, ...extra] });
 
 async function login(browser, email) {
-  psql(`insert into guided_tours_seen (profile_id, tour) select p.id, t from profiles p, unnest(array['student','parent','coach']) t where lower(p.email) = lower('${email}') on conflict do nothing`); // the guided tour has its own suite
+  psql(`insert into guided_tours_seen (profile_id, tour) select p.id, t from profiles p, unnest(array['student','parent','coach','manager','admin']) t where lower(p.email) = lower('${email}') on conflict do nothing`); // the guided tour has its own suite
   const ctx = await browser.newContext({ ...devices['Pixel 7'] });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/login`);

@@ -121,7 +121,7 @@ export async function AvailabilityPage({ access, coachId, back }: { access: Acce
           No location yet. The academy adds coaches to locations on the Coaches page; availability is set per location.
         </Alert>
       )}
-      <div className="grid gap-6 2xl:grid-cols-2">
+      <div className="grid gap-6 2xl:grid-cols-2 [&>*]:min-w-0">
         <div className="space-y-6">
           {links.map((l) => {
             const mine = rows.filter((r) => r.location_id === l.location_id);

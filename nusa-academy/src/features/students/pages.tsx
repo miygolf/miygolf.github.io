@@ -263,7 +263,7 @@ export async function StudentDetailPage({ access, base, id, created }: StaffPage
         </Alert>
       )}
 
-      <div className="grid gap-6 2xl:grid-cols-[1.3fr_1fr]">
+      <div className="grid gap-6 2xl:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
         <Card>
           <CardHeader title="Profile" description={canManage ? undefined : "View only."} />
           <CardBody className="py-5">

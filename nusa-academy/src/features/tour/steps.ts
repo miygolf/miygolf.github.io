@@ -3,10 +3,10 @@
  * in order; the first one visible on this screen is highlighted (the phone
  * bottom bar or the desktop sidebar). No target: a centred card.
  */
-export type TourKey = "student" | "parent" | "coach";
+export type TourKey = "student" | "parent" | "coach" | "manager" | "admin";
 export type TourStep = { targets?: string[]; title: string; body: string };
 
-export const TOUR_KEYS: readonly TourKey[] = ["student", "parent", "coach"];
+export const TOUR_KEYS: readonly TourKey[] = ["student", "parent", "coach", "manager", "admin"];
 export const isTourKey = (v: unknown): v is TourKey => typeof v === "string" && (TOUR_KEYS as readonly string[]).includes(v);
 
 const nav = (href: string) => `[data-tour="nav:${href}"]`;
@@ -16,7 +16,11 @@ const common = (morePages: string): TourStep[] => [
   { targets: ['[data-tour="help"]'], title: "Need this again?", body: "Tap ? at any time to replay this guide." },
 ];
 
-export function tourSteps(tour: TourKey, academy: string, firstName: string): TourStep[] {
+/**
+ * `morePages`: names of this person's pages outside the phone bottom bar, for
+ * the staff portals, where they depend on the permissions held.
+ */
+export function tourSteps(tour: TourKey, academy: string, firstName: string, morePages: string[] = []): TourStep[] {
   const hi = firstName ? `Welcome to ${academy}, ${firstName}` : `Welcome to ${academy}`;
   const intro: TourStep = { title: hi, body: "Here is a quick tour of what each part of the app is for. It takes under a minute." };
 
@@ -54,6 +58,8 @@ export function tourSteps(tour: TourKey, academy: string, firstName: string): To
       ),
     ];
 
+  if (tour === "admin" || tour === "manager") return staffSteps(tour, hi, nav, common, morePages);
+
   return [
     intro,
     { targets: ['[data-tour="stats"]'], title: "Your numbers", body: "Lessons today, lessons in the next 7 days, and the students assigned to you." },
@@ -70,6 +76,52 @@ export function tourSteps(tour: TourKey, academy: string, firstName: string): To
 }
 
 // On a computer the sidebar shows every page: "More pages" points at the first of them instead.
-function withDesktop(steps: TourStep[], desktopTarget: string): TourStep[] {
-  return steps.map((s) => (s.title === "More pages" ? { ...s, targets: [...(s.targets ?? []), desktopTarget] } : s));
+function withDesktop(steps: TourStep[], ...desktopTargets: string[]): TourStep[] {
+  return steps.map((s) => (s.title === "More pages" ? { ...s, targets: [...(s.targets ?? []), ...desktopTargets] } : s));
+}
+
+/** Names joined as "A, B and C". */
+function list(names: string[]): string {
+  return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+// Steps whose part is not on the page (a page this manager has no permission for) are left out when the tour starts.
+function staffSteps(
+  tour: "admin" | "manager",
+  hi: string,
+  nav: (href: string) => string,
+  common: (morePages: string) => TourStep[],
+  morePages: string[],
+): TourStep[] {
+  const base = `/${tour}`;
+  // On a computer: the first sidebar page after Payments that this person can open.
+  const desktopMore = ["attendance", "packages", "coach-pay", "coaches", "drills", "reports", "messages", "locations", "programmes", "users", "settings", "audit"];
+  const intro: TourStep =
+    tour === "admin"
+      ? { title: hi, body: "This is the academy command centre. Here is a quick tour of what each part is for. It takes under a minute." }
+      : { title: hi, body: "This is where you run the academy day to day. Here is a quick tour of what each part is for. It takes under a minute." };
+  const more = morePages.length
+    ? `Everything else you can open: ${list(morePages)}. My account is there too.`
+    : "My account: your details, notifications and calendar.";
+  return [
+    intro,
+    {
+      targets: ['[data-tour="stats"]'],
+      title: "Academy at a glance",
+      body: "Live figures from the database: students (and how many are new this month), active coaches, locations, programmes and user accounts.",
+    },
+    ...(tour === "admin"
+      ? [{ targets: ['[data-tour="setup"]'], title: "Academy setup", body: "A checklist of what the academy needs before bookings open: locations, programmes, coaches, packages and settings. Tap a line to go there." }]
+      : []),
+    { targets: ['[data-tour="locations"]'], title: "By location", body: "Students, coaches and lessons per location, so you can see where the academy is busy." },
+    ...(tour === "manager"
+      ? [{ targets: ['[data-tour="permissions"]'], title: "Your permissions", body: "What the Super Admin lets you do. Pages you have no permission for are hidden. Ask the Super Admin if you need more." }]
+      : []),
+    { targets: [nav(`${base}/schedule`)], title: "Schedule", body: "Every lesson across coaches and locations. Accept or decline requests, and book a lesson for a student who calls or walks in." },
+    { targets: [nav(`${base}/students`)], title: "Students", body: "Every student and junior: details, coach, NUSA stage, packages and lesson credits, and their progress." },
+    { targets: [nav(`${base}/payments`)], title: "Payments", body: "Check the payments students send for packages: approve to add their lesson credits, or reject with a reason." },
+    ...withDesktop(common(more), ...desktopMore.map((p) => nav(`${base}/${p}`))).map((s) =>
+      s.title === "Notifications" ? { ...s, body: "Announcements for staff and messages from the academy arrive here." } : s,
+    ),
+  ];
 }

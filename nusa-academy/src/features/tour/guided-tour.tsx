@@ -1,11 +1,11 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { FileText, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { markTourSeenAction } from "./actions";
 import { TOUR_EVENT } from "./help-button";
-import { tourSteps, type TourKey } from "./steps";
+import { tourSteps, type TourKey, type TourStep } from "./steps";
 
 type Box = { top: number; left: number; width: number; height: number };
 const PAD = 6;
@@ -33,14 +33,25 @@ export function GuidedTour({
   autoStart,
   academy,
   firstName,
+  morePages,
+  manual,
 }: {
   tour: TourKey;
   home: string;
   autoStart: boolean;
   academy: string;
   firstName: string;
+  /** Staff portals: names of the pages under "More" that this person can open. */
+  morePages?: string[];
+  /** Link to this portal's user manual (PDF), offered on the last step. */
+  manual?: string;
 }) {
-  const steps = useMemo(() => tourSteps(tour, academy, firstName), [tour, academy, firstName]);
+  const morePagesKey = morePages?.join("|") ?? "";
+  const allSteps = useMemo(
+    () => tourSteps(tour, academy, firstName, morePagesKey ? morePagesKey.split("|") : []),
+    [tour, academy, firstName, morePagesKey],
+  );
+  const [steps, setSteps] = useState<TourStep[]>(allSteps);
   const pathname = usePathname();
   const router = useRouter();
   const [index, setIndex] = useState<number | null>(null);
@@ -54,10 +65,12 @@ export function GuidedTour({
   const open = index !== null;
   const step = open ? steps[index] : undefined;
 
+  // Steps whose part is not on this page (e.g. a page this manager cannot open) are left out.
   const start = useCallback(() => {
     started.current = true;
+    setSteps(allSteps.filter((s) => !s.targets?.length || findTarget(s.targets)));
     setIndex(0);
-  }, []);
+  }, [allSteps]);
 
   // First visit to the home page: start by itself, once. "?tour=1": replay asked from another page.
   useEffect(() => {
@@ -219,6 +232,17 @@ export function GuidedTour({
         <p id="tour-body" className="mt-1.5 text-sm leading-relaxed text-slate">
           {step.body}
         </p>
+        {last && manual && (
+          <a
+            href={manual}
+            target="_blank"
+            rel="noopener"
+            data-testid="tour-manual"
+            className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-ink underline underline-offset-4"
+          >
+            <FileText className="h-4 w-4" aria-hidden="true" /> Download the full user manual (PDF)
+          </a>
+        )}
         <div className="mt-4 flex items-center gap-1" aria-hidden="true">
           {steps.map((_, i) => (
             <span key={i} className={cn("h-1.5 rounded-full transition-all", i === index ? "w-5 bg-ink" : "w-1.5 bg-mist")} />

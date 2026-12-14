@@ -197,7 +197,7 @@ function ReportBody({ r, locationFiltered }: { r: Report; locationFiltered: bool
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
         <Card>
           <CardHeader title="Bookings in this period" />
           <Table>
@@ -264,7 +264,7 @@ function ReportBody({ r, locationFiltered }: { r: Report; locationFiltered: bool
         </Table>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader title="By programme" />
           <Table>
@@ -311,7 +311,7 @@ function ReportBody({ r, locationFiltered }: { r: Report; locationFiltered: bool
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader title="Packages & credits" description={locationFiltered ? "Packages are academy-wide (not per location)." : undefined} />
           <Table>

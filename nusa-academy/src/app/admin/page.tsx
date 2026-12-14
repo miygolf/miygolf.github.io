@@ -20,9 +20,11 @@ export default async function AdminHome() {
   return (
     <>
       <PageHeader eyebrow="Super Admin" title={`Good to see you, ${first}`} description="Live figures from the academy database." />
-      <OverviewCards {...overview} />
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <Card>
+      <div data-tour="stats">
+        <OverviewCards {...overview} />
+      </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr] [&>*]:min-w-0">
+        <Card data-tour="setup">
           <CardHeader title="Academy setup" description={`${checklist.filter((i) => i.done).length} of ${checklist.length} done. Complete these before opening bookings.`} />
           <CardBody className="space-y-1">
             {checklist.map((item) => {
@@ -48,12 +50,17 @@ export default async function AdminHome() {
           </CardBody>
         </Card>
         <div className="space-y-6">
-          <LocationSummaryCard base="/admin" linkable />
+          <div data-tour="locations">
+            <LocationSummaryCard base="/admin" linkable />
+          </div>
           <Card>
-            <CardHeader title="Revenue, bookings & retention" description="Arrives with the modules that produce the data." />
+            <CardHeader title="Revenue, bookings & retention" description="On the Reports page." />
             <CardBody className="text-sm text-slate">
-              Monthly revenue, package sales, coach performance and retention appear here once packages, payments and attendance (Phase 4)
-              are live. No placeholder numbers are shown in the meantime. Lessons and requests are on the Schedule page.
+              Money received, packages sold, lessons delivered, attendance, new students and the NUSA stages, by coach, location and
+              programme, for any period. Export to Excel from there.{" "}
+              <Link href="/admin/reports" className="font-medium text-ink underline underline-offset-4">
+                Open Reports
+              </Link>
             </CardBody>
           </Card>
         </div>

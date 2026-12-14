@@ -55,7 +55,7 @@ export async function MessagesPage(_props: StaffPageProps) {
     <>
       <PageHeader eyebrow="Communication" title="Messages" description="Announcements to the academy, and how email, WhatsApp and phone delivery is doing." />
       {error && <p className="mb-4 text-sm text-danger">Could not load the delivery status.</p>}
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
         <div className="space-y-6">
           <Card>
             <CardHeader title="New announcement" description="Appears under everyone's bell; email, WhatsApp and phone copies go to people who allow them." />

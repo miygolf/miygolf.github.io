@@ -39,7 +39,7 @@ rows change — `updated_at` kept current by trigger. Row Level Security is enab
 | `consent_records` | PDPA consents incl. guardian consent per junior | append-only except `withdrawn_at` |
 | `audit_logs` | before/after JSON of every change to sensitive tables | append-only, readable with `audit.view` |
 | `system_settings` | key/value configuration (booking windows, credit policy…) | `is_public` settings readable by all signed-in users |
-| `guided_tours_seen` | which home-page guide (student, parent, coach) each person has finished or skipped, so it opens on its own only once | each person reads and inserts only their own rows; no update or delete; the "?" button replays the guide without a new row |
+| `guided_tours_seen` | which home-page guide (student, parent, coach, manager, admin) each person has finished or skipped, so it opens on its own only once | each person reads and inserts only their own rows; no update or delete; the "?" button replays the guide without a new row |
 
 ## 2. People
 

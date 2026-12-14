@@ -147,7 +147,7 @@ export async function LocationDetailPage({ access, base, id, created }: StaffPag
         </Alert>
       )}
 
-      <div className="grid gap-6 2xl:grid-cols-[1.3fr_1fr]">
+      <div className="grid gap-6 2xl:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
         <div className="space-y-6">
           <Card>
             <CardHeader title="Opening hours" description="Lessons can only be booked inside these hours." />

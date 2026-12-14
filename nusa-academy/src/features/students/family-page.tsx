@@ -46,7 +46,7 @@ export async function FamilyGolfProfilePage({ access, portal, sp }: { access: Ac
         description={portal === "parent" ? "Keep your junior's details up to date for their coach." : "Tell your coach about your game, and keep your details up to date."}
       />
       <KidPicker kids={kids} current={kid.id} path={`/${portal}/profile`} />
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
         <Card>
           <CardHeader title={`${s.first_name} ${s.last_name}`.trim()} description="Saved straight to the academy record." />
           <CardBody>
