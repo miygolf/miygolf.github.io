@@ -56,7 +56,7 @@ export async function setStatusAction(formData: FormData): Promise<void> {
 const inviteSchema = z.object({
   email: z.email("Enter a valid email address").max(200),
   full_name: z.string().trim().min(2, "Enter the person's name").max(120),
-  role: roleKey.exclude(["super_admin"]),
+  role: roleKey.exclude(["super_admin", "owner"]),
 });
 
 /**
@@ -77,7 +77,7 @@ export async function inviteUserAction(_prev: ActionState, formData: FormData): 
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
     const { email, full_name, role } = parsed.data;
     if (!canGrantRole(access.roles, role)) {
-      return { ok: false, error: role === "manager" ? "Only a Super Admin or the Owner can invite managers." : "Only a Super Admin can invite an Owner." };
+      return { ok: false, error: "Only a Super Admin can invite managers." };
     }
 
     const admin = createAdminClient();

@@ -11,13 +11,15 @@ export const ROLE_OPTIONS = [
 
 /**
  * What a person may change on others (the database checks the same rules):
- * only a Super Admin grants Super Admin and Owner, or changes a Super Admin's
- * account; a Super Admin or an Owner grants or removes Manager. Nobody changes
- * an Owner in the app (an Owner may only change their own everyday roles).
+ * only a Super Admin grants Super Admin or changes a Super Admin's account; a
+ * Super Admin or an Owner grants or removes Manager. The Owner role is set only
+ * in the database, and only an Owner sees who the Owner is. Nobody changes an
+ * Owner in the app (an Owner may only change their own everyday roles).
  */
 export function canGrantRole(viewer: readonly RoleKey[], role: RoleKey): boolean {
+  if (role === "owner") return false;
   if (viewer.includes("super_admin")) return true;
-  if (role === "super_admin" || role === "owner") return false;
+  if (role === "super_admin") return false;
   if (role === "manager") return viewer.includes("owner");
   return true;
 }
@@ -31,8 +33,13 @@ export function canChangeUser(viewer: readonly RoleKey[], target: readonly RoleK
 
 /** May the viewer grant or remove this role on this person? */
 export function canChangeRole(viewer: readonly RoleKey[], target: readonly RoleKey[], role: RoleKey, self = false): boolean {
-  if (target.includes("owner") && (role === "owner" || role === "super_admin")) return false;
+  if (target.includes("owner") && role === "super_admin") return false;
   return canChangeUser(viewer, target, self) && canGrantRole(viewer, role);
+}
+
+/** The role filter: the Owner role only for an Owner. */
+export function visibleRoleOptions(viewer: readonly RoleKey[]) {
+  return ROLE_OPTIONS.filter((r) => r.key !== "owner" || viewer.includes("owner"));
 }
 
 /** May the viewer suspend or reactivate this person? */
