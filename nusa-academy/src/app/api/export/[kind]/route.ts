@@ -3,6 +3,7 @@ import { addDays, isYmd, timeOf, todayYmd, ymdOf, zonedIso } from "@/features/bo
 import { toCsv } from "@/features/reports/csv";
 import { can, getAccess } from "@/lib/auth/access";
 import { createClient } from "@/lib/supabase/server";
+import { BRAND } from "@/lib/brand";
 
 // Exports run as the signed-in person: Row Level Security decides which rows
 // they see, and each export also needs its own permission.
@@ -87,7 +88,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ kind: strin
           if (location) q = q.eq("home_location_id", location);
           return q as unknown as Q;
         });
-        header = ["First name", "Last name", "Status", "Junior", "NUSA stage", "Experience", "Handicap", "Home location", "Joined", "Joined in period"];
+        header = ["First name", "Last name", "Status", "Junior", `${BRAND.short} stage`, "Experience", "Handicap", "Home location", "Joined", "Joined in period"];
         rows = data.map((s) => [
           s.first_name, s.last_name, s.status, s.is_junior ? "yes" : "no", s.nusa_stage, s.experience_level, s.handicap ?? "",
           obj(s.locations).name ?? "", day(s.created_at), String(s.created_at) >= start && String(s.created_at) < end ? "yes" : "",
@@ -157,7 +158,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ kind: strin
   return new NextResponse(toCsv(header, rows), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="nusa-${kind}-${from}-to-${to}.csv"`,
+      "Content-Disposition": `attachment; filename="${BRAND.fileSlug}-${kind}-${from}-to-${to}.csv"`,
       "Cache-Control": "private, no-store",
     },
   });

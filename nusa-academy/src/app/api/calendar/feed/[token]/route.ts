@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { SITE_URL } from "@/lib/env";
 import { icsCalendar, icsStamp, icsText } from "@/lib/ics";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { BRAND } from "@/lib/brand";
 
 // A coach's private calendar feed (Google Calendar → Add calendar → From URL).
 // The secret in the link is the only key: Google's servers fetch it without a
@@ -47,10 +48,10 @@ export async function GET(_request: Request, ctx: { params: Promise<{ token: str
     const who = r.capacity > 1 ? `${r.golfers} golfer${r.golfers === 1 ? "" : "s"}` : (r.students ?? "Student");
     const details = [
       r.capacity > 1 && r.students ? `Golfers: ${r.students}` : null,
-      `Open in NUSA: ${SITE_URL}/coach/bookings`,
+      `Open in ${BRAND.short}: ${SITE_URL}/coach/bookings`,
     ].filter(Boolean).join("\n");
     return [
-      `UID:${r.session_id}@nusa-golf-academy`,
+      `UID:${r.session_id}@${BRAND.uidDomain}`,
       `DTSTAMP:${now}`,
       `DTSTART:${icsStamp(r.starts_at)}`,
       `DTEND:${icsStamp(r.ends_at)}`,
@@ -64,7 +65,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ token: str
 
   const body = icsCalendar(
     [
-      `X-WR-CALNAME:${icsText(`NUSA lessons · ${rows[0]?.coach_name ?? "Coach"}`)}`,
+      `X-WR-CALNAME:${icsText(`${BRAND.short} lessons · ${rows[0]?.coach_name ?? "Coach"}`)}`,
       "X-WR-TIMEZONE:Asia/Kuala_Lumpur",
       "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
       "X-PUBLISHED-TTL:PT1H",
@@ -74,7 +75,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ token: str
   return new NextResponse(body, {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": 'inline; filename="nusa-lessons.ics"',
+      "Content-Disposition": `inline; filename="${BRAND.fileSlug}-lessons.ics"`,
       "Cache-Control": "private, no-store",
       "X-Robots-Tag": "noindex",
     },

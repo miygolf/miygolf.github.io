@@ -44,5 +44,14 @@ if [ -f "$ROOT/setup_all.sql" ]; then
   B=$("${SETUPPSQL[@]}" -tAc "select count(*) from pg_tables where schemaname='public'")
   [ "$A" = "$B" ] || { echo "setup_all.sql is out of date ($B vs $A tables) — run scripts/build-setup-sql.sh"; exit 1; }
   echo "setup    setup_all.sql loads in one transaction ($B tables)"
+  for s in "$ROOT"/setup_*.sql; do
+    [ "$s" = "$ROOT/setup_all.sql" ] && continue
+    db="setup_$(basename "$s" .sql | tr -c 'a-z0-9_\n' '_')"
+    psql -h "$WORK" -p "$PORT" -U postgres -d postgres -q -X -c "create database $db" >/dev/null
+    BP=(psql -h "$WORK" -p "$PORT" -U postgres -d "$db" -v ON_ERROR_STOP=1 -q -X)
+    "${BP[@]}" -f "$HERE/00_supabase_stub.sql"
+    "${BP[@]}" -1 -f "$s"
+    echo "setup    $(basename "$s") loads in one transaction (first stage: $("${BP[@]}" -tAc "select app_private.first_stage()"))"
+  done
 fi
 echo "ALL DATABASE TESTS PASSED"

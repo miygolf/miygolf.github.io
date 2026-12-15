@@ -4,6 +4,7 @@ import { GeistSans } from "geist/font/sans";
 import { DemoBanner } from "@/components/demo/demo-banner";
 import { ServiceWorkerRegister } from "@/components/pwa/sw-register";
 import { academyName } from "@/lib/academy";
+import { BRAND, STAGE_NAMES } from "@/lib/brand";
 import "./globals.css";
 
 /** Titles use the academy name from Settings. */
@@ -11,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const name = await academyName();
   return {
     title: { default: name, template: `%s · ${name}` },
-    description: `Nurture · Understand · Strengthen · Achieve — the ${name} platform.`,
+    description: `${STAGE_NAMES} — the ${name} platform.`,
     applicationName: name,
     manifest: "/manifest.webmanifest",
     appleWebApp: { capable: true, title: name, statusBarStyle: "black-translucent" },
@@ -21,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0b",
+  themeColor: BRAND.themeColor,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -29,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en" data-brand={BRAND.id} className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className="font-sans">
         <DemoBanner />
         {children}

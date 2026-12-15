@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   NUSA design tokens — black · white · silver
+   Design tokens — black · white · silver (Nusa); other academies override
+   a few of them on html[data-brand], see below
    ========================================================================== */
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
@@ -26,15 +27,40 @@
   --color-info: #2c5c8f;
   --color-info-soft: #e7eff8;
 
-  /* NUSA Journey stage tones (monochrome ladder, readable on white) */
-  --color-nurture: #8a9099;
-  --color-understand: #5f656e;
-  --color-strengthen: #33373d;
-  --color-achieve: #0a0a0b;
+  /* Primary buttons and progress (Nusa: ink; other academies set their own below) */
+  --color-accent: #0a0a0b;
+  --color-accent-hover: #24262b;
+  --color-on-accent: #ffffff;
+
+  /* Journey stage tones by position (monochrome ladder, readable on white) */
+  --color-stage-1: #8a9099;
+  --color-stage-2: #5f656e;
+  --color-stage-3: #33373d;
+  --color-stage-4: #0a0a0b;
+  --color-stage-5: #0a0a0b;
 
   --radius-card: 1rem;
   --shadow-card: 0 1px 2px rgb(10 10 11 / 0.04), 0 4px 16px rgb(10 10 11 / 0.04);
   --shadow-pop: 0 12px 40px rgb(10 10 11 / 0.18);
+}
+
+:root {
+  --brand-grad: linear-gradient(100deg, #f4f5f7 0%, #b9bec7 45%, #ffffff 60%, #9aa0aa 100%);
+}
+
+/* Riise Golf Academy (NEXT_PUBLIC_BRAND=riise): black and orange. */
+html[data-brand="riise"] {
+  --color-silver: #f9b08c;        /* accents on dark */
+  --color-silver-light: #fde3d5;
+  --color-accent: #f3743d;        /* RIISE orange; ink text on it for contrast */
+  --color-accent-hover: #e0612a;
+  --color-on-accent: #0a0a0b;
+  --color-stage-1: #f9b08c;
+  --color-stage-2: #f6915f;
+  --color-stage-3: #f3743d;
+  --color-stage-4: #c9541f;
+  --color-stage-5: #8f3510;
+  --brand-grad: linear-gradient(100deg, #ffffff 0%, #fbc3a6 40%, #f3743d 75%, #ff9a66 100%);
 }
 
 @layer base {
@@ -56,7 +82,7 @@
 }
 
 @utility silver-text {
-  background: linear-gradient(100deg, #f4f5f7 0%, #b9bec7 45%, #ffffff 60%, #9aa0aa 100%);
+  background: var(--brand-grad);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

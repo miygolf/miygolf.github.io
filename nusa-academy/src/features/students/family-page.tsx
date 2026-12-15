@@ -8,6 +8,7 @@ import type { Access } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
 import { GolfProfileForm, type GolfProfile } from "./family-form";
+import { BRAND } from "@/lib/brand";
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -17,7 +18,7 @@ export async function FamilyGolfProfilePage({ access, portal, sp }: { access: Ac
   if (!kid) {
     return (
       <>
-        <PageHeader eyebrow="NUSA Journey" title={title} />
+        <PageHeader eyebrow={BRAND.journey} title={title} />
         <NoKid portal={portal} />
       </>
     );
@@ -41,7 +42,7 @@ export async function FamilyGolfProfilePage({ access, portal, sp }: { access: Ac
   return (
     <>
       <PageHeader
-        eyebrow="NUSA Journey"
+        eyebrow={BRAND.journey}
         title={title}
         description={portal === "parent" ? "Keep your junior's details up to date for their coach." : "Tell your coach about your game, and keep your details up to date."}
       />
@@ -58,7 +59,7 @@ export async function FamilyGolfProfilePage({ access, portal, sp }: { access: Ac
             <CardHeader title="Set by the academy" />
             <CardBody className="space-y-3 text-sm">
               <p className="flex items-center justify-between gap-3">
-                <span className="text-slate">NUSA stage</span>
+                <span className="text-slate">{BRAND.short} stage</span>
                 <Badge tone="dark">{stageName(s.nusa_stage)}</Badge>
               </p>
               <p className="flex items-center justify-between gap-3">

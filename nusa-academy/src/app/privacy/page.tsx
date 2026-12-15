@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { academyName } from "@/lib/academy";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Privacy notice" };
 
@@ -25,7 +26,7 @@ export default async function PrivacyPage() {
         </p>
         <h2>Why we use it</h2>
         <p>
-          To run your coaching: scheduling lessons, tracking your progress on the NUSA Journey, managing packages and payments,
+          To run your coaching: scheduling lessons, tracking your progress on the {BRAND.journey}, managing packages and payments,
           sending reminders, and meeting our legal and accounting duties.
         </p>
         <h2>Who can see it</h2>

@@ -1,3 +1,5 @@
+import { BRAND } from "@/lib/brand";
+
 export const CATEGORIES = [
   { key: "private", label: "Private (1-to-1)" },
   { key: "semi_private", label: "Semi-private" },
@@ -16,12 +18,7 @@ export const AUDIENCES = [
 ] as const;
 export const AUDIENCE_LABEL = Object.fromEntries(AUDIENCES.map((a) => [a.key, a.label])) as Record<string, string>;
 
-export const STAGES = [
-  { key: "nurture", label: "Nurture" },
-  { key: "understand", label: "Understand" },
-  { key: "strengthen", label: "Strengthen" },
-  { key: "achieve", label: "Achieve" },
-] as const;
+export const STAGES = BRAND.stages.map((s) => ({ key: s.key, label: s.name }));
 
 export function minutesLabel(m: number) {
   const h = Math.floor(m / 60);

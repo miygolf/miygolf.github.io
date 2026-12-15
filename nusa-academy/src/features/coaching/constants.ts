@@ -1,11 +1,11 @@
-import { NUSA_STAGES } from "@/components/brand/stages";
+import { JOURNEY_STAGES } from "@/components/brand/stages";
 
 type Tone = "neutral" | "dark" | "success" | "warning" | "danger" | "info" | "silver";
 type Label = { label: string; tone: Tone };
 
-export const STAGES = NUSA_STAGES.map((s) => ({ key: s.key as string, label: `${s.letter} · ${s.name}`, line: s.line }));
-export const STAGE_KEYS = NUSA_STAGES.map((s) => s.key) as unknown as [string, ...string[]];
-export const stageName = (k?: string | null) => NUSA_STAGES.find((s) => s.key === k)?.name ?? "—";
+export const STAGES = JOURNEY_STAGES.map((s) => ({ key: s.key as string, label: `${s.letter} · ${s.name}`, line: s.line }));
+export const STAGE_KEYS = JOURNEY_STAGES.map((s) => s.key) as unknown as [string, ...string[]];
+export const stageName = (k?: string | null) => JOURNEY_STAGES.find((s) => s.key === k)?.name ?? "—";
 
 export const ASSESSMENT_TYPES: { key: string; label: string; areas: string[] }[] = [
   { key: "initial", label: "First assessment", areas: ["Grip", "Set-up", "Posture", "Full swing", "Short game", "Putting"] },

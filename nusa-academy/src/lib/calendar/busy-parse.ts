@@ -1,4 +1,5 @@
 import ICAL from "ical.js";
+import { BRAND } from "@/lib/brand";
 
 /**
  * Reads busy times out of an iCalendar file (a coach's own calendar).
@@ -9,7 +10,7 @@ import ICAL from "ical.js";
  *   - it is cancelled, or marked "Free" (TRANSP:TRANSPARENT, or Outlook's
  *     X-MICROSOFT-CDO-BUSYSTATUS:FREE),
  *   - the calendar's owner declined it,
- *   - it is one of the academy's own lessons (UID …@nusa-golf-academy).
+ *   - it is one of the academy's own lessons (UID …@<brand uid domain>, e.g. nusa-golf-academy).
  * All-day entries come out as days ({d, to}); the database turns them into
  * whole days in the academy's time zone.
  */
@@ -24,7 +25,7 @@ type Ctx = {
   to: number;
 };
 
-const ACADEMY_UID = /@nusa-golf-academy$/i;
+const ACADEMY_UID = new RegExp(`@${BRAND.uidDomain}$`, "i"); // letters and hyphens only
 const MAX_OCCURRENCES_PER_EVENT = 20000;
 const MAX_BLOCKS = 5000;
 

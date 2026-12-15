@@ -24,6 +24,7 @@ import { bookableStudents, bookingCatalogue, bookingSettings, firstFreeSlot, lis
 import { addDays, dayLabel, isYmd, timeOf, timeRange, todayYmd, weekStart, ymdOf, zonedIso } from "./time";
 import { TimeOffForm } from "./forms";
 import { currentTermsRef } from "@/features/terms/queries";
+import { BRAND } from "@/lib/brand";
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
@@ -606,7 +607,7 @@ export async function MyBookingsPage({ access, portal, sp }: { access: Access; p
   return (
     <>
       <PageHeader
-        eyebrow={portal === "student" ? "Your NUSA Journey" : "Parent / Guardian"}
+        eyebrow={portal === "student" ? `Your ${BRAND.journey}` : "Parent / Guardian"}
         title={portal === "student" ? "My bookings" : "Bookings"}
         description={`Change a lesson up to ${policy.rescheduleHours} hours before it starts. Cancelling less than ${policy.cancelHours} hours before counts as a late cancellation.`}
         actions={

@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 /**
  * Guided tour content per portal home page. `targets` are CSS selectors tried
  * in order; the first one visible on this screen is highlighted (the phone
@@ -29,7 +30,7 @@ export function tourSteps(tour: TourKey, academy: string, firstName: string, mor
       intro,
       {
         targets: ['[data-tour="journey"]'],
-        title: "Your NUSA Journey",
+        title: `Your ${BRAND.journey}`,
         body: "Four stages: Nurture, Understand, Strengthen, Achieve. Your coach moves you on as your game grows. Progress & videos holds your notes, assessments and swing videos.",
       },
       { targets: ['[data-tour="stats"]'], title: "At a glance", body: "Lessons coming up, lesson credits left in your packages, and drills your coach wants you to practise." },
@@ -48,7 +49,7 @@ export function tourSteps(tour: TourKey, academy: string, firstName: string, mor
     return [
       intro,
       { targets: ['[data-tour="add-junior"]'], title: "Add a junior", body: "Register each child you look after. They don’t need their own login: you book and follow their lessons from your account." },
-      { targets: ['[data-tour="family"]'], title: "Your juniors", body: "Each card shows your child’s NUSA stage and next lesson, with shortcuts to Progress and Practice." },
+      { targets: ['[data-tour="family"]'], title: "Your juniors", body: `Each card shows your child’s ${BRAND.short} stage and next lesson, with shortcuts to Progress and Practice.` },
       { targets: [nav("/parent/book")], title: "Book", body: "Book a lesson for any of your juniors: the place, the lesson, the coach and a free time." },
       { targets: [nav("/parent/bookings")], title: "Bookings", body: "Every lesson in your family. Move or cancel up to 24 hours before." },
       { targets: [nav("/parent/progress")], title: "Progress", body: "Coach notes, assessments, milestones and swing videos for each child." },
@@ -118,7 +119,7 @@ function staffSteps(
       ? [{ targets: ['[data-tour="permissions"]'], title: "Your permissions", body: "What the Super Admin lets you do. Pages you have no permission for are hidden. Ask the Super Admin if you need more." }]
       : []),
     { targets: [nav(`${base}/schedule`)], title: "Schedule", body: "Every lesson across coaches and locations. Accept or decline requests, and book a lesson for a student who calls or walks in." },
-    { targets: [nav(`${base}/students`)], title: "Students", body: "Every student and junior: details, coach, NUSA stage, packages and lesson credits, and their progress." },
+    { targets: [nav(`${base}/students`)], title: "Students", body: `Every student and junior: details, coach, ${BRAND.short} stage, packages and lesson credits, and their progress.` },
     { targets: [nav(`${base}/payments`)], title: "Payments", body: "Check the payments students send for packages: approve to add their lesson credits, or reject with a reason." },
     ...withDesktop(common(more), ...desktopMore.map((p) => nav(`${base}/${p}`))).map((s) =>
       s.title === "Notifications" ? { ...s, body: "Announcements for staff and messages from the academy arrive here." } : s,

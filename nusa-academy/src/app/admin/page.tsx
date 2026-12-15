@@ -9,6 +9,7 @@ import { OverviewCards } from "@/features/overview/overview-cards";
 import { getOverview, getSetupChecklist } from "@/features/overview/queries";
 import { requirePortal } from "@/lib/auth/access";
 import { cn } from "@/lib/utils";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Academy overview" };
 
@@ -56,7 +57,7 @@ export default async function AdminHome() {
           <Card>
             <CardHeader title="Revenue, bookings & retention" description="On the Reports page." />
             <CardBody className="text-sm text-slate">
-              Money received, packages sold, lessons delivered, attendance, new students and the NUSA stages, by coach, location and
+              Money received, packages sold, lessons delivered, attendance, new students and the {BRAND.short} stages, by coach, location and
               programme, for any period. Export to Excel from there.{" "}
               <Link href="/admin/reports" className="font-medium text-ink underline underline-offset-4">
                 Open Reports

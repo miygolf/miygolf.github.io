@@ -1,4 +1,5 @@
-/* Nusa Golf service worker.
+/* Academy service worker (Nusa Golf, Riise Golf Academy: the page registers it
+ * with ?name=<academy name>; without it the name is Nusa Golf).
  *
  * Privacy rule: only public, non-personal files are ever stored here: the
  * offline page, icons, the manifest and the build's static files (scripts,
@@ -6,6 +7,7 @@
  * Pages, API answers, Supabase data, receipts and videos are never cached:
  * they always come from the network, so a shared phone keeps nobody's data.
  */
+const NAME = new URL(self.location.href).searchParams.get("name") || "Nusa Golf";
 const VERSION = "nusa-v1";
 const SHELL = `${VERSION}-shell`;
 const STATIC = `${VERSION}-static`;
@@ -106,10 +108,10 @@ self.addEventListener("push", (event) => {
   try {
     d = event.data ? event.data.json() : {};
   } catch {
-    d = { title: "Nusa Golf", body: event.data ? event.data.text() : "" };
+    d = { title: NAME, body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(d.title || "Nusa Golf", {
+    self.registration.showNotification(d.title || NAME, {
       body: d.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",

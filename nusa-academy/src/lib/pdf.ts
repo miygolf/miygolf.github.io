@@ -1,4 +1,5 @@
 import "server-only";
+import { BRAND } from "@/lib/brand";
 
 /**
  * A very small PDF writer for one-page A4 documents (receipts, statements).
@@ -139,7 +140,7 @@ export function pdfDocument(pages: PdfPage[], title: string): Uint8Array {
   objects.push(
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
-    `<< /Title ${literal(title)} /Producer (Nusa Golf) >>`,
+    `<< /Title ${literal(title)} /Producer ${literal(BRAND.defaultName)} >>`,
   );
   let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
   const offsets: number[] = [];

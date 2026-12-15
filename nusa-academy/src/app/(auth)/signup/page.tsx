@@ -4,13 +4,14 @@ import { Alert } from "@/components/ui/alert";
 import { academyName } from "@/lib/academy";
 import { DEMO_MODE } from "@/lib/demo";
 import { SignupForm } from "./signup-form";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Create account" };
 
 export default async function SignupPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Start your NUSA Journey</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Start your {BRAND.journey}</h1>
       <p className="mt-1 text-sm text-slate">Create a student account, or a parent account to manage junior golfers.</p>
       {DEMO_MODE && (
         <Alert tone="warning" className="mt-6">

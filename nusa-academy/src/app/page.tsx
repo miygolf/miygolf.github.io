@@ -2,13 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { NUSA_STAGES } from "@/components/brand/stages";
+import { JOURNEY_STAGES } from "@/components/brand/stages";
 import { AuthHashHandler } from "@/components/auth/auth-hash-handler";
 import { ButtonLink } from "@/components/ui/button";
 import { getAccess, defaultPortalPath } from "@/lib/auth/access";
 import { DEMO_MODE } from "@/lib/demo";
 import { isSupabaseConfigured } from "@/lib/env";
 import { academyName } from "@/lib/academy";
+import { BRAND } from "@/lib/brand";
 
 type HomeProps = { searchParams: Promise<{ code?: string; token_hash?: string; type?: string }> };
 
@@ -38,12 +39,12 @@ export default async function Home({ searchParams }: HomeProps) {
         </header>
 
         <section className="relative mt-auto pb-10 pt-24">
-          <p className="text-xs font-medium uppercase tracking-[0.32em] text-silver">The NUSA Journey</p>
+          <p className="text-xs font-medium uppercase tracking-[0.32em] text-silver">The {BRAND.journey}</p>
           <h1 className="silver-text mt-4 max-w-3xl text-5xl font-semibold leading-[1.02] tracking-tight sm:text-7xl">
             Nurture. Understand. Strengthen. Achieve.
           </h1>
           <p className="mt-6 max-w-xl text-base text-silver/90 sm:text-lg">
-            Book lessons, follow your coach&apos;s feedback, practise with purpose and track every milestone — at every NUSA location.
+            Book lessons, follow your coach&apos;s feedback, practise with purpose and track every milestone — at every {BRAND.short} location.
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             {DEMO_MODE ? (
@@ -67,7 +68,7 @@ export default async function Home({ searchParams }: HomeProps) {
         </section>
 
         <ol className="relative grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-steel bg-steel sm:grid-cols-4">
-          {NUSA_STAGES.map((s) => (
+          {JOURNEY_STAGES.map((s) => (
             <li key={s.key} className="bg-graphite p-5">
               <span className="text-3xl font-semibold text-white/90">{s.letter}</span>
               <p className="mt-3 text-sm font-semibold">{s.name}</p>

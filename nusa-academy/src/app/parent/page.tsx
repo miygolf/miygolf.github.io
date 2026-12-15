@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/states";
 import { requirePortal } from "@/lib/auth/access";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "My family" };
 
@@ -67,7 +68,7 @@ export default async function ParentHome({ searchParams }: { searchParams: Promi
           <EmptyState
             icon={UsersRound}
             title="No juniors linked yet"
-            description="Register your child here. If your child already trains with NUSA, ask the academy to link them to your account."
+            description={`Register your child here. If your child already trains with ${BRAND.short}, ask the academy to link them to your account.`}
             action={<ButtonLink href="/parent/register-junior">Register a junior</ButtonLink>}
           />
         </Card>

@@ -1,11 +1,15 @@
 "use client";
 import { useEffect } from "react";
+import { BRAND } from "@/lib/brand";
+
+// Nusa keeps the plain /sw.js address (changing it would reinstall the worker on every phone).
+const SW_URL = BRAND.id === "nusa" ? "/sw.js" : `/sw.js?name=${encodeURIComponent(BRAND.defaultName)}`;
 
 /** Registers the service worker (production builds only; see public/sw.js). */
 export function ServiceWorkerRegister() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+    navigator.serviceWorker.register(SW_URL, { scope: "/" }).catch(() => undefined);
   }, []);
   return null;
 }
