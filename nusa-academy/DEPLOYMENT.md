@@ -68,6 +68,11 @@ separate Supabase project** for NUSA — do not reuse another app's project.
 4. **Users & roles → Invite user** for managers and coaches. They receive an email,
    set a password and land in their portal.
 5. **Permissions**: review what managers may do.
+6. **Owner** (optional): for the academy's owner. In **Users & roles**, open the
+   person and add the **Owner** role (or invite them as Owner). An Owner opens the same
+   portal and holds every permission, managers and permissions included, but cannot
+   grant or remove the Super Admin or Owner role, or change a Super Admin's account.
+   Only a Super Admin makes or removes an Owner.
 
 ## 4. Before inviting real students
 

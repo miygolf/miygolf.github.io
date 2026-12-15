@@ -7,8 +7,9 @@ import { SITE_URL } from "@/lib/env";
 import { friendlyError, type ActionState } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { canGrantRole } from "./roles";
 
-const roleKey = z.enum(["super_admin", "manager", "coach", "student", "parent"]);
+const roleKey = z.enum(["super_admin", "owner", "manager", "coach", "student", "parent"]);
 
 function refresh() {
   revalidatePath("/admin/users");
@@ -75,8 +76,8 @@ export async function inviteUserAction(_prev: ActionState, formData: FormData): 
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
     const { email, full_name, role } = parsed.data;
-    if (role === "manager" && !access.roles.includes("super_admin")) {
-      return { ok: false, error: "Only a Super Admin can invite managers." };
+    if (!canGrantRole(access.roles, role)) {
+      return { ok: false, error: role === "manager" ? "Only a Super Admin or the Owner can invite managers." : "Only a Super Admin can invite an Owner." };
     }
 
     const admin = createAdminClient();

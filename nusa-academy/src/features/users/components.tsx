@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { grantRoleAction, inviteUserAction, resendInviteAction } from "./actions";
-import { ROLE_OPTIONS } from "./roles";
+import type { RoleKey } from "@/lib/auth/types";
+import { ROLE_OPTIONS, canGrantRole } from "./roles";
 
 /** For people who have not set up their account yet: a fresh invite link. */
 export function ResendInvite({ userId, invite }: { userId: string; invite: boolean }) {
@@ -22,11 +23,9 @@ export function ResendInvite({ userId, invite }: { userId: string; invite: boole
   );
 }
 
-export function GrantRoleForm({ userId, existing, canGrantAdmin }: { userId: string; existing: string[]; canGrantAdmin: boolean }) {
+export function GrantRoleForm({ userId, existing, viewer }: { userId: string; existing: string[]; viewer: RoleKey[] }) {
   const [state, action] = useActionState(grantRoleAction, null);
-  const options = ROLE_OPTIONS.filter(
-    (r) => !existing.includes(r.key) && (canGrantAdmin || (r.key !== "manager" && r.key !== "super_admin")),
-  );
+  const options = ROLE_OPTIONS.filter((r) => !existing.includes(r.key) && canGrantRole(viewer, r.key));
   if (options.length === 0) return null;
   return (
     <form action={action} className="space-y-2">
@@ -48,7 +47,7 @@ export function GrantRoleForm({ userId, existing, canGrantAdmin }: { userId: str
   );
 }
 
-export function InviteUserPanel({ canInviteManager }: { canInviteManager: boolean }) {
+export function InviteUserPanel({ viewer }: { viewer: RoleKey[] }) {
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState(inviteUserAction, null);
   if (!open) {
@@ -73,9 +72,10 @@ export function InviteUserPanel({ canInviteManager }: { canInviteManager: boolea
         <Field label="Role" htmlFor="invite_role">
           <Select id="invite_role" name="role" defaultValue="coach">
             <option value="coach">Coach</option>
-            {canInviteManager && <option value="manager">Manager</option>}
+            {canGrantRole(viewer, "manager") && <option value="manager">Manager</option>}
             <option value="student">Student (adult)</option>
             <option value="parent">Parent / Guardian</option>
+            {canGrantRole(viewer, "owner") && <option value="owner">Owner</option>}
           </Select>
         </Field>
         <div className="flex justify-end gap-2 pt-1">
