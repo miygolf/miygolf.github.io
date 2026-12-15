@@ -55,7 +55,8 @@ const terms = (who) => ({
   ],
 });
 
-const VIDEO_APP = 'If the academy also uses a video app such as CoachNow or Skillest, the menu has a tab with its name (under **More** on a phone). It opens that app in a new tab; this app stays open.';
+const VIDEO_APP = 'If your coach uses a video app such as CoachNow or Skillest, the menu has a tab with its name (under **More** on a phone). It opens your coach’s page in that app in a new tab; this app stays open. With more than one coach, the tab lists each coach’s link.';
+const COACH_VIDEO_APP = 'If you use a video app such as CoachNow or Skillest, the menu has a tab to it (under **More** on a phone). Put your own profile link in **My account → Swing video app** and your students get a tab to your page.';
 
 const calendar = '**Lessons in my calendar**: turn it on and each lesson you book is emailed as a calendar invitation, so it appears in Google Calendar (or any calendar) by itself. Moved lessons move and cancelled ones disappear. If nothing arrives, look in your Spam folder and mark the email as not spam.';
 
@@ -283,7 +284,7 @@ const coach = {
         '**Milestones**: **Add a milestone** with a target date; tick it when reached (the student is told).',
         '**Drills**: **Assign a drill** from the library with instructions, repetitions and a due date. You see each practice the student logs and can review it.',
         '**Videos**: **Upload a swing video** (only for students with video consent). Videos play in the app only.',
-        VIDEO_APP,
+        COACH_VIDEO_APP,
       ],
     },
     {
@@ -329,6 +330,7 @@ const coach = {
     account([
       '**Google Calendar**: turn it on and every lesson booked with you arrives as a calendar invitation, so it sits in your calendar by itself. If invitations do not arrive, look in Spam and mark them as not spam.',
       '**No double booking**: paste your own calendar’s secret address, and times you are busy there can no longer be booked in the app.',
+      '**Swing video app**: your own profile link in CoachNow, Skillest or a similar app (full https:// link) and its name, then **Save link**. Your students and their parents get a menu tab to it. Leave it empty to use the academy’s link.',
     ]),
   ],
 };
@@ -448,6 +450,7 @@ const staffSections = (role) => {
       lead: 'Coach profiles, where each coach teaches and how many students they look after.',
       steps: [
         '**Invite a coach** by email. Open a coach for their profile, locations, whether their bookings are automatic or need approval, and their availability.',
+        '**Swing video app**: on the coach’s page you can set their own CoachNow or Skillest profile link (coaches can also set it themselves in My account). Their students get a tab to it; coaches without one use the academy’s link from Settings.',
       ],
     },
     {
@@ -511,7 +514,7 @@ const staffSections = (role) => {
         shots: ['settings'],
         lead: 'Academy-wide rules: the academy name, booking notice and how far ahead people can book, cancellation and no-show rules, the privacy notice version and data clean-up. Every change is recorded in the audit log.',
         steps: [
-          '**Swing videos → video app**: to give coaches, students and parents a menu tab for an outside video app (for example CoachNow), enter its name and its full https:// link and tap **Save**. Empty the link to remove the tab. Videos uploaded in this app are not affected.',
+          '**Swing videos → video app**: to give coaches, students and parents a menu tab for an outside video app (for example CoachNow), enter its name and its full https:// link and tap **Save**. A coach’s own profile link (on the coach’s page) is used instead for their students. Empty the link to remove the tab. Videos uploaded in this app are not affected.',
         ],
       },
       {

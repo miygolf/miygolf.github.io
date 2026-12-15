@@ -29,9 +29,10 @@ export async function AppShell({ access, portal, children }: { access: Access; p
     tourSeen = Boolean(data) || Boolean(error);
   }
   const nav = current.nav.filter((i) => !i.permission || access.permissions.includes(i.permission));
-  // Coaches, students and parents also get the academy's outside video app, when one is set.
+  // Coaches, students and parents also get the outside video app: their coach's own
+  // profile link, or the academy's, when one is set.
   if (portal === "coach" || portal === "student" || portal === "parent") {
-    const videoApp = await videoAppNavItem();
+    const videoApp = await videoAppNavItem(access, portal);
     if (videoApp) nav.push(videoApp);
   }
   // The pages under "More" on a phone (as BottomNav splits them), named in the staff tours.

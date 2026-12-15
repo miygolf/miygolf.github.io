@@ -2,7 +2,10 @@
 // the Super Admin sets its name and link in Settings → Swing videos (https
 // only), coaches, students and parents then see a tab that opens it in a new
 // tab (sidebar and the phone "More" menu), staff portals do not, and emptying
-// the link removes the tab.
+// the link removes the tab. Each coach can also set their own profile link
+// (My account, or staff on the coach's page): their students and parents then
+// get that link; with two coaches the tab opens a page listing both; a coach
+// with no link falls back to the academy's.
 // Needs: local Supabase right after `npx supabase db reset`, the app on
 // http://localhost:3000 using local Supabase, the local SUPABASE_SECRET_KEY in
 // the environment, and Playwright.
@@ -29,6 +32,7 @@ async function setup() {
   const users = [
     ['vaowner@nusa.test', 'Vera Owner', { account_type: 'staff_invite' }],
     ['vacoach@nusa.test', 'Vic Coach', { account_type: 'staff_invite' }],
+    ['vacoach2@nusa.test', 'Val Coach', { account_type: 'staff_invite' }],
     ['vastudent@nusa.test', 'Vina Student', { account_type: 'student', is_adult: 'true', pdpa_consent: 'true' }],
     ['vaparent@nusa.test', 'Vadim Parent', { account_type: 'parent', pdpa_consent: 'true' }],
   ];
@@ -41,15 +45,21 @@ async function setup() {
     select set_config('request.jwt.claims', json_build_object('sub', (select id from profiles where email='vaowner@nusa.test'), 'role','authenticated')::text, true);
     set local role authenticated;
     select public.grant_role((select id from profiles where email='vacoach@nusa.test'), 'coach');
+    select public.grant_role((select id from profiles where email='vacoach2@nusa.test'), 'coach');
     commit;`);
+  // The parent's child is the test student.
+  psql(`insert into parent_students (parent_id, student_id)
+        select pa.id, st.id from parents pa join profiles pp on pp.id = pa.profile_id, students st join profiles sp on sp.id = st.profile_id
+        where pp.email = 'vaparent@nusa.test' and sp.email = 'vastudent@nusa.test'`);
   psql(`insert into guided_tours_seen (profile_id, tour) select p.id, t from profiles p, unnest(array['student','parent','coach','manager','admin']) t
         where p.email like 'va%@nusa.test' on conflict do nothing`);
 }
 
 async function login(browser, email, phone = false) {
   const ctx = await browser.newContext(phone ? { ...devices['Pixel 7'] } : { viewport: { width: 1360, height: 900 } });
-  // Never reach the real site from a test: answer the link here.
+  // Never reach the real sites from a test: answer the links here.
   await ctx.route('https://app.coachnow.io/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>CoachNow</title>ok' }));
+  await ctx.route('https://skillest.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>Skillest</title>ok' }));
   const page = await ctx.newPage();
   await page.goto(`${BASE}/login`);
   await page.fill('input[name=email]', email);
@@ -60,7 +70,13 @@ async function login(browser, email, phone = false) {
   return page;
 }
 
-const tab = (page) => page.locator(`aside nav a[data-external][href="${LINK}"]`);
+const tab = (page, href = LINK) => page.locator(`aside nav a[data-external][href="${href}"]`);
+const VIC = 'https://app.coachnow.io/vic';
+const VAL = 'https://skillest.com/val';
+const assign = (coachEmail, primary) =>
+  psql(`insert into student_coaches (student_id, coach_id, is_primary)
+        select st.id, co.id, ${primary} from students st join profiles sp on sp.id = st.profile_id, coaches co join profiles cp on cp.id = co.profile_id
+        where sp.email = 'vastudent@nusa.test' and cp.email = '${coachEmail}'`);
 
 (async () => {
   await setup();
@@ -105,6 +121,61 @@ const tab = (page) => page.locator(`aside nav a[data-external][href="${LINK}"]`)
   const more = ph.locator(`#more-menu a[data-external][href="${LINK}"]`);
   check('on a phone it sits under More', (await more.count()) === 1);
   await ph.screenshot({ path: path.join(SHOTS, 'video-app-phone.png') });
+
+  // ---------------------------------------------------------------- Each coach's own profile link
+  await c.goto(`${BASE}/account#video-app`, { waitUntil: 'networkidle' });
+  const mine = c.locator('[data-testid=my-video-app]');
+  await mine.locator('input[name=video_app_url]').fill('http://app.coachnow.io/vic');
+  await mine.locator('button[type=submit]').click();
+  check('a coach\'s http link is refused', await mine.locator('text=full https:// address').first().waitFor({ timeout: 15000 }).then(() => true, () => false));
+  await mine.locator('input[name=video_app_url]').fill(VIC);
+  await mine.locator('button[type=submit]').click();
+  check('a coach saves their own profile link', await mine.locator('text=Your students now see a tab').waitFor({ timeout: 15000 }).then(() => true, () => false));
+  check('it is stored on the coach', psql("select video_app_url from coaches co join profiles p on p.id = co.profile_id where p.email = 'vacoach@nusa.test'") === VIC);
+  await c.goto(`${BASE}/coach`, { waitUntil: 'networkidle' });
+  check('the coach\'s own tab opens their profile', (await tab(c, VIC).count()) === 1);
+
+  assign('vacoach@nusa.test', true);
+  await s.goto(`${BASE}/student`, { waitUntil: 'networkidle' });
+  check('a student of that coach gets the coach\'s link', (await tab(s, VIC).count()) === 1 && (await tab(s).count()) === 0);
+  await p.goto(`${BASE}/parent`, { waitUntil: 'networkidle' });
+  check('so does their parent', (await tab(p, VIC).count()) === 1);
+
+  // Staff set the second coach's link on the coach's page.
+  const valId = psql("select co.id from coaches co join profiles p on p.id = co.profile_id where p.email = 'vacoach2@nusa.test'");
+  await a.goto(`${BASE}/admin/coaches/${valId}`, { waitUntil: 'networkidle' });
+  await a.fill('input[name=video_app_name]', 'Skillest');
+  await a.fill('input[name=video_app_url]', VAL);
+  await a.click('button:has-text("Save coach")');
+  check('staff set a coach\'s link', await a.locator('text=Coach saved').waitFor({ timeout: 15000 }).then(() => true, () => false));
+  check('it is stored', psql(`select video_app_name || ' ' || video_app_url from coaches where id = '${valId}'`) === `Skillest ${VAL}`);
+
+  assign('vacoach2@nusa.test', false);
+  await s.goto(`${BASE}/student`, { waitUntil: 'networkidle' });
+  const list = s.locator('aside nav a[href="/student/video-app"]');
+  check('with two coaches the tab opens a list', (await list.count()) === 1 && ((await list.textContent()) ?? '').includes('Video apps'));
+  await list.click();
+  await s.waitForURL('**/student/video-app');
+  const items = s.locator('[data-testid=video-app-list] li');
+  await items.nth(1).waitFor({ timeout: 15000 }).catch(() => {});
+  check('the list shows both coaches, primary first', (await items.count()) === 2 && ((await items.nth(0).textContent()) ?? '').includes('Vic Coach') && ((await items.nth(1).textContent()) ?? '').includes('Val Coach'));
+  const [skill] = await Promise.all([s.context().waitForEvent('page'), items.nth(1).locator('a:has-text("Open Skillest")').click()]);
+  await skill.waitForLoadState();
+  check('each button opens that coach\'s profile', skill.url() === VAL, skill.url());
+  await s.setViewportSize({ width: 412, height: 860 });
+  await s.screenshot({ path: path.join(SHOTS, 'video-app-list-phone.png'), fullPage: true });
+  await s.setViewportSize({ width: 1360, height: 900 });
+  await p.goto(`${BASE}/parent/video-app`, { waitUntil: 'networkidle' });
+  check('parents get the same list', (await p.locator('[data-testid=video-app-list] li').count()) === 2);
+
+  // Coaches without a link use the academy's: two coaches on it share one tab.
+  await c.goto(`${BASE}/account#video-app`, { waitUntil: 'networkidle' });
+  await mine.locator('input[name=video_app_url]').fill('');
+  await mine.locator('button[type=submit]').click();
+  check('a coach can clear their link', await mine.locator('text=Removed').waitFor({ timeout: 15000 }).then(() => true, () => false));
+  psql(`update coaches set video_app_name = null, video_app_url = null where id = '${valId}'`);
+  await s.goto(`${BASE}/student`, { waitUntil: 'networkidle' });
+  check('with no coach links, the academy link is used once', (await tab(s).count()) === 1 && (await s.locator('aside nav a[href="/student/video-app"]').count()) === 0);
 
   // ---------------------------------------------------------------- Emptying the link removes the tab
   await a.goto(`${BASE}/admin/settings`, { waitUntil: 'networkidle' });

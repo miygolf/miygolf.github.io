@@ -12,6 +12,8 @@ export interface CoachRow {
   default_lesson_minutes: number;
   auto_booking_enabled: boolean;
   is_active: boolean;
+  video_app_name: string | null;
+  video_app_url: string | null;
   created_at: string;
 }
 
