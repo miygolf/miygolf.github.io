@@ -40,6 +40,21 @@ const bell = {
   ],
 };
 
+const TICK = 'Tick **I have read and agree to the Terms & Conditions**. The box is required. Tap **Terms & Conditions** to read them first, or **Download PDF** to keep a copy.';
+const LATE = 'Cancelling later than 24 hours before the lesson is a late cancellation. For a single lesson (paid per lesson, not from a package), 50% of the lesson price is charged, and the cancel box shows the amount before you confirm. For a package lesson, one credit is used instead.';
+
+const terms = (who) => ({
+  title: 'Terms & Conditions',
+  shots: ['terms', 'account-terms'],
+  lead: `The academy’s terms for booking lessons and buying packages, including the late cancellation charge. ${who} agree to them with a tick each time you book or buy.`,
+  steps: [
+    'Read them any time at **' + SITE + '/terms** (signed in), or tap the **Terms & Conditions** link next to the tick.',
+    '**Download PDF** saves a copy to your phone.',
+    '**My account → Privacy & consent** shows the version you last agreed to and when, with **Read** and **PDF** links.',
+    'When the academy updates the terms, your next booking or purchase asks you to tick the new version. Lessons and packages you already have keep the version you agreed to.',
+  ],
+});
+
 const calendar = '**Lessons in my calendar**: turn it on and each lesson you book is emailed as a calendar invitation, so it appears in Google Calendar (or any calendar) by itself. Moved lessons move and cancelled ones disappear. If nothing arrives, look in your Spam folder and mark the email as not spam.';
 
 // ------------------------------------------------------------------ student
@@ -69,7 +84,8 @@ const student = {
         '**Which lesson?**: choose the lesson type, for example Private Lesson.',
         '**Choose a coach**: each coach shows the next free time.',
         'Pick a free time in the week. Use the arrows to see other weeks.',
-        'Check the details, add a note for your coach if you like, and confirm. The price is shown; if you hold a package for this lesson, one credit is used instead.',
+        'Check the details and add a note for your coach if you like. The price is shown; if you hold a package for this lesson, one credit is used instead.',
+        TICK + ' Then tap **Confirm booking**.',
       ],
       tip: 'Most times are confirmed straight away. Some coaches approve each booking: you then see “Awaiting approval” until they answer, and a notification when they do. The top of the page says how far ahead you can book.',
     },
@@ -79,7 +95,8 @@ const student = {
       lead: 'All your lessons: upcoming at the top, history below.',
       steps: [
         '**Change time** moves a lesson to another free time with the same coach.',
-        '**Cancel** asks for a reason. Up to 24 hours before the lesson this is free; later counts as a late cancellation.',
+        '**Cancel** asks for a reason. Up to 24 hours before the lesson this is free.',
+        LATE + ' The fee then shows under **Packages → To pay**.',
         '**Add to my calendar** saves one lesson to your phone’s calendar.',
         '**History** keeps declined, cancelled and past lessons, with the reason.',
       ],
@@ -107,13 +124,14 @@ const student = {
     },
     {
       title: 'Packages & payments',
-      shots: ['packages', 'buy'],
+      shots: ['packages', 'buy', 'buy-terms'],
       lead: 'A package gives you lesson credits at a better price. Each lesson you attend uses one credit.',
       steps: [
         'Tap **Buy a package** and choose one. It shows the price, the number of lessons, how long it is valid and which lessons it covers.',
+        'Tap **Buy**, then ' + TICK.charAt(0).toLowerCase() + TICK.slice(1) + ' Tap **Continue**.',
         'Pay as shown (for example bank transfer or DuitNow to the account in the instructions), then tap **Pay**, enter the reference and upload a photo of your receipt.',
         'The academy checks the money arrived. Your credits are added then, and you get a notification. Until then it shows “Waiting for verification”.',
-        '**To pay** lists what is still open, for example a lesson booked without a package. **Payments & receipts** keeps your receipts.',
+        '**To pay** lists what is still open, for example a lesson booked without a package or a late cancellation fee. **Payments & receipts** keeps your receipts.',
         '**Credit history** under a package shows every credit used or added.',
       ],
     },
@@ -127,6 +145,7 @@ const student = {
         'Saving updates the academy record straight away.',
       ],
     },
+    terms('You'),
     account([calendar]),
     bell,
   ],
@@ -164,7 +183,8 @@ const parent = {
       lead: 'Tap **Book** in the bottom bar. With more than one junior, first choose **who the lesson is for**.',
       steps: [
         '**Where?** → **Which lesson?** → **Choose a coach** → pick a free time.',
-        'Check the details and confirm. One package credit is used if your child holds a package for this lesson.',
+        'Check the details. One package credit is used if your child holds a package for this lesson.',
+        TICK + ' You agree on behalf of your child. Then tap **Confirm booking**.',
       ],
       tip: 'Some coaches approve each booking: you see “Awaiting approval” until they answer, and a notification when they do.',
     },
@@ -173,7 +193,8 @@ const parent = {
       shots: ['bookings'],
       lead: 'Every lesson in your family: upcoming at the top, history below.',
       steps: [
-        '**Change time** or **Cancel** up to 24 hours before the lesson. Later counts as a late cancellation.',
+        '**Change time** or **Cancel** up to 24 hours before the lesson, free of charge.',
+        LATE + ' The fee then shows under **Packages → To pay**.',
         '**History** shows declined, cancelled and past lessons with the reason.',
       ],
     },
@@ -197,13 +218,14 @@ const parent = {
     },
     {
       title: 'Packages & payments',
-      shots: ['packages', 'buy'],
+      shots: ['packages', 'buy', 'buy-terms'],
       lead: 'Open **More → Packages**. Packages are bought per child.',
       steps: [
         'Tap **Buy a package**, choose the child, then the package.',
+        'Tap **Buy**, then ' + TICK.charAt(0).toLowerCase() + TICK.slice(1) + ' Tap **Continue**.',
         'Pay as the instructions show, then tap **Pay**, add the reference and upload a photo of the receipt.',
         'It shows “Waiting for verification” until the academy checks the money arrived; the credits are then added and you get a notification.',
-        '**To pay** lists what is still open. **Payments & receipts** keeps your receipts.',
+        '**To pay** lists what is still open, including late cancellation fees. **Payments & receipts** keeps your receipts.',
       ],
     },
     {
@@ -212,6 +234,7 @@ const parent = {
       lead: 'Open **More → Golf profile** to keep each junior’s details up to date for their coach: experience, handicap, home range, goals, how they learn best and health notes.',
       steps: [],
     },
+    terms('You (as the parent or guardian)'),
     account([calendar]),
     bell,
   ],
@@ -364,6 +387,7 @@ const staffSections = (role) => {
         '**Record a payment** for a package or a lesson paid per lesson (cash, transfer…).',
         '**Adjust credits** (+2 or −1, with a reason) and **Extend expiry**. Every change is kept in the **Credit history**.',
         'Refunds and cancelled sales are recorded here too.',
+        '**Late cancellation fees**: a single lesson cancelled late shows **Late cancellation fee (50%)** and is paid like a lesson. **Waive fee** (with a reason) cancels it, as long as nothing has been paid towards it yet. The student is told.',
       ],
     },
     {
@@ -482,6 +506,18 @@ const staffSections = (role) => {
         shots: ['settings'],
         lead: 'Academy-wide rules: the academy name, booking notice and how far ahead people can book, cancellation and no-show rules, the privacy notice version and data clean-up. Every change is recorded in the audit log.',
         steps: [],
+      },
+      {
+        title: 'Terms & Conditions',
+        shots: ['terms'],
+        lead: 'Open **More → Terms & Conditions**: what students and parents agree to with a tick when they book a lesson or buy a package.',
+        steps: [
+          '**Fee and notice**: the late cancellation fee for a single lesson (50% to start), the cancellation and reschedule notice in hours, and whether package lessons use a credit. The terms quote these numbers, so a change here shows in the text at once. Tap **Save**.',
+          '**Terms text**: edit the wording. “## ” starts a heading and “- ” a bullet point; words in braces such as {late_fee_percent} are filled in from the settings.',
+          'Tap **Preview** to read it as students will, then **Publish as version N**. Everyone ticks the new version at their next booking or purchase; earlier agreements keep their version. **Discard changes** goes back to the published text.',
+          '**Versions**: who published each version, when, its PDF and how many people agreed to it.',
+        ],
+        tip: 'The starting text is a template. Check it with the academy (and a lawyer if needed) before relying on it.',
       },
       {
         title: 'Audit log',
