@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { confirmEmailLink } from "./actions";
+import { BRAND } from "@/lib/brand";
 
 const COPY: Record<string, { title: string; text: string; button: string }> = {
-  invite: { title: "Welcome to NUSA", text: "Tap Continue, then choose your password.", button: "Continue" },
+  invite: { title: `Welcome to ${BRAND.short}`, text: "Tap Continue, then choose your password.", button: "Continue" },
   recovery: { title: "Reset your password", text: "Tap Continue, then choose a new password.", button: "Continue" },
   signup: { title: "Confirm your email", text: "Tap Continue to finish setting up your account.", button: "Continue" },
 };
@@ -26,7 +27,7 @@ export default async function ConfirmPage({
       </>
     );
   }
-  const copy = COPY[type] ?? { title: "Continue to NUSA", text: "Tap Continue to sign in.", button: "Continue" };
+  const copy = COPY[type] ?? { title: `Continue to ${BRAND.short}`, text: "Tap Continue to sign in.", button: "Continue" };
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>

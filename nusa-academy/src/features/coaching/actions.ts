@@ -37,7 +37,7 @@ async function rpc(fn: string, args: Record<string, unknown>) {
 }
 
 // =============================================================================
-// NUSA stage
+// Journey stage
 // =============================================================================
 export async function setStageAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   try {

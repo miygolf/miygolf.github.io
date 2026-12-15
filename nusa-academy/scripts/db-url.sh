@@ -1,9 +1,9 @@
 # Sourced by backup-db.sh and restore-db.sh.
-# clean_db_url "<value>" prints the connection string without the spaces,
+# clean_db_url "<value>" ["<secret name>"] prints the connection string without the spaces,
 # line breaks or quotes a phone paste tends to add, or explains what is wrong
 # and fails. It never prints the value itself (it holds the database password).
 clean_db_url() {
-  local v="$1"
+  local v="$1" label="${2:-SUPABASE_DB_URL}"
   v="${v//$'\r'/}"
   v="${v//$'\n'/}"
   v="$(printf '%s' "$v" | sed -E "s/^[[:space:]\"'\`]+//; s/[[:space:]\"'\`]+\$//")"
@@ -23,7 +23,7 @@ clean_db_url() {
   fi
   if [ -n "$why" ]; then
     local tag=""; [ -n "${GITHUB_ACTIONS:-}" ] && tag="::error::"
-    echo "${tag}SUPABASE_DB_URL is not usable: $why" >&2
+    echo "${tag}${label} is not usable: $why" >&2
     echo "Expected: postgresql://postgres.<project-ref>:<password>@aws-<n>-<region>.pooler.supabase.com:5432/postgres" >&2
     return 1
   fi

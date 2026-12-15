@@ -1,4 +1,5 @@
 import "server-only";
+import { BRAND } from "@/lib/brand";
 
 /** iCalendar (RFC 5545) helpers shared by the lesson download and the coach feed. */
 
@@ -27,7 +28,7 @@ export function icsCalendar(header: string[], events: string[][], method: "PUBLI
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Nusa Golf//Lessons//EN",
+    `PRODID:-//${BRAND.defaultName}//Lessons//EN`,
     "CALSCALE:GREGORIAN",
     `METHOD:${method}`,
     ...header,

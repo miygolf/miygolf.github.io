@@ -1,10 +1,11 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
+import { BRAND } from "@/lib/brand";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Shown only if the academy.name setting cannot be read. */
-export const DEFAULT_ACADEMY_NAME = "Nusa Golf";
+export const DEFAULT_ACADEMY_NAME = BRAND.defaultName;
 export const ACADEMY_NAME_TAG = "academy-name";
 
 /**

@@ -288,7 +288,7 @@ const openSection = async (page, text) => {
   await s.goto(`${BASE}/student/progress`, { waitUntil: 'networkidle' });
   check('journey shows the milestone reached', await seen(s, 'text=1 of 1 reached'));
   await s.goto(`${BASE}/student`, { waitUntil: 'networkidle' });
-  check('student home journey uses the stage the coach set', (await s.locator('ol li').nth(1).locator('div').first().getAttribute('class')).includes('bg-ink'));
+  check('student home journey uses the stage the coach set', (await s.locator('ol li').nth(1).locator('div').first().getAttribute('class')).includes('bg-accent'));
 
   // ---------------------------------------------------------------- Video consent + resumable upload + signed playback
   await c.goto(`${BASE}/coach/students/${sara}?tab=videos`, { waitUntil: 'networkidle' });

@@ -11,6 +11,7 @@ import { JourneyRail, StageBadge } from "@/features/journey/stage-badge";
 import { requirePortal } from "@/lib/auth/access";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "My journey" };
 
@@ -53,7 +54,7 @@ export default async function StudentHome() {
 
   return (
     <>
-      <PageHeader eyebrow="Your NUSA Journey" title={`Hi, ${student.data?.first_name ?? access.full_name}`} description={student.data?.goals ?? "Set your goals with your coach at your first lesson."} />
+      <PageHeader eyebrow={`Your ${BRAND.journey}`} title={`Hi, ${student.data?.first_name ?? access.full_name}`} description={student.data?.goals ?? "Set your goals with your coach at your first lesson."} />
       <Card className="mb-6" data-tour="journey">
         <CardBody>
           <JourneyRail current={student.data?.nusa_stage ?? "nurture"} />

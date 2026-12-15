@@ -41,8 +41,23 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
+// Another academy (NEXT_PUBLIC_BRAND, see src/lib/brand.ts) serves its own
+// icons and manifest from public/brands/<brand>/ at the usual addresses.
+const brand = process.env.NEXT_PUBLIC_BRAND === "riise" ? "riise" : null;
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async rewrites() {
+    if (!brand) return [];
+    return {
+      beforeFiles: [
+        { source: "/icons/:file", destination: `/brands/${brand}/:file` },
+        { source: "/manifest.webmanifest", destination: `/brands/${brand}/manifest.webmanifest` },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

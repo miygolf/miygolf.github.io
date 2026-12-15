@@ -5,6 +5,7 @@ import { SITE_URL } from "@/lib/env";
 import { icsCalendar, icsStamp, icsText } from "@/lib/ics";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailConfigured, mailbox, senderAddress, sendCalendarEmail } from "./channels";
+import { BRAND } from "@/lib/brand";
 
 /**
  * Lesson invitations for students and parents. The database queues every
@@ -36,7 +37,7 @@ type Record_ = { profile_id: string; email: string; sequence: number; state: "ac
 
 export type StudentInviteRun = { claimed: number; sent: number; failed: number };
 
-const uid = (bookingId: string) => `${bookingId}.lesson@nusa-golf-academy`;
+const uid = (bookingId: string) => `${bookingId}.lesson@${BRAND.uidDomain}`;
 
 function describe(r: Claimed, role: Recipient["role"]) {
   const summary = role === "parent" ? `${r.student_name}'s golf lesson · ${r.programme}` : `Golf lesson · ${r.programme}`;

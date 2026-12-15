@@ -1,0 +1,66 @@
+# Database of Riise Golf Academy (a separate Supabase project running the same
+# code as Nusa Golf; see nusa-academy/DEPLOYMENT.md section 11).
+# The first run sets up an empty project (every migration + supabase/brands/riise.sql);
+# after that, every push to main that adds a migration brings it to Riise too, so a
+# database update is only run by hand on Nusa Golf.
+# Needs one repository secret (Settings → Secrets and variables → Actions):
+#   RIISE_DB_URL   the Riise project's Session pooler connection string, with its password
+# Without it the job does nothing. It refuses any database that is not Riise's
+# (one with the academy's tables or accounts that was not marked as Riise on the
+# first run), and RIISE_DB_URL may not point at the same project as SUPABASE_DB_URL.
+name: Riise database
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "nusa-academy/supabase/migrations/**"
+      - "nusa-academy/supabase/brands/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: riise-db
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check the secret is set
+        id: ready
+        env:
+          RIISE: ${{ secrets.RIISE_DB_URL }}
+        run: |
+          if [ -z "$RIISE" ]; then
+            echo "::notice::Riise database skipped: add RIISE_DB_URL as a repository secret."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          sparse-checkout: |
+            nusa-academy/scripts
+            nusa-academy/supabase/migrations
+            nusa-academy/supabase/brands
+          sparse-checkout-cone-mode: false
+
+      - name: Install PostgreSQL 17 client
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Bring the Riise database up to date
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          RIISE: ${{ secrets.RIISE_DB_URL }}
+          NUSA: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash nusa-academy/scripts/academy-db.sh riise "$RIISE" "$NUSA"

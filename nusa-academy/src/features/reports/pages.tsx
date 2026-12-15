@@ -15,6 +15,7 @@ import { friendlyError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import { formatMYR } from "@/lib/utils";
 import { BarList, ColumnChart } from "./charts";
+import { BRAND } from "@/lib/brand";
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
@@ -221,10 +222,10 @@ function ReportBody({ r, locationFiltered }: { r: Report; locationFiltered: bool
           </Table>
         </Card>
         <Card>
-          <CardHeader title="Students by NUSA stage" description={`${n.format(r.students.active)} active · ${n.format(r.students.juniors)} juniors`} />
+          <CardHeader title={`Students by ${BRAND.short} stage`} description={`${n.format(r.students.active)} active · ${n.format(r.students.juniors)} juniors`} />
           <CardBody>
             <BarList
-              label="Active students by NUSA stage"
+              label={`Active students by ${BRAND.short} stage`}
               rows={STAGES.map((s) => ({ name: s.label, value: r.students.stages[s.key] ?? 0, tip: `${s.label}: ${r.students.stages[s.key] ?? 0} students` }))}
             />
           </CardBody>

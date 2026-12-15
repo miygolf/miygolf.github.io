@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { testPushAction } from "@/features/notifications/actions";
 import { currentPushSubscription, forgetThisDevice } from "./sw-register";
+import { BRAND } from "@/lib/brand";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -106,10 +107,10 @@ export function AppOnPhone({ vapidKey }: { vapidKey: string | null }) {
         <div className="min-w-0 flex-1">
           <p className="font-medium">App on this phone</p>
           {installed ? (
-            <p className="text-slate" data-testid="install-state">Installed. Open NUSA from your home screen.</p>
+            <p className="text-slate" data-testid="install-state">Installed. Open {BRAND.short} from your home screen.</p>
           ) : prompt ? (
             <>
-              <p className="text-slate">Add NUSA to your home screen. It opens full screen, like any app.</p>
+              <p className="text-slate">Add {BRAND.short} to your home screen. It opens full screen, like any app.</p>
               <Button size="sm" variant="secondary" className="mt-2" onClick={install} data-testid="install-app">
                 <Download className="h-4 w-4" /> Install app
               </Button>

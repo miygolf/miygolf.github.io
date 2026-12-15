@@ -22,6 +22,7 @@ import {
   videoFeedbackAction,
 } from "./actions";
 import { ASSESSMENT_TYPES, CAMERA_ANGLES, CONSENT_METHODS, DIFFICULTY, DRILL_CATEGORIES, RATING_LABEL, STAGES, categoryLabel } from "./constants";
+import { BRAND } from "@/lib/brand";
 
 type Lesson = { id: string; starts_at: string; coach: string; programme: string };
 type Coach = { id: string; name: string; primary?: boolean };
@@ -82,7 +83,7 @@ export function StageForm({ studentId, stage }: { studentId: string; stage: stri
     <form action={run} className="space-y-2">
       <input type="hidden" name="student_id" value={studentId} />
       <label htmlFor={f("stage")} className="block text-sm font-medium">
-        NUSA stage
+        {BRAND.short} stage
       </label>
       <div className="flex gap-2">
         <StageSelect id={f("stage")} value={stage} />

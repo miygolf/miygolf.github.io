@@ -4,6 +4,7 @@ import { getAccess } from "@/lib/auth/access";
 import { SITE_URL } from "@/lib/env";
 import { icsCalendar, icsStamp, icsText } from "@/lib/ics";
 import { createClient } from "@/lib/supabase/server";
+import { BRAND } from "@/lib/brand";
 
 // "Add to calendar" for one confirmed lesson (.ics). Row Level Security means
 // only the student, their guardians, the coach and staff can fetch it.
@@ -34,7 +35,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
     [],
     [
       [
-        `UID:${b.id}@nusa-golf-academy`,
+        `UID:${b.id}@${BRAND.uidDomain}`,
         `DTSTAMP:${icsStamp(new Date().toISOString())}`,
         `DTSTART:${icsStamp(b.starts_at)}`,
         `DTEND:${icsStamp(b.ends_at)}`,

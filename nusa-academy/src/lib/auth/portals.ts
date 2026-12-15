@@ -1,4 +1,5 @@
 import type { RoleKey } from "./types";
+import { BRAND } from "@/lib/brand";
 
 export type PortalKey = "admin" | "manager" | "coach" | "student" | "parent";
 
@@ -108,7 +109,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
     label: "Student",
     role: "student",
     basePath: "/student",
-    tagline: "Your NUSA Journey",
+    tagline: `Your ${BRAND.journey}`,
     nav: [
       { href: "/student", label: "My journey", icon: "overview", mobile: true },
       { href: "/student/book", label: "Book", icon: "book", mobile: true },

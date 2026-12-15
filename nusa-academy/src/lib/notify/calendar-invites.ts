@@ -5,6 +5,7 @@ import { SITE_URL } from "@/lib/env";
 import { icsCalendar, icsStamp, icsText } from "@/lib/ics";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailConfigured, mailbox, senderAddress, sendCalendarEmail } from "./channels";
+import { BRAND } from "@/lib/brand";
 
 /**
  * Coach calendar invitations by email. The database queues every lesson that
@@ -41,13 +42,13 @@ type Claimed = {
 
 export type InviteRun = { claimed: number; sent: number; failed: number };
 
-const uid = (sessionId: string) => `${sessionId}.invite@nusa-golf-academy`;
+const uid = (sessionId: string) => `${sessionId}.invite@${BRAND.uidDomain}`;
 
 function describe(r: Claimed) {
   const who = r.capacity > 1 ? `${r.golfers} golfer${r.golfers === 1 ? "" : "s"}` : (r.students ?? "Student");
   const summary = `${r.programme} · ${who}`;
   const where = [r.location, r.address].filter(Boolean).join(", ");
-  const details = [r.capacity > 1 && r.students ? `Golfers: ${r.students}` : null, `Open in NUSA: ${SITE_URL}/coach/bookings`]
+  const details = [r.capacity > 1 && r.students ? `Golfers: ${r.students}` : null, `Open in ${BRAND.short}: ${SITE_URL}/coach/bookings`]
     .filter(Boolean)
     .join("\n");
   const fingerprint = createHash("sha256").update(JSON.stringify([r.starts_at, r.ends_at, summary, where, details])).digest("hex").slice(0, 32);

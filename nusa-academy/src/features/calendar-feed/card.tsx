@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { createCalendarFeedAction, deleteCalendarFeedAction } from "./actions";
+import { BRAND } from "@/lib/brand";
 
 const fmt = (iso: string) =>
   new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
@@ -63,7 +64,7 @@ export function CalendarFeedCard({ status }: { status: { created_at: string; las
             On a phone, if Google opens without an Add button: in Chrome tap ⋮ → <strong>Desktop site</strong> and tap the button again. Or on a computer:
             Google Calendar → Other calendars <strong>+</strong> → <strong>From URL</strong> → paste the link.
           </li>
-          <li>The calendar is called “NUSA lessons”. New, moved and cancelled lessons update by themselves, usually within a few hours (Google decides how often it checks).</li>
+          <li>The calendar is called “{BRAND.short} lessons”. New, moved and cancelled lessons update by themselves, usually within a few hours (Google decides how often it checks).</li>
         </ol>
         <p className="text-xs text-slate">Keep the link private: anyone who has it can see your lesson times and students’ first names.</p>
       </div>
@@ -88,7 +89,7 @@ export function CalendarFeedCard({ status }: { status: { created_at: string; las
             <ConfirmDialog
               trigger="Make a new link"
               title="Make a new calendar link?"
-              description="The old link stops working. Remove the old “NUSA lessons” calendar from Google Calendar and add the new link."
+              description={`The old link stops working. Remove the old “${BRAND.short} lessons” calendar from Google Calendar and add the new link.`}
               confirmLabel="Make a new link"
               action={run}
             />
@@ -96,7 +97,7 @@ export function CalendarFeedCard({ status }: { status: { created_at: string; las
               trigger="Turn off"
               triggerVariant="ghost"
               title="Turn off your calendar link?"
-              description="Your calendar stops getting lessons. You can also remove “NUSA lessons” from Google Calendar."
+              description={`Your calendar stops getting lessons. You can also remove “${BRAND.short} lessons” from Google Calendar.`}
               confirmLabel="Turn off"
               confirmVariant="danger"
               action={deleteCalendarFeedAction}

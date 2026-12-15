@@ -70,6 +70,7 @@ import {
   type VideoRow,
 } from "./queries";
 import { DeleteVideoButton, VideoPlayer, VideoUploader } from "./video";
+import { BRAND } from "@/lib/brand";
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
@@ -400,7 +401,7 @@ function MilestoneList({ rows, edit }: { rows: MilestoneRow[]; edit?: { studentI
   if (rows.length === 0) {
     return (
       <Card>
-        <EmptyState icon={Flag} title="No milestones yet" description="Milestones are the goals your coach sets along the NUSA Journey." />
+        <EmptyState icon={Flag} title="No milestones yet" description={`Milestones are the goals your coach sets along the ${BRAND.journey}.`} />
       </Card>
     );
   }
@@ -829,7 +830,7 @@ export async function FamilyProgressPage({ access, portal, sp }: { access: Acces
   const multi = portal === "parent";
   const header = (
     <PageHeader
-      eyebrow={multi ? "Family" : "Your NUSA Journey"}
+      eyebrow={multi ? "Family" : `Your ${BRAND.journey}`}
       title={multi && kid ? `${kid.first_name}'s progress` : "My progress"}
       description="Lesson notes, assessments, milestones and swing videos from the academy."
     />

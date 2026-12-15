@@ -11,7 +11,7 @@ const keys = <T extends readonly { key: string }[]>(list: T) => list.map((x) => 
 const phone = z.string().regex(/^\+?[0-9 ()-]{7,20}$/, "Enter a valid phone number, e.g. +60 12-345 6789");
 
 // What a student or their guardian may change themselves. Status, links,
-// junior flag and the NUSA stage stay with the academy (database guards).
+// junior flag and the journey stage stay with the academy (database guards).
 const schema = z.object({
   id: z.guid(),
   first_name: z.string({ error: "Enter a first name" }).min(1, "Enter a first name").max(60),

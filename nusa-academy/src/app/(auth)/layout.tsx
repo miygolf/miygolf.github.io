@@ -1,7 +1,8 @@
 import { Logo } from "@/components/brand/logo";
-import { NUSA_STAGES } from "@/components/brand/stages";
+import { JOURNEY_STAGES } from "@/components/brand/stages";
 import Link from "next/link";
 import { academyName } from "@/lib/academy";
+import { BRAND } from "@/lib/brand";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -13,10 +14,10 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           <Logo onDark />
         </Link>
         <div className="mt-auto max-w-md">
-          <p className="text-xs font-medium uppercase tracking-[0.3em] text-silver">The NUSA Journey</p>
+          <p className="text-xs font-medium uppercase tracking-[0.3em] text-silver">The {BRAND.journey}</p>
           <h2 className="silver-text mt-3 text-4xl font-semibold leading-tight tracking-tight">Every golfer. One clear path.</h2>
           <ol className="mt-10 space-y-5">
-            {NUSA_STAGES.map((s, i) => (
+            {JOURNEY_STAGES.map((s, i) => (
               <li key={s.key} className="flex items-center gap-4">
                 <span className="grid h-10 w-10 place-items-center rounded-xl border border-steel bg-graphite text-sm font-semibold text-white">{s.letter}</span>
                 <span>

@@ -87,6 +87,8 @@ separate Supabase project** for NUSA — do not reuse another app's project.
 
 ## 5. Updating the database later
 
+(Riise Golf Academy gets the same update from GitHub, see section 11.)
+
 Each new phase adds files to `supabase/migrations/`. Apply **only the new files**, in
 order, in the SQL Editor (or `supabase db push` from a computer with the Supabase CLI).
 `setup_all.sql` is only for a brand-new empty project.
@@ -207,6 +209,54 @@ refuses when `DEMO_DB_URL` and `SUPABASE_DB_URL` point at the same project. Neve
 Files uploaded in the demo (receipts, videos) stay in its storage after a reset; the
 Supabase free plan allows 1 GB. A free project that is idle for a week may be paused:
 restore it from the Supabase dashboard.
+
+## 11. Another academy on the same code (Riise Golf Academy)
+
+The same code runs more than one academy. Each academy has **its own Supabase
+project** (its own students, payments and logins: nothing is shared) and **its own
+Vercel project**. One push to `main` updates every academy.
+
+`NEXT_PUBLIC_BRAND` picks the look and wording (see `src/lib/brand.ts`):
+
+| Value | Academy | Logo and colours | Journey |
+|---|---|---|---|
+| *(not set)* or `nusa` | Nusa Golf | black, white, silver | NUSA: Nurture · Understand · Strengthen · Achieve |
+| `riise` | Riise Golf Academy | RIISE logo, black and orange | RIISE: Refine · Inspire · Improve · Strengthen · Excel |
+
+Set up Riise Golf Academy like this:
+
+1. **Supabase:** a new project in the Riise account (region Singapore). Do not run
+   any SQL in it. Put its *Session pooler* connection string (with its password) in the
+   GitHub secret `RIISE_DB_URL`, then **Actions → Riise database → Run workflow**
+   (`.github/workflows/riise-db.yml`, `scripts/academy-db.sh`). The first run creates
+   every table and applies `supabase/brands/riise.sql` (academy name, RIISE Journey,
+   first stage Refine, receipts numbered `RIISE-2026-…`); after that it runs on every
+   push to `main` that adds a migration, so Riise gets database updates by itself. It
+   refuses any database that is not Riise's. (Without GitHub: paste
+   `supabase/setup_riise.sql` in the SQL Editor once instead, and later migrations by hand.)
+   Then steps 3–7 of section 1, with these values:
+   - Site URL `https://www.riisegolfacademy.com`; Redirect URLs `https://www.riisegolfacademy.com/**`
+     and `https://riisegolfacademy.com/**`.
+   - Email templates: the files in `supabase/templates/riise/` (orange RIISE header).
+   - SMTP sender name: `Riise Golf Academy`.
+2. **Vercel:** Add New → Project → the same repository, root directory `nusa-academy`,
+   with the Riise Supabase values and:
+
+   | Name | Value |
+   |---|---|
+   | `NEXT_PUBLIC_BRAND` | `riise` |
+   | `NEXT_PUBLIC_SITE_URL` | `https://www.riisegolfacademy.com` |
+   | `CRON_SECRET` | a new random text (not Nusa's) |
+   | `SMTP_*`, VAPID keys | as in section 2 (VAPID keys: make a new pair) |
+
+3. **Domain:** in the Riise Vercel project → Settings → Domains → add
+   `riisegolfacademy.com` and `www.riisegolfacademy.com` (the domain was bought at
+   Vercel, so DNS is set automatically). Make `www` the main one.
+4. **First Super Admin:** section 3, on the Riise project.
+
+Database updates (section 5) are still run by hand on Nusa Golf; the Riise
+workflow brings them to Riise.
+Riise has no user manual PDFs yet, so its guided tours do not offer one.
 
 ## Security notes
 
