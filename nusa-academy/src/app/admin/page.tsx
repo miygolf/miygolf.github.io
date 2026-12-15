@@ -8,12 +8,15 @@ import { LocationSummaryCard } from "@/features/overview/location-summary";
 import { OverviewCards } from "@/features/overview/overview-cards";
 import { getOverview, getSetupChecklist } from "@/features/overview/queries";
 import { requirePortal } from "@/lib/auth/access";
+import { refreshTidyCal } from "@/lib/tidycal/sync";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Academy overview" };
 
 export default async function AdminHome() {
   const access = await requirePortal("admin");
+  // Coaches' TidyCal pack bookings, so the figures below are current.
+  await refreshTidyCal(null, { maxAgeMinutes: 5, timeoutMs: 4000, limit: 20 });
   const [overview, checklist] = await Promise.all([getOverview(), getSetupChecklist()]);
   const first = access.full_name.split(" ")[0] || "there";
 

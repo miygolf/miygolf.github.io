@@ -19,6 +19,8 @@ import { ProfileForm } from "./profile-form";
 import { AppOnPhone } from "@/components/pwa/app-on-phone";
 import { pushConfigured, vapidPublicKey } from "@/lib/notify/push";
 import { BusyCalendarCard, type BusyStatus } from "@/features/calendar-feed/busy";
+import { TidyCalCard, type TidyCalBooking, type TidyCalStatus } from "@/features/tidycal/card";
+import { refreshTidyCal } from "@/lib/tidycal/sync";
 import { CalendarFeedCard } from "@/features/calendar-feed/card";
 import { LessonInvitesCard } from "@/features/calendar-feed/lesson-invites";
 import { CalendarInvitesCard } from "@/features/calendar-feed/invites";
@@ -39,6 +41,7 @@ export default async function AccountPage() {
   if (portals.length === 0) redirect("/account/pending");
 
   const supabase = await createClient();
+  if (access.coach_id) await refreshTidyCal([access.coach_id], { maxAgeMinutes: 5, timeoutMs: 5000 });
   const { data: lastTermsRow } = await (await createClient())
     .from("terms_acceptances")
     .select("accepted_at, terms_versions(version)")
@@ -61,6 +64,21 @@ export default async function AccountPage() {
     access.student_id || access.parent_id ? supabase.rpc("my_calendar_invites_enabled") : Promise.resolve({ data: false }),
   ]);
   const busyStatus = (busy as BusyStatus[] | null)?.[0] ?? null;
+  const [{ data: tidycal, error: tidycalError }, { data: tidycalRows }, { data: myLocations }, { data: programmeRows }] = access.coach_id
+    ? await Promise.all([
+        supabase.rpc("tidycal_link_status"),
+        supabase.rpc("my_tidycal_bookings", { p_limit: 30 }),
+        supabase.from("coach_locations").select("locations(id, name, is_active)").eq("coach_id", access.coach_id),
+        supabase.from("programmes").select("id, name").eq("is_active", true).order("sort_order"),
+      ])
+    : [{ data: null, error: null }, { data: null }, { data: null }, { data: null }];
+  const tidycalStatus = (tidycal as TidyCalStatus | null) ?? null;
+  // Until the database update for TidyCal is run, the card explains instead of offering a form that cannot work.
+  const tidycalReady = !tidycalError;
+  const tidycalLocations = ((myLocations ?? []) as unknown as { locations: { id: string; name: string; is_active: boolean } | null }[])
+    .map((r) => r.locations)
+    .filter((l): l is { id: string; name: string; is_active: boolean } => Boolean(l?.is_active))
+    .map((l) => ({ id: l.id, name: l.name }));
   const feedStatus = (feed as { created_at: string; last_fetched_at: string | null }[] | null)?.[0] ?? null;
   const flag = (k: string) => flags?.find((f) => f.key === k)?.value;
   const vapidKey = pushConfigured() && flag("notifications.push_enabled") !== false ? vapidPublicKey() : null;
@@ -128,6 +146,20 @@ export default async function AccountPage() {
               <CardHeader title="No double booking" description="Times you are busy in your own calendar cannot be booked here." />
               <CardBody>
                 <BusyCalendarCard status={busyStatus} />
+              </CardBody>
+            </Card>
+          )}
+          {access.coach_id && (
+            <Card id="tidycal">
+              <CardHeader title="Lesson packs from TidyCal" description="Bookings on your TidyCal pack page come off the client's pack here." />
+              <CardBody>
+                <TidyCalCard
+                  ready={tidycalReady}
+                  status={tidycalStatus}
+                  bookings={(tidycalRows as TidyCalBooking[] | null) ?? []}
+                  locations={tidycalLocations}
+                  programmes={(programmeRows as { id: string; name: string }[] | null) ?? []}
+                />
               </CardBody>
             </Card>
           )}

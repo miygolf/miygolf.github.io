@@ -5,6 +5,7 @@ import { processCalendarInvites } from "@/lib/notify/calendar-invites";
 import { processStudentInvites } from "@/lib/notify/student-invites";
 import { processOutbox, processStorageDeletions } from "@/lib/notify/outbox";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshTidyCal } from "@/lib/tidycal/sync";
 
 // Vercel Cron calls this once a day (see vercel.json) with
 // "Authorization: Bearer <CRON_SECRET>". Nobody else can run it.
@@ -37,7 +38,12 @@ export async function GET(request: Request) {
     const invites = await processCalendarInvites(50);
     const lessonInvites = await processStudentInvites(50);
     const busy = await refreshBusyTimes(null, { maxAgeMinutes: 30, timeoutMs: 15000, limit: 200 });
-    return NextResponse.json({ ok: true, jobs, delivery, files, invites, lessonInvites, busyCalendars: { read: busy.length, failed: busy.filter((b) => !b.ok).length } });
+    const tidycal = await refreshTidyCal(null, { maxAgeMinutes: 30, timeoutMs: 20000, limit: 100 });
+    return NextResponse.json({
+      ok: true, jobs, delivery, files, invites, lessonInvites,
+      busyCalendars: { read: busy.length, failed: busy.filter((b) => !b.ok).length },
+      tidycal: { read: tidycal.length, failed: tidycal.filter((t) => !t.ok).length },
+    });
   } catch (e) {
     return NextResponse.json({ ok: false, jobs, error: e instanceof Error ? e.message : "Delivery failed" }, { status: 500 });
   }

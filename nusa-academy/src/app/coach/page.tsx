@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/states";
 import { StatCard } from "@/components/ui/stat-card";
 import { requirePortal } from "@/lib/auth/access";
 import { createClient } from "@/lib/supabase/server";
+import { refreshTidyCal } from "@/lib/tidycal/sync";
 import { academyDayRange, formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Coach dashboard" };
@@ -22,6 +23,8 @@ export default async function CoachHome() {
   if (!access.coach_id) {
     return <Alert tone="warning" title="Coach profile inactive">Your coach profile is not active. Please contact the academy.</Alert>;
   }
+  // Lessons booked on the coach's TidyCal pack page (read again if older than a few minutes).
+  await refreshTidyCal([access.coach_id], { maxAgeMinutes: 5, timeoutMs: 4000 });
   const supabase = await createClient();
   const today = academyDayRange();
   const weekEnd = new Date(Date.parse(today.start) + 7 * 86400000).toISOString();
