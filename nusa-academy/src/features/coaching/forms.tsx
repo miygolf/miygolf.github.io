@@ -23,6 +23,7 @@ import {
 } from "./actions";
 import { ASSESSMENT_TYPES, CAMERA_ANGLES, CONSENT_METHODS, DIFFICULTY, DRILL_CATEGORIES, RATING_LABEL, STAGES, categoryLabel } from "./constants";
 import { BRAND } from "@/lib/brand";
+import { AiSwingDraft } from "./ai-draft";
 
 type Lesson = { id: string; starts_at: string; coach: string; programme: string };
 type Coach = { id: string; name: string; primary?: boolean };
@@ -771,9 +772,12 @@ export function StaffConsentForm({ studentId }: { studentId: string }) {
 export function VideoFeedbackForm({
   v,
   familyUpload,
+  ai = null,
 }: {
-  v: { id: string; coach_feedback: string | null; technical_observations: string | null; is_shared: boolean; title: string | null; camera_angle: string | null; club: string | null };
+  v: { id: string; storage_path: string; coach_feedback: string | null; technical_observations: string | null; is_shared: boolean; title: string | null; camera_angle: string | null; club: string | null };
   familyUpload: boolean;
+  /** This month's AI drafts, or null when AI drafts are not set up. */
+  ai?: { used: number; limit: number } | null;
 }) {
   const f = ids(useId());
   const { state, run, val, on, err } = useFormAction(videoFeedbackAction, {
@@ -784,10 +788,19 @@ export function VideoFeedbackForm({
     camera_angle: v.camera_angle,
     club: v.club,
   });
+  // The AI draft only fills these boxes; the coach edits and saves as usual.
+  const fill = (feedback: string, observations: string) => {
+    for (const [key, value] of [["feedback", feedback], ["observations", observations]] as const) {
+      const el = document.getElementById(f(key)) as HTMLTextAreaElement | null;
+      if (el) el.value = value;
+    }
+    document.getElementById(f("feedback"))?.focus();
+  };
   return (
     <form action={run} className="space-y-3" noValidate>
       <input type="hidden" name="id" value={v.id} />
       <FormMessage state={state} />
+      {ai && <AiSwingDraft videoId={v.id} path={v.storage_path} usage={ai} onUse={fill} />}
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Title" htmlFor={f("title")} error={err("title")}>
           <Input id={f("title")} name="title" defaultValue={val("title")} />
@@ -807,10 +820,10 @@ export function VideoFeedbackForm({
         </Field>
       </div>
       <Field label="Feedback for the student" htmlFor={f("feedback")} error={err("feedback")}>
-        <Textarea id={f("feedback")} name="feedback" rows={3} defaultValue={val("feedback")} />
+        <Textarea id={f("feedback")} name="feedback" rows={5} defaultValue={val("feedback")} />
       </Field>
       <Field label="Technical observations" htmlFor={f("observations")} error={err("observations")}>
-        <Textarea id={f("observations")} name="observations" rows={2} defaultValue={val("observations")} />
+        <Textarea id={f("observations")} name="observations" rows={3} defaultValue={val("observations")} />
       </Field>
       {familyUpload ? (
         <>

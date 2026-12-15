@@ -33,6 +33,9 @@ export default async function PrivacyPage() {
         <p>
           Only you, your coach(es), and academy staff whose role needs it. Parents and guardians see the records of the juniors
           linked to them. We do not sell personal data. Payment providers receive only what is needed to process a payment.
+          If your coach uses an AI draft for a swing video, a few still images from that video, without your name, are sent
+          to an AI service (Claude, by Anthropic) to help your coach write feedback. Your coach checks every draft before you
+          see it.
         </p>
         <h2>Junior golfers</h2>
         <p>

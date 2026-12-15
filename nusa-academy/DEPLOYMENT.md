@@ -293,6 +293,26 @@ Each academy (Nusa, Riise) is changed on its own:
    to their Contacts and Gmail "Never send it to Spam" filter, so calendar invites
    do not land in Spam.
 
+## 13. AI swing drafts (Claude)
+
+A coach opens a swing video, taps **AI draft** and gets a draft of the feedback
+(priority, swing phases, drills). The browser takes 10 still frames from the video;
+the server sends them, with no name, to Claude (Anthropic). The draft only fills the
+coach's feedback form: the student sees nothing until the coach edits and saves it.
+
+1. Anthropic Console (console.anthropic.com): an account for the academy, add credit,
+   and set a monthly **spend limit** (Settings → Limits). About USD 0.10 a draft.
+2. Console → API keys → Create key. Copy it straight into Vercel; never into chat or a file.
+3. Vercel (each academy's project) → Environment Variables: `ANTHROPIC_API_KEY`. Redeploy.
+   Without it the button stays hidden.
+4. Database: migration `20261220000100_ai_swing_drafts.sql` (Riise: applied by the
+   "Riise database" workflow; Nusa: run it in the SQL editor).
+5. App → Settings → Videos: **AI drafts a month** (default 300 for the whole academy,
+   0 turns it off). Failed drafts are not counted.
+
+Each draft is kept in `ai_swing_drafts` (who asked, tokens used, the draft), visible
+to the coach who asked and the Super Admin.
+
 ## Security notes
 
 - The secret key bypasses Row Level Security. It is read only in

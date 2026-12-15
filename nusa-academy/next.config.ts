@@ -47,6 +47,8 @@ const brand = process.env.NEXT_PUBLIC_BRAND === "riise" ? "riise" : null;
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // AI swing drafts send about ten still frames (JPEG) in one server action.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async rewrites() {
     if (!brand) return [];
     return {
