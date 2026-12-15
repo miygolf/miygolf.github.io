@@ -505,7 +505,6 @@ const staffSections = (role) => {
         steps: [
           '**Invite user** sends an email invitation for a manager, coach or other staff.',
           'Open a person to grant or remove roles, resend an invitation or suspend the account.',
-          '**Owner** is for the academy’s owner: the same portal and every power in it, including managers and permissions, but an Owner cannot grant or remove the Super Admin or Owner role, or change a Super Admin’s account. Only a Super Admin makes someone Owner, and after that nobody, not even a Super Admin, can change or suspend the Owner’s account in the app.',
         ],
       },
       {
@@ -555,7 +554,7 @@ const manager = {
 const admin = {
   title: 'Super Admin guide',
   intro:
-    'Everything a manager does, plus the academy’s set-up: programmes and prices, users and roles, permissions, settings and the audit log. The academy’s Owner uses this guide too.',
+    'Everything a manager does, plus the academy’s set-up: programmes and prices, users and roles, permissions, settings and the audit log.',
   sections: [start('Sign in with the Super Admin account.', 'Overview'), ...staffSections('admin'), account()],
 };
 

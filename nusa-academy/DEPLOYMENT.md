@@ -68,13 +68,23 @@ separate Supabase project** for NUSA — do not reuse another app's project.
 4. **Users & roles → Invite user** for managers and coaches. They receive an email,
    set a password and land in their portal.
 5. **Permissions**: review what managers may do.
-6. **Owner** (optional): for the academy's owner. In **Users & roles**, open the
-   person and add the **Owner** role (or invite them as Owner). An Owner opens the same
+6. **Owner** (optional, hidden): for the platform's owner. An Owner opens the same
    portal and holds every permission, managers and permissions included, but cannot
-   grant Super Admin or Owner, or change a Super Admin's account. Only a Super Admin
-   makes someone Owner, and from then on nobody changes that account in the app, not
-   even a Super Admin. To remove an Owner, use the Supabase **SQL Editor**:
+   grant Super Admin or change a Super Admin's account (unless also a Super Admin).
+   Only an Owner sees who the Owner is: to everyone else, the Super Admin included,
+   the account and the Owner role do not appear anywhere in the app (the Owner's
+   actions stay in the audit log as "System"). Nobody changes an Owner in the app.
+   The role is set and removed only in the Supabase **SQL Editor**; the person must
+   have an account first:
    ```sql
+   -- make Owner
+   insert into public.user_roles (user_id, role_id)
+   select p.id, r.id from public.profiles p, public.roles r
+   where lower(p.email) = lower('owner@example.com') and r.key = 'owner'
+   on conflict do nothing;
+   update public.profiles set status = 'active' where lower(email) = lower('owner@example.com');
+
+   -- remove Owner
    delete from public.user_roles
    where role_id = (select id from public.roles where key = 'owner')
      and user_id = (select id from public.profiles where lower(email) = lower('owner@example.com'));

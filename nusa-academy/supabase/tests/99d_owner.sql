@@ -1,6 +1,7 @@
 -- =============================================================================
 -- Owner role: every permission and the Super Admin portal, but no power over a
--- Super Admin; and no one (the Super Admin included) changes an Owner in the app.
+-- Super Admin; no one (the Super Admin included) changes an Owner in the app,
+-- and only an Owner sees who the Owner is. The role is set only in SQL.
 -- Rolled back at the end.
 -- People from suite 10: …01 Ada (Super Admin), …02 Mia (Manager), …03 Coach Aiman,
 -- …05 Sam (student). New here: …a1 Olivia, the Owner.
@@ -28,16 +29,26 @@ insert into public.role_permissions (role_id, permission_key)
 
 set local role authenticated;
 
--- A manager can never make an Owner.
+-- Nobody makes an Owner in the app: not a manager, not the Super Admin.
 select tests.login('a0000000-0000-0000-0000-000000000002');  -- Mia
 do $$ begin
   perform tests.assert(tests.refused($q$select public.grant_role('a0000000-0000-0000-0000-0000000000a1', 'owner')$q$),
                        'a manager cannot grant the Owner role');
 end $$;
-
--- The Super Admin makes Olivia the Owner.
 select tests.login('a0000000-0000-0000-0000-000000000001');  -- Ada
-select public.grant_role('a0000000-0000-0000-0000-0000000000a1', 'owner');
+do $$ begin
+  perform tests.assert(tests.refused($q$select public.grant_role('a0000000-0000-0000-0000-0000000000a1', 'owner')$q$),
+                       'the Super Admin cannot grant the Owner role');
+  perform tests.assert(not exists (select 1 from public.roles where key = 'owner'), 'the Owner role is not listed to the Super Admin');
+end $$;
+
+-- The Owner is set in the database (SQL Editor, as postgres).
+reset role;
+insert into public.user_roles (user_id, role_id)
+  select 'a0000000-0000-0000-0000-0000000000a1', id from public.roles where key = 'owner';
+-- (this also makes an audit entry about the Owner's profile)
+update public.profiles set status = 'active' where id = 'a0000000-0000-0000-0000-0000000000a1';
+set local role authenticated;
 
 select tests.login('a0000000-0000-0000-0000-0000000000a1');  -- Olivia
 do $$ begin
@@ -71,7 +82,7 @@ do $$ begin
   perform tests.assert(tests.refused($q$select public.set_profile_status('a0000000-0000-0000-0000-000000000001', 'suspended')$q$),
                        'the Owner cannot suspend the Super Admin');
   perform tests.assert(tests.refused($q$select public.revoke_role('a0000000-0000-0000-0000-0000000000a1', 'owner')$q$),
-                       'the Owner role is changed only by a Super Admin');
+                       'the Owner cannot remove their own Owner role in the app');
   perform tests.assert(tests.refused($q$select public.set_role_permission('owner', 'reports.generate', false)$q$),
                        'the Owner''s permissions cannot be narrowed');
   perform tests.assert(tests.refused($q$select public.set_role_permission('super_admin', 'reports.generate', false)$q$),
@@ -80,9 +91,11 @@ do $$ begin
   perform tests.assert((select status from public.profiles where id = 'a0000000-0000-0000-0000-000000000001') = 'active', 'Ada is still active');
 end $$;
 
--- Nobody touches the Owner in the app: not a manager, not the Super Admin.
+-- Nobody else sees the Owner or touches them in the app: not a manager, not the Super Admin.
 select tests.login('a0000000-0000-0000-0000-000000000002');  -- Mia
 do $$ begin
+  perform tests.assert(not exists (select 1 from public.profiles where id = 'a0000000-0000-0000-0000-0000000000a1'),
+                       'a manager does not see the Owner''s profile');
   perform tests.assert(tests.refused($q$select public.set_profile_status('a0000000-0000-0000-0000-0000000000a1', 'suspended')$q$),
                        'a manager cannot suspend the Owner');
   perform tests.assert(tests.refused($q$select public.revoke_role('a0000000-0000-0000-0000-0000000000a1', 'owner')$q$),
@@ -90,6 +103,24 @@ do $$ begin
 end $$;
 select tests.login('a0000000-0000-0000-0000-000000000001');  -- Ada
 do $$ begin
+  perform tests.assert(not exists (select 1 from public.profiles where id = 'a0000000-0000-0000-0000-0000000000a1'),
+                       'the Super Admin does not see the Owner''s profile');
+  perform tests.assert(not exists (select 1 from public.user_roles where user_id = 'a0000000-0000-0000-0000-0000000000a1'),
+                       'the Super Admin does not see the Owner''s roles');
+  perform tests.assert(not exists (select 1 from public.user_roles where role_id = (select id from public.roles r where r.key = 'owner')),
+                       'the Super Admin sees no Owner role assignment');
+  perform tests.assert(exists (select 1 from public.profiles where id = 'a0000000-0000-0000-0000-000000000003'),
+                       'the Super Admin still sees everyone else');
+  perform tests.assert(not exists (select 1 from public.audit_logs
+                         where (table_name = 'profiles' and record_id = 'a0000000-0000-0000-0000-0000000000a1')
+                            or (table_name = 'user_roles' and coalesce(new_data, old_data) ->> 'user_id' = 'a0000000-0000-0000-0000-0000000000a1')),
+                       'the Super Admin sees no audit entry about the Owner');
+  perform tests.assert(exists (select 1 from public.audit_logs where table_name = 'role_permissions'
+                                 and actor_id = 'a0000000-0000-0000-0000-0000000000a1'),
+                       'what the Owner did stays in the audit log');
+  perform tests.assert(not exists (select 1 from public.audit_logs a join public.profiles p on p.id = a.actor_id
+                                    where a.actor_id = 'a0000000-0000-0000-0000-0000000000a1'),
+                       '…with no name');
   perform tests.assert(tests.refused($q$select public.set_profile_status('a0000000-0000-0000-0000-0000000000a1', 'suspended')$q$),
                        'the Super Admin cannot suspend the Owner');
   perform tests.assert(tests.refused($q$select public.revoke_role('a0000000-0000-0000-0000-0000000000a1', 'owner')$q$),
@@ -98,17 +129,29 @@ do $$ begin
                        'the Super Admin cannot change the Owner''s roles');
   perform tests.assert(tests.refused($q$select public.grant_role('a0000000-0000-0000-0000-0000000000a1', 'coach')$q$),
                        'the Super Admin cannot add roles to the Owner');
-  perform tests.assert(app_private.user_has_role('a0000000-0000-0000-0000-0000000000a1', 'owner')
-                       and (select status from public.profiles where id = 'a0000000-0000-0000-0000-0000000000a1') = 'active',
-                       'Olivia is still an active Owner');
-  -- The Super Admin can still make someone else Owner (once).
-  perform public.grant_role('a0000000-0000-0000-0000-000000000005', 'owner');
-  perform tests.assert(app_private.user_has_role('a0000000-0000-0000-0000-000000000005', 'owner'), 'the Super Admin can make someone Owner');
+  perform tests.assert(app_private.user_has_role('a0000000-0000-0000-0000-0000000000a1', 'owner'), 'Olivia is still Owner');
 end $$;
+
+-- A second Owner, set in SQL.
+reset role;
+do $$ begin
+  perform tests.assert((select status from public.profiles where id = 'a0000000-0000-0000-0000-0000000000a1') = 'active',
+                       'Olivia is still active');
+end $$;
+insert into public.user_roles (user_id, role_id)
+  select 'a0000000-0000-0000-0000-000000000005', id from public.roles where key = 'owner';
+set local role authenticated;
 
 -- The Owner may change their own everyday roles, never their Owner role.
 select tests.login('a0000000-0000-0000-0000-0000000000a1');  -- Olivia
 do $$ begin
+  perform tests.assert(exists (select 1 from public.profiles where id = 'a0000000-0000-0000-0000-0000000000a1')
+                       and exists (select 1 from public.profiles where id = 'a0000000-0000-0000-0000-000000000005')
+                       and exists (select 1 from public.roles where key = 'owner'),
+                       'an Owner sees themself, the other Owner and the Owner role');
+  perform tests.assert(exists (select 1 from public.audit_logs where table_name = 'profiles'
+                                 and record_id = 'a0000000-0000-0000-0000-0000000000a1'),
+                       'an Owner sees the audit entries about Owners');
   perform public.grant_role('a0000000-0000-0000-0000-0000000000a1', 'coach');
   perform tests.assert(app_private.user_has_role('a0000000-0000-0000-0000-0000000000a1', 'coach'), 'the Owner can add Coach to themself');
   perform public.revoke_role('a0000000-0000-0000-0000-0000000000a1', 'coach');

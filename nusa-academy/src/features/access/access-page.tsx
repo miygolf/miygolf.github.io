@@ -9,7 +9,7 @@ import { PermissionToggle } from "./permission-toggle";
 
 const EDITABLE_ROLES = ["manager", "coach", "student", "parent"] as const;
 
-export async function AccessPage() {
+export async function AccessPage({ owner = false }: { owner?: boolean }) {
   const supabase = await createClient();
   const [{ data: roles }, { data: permissions }, { data: grants }] = await Promise.all([
     supabase.from("roles").select("id, key, name").order("sort_order"),
@@ -38,7 +38,7 @@ export async function AccessPage() {
               <TH>Permission</TH>
               <TH className="text-center">
                 <span className="inline-flex items-center gap-1">
-                  <Lock className="h-3 w-3" /> Super Admin &amp; Owner
+                  <Lock className="h-3 w-3" /> {owner ? "Super Admin & Owner" : "Super Admin"}
                 </span>
               </TH>
               {EDITABLE_ROLES.map((r) => (

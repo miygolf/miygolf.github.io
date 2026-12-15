@@ -87,7 +87,6 @@ export function InviteUserPanel({ viewer }: { viewer: RoleKey[] }) {
             {canGrantRole(viewer, "manager") && <option value="manager">Manager</option>}
             <option value="student">Student (adult)</option>
             <option value="parent">Parent / Guardian</option>
-            {canGrantRole(viewer, "owner") && <option value="owner">Owner</option>}
           </Select>
         </Field>
         <div className="flex justify-end gap-2 pt-1">

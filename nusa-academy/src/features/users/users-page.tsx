@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/utils";
 import { DEMO_MODE } from "@/lib/demo";
 import { revokeRoleAction, setStatusAction } from "./actions";
 import { GrantRoleForm, InviteUserPanel, ResendInvite } from "./components";
-import { ROLE_OPTIONS, canChangeRole, canChangeUser, canSetStatus } from "./roles";
+import { ROLE_OPTIONS, canChangeRole, canChangeUser, canSetStatus, visibleRoleOptions } from "./roles";
 import { listUsers } from "./queries";
 
 const ROLE_LABEL = Object.fromEntries(ROLE_OPTIONS.map((r) => [r.key, r.label])) as Record<string, string>;
@@ -42,7 +42,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
         </div>
         <Select name="role" defaultValue={searchParams.role ?? ""} aria-label="Filter by role" className="sm:w-52">
           <option value="">All roles</option>
-          {ROLE_OPTIONS.map((r) => (
+          {visibleRoleOptions(access.roles).map((r) => (
             <option key={r.key} value={r.key}>
               {r.label}
             </option>
