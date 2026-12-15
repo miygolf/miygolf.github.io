@@ -147,7 +147,8 @@ export function portalsForRoles(roles: RoleKey[]): Portal[] {
   return PORTAL_PRIORITY.filter((k) => PORTALS[k].roles.some((r) => roles.includes(r))).map((k) => PORTALS[k]);
 }
 
-/** The portal's name for this person: the Super Admin portal is "Owner" for an Owner. */
+/** The portal's name for this person: an Owner sees "Owner" (or "Super Admin & Owner"); only they see it. */
 export function portalLabel(portal: Portal, roles: RoleKey[]): string {
-  return portal.key === "admin" && !roles.includes("super_admin") ? "Owner" : portal.label;
+  if (portal.key !== "admin" || !roles.includes("owner")) return portal.label;
+  return roles.includes("super_admin") ? "Super Admin & Owner" : "Owner";
 }
