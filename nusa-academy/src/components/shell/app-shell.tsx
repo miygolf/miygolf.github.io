@@ -7,9 +7,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { GuidedTour } from "@/features/tour/guided-tour";
 import { TourHelpButton } from "@/features/tour/help-button";
 import { isTourKey } from "@/features/tour/steps";
-import { manualHref } from "@/features/tour/manual";
+import { manualLinks } from "@/features/tour/manual";
 import { academyName } from "@/lib/academy";
-import { PORTALS, portalsForRoles, type PortalKey } from "@/lib/auth/portals";
+import { PORTALS, portalLabel, portalsForRoles, type PortalKey } from "@/lib/auth/portals";
 import type { Access } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -39,7 +39,7 @@ export async function AppShell({ access, portal, children }: { access: Access; p
   const inBar = nav.filter((i) => i.mobile).slice(0, 4);
   const morePages = nav.filter((i) => !inBar.includes(i)).map((i) => i.label);
   const others = portalsForRoles(access.roles).filter((p) => p.key !== portal);
-  const roleLabel = current.label;
+  const roleLabel = portalLabel(current, access.roles);
 
   return (
     <div className="min-h-dvh lg:pl-72">
@@ -71,7 +71,7 @@ export async function AppShell({ access, portal, children }: { access: Access; p
                 {others.map((p) => (
                   <li key={p.key}>
                     <Link href={p.basePath} className="block rounded-xl px-3 py-2 text-sm text-silver hover:bg-steel hover:text-white">
-                      {p.label}
+                      {portalLabel(p, access.roles)}
                     </Link>
                   </li>
                 ))}
@@ -107,7 +107,7 @@ export async function AppShell({ access, portal, children }: { access: Access; p
               <div className="absolute right-0 z-40 mt-2 w-48 rounded-xl border border-steel bg-graphite p-1 shadow-[var(--shadow-pop)]">
                 {others.map((p) => (
                   <Link key={p.key} href={p.basePath} className="block rounded-lg px-3 py-2 text-sm text-silver hover:bg-steel hover:text-white">
-                    {p.label}
+                    {portalLabel(p, access.roles)}
                   </Link>
                 ))}
               </div>
@@ -130,7 +130,7 @@ export async function AppShell({ access, portal, children }: { access: Access; p
           academy={await academyName()}
           firstName={access.full_name.split(/\s+/)[0] ?? ""}
           morePages={morePages}
-          manual={manualHref(tour)}
+          manuals={manualLinks(tour)}
         />
       )}
     </div>

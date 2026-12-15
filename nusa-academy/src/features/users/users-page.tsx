@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/utils";
 import { DEMO_MODE } from "@/lib/demo";
 import { revokeRoleAction, setStatusAction } from "./actions";
 import { GrantRoleForm, InviteUserPanel, ResendInvite } from "./components";
-import { ROLE_OPTIONS } from "./roles";
+import { ROLE_OPTIONS, canChangeUser, canGrantRole, canSetStatus } from "./roles";
 import { listUsers } from "./queries";
 
 const ROLE_LABEL = Object.fromEntries(ROLE_OPTIONS.map((r) => [r.key, r.label])) as Record<string, string>;
@@ -25,7 +25,6 @@ const STATUS_TONE = { active: "success", invited: "info", suspended: "danger", a
 export async function UsersPage({ access, searchParams }: { access: Access; searchParams: { q?: string; role?: string } }) {
   const { users, error } = await listUsers(searchParams);
   const canManage = can(access, "users.manage");
-  const isSuper = access.roles.includes("super_admin");
   const notSetUp = canManage ? await neverSignedIn() : new Set<string>();
 
   return (
@@ -34,7 +33,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
         eyebrow="Users"
         title="Users & roles"
         description="Everyone with an account. Roles decide which portal and data a person can reach."
-        actions={canManage ? <InviteUserPanel canInviteManager={isSuper} /> : undefined}
+        actions={canManage ? <InviteUserPanel viewer={access.roles} /> : undefined}
       />
       <form className="mb-4 flex flex-col gap-2 sm:flex-row" role="search">
         <div className="relative flex-1">
@@ -63,6 +62,8 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
         )}
         {users.map((u) => {
           const self = u.id === access.user_id;
+          const editable = canManage && canChangeUser(access.roles, u.roles);
+          const statusEditable = canManage && !DEMO_MODE && !self && canSetStatus(access.roles, u.roles);
           return (
             <details key={u.id} className="group">
               <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 hover:bg-paper/60">
@@ -89,7 +90,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                   <div className="mt-2 flex flex-wrap gap-2">
                     {u.roles.length === 0 && <span className="text-sm text-slate">None — the person cannot open any portal.</span>}
                     {u.roles.map((r) =>
-                      canManage && !DEMO_MODE && (isSuper || (r !== "manager" && r !== "super_admin")) ? (
+                      editable && !DEMO_MODE && canGrantRole(access.roles, r) ? (
                         <ConfirmDialog
                           key={r}
                           trigger={`${ROLE_LABEL[r]} ✕`}
@@ -107,7 +108,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                       ),
                     )}
                   </div>
-                  {canManage && <div className="mt-3"><GrantRoleForm userId={u.id} existing={u.roles} canGrantAdmin={isSuper} /></div>}
+                  {editable && <div className="mt-3"><GrantRoleForm userId={u.id} existing={u.roles} viewer={access.roles} /></div>}
                 </div>
                 <div>
                   <p className="text-xs uppercase tracking-wider text-slate">Account</p>
@@ -125,7 +126,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                         <ResendInvite userId={u.id} invite={false} />
                       </div>
                     )}
-                    {canManage && !DEMO_MODE && !self && u.status !== "suspended" && (
+                    {statusEditable && u.status !== "suspended" && (
                       <ConfirmDialog
                         trigger={<><UserX className="h-4 w-4" /> Suspend</>}
                         title="Suspend this account?"
@@ -136,7 +137,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                         hidden={{ user_id: u.id, status: "suspended" }}
                       />
                     )}
-                    {canManage && !DEMO_MODE && !self && u.status === "suspended" && (
+                    {statusEditable && u.status === "suspended" && (
                       <ConfirmDialog
                         trigger="Reactivate"
                         title="Reactivate this account?"
@@ -146,6 +147,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                       />
                     )}
                     {!canManage && <p className="text-sm text-slate">View only.</p>}
+                    {canManage && !editable && <p className="text-sm text-slate">Only a Super Admin can change a Super Admin&apos;s account.</p>}
                   </div>
                 </div>
               </div>

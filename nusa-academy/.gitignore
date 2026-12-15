@@ -9,4 +9,4 @@ next-env.d.ts
 .vercel
 
 # User-manual screenshots (scripts/manual)
-scripts/manual/.shots
+scripts/manual/.shots*

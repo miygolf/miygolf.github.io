@@ -10,7 +10,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireAccess } from "@/lib/auth/access";
-import { PORTALS, portalsForRoles } from "@/lib/auth/portals";
+import { PORTALS, portalLabel, portalsForRoles } from "@/lib/auth/portals";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
 import { givePdpaConsent, withdrawConsent } from "./actions";
@@ -164,7 +164,7 @@ export default async function AccountPage() {
             <CardBody className="flex flex-wrap gap-2">
               {portals.map((p) => (
                 <Badge key={p.key} tone="dark">
-                  {PORTALS[p.key].label}
+                  {portalLabel(PORTALS[p.key], access.roles)}
                 </Badge>
               ))}
             </CardBody>

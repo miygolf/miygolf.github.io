@@ -7,7 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function setRolePermission(role: string, permission: string, granted: boolean): Promise<{ ok: boolean; error?: string }> {
   const access = await requireAccess();
-  if (!access.roles.includes("super_admin")) return { ok: false, error: "Only a Super Admin can change permissions." };
+  if (!access.roles.includes("super_admin") && !access.roles.includes("owner")) {
+    return { ok: false, error: "Only a Super Admin or the Owner can change permissions." };
+  }
   const parsed = z
     .object({ role: z.enum(["manager", "coach", "student", "parent"]), permission: z.string().regex(/^[a-z_]+\.[a-z_]+$/), granted: z.boolean() })
     .safeParse({ role, permission, granted });

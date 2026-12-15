@@ -38,7 +38,7 @@ export async function AccessPage() {
               <TH>Permission</TH>
               <TH className="text-center">
                 <span className="inline-flex items-center gap-1">
-                  <Lock className="h-3 w-3" /> Super Admin
+                  <Lock className="h-3 w-3" /> Super Admin &amp; Owner
                 </span>
               </TH>
               {EDITABLE_ROLES.map((r) => (

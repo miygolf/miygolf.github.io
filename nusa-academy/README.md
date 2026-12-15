@@ -2,8 +2,8 @@
 
 **Nurture · Understand · Strengthen · Achieve**
 
-Multi-location golf academy management: five role-based portals (Super Admin,
-Manager, Coach, Student, Parent/Guardian), bookings with database-level
+Multi-location golf academy management: five role-based portals (Super Admin and
+Owner, Manager, Coach, Student, Parent/Guardian), bookings with database-level
 double-booking protection, packages and lesson credits, MYR payments, coach
 remuneration, NUSA-Journey coaching records, drills, swing videos and notifications.
 

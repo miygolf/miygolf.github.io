@@ -24,7 +24,8 @@ export interface NavItem {
 export interface Portal {
   key: PortalKey;
   label: string;
-  role: RoleKey;
+  /** Roles that open this portal. */
+  roles: RoleKey[];
   basePath: `/${PortalKey}`;
   tagline: string;
   nav: NavItem[];
@@ -38,7 +39,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
   admin: {
     key: "admin",
     label: "Super Admin",
-    role: "super_admin",
+    roles: ["super_admin", "owner"],
     basePath: "/admin",
     tagline: "Academy command centre",
     nav: [
@@ -65,7 +66,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
   manager: {
     key: "manager",
     label: "Manager",
-    role: "manager",
+    roles: ["manager"],
     basePath: "/manager",
     tagline: "Academy operations",
     nav: [
@@ -91,7 +92,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
   coach: {
     key: "coach",
     label: "Coach",
-    role: "coach",
+    roles: ["coach"],
     basePath: "/coach",
     tagline: "Your coaching day",
     nav: [
@@ -107,7 +108,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
   student: {
     key: "student",
     label: "Student",
-    role: "student",
+    roles: ["student"],
     basePath: "/student",
     tagline: `Your ${BRAND.journey}`,
     nav: [
@@ -123,7 +124,7 @@ export const PORTALS: Record<PortalKey, Portal> = {
   parent: {
     key: "parent",
     label: "Parent / Guardian",
-    role: "parent",
+    roles: ["parent"],
     basePath: "/parent",
     tagline: "Your family's golf",
     nav: [
@@ -143,5 +144,10 @@ export const PORTALS: Record<PortalKey, Portal> = {
 export const PORTAL_PRIORITY: PortalKey[] = ["admin", "manager", "coach", "parent", "student"];
 
 export function portalsForRoles(roles: RoleKey[]): Portal[] {
-  return PORTAL_PRIORITY.filter((k) => roles.includes(PORTALS[k].role)).map((k) => PORTALS[k]);
+  return PORTAL_PRIORITY.filter((k) => PORTALS[k].roles.some((r) => roles.includes(r))).map((k) => PORTALS[k]);
+}
+
+/** The portal's name for this person: the Super Admin portal is "Owner" for an Owner. */
+export function portalLabel(portal: Portal, roles: RoleKey[]): string {
+  return portal.key === "admin" && !roles.includes("super_admin") ? "Owner" : portal.label;
 }

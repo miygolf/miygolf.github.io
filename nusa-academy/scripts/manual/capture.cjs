@@ -1,15 +1,16 @@
 // Screenshots for the user manuals, taken from the running app (local, with
 // scripts/manual/demo.cjs data). Each shot is a phone screen, cut to at most
 // MAX_H CSS pixels from the top of the page (or of a scrolled-to part).
-// Run: SHOTS_DIR=… node scripts/manual/capture.cjs [role…]
+// Run: [BRAND=riise] [SHOTS_DIR=…] node scripts/manual/capture.cjs [role…]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const { SHOTS } = require('./shots.cjs');
+const { BRAND } = require('./brands.cjs');
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const PASS = 'Test-pass-2026';
-const OUT = process.env.SHOTS_DIR || path.join(__dirname, '.shots');
+const OUT = process.env.SHOTS_DIR || BRAND.shots;
 const MAX_H = 1300;
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 

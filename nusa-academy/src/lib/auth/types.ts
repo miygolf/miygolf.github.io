@@ -1,4 +1,4 @@
-export type RoleKey = "super_admin" | "manager" | "coach" | "student" | "parent";
+export type RoleKey = "super_admin" | "owner" | "manager" | "coach" | "student" | "parent";
 
 export interface Access {
   user_id: string;

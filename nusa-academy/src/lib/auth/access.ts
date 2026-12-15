@@ -28,7 +28,7 @@ export async function requireAccess(): Promise<Access> {
 /** Guards a portal layout: the user must hold that portal's role. */
 export async function requirePortal(key: PortalKey): Promise<Access> {
   const access = await requireAccess();
-  if (!access.roles.includes(PORTALS[key].role)) redirect("/");
+  if (!PORTALS[key].roles.some((r) => access.roles.includes(r))) redirect("/");
   return access;
 }
 
