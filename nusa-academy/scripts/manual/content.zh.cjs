@@ -526,7 +526,7 @@ module.exports = (B) => {
           steps: [
             "**Invite user** 通过电邮邀请经理、教练或其他职员。",
             "打开某人可授予或移除角色、重发邀请或停用账户。",
-            "**Owner**（学院业主）：使用同一个门户，拥有其中所有权限，包括管理经理和权限设置；但 Owner 不能授予或移除 Super Admin 或 Owner 角色，也不能更改 Super Admin 的账户。只有 Super Admin 可以把某人设为 Owner。",
+            "**Owner**（学院业主）：使用同一个门户，拥有其中所有权限，包括管理经理和权限设置；但 Owner 不能授予或移除 Super Admin 或 Owner 角色，也不能更改 Super Admin 的账户。只有 Super Admin 可以把某人设为 Owner；设为 Owner 之后，任何人（包括 Super Admin）都不能在应用里更改或停用 Owner 的账户。",
           ],
         },
         {

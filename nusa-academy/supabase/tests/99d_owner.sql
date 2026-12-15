@@ -1,6 +1,7 @@
 -- =============================================================================
 -- Owner role: every permission and the Super Admin portal, but no power over a
--- Super Admin. Rolled back at the end.
+-- Super Admin; and no one (the Super Admin included) changes an Owner in the app.
+-- Rolled back at the end.
 -- People from suite 10: …01 Ada (Super Admin), …02 Mia (Manager), …03 Coach Aiman,
 -- …05 Sam (student). New here: …a1 Olivia, the Owner.
 -- =============================================================================
@@ -79,7 +80,7 @@ do $$ begin
   perform tests.assert((select status from public.profiles where id = 'a0000000-0000-0000-0000-000000000001') = 'active', 'Ada is still active');
 end $$;
 
--- A manager cannot touch the Owner; the Super Admin can.
+-- Nobody touches the Owner in the app: not a manager, not the Super Admin.
 select tests.login('a0000000-0000-0000-0000-000000000002');  -- Mia
 do $$ begin
   perform tests.assert(tests.refused($q$select public.set_profile_status('a0000000-0000-0000-0000-0000000000a1', 'suspended')$q$),
@@ -89,12 +90,38 @@ do $$ begin
 end $$;
 select tests.login('a0000000-0000-0000-0000-000000000001');  -- Ada
 do $$ begin
-  perform public.set_profile_status('a0000000-0000-0000-0000-0000000000a1', 'suspended');
-  perform tests.assert(not exists (select 1 from public.profiles where id = 'a0000000-0000-0000-0000-0000000000a1' and status = 'active'),
-                       'the Super Admin can suspend the Owner');
-  perform public.set_profile_status('a0000000-0000-0000-0000-0000000000a1', 'active');
-  perform public.revoke_role('a0000000-0000-0000-0000-0000000000a1', 'owner');
-  perform tests.assert(not app_private.user_has_role('a0000000-0000-0000-0000-0000000000a1', 'owner'), 'the Super Admin can remove the Owner role');
+  perform tests.assert(tests.refused($q$select public.set_profile_status('a0000000-0000-0000-0000-0000000000a1', 'suspended')$q$),
+                       'the Super Admin cannot suspend the Owner');
+  perform tests.assert(tests.refused($q$select public.revoke_role('a0000000-0000-0000-0000-0000000000a1', 'owner')$q$),
+                       'the Super Admin cannot remove the Owner role');
+  perform tests.assert(tests.refused($q$select public.grant_role('a0000000-0000-0000-0000-0000000000a1', 'super_admin')$q$),
+                       'the Super Admin cannot change the Owner''s roles');
+  perform tests.assert(tests.refused($q$select public.grant_role('a0000000-0000-0000-0000-0000000000a1', 'coach')$q$),
+                       'the Super Admin cannot add roles to the Owner');
+  perform tests.assert(app_private.user_has_role('a0000000-0000-0000-0000-0000000000a1', 'owner')
+                       and (select status from public.profiles where id = 'a0000000-0000-0000-0000-0000000000a1') = 'active',
+                       'Olivia is still an active Owner');
+  -- The Super Admin can still make someone else Owner (once).
+  perform public.grant_role('a0000000-0000-0000-0000-000000000005', 'owner');
+  perform tests.assert(app_private.user_has_role('a0000000-0000-0000-0000-000000000005', 'owner'), 'the Super Admin can make someone Owner');
+end $$;
+
+-- The Owner may change their own everyday roles, never their Owner role.
+select tests.login('a0000000-0000-0000-0000-0000000000a1');  -- Olivia
+do $$ begin
+  perform public.grant_role('a0000000-0000-0000-0000-0000000000a1', 'coach');
+  perform tests.assert(app_private.user_has_role('a0000000-0000-0000-0000-0000000000a1', 'coach'), 'the Owner can add Coach to themself');
+  perform public.revoke_role('a0000000-0000-0000-0000-0000000000a1', 'coach');
+  perform tests.assert(tests.refused($q$select public.revoke_role('a0000000-0000-0000-0000-000000000005', 'owner')$q$),
+                       'one Owner cannot remove another');
+end $$;
+
+-- In the database (SQL Editor, as postgres) an Owner can be removed.
+reset role;
+delete from public.user_roles where user_id = 'a0000000-0000-0000-0000-0000000000a1'
+  and role_id = (select id from public.roles where key = 'owner');
+do $$ begin
+  perform tests.assert(not app_private.user_has_role('a0000000-0000-0000-0000-0000000000a1', 'owner'), 'SQL removes an Owner');
 end $$;
 rollback;
 

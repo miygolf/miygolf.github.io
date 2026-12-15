@@ -11,8 +11,9 @@ export const ROLE_OPTIONS = [
 
 /**
  * What a person may change on others (the database checks the same rules):
- * only a Super Admin grants or removes Super Admin and Owner, or changes a Super
- * Admin's account; a Super Admin or an Owner grants or removes Manager.
+ * only a Super Admin grants Super Admin and Owner, or changes a Super Admin's
+ * account; a Super Admin or an Owner grants or removes Manager. Nobody changes
+ * an Owner in the app (an Owner may only change their own everyday roles).
  */
 export function canGrantRole(viewer: readonly RoleKey[], role: RoleKey): boolean {
   if (viewer.includes("super_admin")) return true;
@@ -22,13 +23,22 @@ export function canGrantRole(viewer: readonly RoleKey[], role: RoleKey): boolean
 }
 
 /** May the viewer change this person's roles at all? */
-export function canChangeUser(viewer: readonly RoleKey[], target: readonly RoleKey[]): boolean {
-  return viewer.includes("super_admin") || !target.includes("super_admin");
+export function canChangeUser(viewer: readonly RoleKey[], target: readonly RoleKey[], self = false): boolean {
+  if (target.includes("super_admin") && !viewer.includes("super_admin")) return false;
+  if (target.includes("owner") && !self) return false;
+  return true;
+}
+
+/** May the viewer grant or remove this role on this person? */
+export function canChangeRole(viewer: readonly RoleKey[], target: readonly RoleKey[], role: RoleKey, self = false): boolean {
+  if (target.includes("owner") && (role === "owner" || role === "super_admin")) return false;
+  return canChangeUser(viewer, target, self) && canGrantRole(viewer, role);
 }
 
 /** May the viewer suspend or reactivate this person? */
 export function canSetStatus(viewer: readonly RoleKey[], target: readonly RoleKey[]): boolean {
+  if (target.includes("owner")) return false;
   if (viewer.includes("super_admin")) return true;
-  if (target.includes("super_admin") || target.includes("owner")) return false;
+  if (target.includes("super_admin")) return false;
   return !target.includes("manager") || viewer.includes("owner");
 }

@@ -7,7 +7,7 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { grantRoleAction, inviteUserAction, resendInviteAction } from "./actions";
 import type { RoleKey } from "@/lib/auth/types";
-import { ROLE_OPTIONS, canGrantRole } from "./roles";
+import { ROLE_OPTIONS, canChangeRole, canGrantRole } from "./roles";
 
 /** For people who have not set up their account yet: a fresh invite link. */
 export function ResendInvite({ userId, invite }: { userId: string; invite: boolean }) {
@@ -23,9 +23,21 @@ export function ResendInvite({ userId, invite }: { userId: string; invite: boole
   );
 }
 
-export function GrantRoleForm({ userId, existing, viewer }: { userId: string; existing: string[]; viewer: RoleKey[] }) {
+export function GrantRoleForm({
+  userId,
+  existing,
+  viewer,
+  target,
+  self = false,
+}: {
+  userId: string;
+  existing: string[];
+  viewer: RoleKey[];
+  target: RoleKey[];
+  self?: boolean;
+}) {
   const [state, action] = useActionState(grantRoleAction, null);
-  const options = ROLE_OPTIONS.filter((r) => !existing.includes(r.key) && canGrantRole(viewer, r.key));
+  const options = ROLE_OPTIONS.filter((r) => !existing.includes(r.key) && canChangeRole(viewer, target, r.key, self));
   if (options.length === 0) return null;
   return (
     <form action={action} className="space-y-2">
