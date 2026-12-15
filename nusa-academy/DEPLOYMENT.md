@@ -279,6 +279,20 @@ Database updates (section 5) are still run by hand on Nusa Golf; the Riise
 workflow brings them to Riise.
 Riise has no user manual PDFs yet, so its guided tours do not offer one.
 
+## 12. Changing the academy's Gmail
+
+Each academy (Nusa, Riise) is changed on its own:
+
+1. New Gmail: turn on 2-Step Verification, then create an **App password**.
+2. Vercel (that academy's project) → Environment Variables: `SMTP_USER` = new Gmail,
+   `SMTP_PASS` = the App password (and `EMAIL_FROM` if it is set). Redeploy.
+3. Supabase (that academy's project) → Authentication → Emails → SMTP Settings:
+   Sender email, Username and Password.
+4. App → Settings: the academy email.
+5. Test Forgot password and Messages → Send test email. Coaches add the new address
+   to their Contacts and Gmail "Never send it to Spam" filter, so calendar invites
+   do not land in Spam.
+
 ## Security notes
 
 - The secret key bypasses Row Level Security. It is read only in
