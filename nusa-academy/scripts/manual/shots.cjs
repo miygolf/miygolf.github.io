@@ -22,6 +22,23 @@ const bookTo = (who, confirm) => async (page) => {
   }
 };
 
+/** Opens the buy dialog of the first package (after choosing the child, for a parent) and ticks the terms. */
+const buyDialog = (child) => async (page) => {
+  if (child && (await page.locator('main a[href*="student="]').count())) {
+    await page.locator('main a[href*="student="]').first().click();
+    await page.waitForLoadState('networkidle');
+  }
+  await page.locator('main button:has-text("Buy ")').first().click();
+  const dlg = page.locator('dialog[open]');
+  await dlg.waitFor();
+  await dlg.locator('input[name=terms_version_id]').check();
+};
+const termsShots = (role) => [
+  { id: 'buy-terms', path: `/${role}/packages/buy`, viewport: true, before: buyDialog(role === 'parent') },
+  { id: 'terms', path: '/terms' },
+  { id: 'account-terms', path: '/account', scrollTo: '[data-testid=account-terms]', height: 420 },
+];
+
 const staff = (base) => [
   { id: 'home', path: base, viewport: true },
   { id: 'more', path: base, viewport: true, before: openMore },
@@ -45,6 +62,7 @@ const staff = (base) => [
   { id: 'programmes', path: `${base}/programmes` },
   { id: 'users', path: `${base}/users` },
   { id: 'settings', path: `${base}/settings` },
+  { id: 'terms', path: `${base}/terms` },
   { id: 'audit', path: `${base}/audit` },
   { id: 'account', path: '/account' },
 ];
@@ -67,6 +85,7 @@ exports.SHOTS = {
       { id: 'profile', path: '/student/profile' },
       { id: 'account', path: '/account' },
       { id: 'notifications', path: '/notifications' },
+      ...termsShots('student'),
     ],
   },
   parent: {
@@ -85,6 +104,7 @@ exports.SHOTS = {
       { id: 'packages', path: '/parent/packages' },
       { id: 'profile', path: '/parent/profile' },
       { id: 'account', path: '/account' },
+      ...termsShots('parent'),
     ],
   },
   coach: {
@@ -103,7 +123,7 @@ exports.SHOTS = {
       { id: 'account', path: '/account' },
     ],
   },
-  manager: { email: 'mira@example.com', shots: staff('/manager').filter((s) => !['users', 'settings', 'audit', 'programmes'].includes(s.id)) },
+  manager: { email: 'mira@example.com', shots: staff('/manager').filter((s) => !['users', 'settings', 'terms', 'audit', 'programmes'].includes(s.id)) },
   admin: {
     email: 'ain@example.com',
     shots: [...staff('/admin'), { id: 'access', path: '/admin/access' }],
