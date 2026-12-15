@@ -6,7 +6,7 @@ export type NavIcon =
   | "overview" | "users" | "shield" | "audit" | "calendar" | "students"
   | "account" | "family" | "settings" | "coaches" | "locations" | "programmes"
   | "book" | "availability" | "requests" | "packages" | "payments" | "attendance" | "earnings"
-  | "drills" | "progress" | "practice" | "messages" | "reports" | "golfer" | "terms";
+  | "drills" | "progress" | "practice" | "messages" | "reports" | "golfer" | "terms" | "video";
 
 export interface NavItem {
   href: string;
@@ -16,6 +16,8 @@ export interface NavItem {
   permission?: string;
   /** Shown in the phone bottom bar (max 4; the rest sit under "More"). */
   mobile?: boolean;
+  /** A link to another site (opens in a new tab), e.g. the academy's video app. */
+  external?: boolean;
 }
 
 export interface Portal {

@@ -5,7 +5,7 @@ import { Checkbox, Input } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useFormAction } from "@/components/ui/use-form-action";
 import { saveSettingsAction } from "./actions";
-import { LIMITS, LOCKED, UNITS } from "./constants";
+import { LIMITS, LOCKED, OPTIONAL_TEXT, UNITS } from "./constants";
 
 export interface SettingItem {
   key: string;
@@ -51,7 +51,16 @@ export function SettingsGroupForm({ items }: { items: SettingItem[] }) {
                     {UNITS[i.key] && <span className="w-14 text-sm text-slate">{UNITS[i.key]}</span>}
                   </>
                 ) : (
-                  <Input id={id} name={id} defaultValue={val(id)} maxLength={120} className="h-10" />
+                  <Input
+                    id={id}
+                    name={id}
+                    defaultValue={val(id)}
+                    maxLength={OPTIONAL_TEXT[i.key]?.max ?? 120}
+                    placeholder={OPTIONAL_TEXT[i.key]?.placeholder}
+                    type={i.key === "videos.app_url" ? "url" : "text"}
+                    inputMode={i.key === "videos.app_url" ? "url" : undefined}
+                    className="h-10"
+                  />
                 )}
               </div>
             </li>

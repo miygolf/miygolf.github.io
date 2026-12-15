@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { useEffect, useState, type ComponentProps } from "react";
+import { ExternalLink, MoreHorizontal } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "@/lib/auth/portals";
 import { cn } from "@/lib/utils";
@@ -11,18 +11,25 @@ function isActive(pathname: string, href: string, isRoot: boolean) {
   return isRoot ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 }
 
+/** A menu link: an app page, or another site (the academy's video app) in a new tab. */
+function NavLink({ item, ...props }: { item: NavItem } & Omit<ComponentProps<"a">, "href">) {
+  if (item.external) return <a href={item.href} target="_blank" rel="noopener noreferrer" data-external="true" {...props} />;
+  return <Link href={item.href} {...props} />;
+}
+const OutIcon = () => <ExternalLink className="ml-auto h-3.5 w-3.5 opacity-60" aria-label="(opens in a new tab)" />;
+
 export function SidebarLinks({ items, rootHref }: { items: NavItem[]; rootHref: string }) {
   const pathname = usePathname();
   return (
     <ul className="space-y-0.5">
       {items.map((item) => {
         const Icon = NAV_ICONS[item.icon];
-        const active = isActive(pathname, item.href, item.href === rootHref);
+        const active = !item.external && isActive(pathname, item.href, item.href === rootHref);
         return (
           <li key={item.href}>
-            <Link
-              href={item.href}
-              data-tour={`nav:${item.href}`}
+            <NavLink
+              item={item}
+              data-tour={item.external ? undefined : `nav:${item.href}`}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition",
@@ -31,7 +38,8 @@ export function SidebarLinks({ items, rootHref }: { items: NavItem[]; rootHref: 
             >
               <Icon className={cn("h-4 w-4", active ? "text-ink" : "text-silver/80 group-hover:text-white")} aria-hidden="true" />
               {item.label}
-            </Link>
+              {item.external && <OutIcon />}
+            </NavLink>
           </li>
         );
       })}
@@ -51,7 +59,7 @@ export function BottomNav({ items, rootHref }: { items: NavItem[]; rootHref: str
   const inMore = [...rest, account];
   const useMore = rest.length > 0;
   const bar = useMore ? shown : [...shown, account];
-  const moreActive = inMore.some((i) => isActive(pathname, i.href, false));
+  const moreActive = inMore.some((i) => !i.external && isActive(pathname, i.href, false));
   const cols = bar.length + (useMore ? 1 : 0);
 
   const cell = (active: boolean) =>
@@ -73,11 +81,11 @@ export function BottomNav({ items, rootHref }: { items: NavItem[]; rootHref: str
           <ul className="grid grid-cols-2 gap-1">
             {inMore.map((item) => {
               const Icon = NAV_ICONS[item.icon];
-              const active = isActive(pathname, item.href, false);
+              const active = !item.external && isActive(pathname, item.href, false);
               return (
                 <li key={item.href}>
-                  <Link
-                    href={item.href}
+                  <NavLink
+                    item={item}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "flex items-center gap-3 rounded-xl px-3 py-3 text-sm",
@@ -86,7 +94,8 @@ export function BottomNav({ items, rootHref }: { items: NavItem[]; rootHref: str
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     {item.label}
-                  </Link>
+                    {item.external && <OutIcon />}
+                  </NavLink>
                 </li>
               );
             })}
