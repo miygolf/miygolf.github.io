@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth/access";
 import { failed, invalid, type ActionState } from "@/lib/errors";
 import { checked, text } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
+import { readCoachVideoApp } from "@/features/video-app/schema";
 
 const PERM = "coaches.manage";
 const refresh = () => revalidatePath("/", "layout");
@@ -38,8 +39,10 @@ export async function updateCoachAction(_prev: ActionState, fd: FormData): Promi
       is_active: checked(fd, "is_active"),
     });
     if (!parsed.success) return invalid(parsed.error.issues, fd);
+    const videoApp = readCoachVideoApp(fd);
+    if (!videoApp.success) return invalid(videoApp.error.issues, fd);
     const supabase = await createClient();
-    const { error } = await supabase.from("coaches").update(parsed.data).eq("id", id);
+    const { error } = await supabase.from("coaches").update({ ...parsed.data, ...videoApp.data }).eq("id", id);
     if (error) return failed(error, fd);
     refresh();
     return { ok: true, message: "Coach saved." };

@@ -23,6 +23,8 @@ import { CalendarFeedCard } from "@/features/calendar-feed/card";
 import { LessonInvitesCard } from "@/features/calendar-feed/lesson-invites";
 import { CalendarInvitesCard } from "@/features/calendar-feed/invites";
 import { emailConfigured, mailbox, senderAddress } from "@/lib/notify/channels";
+import { MyVideoAppCard } from "@/features/video-app/card";
+import { academyVideoApp } from "@/lib/video-app";
 
 export const metadata: Metadata = { title: "My account" };
 
@@ -47,7 +49,7 @@ export default async function AccountPage() {
     .limit(1)
     .maybeSingle();
   const lastTerms = lastTermsRow as unknown as { accepted_at: string; terms_versions: { version: number } | null } | null;
-  const [{ data: profile }, { data: consents }, { data: flags }, { data: feed }, { data: invitesOn }, { data: busy }, { data: lessonInvitesOn }] = await Promise.all([
+  const [{ data: profile }, { data: consents }, { data: flags }, { data: feed }, { data: invitesOn }, { data: busy }, { data: lessonInvitesOn }, { data: myVideoApp }, academyApp] = await Promise.all([
     supabase.from("profiles").select("full_name, email, phone, preferred_language, notify_email, notify_whatsapp").eq("id", access.user_id).single(),
     supabase
       .from("consent_records")
@@ -59,6 +61,10 @@ export default async function AccountPage() {
     access.coach_id ? supabase.rpc("calendar_invites_enabled") : Promise.resolve({ data: false }),
     access.coach_id ? supabase.rpc("busy_calendar_status") : Promise.resolve({ data: null }),
     access.student_id || access.parent_id ? supabase.rpc("my_calendar_invites_enabled") : Promise.resolve({ data: false }),
+    access.coach_id
+      ? supabase.from("coaches").select("video_app_name, video_app_url").eq("id", access.coach_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    access.coach_id ? academyVideoApp() : Promise.resolve(null),
   ]);
   const busyStatus = (busy as BusyStatus[] | null)?.[0] ?? null;
   const feedStatus = (feed as { created_at: string; last_fetched_at: string | null }[] | null)?.[0] ?? null;
@@ -128,6 +134,14 @@ export default async function AccountPage() {
               <CardHeader title="No double booking" description="Times you are busy in your own calendar cannot be booked here." />
               <CardBody>
                 <BusyCalendarCard status={busyStatus} />
+              </CardBody>
+            </Card>
+          )}
+          {access.coach_id && (
+            <Card id="video-app">
+              <CardHeader title="Swing video app" description="Your own profile in CoachNow, Skillest or a similar app." />
+              <CardBody>
+                <MyVideoAppCard initial={{ video_app_name: myVideoApp?.video_app_name ?? null, video_app_url: myVideoApp?.video_app_url ?? null }} academy={academyApp} />
               </CardBody>
             </Card>
           )}

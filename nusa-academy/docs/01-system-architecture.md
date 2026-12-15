@@ -121,6 +121,14 @@ Coaches, students and parents then get a menu tab that opens the link in a new
 browser tab; nothing is sent to that app. The database accepts only an
 `https://` link (or nothing, which hides the tab). In-app video upload stays.
 
+Each coach can also have their own profile link (`coaches.video_app_name`,
+`coaches.video_app_url`, same https-only check), set by the coach in My account
+or by staff on the coach's page. The tab then points to: for a coach, their own
+link; for a student or parent, the link of each assigned coach (primary first),
+using the academy link for a coach without one. One link opens directly; more
+than one opens `/student/video-app` (or `/parent/video-app`), a list with one
+button per coach.
+
 ### 3.4 Background work (built in Phase 6)
 
 * `notification_outbox` rows are created by a trigger on `notifications`. The

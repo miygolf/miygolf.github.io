@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { useFormAction } from "@/components/ui/use-form-action";
 import { addCoachLocationAction, updateCoachAction } from "./actions";
 import type { CoachRow } from "./queries";
+import { VideoAppFields } from "@/features/video-app/fields";
 
 export function CoachForm({ coach, readOnly }: { coach: CoachRow; readOnly?: boolean }) {
   const { state, run, val, on, err } = useFormAction(updateCoachAction, {
@@ -39,6 +40,13 @@ export function CoachForm({ coach, readOnly }: { coach: CoachRow; readOnly?: boo
         <Field label="Certifications (optional)" htmlFor="certifications">
           <Input id="certifications" name="certifications" defaultValue={val("certifications")} />
         </Field>
+        <section aria-labelledby="coach-video-app" className="space-y-3">
+          <div>
+            <h3 id="coach-video-app" className="text-sm font-semibold">Swing video app (optional)</h3>
+            <p className="text-xs text-slate">The coach&apos;s own profile link. Their students get a menu tab to it. Empty: the academy&apos;s link (Settings → Swing videos).</p>
+          </div>
+          <VideoAppFields val={val} err={err} />
+        </section>
         <div className="space-y-3 rounded-xl border border-mist bg-paper/60 p-4">
           <Checkbox
             name="auto_booking_enabled"
