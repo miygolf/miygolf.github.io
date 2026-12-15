@@ -43,3 +43,12 @@ export const LIMITS: Record<string, [number, number]> = {
   "privacy.video_removal_days": [0, 365],
   "data.audit_retention_months": [12, 120],
 };
+
+/** Text settings that may be left empty (empty turns the feature off), with their longest length. */
+export const OPTIONAL_TEXT: Record<string, { max: number; placeholder: string }> = {
+  "videos.app_name": { max: 30, placeholder: "e.g. CoachNow" },
+  "videos.app_url": { max: 300, placeholder: "https://…" },
+};
+
+/** The outside video app link: https only, no spaces or quotes (the database checks the same). */
+export const VIDEO_APP_URL = /^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]{2,5})?(\/[^\s"<>\\]*)?$/;

@@ -115,6 +115,12 @@ proxy.ts        (Next 16 "middleware") refreshes the session cookie and guards r
 Video uploads use resumable (TUS) upload from the phone, 500 MB limit per file
 (configurable), MP4/MOV/WebM only, with client-side size check before upload.
 
+An academy that also uses an outside video app (CoachNow, Skillest…) sets its
+name and link in Settings → Swing videos (`videos.app_name`, `videos.app_url`).
+Coaches, students and parents then get a menu tab that opens the link in a new
+browser tab; nothing is sent to that app. The database accepts only an
+`https://` link (or nothing, which hides the tab). In-app video upload stays.
+
 ### 3.4 Background work (built in Phase 6)
 
 * `notification_outbox` rows are created by a trigger on `notifications`. The

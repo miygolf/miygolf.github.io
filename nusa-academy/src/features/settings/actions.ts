@@ -4,7 +4,7 @@ import { ACADEMY_NAME_TAG } from "@/lib/academy";
 import { requirePermission } from "@/lib/auth/access";
 import { echo, friendlyError, type ActionState } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
-import { LIMITS, LOCKED } from "./constants";
+import { LIMITS, LOCKED, OPTIONAL_TEXT, VIDEO_APP_URL } from "./constants";
 
 /**
  * Saves one group of settings. Each value keeps its type (the database
@@ -33,7 +33,15 @@ export async function saveSettingsAction(_prev: ActionState, fd: FormData): Prom
         value = n;
       } else {
         const t = typeof raw === "string" ? raw.trim() : "";
-        if (!t || t.length > 120) return { ok: false, error: `${row.key}: enter a value (up to 120 characters).`, values: echo(fd) };
+        const optional = OPTIONAL_TEXT[row.key];
+        if (optional) {
+          if (t.length > optional.max) return { ok: false, error: `${row.key}: up to ${optional.max} characters.`, values: echo(fd) };
+        } else if (!t || t.length > 120) {
+          return { ok: false, error: `${row.key}: enter a value (up to 120 characters).`, values: echo(fd) };
+        }
+        if (row.key === "videos.app_url" && t && !VIDEO_APP_URL.test(t)) {
+          return { ok: false, error: "Video app link: enter a full https:// address, for example https://app.coachnow.io", values: echo(fd) };
+        }
         value = t;
       }
       if (JSON.stringify(value) !== JSON.stringify(row.value)) changes.push({ key: row.key, value });

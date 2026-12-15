@@ -13,6 +13,7 @@ import { PORTALS, portalsForRoles, type PortalKey } from "@/lib/auth/portals";
 import type { Access } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { videoAppNavItem } from "@/lib/video-app";
 import { BottomNav, SidebarLinks } from "./nav-links";
 import { NetworkStatus } from "./network-status";
 import { NotificationBell } from "./notification-bell";
@@ -28,6 +29,11 @@ export async function AppShell({ access, portal, children }: { access: Access; p
     tourSeen = Boolean(data) || Boolean(error);
   }
   const nav = current.nav.filter((i) => !i.permission || access.permissions.includes(i.permission));
+  // Coaches, students and parents also get the academy's outside video app, when one is set.
+  if (portal === "coach" || portal === "student" || portal === "parent") {
+    const videoApp = await videoAppNavItem();
+    if (videoApp) nav.push(videoApp);
+  }
   // The pages under "More" on a phone (as BottomNav splits them), named in the staff tours.
   const inBar = nav.filter((i) => i.mobile).slice(0, 4);
   const morePages = nav.filter((i) => !inBar.includes(i)).map((i) => i.label);

@@ -55,6 +55,8 @@ const terms = (who) => ({
   ],
 });
 
+const VIDEO_APP = 'If the academy also uses a video app such as CoachNow or Skillest, the menu has a tab with its name (under **More** on a phone). It opens that app in a new tab; this app stays open.';
+
 const calendar = '**Lessons in my calendar**: turn it on and each lesson you book is emailed as a calendar invitation, so it appears in Google Calendar (or any calendar) by itself. Moved lessons move and cancelled ones disappear. If nothing arrives, look in your Spam folder and mark the email as not spam.';
 
 // ------------------------------------------------------------------ student
@@ -120,6 +122,7 @@ const student = {
         '**Lesson notes**: objectives, what the coach saw, technical feedback, what to practise and your progress, lesson by lesson.',
         '**Assessments**: your scores per skill, strengths, what to work on and your goals.',
         '**Videos**: swing videos from your lessons, to watch on your phone.',
+        VIDEO_APP,
       ],
     },
     {
@@ -205,6 +208,7 @@ const parent = {
       steps: [
         '**Journey**: their NUSA stage and milestones.',
         '**Lesson notes**, **Assessments** and **Videos** from their coach.',
+        VIDEO_APP,
       ],
     },
     {
@@ -279,6 +283,7 @@ const coach = {
         '**Milestones**: **Add a milestone** with a target date; tick it when reached (the student is told).',
         '**Drills**: **Assign a drill** from the library with instructions, repetitions and a due date. You see each practice the student logs and can review it.',
         '**Videos**: **Upload a swing video** (only for students with video consent). Videos play in the app only.',
+        VIDEO_APP,
       ],
     },
     {
@@ -505,7 +510,9 @@ const staffSections = (role) => {
         title: 'Settings',
         shots: ['settings'],
         lead: 'Academy-wide rules: the academy name, booking notice and how far ahead people can book, cancellation and no-show rules, the privacy notice version and data clean-up. Every change is recorded in the audit log.',
-        steps: [],
+        steps: [
+          '**Swing videos → video app**: to give coaches, students and parents a menu tab for an outside video app (for example CoachNow), enter its name and its full https:// link and tap **Save**. Empty the link to remove the tab. Videos uploaded in this app are not affected.',
+        ],
       },
       {
         title: 'Terms & Conditions',
