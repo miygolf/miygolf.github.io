@@ -71,8 +71,14 @@ separate Supabase project** for NUSA — do not reuse another app's project.
 6. **Owner** (optional): for the academy's owner. In **Users & roles**, open the
    person and add the **Owner** role (or invite them as Owner). An Owner opens the same
    portal and holds every permission, managers and permissions included, but cannot
-   grant or remove the Super Admin or Owner role, or change a Super Admin's account.
-   Only a Super Admin makes or removes an Owner.
+   grant Super Admin or Owner, or change a Super Admin's account. Only a Super Admin
+   makes someone Owner, and from then on nobody changes that account in the app, not
+   even a Super Admin. To remove an Owner, use the Supabase **SQL Editor**:
+   ```sql
+   delete from public.user_roles
+   where role_id = (select id from public.roles where key = 'owner')
+     and user_id = (select id from public.profiles where lower(email) = lower('owner@example.com'));
+   ```
 
 ## 4. Before inviting real students
 

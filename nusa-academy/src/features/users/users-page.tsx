@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/utils";
 import { DEMO_MODE } from "@/lib/demo";
 import { revokeRoleAction, setStatusAction } from "./actions";
 import { GrantRoleForm, InviteUserPanel, ResendInvite } from "./components";
-import { ROLE_OPTIONS, canChangeUser, canGrantRole, canSetStatus } from "./roles";
+import { ROLE_OPTIONS, canChangeRole, canChangeUser, canSetStatus } from "./roles";
 import { listUsers } from "./queries";
 
 const ROLE_LABEL = Object.fromEntries(ROLE_OPTIONS.map((r) => [r.key, r.label])) as Record<string, string>;
@@ -62,7 +62,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
         )}
         {users.map((u) => {
           const self = u.id === access.user_id;
-          const editable = canManage && canChangeUser(access.roles, u.roles);
+          const editable = canManage && canChangeUser(access.roles, u.roles, self);
           const statusEditable = canManage && !DEMO_MODE && !self && canSetStatus(access.roles, u.roles);
           return (
             <details key={u.id} className="group">
@@ -90,7 +90,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                   <div className="mt-2 flex flex-wrap gap-2">
                     {u.roles.length === 0 && <span className="text-sm text-slate">None — the person cannot open any portal.</span>}
                     {u.roles.map((r) =>
-                      editable && !DEMO_MODE && canGrantRole(access.roles, r) ? (
+                      editable && !DEMO_MODE && canChangeRole(access.roles, u.roles, r, self) ? (
                         <ConfirmDialog
                           key={r}
                           trigger={`${ROLE_LABEL[r]} ✕`}
@@ -108,7 +108,7 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                       ),
                     )}
                   </div>
-                  {editable && <div className="mt-3"><GrantRoleForm userId={u.id} existing={u.roles} viewer={access.roles} /></div>}
+                  {editable && <div className="mt-3"><GrantRoleForm userId={u.id} existing={u.roles} viewer={access.roles} target={u.roles} self={self} /></div>}
                 </div>
                 <div>
                   <p className="text-xs uppercase tracking-wider text-slate">Account</p>
@@ -147,7 +147,13 @@ export async function UsersPage({ access, searchParams }: { access: Access; sear
                       />
                     )}
                     {!canManage && <p className="text-sm text-slate">View only.</p>}
-                    {canManage && !editable && <p className="text-sm text-slate">Only a Super Admin can change a Super Admin&apos;s account.</p>}
+                    {canManage && !editable && (
+                      <p className="text-sm text-slate">
+                        {u.roles.includes("owner")
+                          ? "The Owner’s account cannot be changed in the app."
+                          : "Only a Super Admin can change a Super Admin’s account."}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
