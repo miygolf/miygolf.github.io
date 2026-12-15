@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { GuidedTour } from "@/features/tour/guided-tour";
 import { TourHelpButton } from "@/features/tour/help-button";
 import { isTourKey } from "@/features/tour/steps";
-import { manualHref } from "@/features/tour/manual";
+import { manualLinks } from "@/features/tour/manual";
 import { academyName } from "@/lib/academy";
 import { PORTALS, portalsForRoles, type PortalKey } from "@/lib/auth/portals";
 import type { Access } from "@/lib/auth/types";
@@ -130,7 +130,7 @@ export async function AppShell({ access, portal, children }: { access: Access; p
           academy={await academyName()}
           firstName={access.full_name.split(/\s+/)[0] ?? ""}
           morePages={morePages}
-          manual={manualHref(tour)}
+          manuals={manualLinks(tour)}
         />
       )}
     </div>

@@ -5,6 +5,7 @@ import { FileText, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { markTourSeenAction } from "./actions";
 import { TOUR_EVENT } from "./help-button";
+import type { ManualLink } from "./manual";
 import { tourSteps, type TourKey, type TourStep } from "./steps";
 
 type Box = { top: number; left: number; width: number; height: number };
@@ -34,7 +35,7 @@ export function GuidedTour({
   academy,
   firstName,
   morePages,
-  manual,
+  manuals = [],
 }: {
   tour: TourKey;
   home: string;
@@ -43,8 +44,8 @@ export function GuidedTour({
   firstName: string;
   /** Staff portals: names of the pages under "More" that this person can open. */
   morePages?: string[];
-  /** Link to this portal's user manual (PDF), offered on the last step. */
-  manual?: string;
+  /** This portal's user manuals (PDF, one per language), offered on the last step. */
+  manuals?: ManualLink[];
 }) {
   const morePagesKey = morePages?.join("|") ?? "";
   const allSteps = useMemo(
@@ -232,17 +233,20 @@ export function GuidedTour({
         <p id="tour-body" className="mt-1.5 text-sm leading-relaxed text-slate">
           {step.body}
         </p>
-        {last && manual && (
-          <a
-            href={manual}
-            target="_blank"
-            rel="noopener"
-            data-testid="tour-manual"
-            className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-ink underline underline-offset-4"
-          >
-            <FileText className="h-4 w-4" aria-hidden="true" /> Download the full user manual (PDF)
-          </a>
-        )}
+        {last &&
+          manuals.map((m, i) => (
+            <a
+              key={m.href}
+              href={m.href}
+              lang={m.lang}
+              target="_blank"
+              rel="noopener"
+              data-testid={i === 0 ? "tour-manual" : `tour-manual-${m.lang}`}
+              className="mt-3 flex items-center gap-2 text-sm font-medium text-ink underline underline-offset-4"
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" /> {m.label}
+            </a>
+          ))}
         <div className="mt-4 flex items-center gap-1" aria-hidden="true">
           {steps.map((_, i) => (
             <span key={i} className={cn("h-1.5 rounded-full transition-all", i === index ? "w-5 bg-ink" : "w-1.5 bg-mist")} />

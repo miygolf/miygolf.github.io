@@ -11,6 +11,8 @@ export type BrandId = "nusa" | "riise";
 
 export type Stage = { key: string; letter: string; name: string; line: string };
 
+export type ManualLang = "en" | "zh";
+
 export type Brand = {
   id: BrandId;
   defaultName: string;
@@ -30,6 +32,8 @@ export type Brand = {
   fileSlug: string;
   /** Manual PDFs in /public/manual, or null when this academy has none yet. */
   manualPrefix: string | null;
+  /** Languages the manuals come in; the first is the default (file without a suffix), others end in -<lang>. */
+  manualLangs: readonly ManualLang[];
 };
 
 const NUSA: Brand = {
@@ -49,6 +53,7 @@ const NUSA: Brand = {
   uidDomain: "nusa-golf-academy",
   fileSlug: "nusa",
   manualPrefix: "nusa-golf",
+  manualLangs: ["en"],
 };
 
 const RIISE: Brand = {
@@ -68,7 +73,8 @@ const RIISE: Brand = {
   iconDir: "/brands/riise",
   uidDomain: "riise-golf-academy",
   fileSlug: "riise",
-  manualPrefix: null,
+  manualPrefix: "riise-golf",
+  manualLangs: ["en", "zh"],
 };
 
 export const BRANDS: Record<BrandId, Brand> = { nusa: NUSA, riise: RIISE };

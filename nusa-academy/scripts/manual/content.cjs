@@ -1,8 +1,12 @@
 // The words of the user manuals, one per portal. Each section shows one or more
 // screenshots (ids from shots.cjs) next to what the screen is for and how to use it.
 // Keep it in step with the app: names in **bold** are the app's own labels.
+// The Chinese manuals (content.zh.cjs) follow the same sections and pictures.
+// B: the academy (brands.cjs).
 
-const SITE = 'www.nusagolf.com';
+module.exports = (B) => {
+const SITE = B.site;
+const N = B.stages.length === 5 ? 'five' : 'four';
 
 const start = (who, home, shots = ['more']) => ({
   title: 'Getting started',
@@ -64,15 +68,15 @@ const calendar = '**Lessons in my calendar**: turn it on and each lesson you boo
 const student = {
   title: 'Student guide',
   intro:
-    'Book lessons, follow your NUSA Journey, practise what your coach sets and pay for packages, all from your phone. This guide walks through every page of the student app.',
+    `Book lessons, follow your ${B.short} Journey, practise what your coach sets and pay for packages, all from your phone. This guide walks through every page of the student app.`,
   sections: [
     start('Your account is created when you sign up on the website (or the academy creates it for you).', 'My journey', ['home', 'more']),
     {
       title: 'My journey (home)',
       shots: ['home-full'],
-      lead: 'Your home page shows where you are on the NUSA Journey and what is coming up.',
+      lead: `Your home page shows where you are on the ${B.short} Journey and what is coming up.`,
       steps: [
-        'The four stages, **Nurture, Understand, Strengthen, Achieve**, show your stage. Your coach moves you up as your game grows.',
+        `The ${N} stages, **${B.stages.join(', ')}**, show your stage. Your coach moves you up as your game grows.`,
         '**Upcoming lessons**, **Lesson credits left** and **Drills to practise** are counted live.',
         '**Upcoming lessons**: “Confirmed” is booked; “Awaiting approval” means the coach still has to accept the time.',
         '**Latest coaching feedback**: what your coach wrote after your last lesson and what to practise. **All notes** opens the full list.',
@@ -119,7 +123,7 @@ const student = {
       shots: ['progress'],
       lead: 'Open **More → Progress & videos** for your whole coaching record.',
       steps: [
-        '**Journey**: your NUSA stage and milestones. A tick means the milestone is reached.',
+        `**Journey**: your ${B.short} stage and milestones. A tick means the milestone is reached.`,
         '**Lesson notes**: objectives, what the coach saw, technical feedback, what to practise and your progress, lesson by lesson.',
         '**Assessments**: your scores per skill, strengths, what to work on and your goals.',
         '**Videos**: swing videos from your lessons, to watch on your phone.',
@@ -165,7 +169,7 @@ const parent = {
     {
       title: 'My family (home)',
       shots: ['home'],
-      lead: 'Each junior linked to your account has a card with their NUSA stage and next lesson.',
+      lead: `Each junior linked to your account has a card with their ${B.short} stage and next lesson.`,
       steps: [
         '**Progress** and **Practice** on the card open that child’s record.',
         'Only juniors linked to your account are visible to you.',
@@ -207,7 +211,7 @@ const parent = {
       shots: ['progress'],
       lead: 'Your child’s coaching record. With several juniors, pick the child at the top.',
       steps: [
-        '**Journey**: their NUSA stage and milestones.',
+        `**Journey**: their ${B.short} stage and milestones.`,
         '**Lesson notes**, **Assessments** and **Videos** from their coach.',
         VIDEO_APP,
       ],
@@ -278,7 +282,7 @@ const coach = {
       shots: ['students', 'student', 'student-drills'],
       lead: 'Tap **Students** and open a student. Everything you record here is saved to the academy database.',
       steps: [
-        '**NUSA stage**: choose the stage and tap **Set**. Moving up notifies the student.',
+        `**${B.short} stage**: choose the stage and tap **Set**. Moving up notifies the student.`,
         '**Lesson notes**: tap **Write lesson notes** after a lesson: objectives, what you saw, technical feedback, practice and progress. Share it with the student, or keep it as a draft. **Coach-only notes** are never shown to the student or parents.',
         '**Assessments**: **New assessment** with scores per skill, strengths, weaknesses and goals.',
         '**Milestones**: **Add a milestone** with a target date; tick it when reached (the student is told).',
@@ -323,7 +327,7 @@ const coach = {
       lead: 'Open **More → Drill library**: the academy’s drills plus your own.',
       steps: [
         'Filter by category (full swing, driving, putting…).',
-        '**Add drill** to save your own: steps, difficulty, repetitions, minutes, NUSA stage and an optional video link.',
+        `**Add drill** to save your own: steps, difficulty, repetitions, minutes, ${B.short} stage and an optional video link.`,
         'Assign drills from a student’s **Drills** tab.',
       ],
     },
@@ -465,7 +469,7 @@ const staffSections = (role) => {
       lead: 'Choose a period (or **This month**, **Last month**, **Last 90 days**, **This year**) and a location, then **Show**.',
       steps: [
         'Lessons delivered, attendance, new students, money received and packages sold, with weekly charts.',
-        'Breakdowns by coach, location and programme, and students by NUSA stage.',
+        `Breakdowns by coach, location and programme, and students by ${B.short} stage.`,
         '**Export (CSV)** opens in Excel or Google Sheets.',
       ],
     },
@@ -554,4 +558,5 @@ const admin = {
   sections: [start('Sign in with the Super Admin account.', 'Overview'), ...staffSections('admin'), account()],
 };
 
-module.exports = { MANUALS: { student, parent, coach, manager, admin }, SITE };
+return { MANUALS: { student, parent, coach, manager, admin }, SITE };
+};

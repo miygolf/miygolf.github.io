@@ -1,5 +1,7 @@
 // Which screens each manual shows. `id` names the picture used in content.cjs.
 // path: a page, or a function finding one (e.g. a student's own record).
+const { BRAND } = require('./brands.cjs');
+
 const firstLink = (sel) => async (page) => {
   await page.goto(`${process.env.BASE_URL || 'http://localhost:3000'}${sel.from}`, { waitUntil: 'networkidle' });
   return new URL(await page.locator(sel.link).first().getAttribute('href'), 'http://x').pathname;
@@ -12,7 +14,7 @@ const openMore = async (page) => {
 /** The booking steps: place, lesson, coach, then the week's free times (and, with `confirm`, the first time). */
 const bookTo = (who, confirm) => async (page) => {
   if (who) await page.click(`main a:has-text("${who}")`);
-  await page.click('main a:has-text("NUSA Range")');
+  await page.click(`main a:has-text("${BRAND.range}")`);
   await page.click('main a:has-text("Private Lesson")');
   await page.click('main a:has-text("Aiman Rashid")');
   await page.waitForLoadState('networkidle');
