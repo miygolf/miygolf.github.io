@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
-import { requireAccess } from "@/lib/auth/access";
+import { getAccess, requireAccess } from "@/lib/auth/access";
 import { PORTALS, portalLabel, portalsForRoles } from "@/lib/auth/portals";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
@@ -25,8 +25,23 @@ import { CalendarInvitesCard } from "@/features/calendar-feed/invites";
 import { emailConfigured, mailbox, senderAddress } from "@/lib/notify/channels";
 import { MyVideoAppCard } from "@/features/video-app/card";
 import { academyVideoApp } from "@/lib/video-app";
+import { APP_ROLES, appMetadata, isAppRole, type AppRole } from "@/lib/pwa-apps";
 
-export const metadata: Metadata = { title: "My account" };
+/**
+ * The browser offers the app of the page it is on, so /account?app=coach offers
+ * the Coach app. With no choice it offers the first app this person has.
+ */
+async function appFor(requested: string | string[] | undefined): Promise<{ app: AppRole | null; apps: AppRole[] }> {
+  const access = await getAccess();
+  const apps = access ? APP_ROLES.filter((r) => portalsForRoles(access.roles).some((p) => p.key === r)) : [];
+  const want = Array.isArray(requested) ? requested[0] : requested;
+  return { app: isAppRole(want) && apps.includes(want) ? want : (apps[0] ?? null), apps };
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ app?: string | string[] }> }): Promise<Metadata> {
+  const { app } = await appFor((await searchParams).app);
+  return { title: "My account", ...(app ? appMetadata(app) : {}) };
+}
 
 const CONSENT_LABELS: Record<string, string> = {
   pdpa_processing: "Personal data processing (PDPA)",
@@ -35,11 +50,12 @@ const CONSENT_LABELS: Record<string, string> = {
   marketing: "Academy news and offers",
 };
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ app?: string | string[] }> }) {
   const access = await requireAccess();
   const portals = portalsForRoles(access.roles);
   if (portals.length === 0) redirect("/account/pending");
 
+  const { app, apps } = await appFor((await searchParams).app);
   const supabase = await createClient();
   const { data: lastTermsRow } = await (await createClient())
     .from("terms_acceptances")
@@ -91,7 +107,7 @@ export default async function AccountPage() {
           <Card id="app">
             <CardHeader title="App & phone notifications" description="Settings for this device." />
             <CardBody>
-              <AppOnPhone vapidKey={vapidKey} />
+              <AppOnPhone vapidKey={vapidKey} app={app} apps={apps} />
             </CardBody>
           </Card>
           {(access.student_id || access.parent_id) && (
