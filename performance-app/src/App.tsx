@@ -13,6 +13,7 @@ import Bag from './pages/Bag'
 import Shots from './pages/Shots'
 import Gps from './pages/Gps'
 import RoundNew from './pages/RoundNew'
+import { Guide, GuideCourse } from './pages/Guide'
 import RoundPlay from './pages/RoundPlay'
 import { CourseDetail, CourseNew, Courses } from './pages/Courses'
 
@@ -39,6 +40,8 @@ const router = createBrowserRouter(
         { path: 'coaching/students/:id/report', element: <CoachReport /> },
         { path: 'coaching/students/:id/progress', element: <CoachProgress /> },
         { path: 'coaching/progress', element: <MyProgress /> },
+        { path: 'guide', element: <Guide /> },
+        { path: 'guide/:courseId', element: <GuideCourse /> },
         { path: 'profile', element: <Profile /> },
         { path: 'more', element: <More /> },
         { path: '*', element: <NotFound /> },
