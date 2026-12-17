@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth'
 import { cloudConfigured } from '../lib/supabase'
 import UpdateToast from './UpdateToast'
 import { useNotices } from '../lib/notices'
+import { useGolfkitOn } from '../hooks/useGolfkitOn'
 import { useNoticeRunner } from '../hooks/useNoticeRunner'
 
 const logo = import.meta.env.BASE_URL + 'icons/logo.png'
@@ -54,6 +55,7 @@ export default function AppShell() {
     if (pathname !== '/profile') navigate('/profile')
   }, [recovery, pathname, navigate])
   useNoticeRunner()
+  const guideOn = useGolfkitOn()
   const { count } = useNotices()
   const main = useRef<HTMLElement>(null)
   // Start each screen at the top, like a native app.
@@ -78,7 +80,7 @@ export default function AppShell() {
           </div>
         </Link>
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {desktopNav.map(n => (
+          {desktopNav.filter(n => n.to !== '/guide' || guideOn).map(n => (
             <NavLink
               key={n.to}
               to={n.to}
