@@ -412,7 +412,7 @@ const CONFIG = {
     { name: "Single Lesson", duration: "60 min", minutes: 60, price: "RM 250", extraPax: 90, maxPax: 3,
       prices: { "XPark Kota Damansara": "RM 250", "KWASA Driving Range": "RM 250", "XPark PJ South": "RM 250", "Puncak Alam Driving Range": "RM 250", "Semarak Range, Cyberjaya": "RM 250" },
       desc: "One 60-minute coaching lesson, tailored to your swing and your goals. Practice balls are provided for short game only." },
-    { name: "Lesson Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 1,100", desc: "Promo until 31 January 2027 at KWASA, XPark Kota Damansara and Puncak Alam: 5 lessons at RM 220 each (RM 1,100), or 10 lessons at RM 190 each (RM 1,900). Seniors (50 and above) get an extra 5% off. XPark PJ South and Semarak Range: full price. Full prices in the rate card below. Message on WhatsApp to buy a package." },
+    { name: "Lesson Packages", dm: true, duration: "5 or 10 lessons", price: "From RM 1,100", desc: "Promo until 15 January 2027 at KWASA, XPark PJ South and XPark Kota Damansara: 5 lessons at RM 220 each (RM 1,100), or 10 lessons at RM 200 each (RM 2,000). Seniors (50 and above) get an extra 5% off. Other locations: full price. Full prices in the rate card below. Message on WhatsApp to buy a package." },
     { name: "Junior Single Lesson", duration: "60 min", minutes: 60, price: "RM 150",
       prices: { "XPark Kota Damansara": "RM 150", "KWASA Driving Range": "RM 150", "XPark PJ South": "RM 150", "Puncak Alam Driving Range": "RM 150", "Semarak Range, Cyberjaya": "RM 150" },
       desc: "For golfers under 17. A 60-minute lesson for junior golfers — fundamentals, fun drills and building good habits early." },
@@ -426,14 +426,14 @@ const CONFIG = {
   ],
   packages: [
     { lessons: 5, off: 12 },    // RM 220 se-sesi
-    { lessons: 10, off: 24 }    // RM 190 se-sesi
+    { lessons: 10, off: 20 }    // RM 200 se-sesi
   ],
   seniorOff: 5,   // senior (umur 50 ke atas): tambahan % diskaun untuk pakej promo sahaja
   // Harga pakej ikut lokasi: promo: true = harga promo (diskaun di atas), promo: false = harga penuh (single x bilangan lesson).
-  promoNote: "at KWASA, XPark Kota Damansara and Puncak Alam until 31 January 2027",
+  promoNote: "at KWASA, XPark PJ South and XPark Kota Damansara until 15 January 2027",
   packageRows: [
-    { label: "KWASA, XPark Kota Damansara, Puncak Alam", short: "promo locations", location: "XPark Kota Damansara", promo: true },
-    { label: "XPark PJ South, Semarak Range", location: "XPark PJ South", promo: false }
+    { label: "KWASA, XPark PJ South, XPark Kota Damansara", short: "promo locations", location: "XPark PJ South", promo: true },
+    { label: "Puncak Alam, Semarak Range", location: "Puncak Alam Driving Range", promo: false }
   ],
   // Junior: harga single + pakej (harga pakej = single x bilangan, tolak diskaun, dibundarkan ke RM10)
   junior: { service: "Junior Single Lesson", packages: [ { lessons: 5, off: 0 }, { lessons: 10, off: 5 } ] },   // price: harga tetap (ganti kiraan)

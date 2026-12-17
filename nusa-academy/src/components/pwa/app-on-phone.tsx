@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { testPushAction } from "@/features/notifications/actions";
 import { currentPushSubscription, forgetThisDevice } from "./sw-register";
+import { appLabel, appShortName, type AppRole } from "@/lib/pwa-apps";
 import { BRAND } from "@/lib/brand";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -24,7 +25,10 @@ const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
  * Install the app, and turn phone notifications on or off for this device.
  * vapidKey is null while the academy has not set up phone notifications.
  */
-export function AppOnPhone({ vapidKey }: { vapidKey: string | null }) {
+export function AppOnPhone({ vapidKey, app, apps }: { vapidKey: string | null; app: AppRole | null; apps: AppRole[] }) {
+  // The app this page offers (Student, Coach or Parent), else the general one.
+  const appName = app ? appShortName(app) : BRAND.short;
+  const others = apps.filter((a) => a !== app);
   const [ready, setReady] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [ios, setIos] = useState(false);
@@ -107,10 +111,10 @@ export function AppOnPhone({ vapidKey }: { vapidKey: string | null }) {
         <div className="min-w-0 flex-1">
           <p className="font-medium">App on this phone</p>
           {installed ? (
-            <p className="text-slate" data-testid="install-state">Installed. Open {BRAND.short} from your home screen.</p>
+            <p className="text-slate" data-testid="install-state">Installed. Open {appName} from your home screen.</p>
           ) : prompt ? (
             <>
-              <p className="text-slate">Add {BRAND.short} to your home screen. It opens full screen, like any app.</p>
+              <p className="text-slate">Add {appName} to your home screen. It opens full screen, like any app.</p>
               <Button size="sm" variant="secondary" className="mt-2" onClick={install} data-testid="install-app">
                 <Download className="h-4 w-4" /> Install app
               </Button>
@@ -119,6 +123,18 @@ export function AppOnPhone({ vapidKey }: { vapidKey: string | null }) {
             <p className="text-slate" data-testid="install-state">In Safari, tap Share, then <b>Add to Home Screen</b>.</p>
           ) : (
             <p className="text-slate" data-testid="install-state">Open the browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
+          )}
+          {others.length > 0 && (
+            <p className="mt-2 text-xs text-slate" data-testid="other-apps">
+              {installed ? "To add another app, open this page in your browser. " : "Also: "}
+              {others.map((a, i) => (
+                <span key={a}>
+                  {i > 0 && " · "}
+                  {/* A full page load, so the browser offers that app's install. */}
+                  <a href={`/account?app=${a}#app`} className="underline">{appLabel(a)} app</a>
+                </span>
+              ))}
+            </p>
           )}
         </div>
       </div>
