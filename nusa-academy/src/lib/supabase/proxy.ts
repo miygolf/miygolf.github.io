@@ -4,7 +4,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/
 
 // /api/cron checks its own secret (CRON_SECRET) instead of a sign-in.
 // /api/calendar/feed is fetched by calendar servers; the secret in the link is the key.
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password", "/privacy", "/auth", "/offline", "/api/cron", "/api/calendar/feed"];
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password", "/privacy", "/auth", "/offline", "/api/cron", "/api/calendar/feed", "/api/health"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || (p !== "/" && pathname.startsWith(p + "/")));
