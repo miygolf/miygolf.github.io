@@ -103,4 +103,4 @@ See `DEPLOYMENT.md` for the checklist. Root directory: `coach-portal`; region `s
 - If two availability windows overlap with different modes, the more permissive mode (instant) wins.
 - Authentication has been verified by unit tests, database/RLS tests and a browser smoke test against an unreachable database. A full sign-in round trip needs a real Supabase project and has **not** been exercised yet.
 - Light theme only. PWA, offline handling and icons arrive in Phase 8.
-- Client private coach notes will be a separate table (Phase 3) so they can never share a row with client-readable data.
+- Private coach notes already live in their own tables (`client_coach_notes`, `lesson_private_notes`); their screens arrive in Phases 3 and 6.
