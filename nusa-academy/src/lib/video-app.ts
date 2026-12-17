@@ -33,12 +33,18 @@ type CoachLink = { id: string; display_name: string; video_app_name: string | nu
 export const videoAppLinks = cache(async (access: Access, portal: PortalKey): Promise<VideoAppLink[]> => {
   try {
     const supabase = await createClient();
-    const academy = await academyVideoApp();
-    const academyOnly = academy ? [{ ...academy, coaches: [] }] : [];
+    // The academy's link is read alongside the queries below, not before them.
+    const academyP = academyVideoApp();
+    academyP.catch(() => {}); // awaited below; a failure still lands in the catch at the end
+    const only = (a: Awaited<typeof academyP>) => (a ? [{ ...a, coaches: [] as string[] }] : []);
 
     if (portal === "coach") {
-      if (!access.coach_id) return academyOnly;
-      const { data } = await supabase.from("coaches").select("display_name, video_app_name, video_app_url").eq("id", access.coach_id).maybeSingle();
+      if (!access.coach_id) return only(await academyP);
+      const [academy, { data }] = await Promise.all([
+        academyP,
+        supabase.from("coaches").select("display_name, video_app_name, video_app_url").eq("id", access.coach_id).maybeSingle(),
+      ]);
+      const academyOnly = only(academy);
       const url = clean(data?.video_app_url);
       if (!data || !valid(url)) return academyOnly;
       return [{ url, name: clean(data.video_app_name) || academy?.name || "Video app", coaches: [data.display_name] }];
@@ -50,13 +56,17 @@ export const videoAppLinks = cache(async (access: Access, portal: PortalKey): Pr
       const { data } = await supabase.from("parent_students").select("student_id").eq("parent_id", access.parent_id);
       studentIds = (data ?? []).map((r) => r.student_id as string);
     }
-    if (studentIds.length === 0) return academyOnly;
+    if (studentIds.length === 0) return only(await academyP);
 
-    const { data } = await supabase
-      .from("student_coaches")
-      .select("is_primary, coaches(id, display_name, video_app_name, video_app_url, is_active)")
-      .in("student_id", studentIds)
-      .order("is_primary", { ascending: false });
+    const [academy, { data }] = await Promise.all([
+      academyP,
+      supabase
+        .from("student_coaches")
+        .select("is_primary, coaches(id, display_name, video_app_name, video_app_url, is_active)")
+        .in("student_id", studentIds)
+        .order("is_primary", { ascending: false }),
+    ]);
+    const academyOnly = only(academy);
     const coaches = new Map<string, CoachLink>();
     for (const row of (data ?? []) as unknown as { coaches: (CoachLink & { is_active: boolean }) | null }[]) {
       if (row.coaches?.is_active && !coaches.has(row.coaches.id)) coaches.set(row.coaches.id, row.coaches);

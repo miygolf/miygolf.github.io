@@ -55,6 +55,13 @@ separate Supabase project** for NUSA — do not reuse another app's project.
    20:00 Malaysia time once `CRON_SECRET` is set. Check everything on **Messages → Delivery set-up**.
    Environment variables take effect on the next deployment (Redeploy, or the next push to main).
 
+   **Region.** `vercel.json` runs the app's functions in Singapore (`sin1`), next to the
+   Supabase database (keep every academy's Supabase project in Singapore, ap-southeast-1).
+   Each page asks the database several times, so a function far from it (Vercel's default is
+   Washington, `iad1`) adds a trip across the Pacific to every request. Check it at
+   `https://YOUR-DOMAIN/api/health`: `region` should read `sin1` and `database_round_trip_ms`
+   a few milliseconds. The check reads no data (the database refuses its query).
+
 ## 3. Create the first Super Admin (one time)
 
 1. Supabase → **Authentication → Users → Add user → Create new user** with the owner's

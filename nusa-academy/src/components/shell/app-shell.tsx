@@ -22,19 +22,19 @@ export async function AppShell({ access, portal, children }: { access: Access; p
   const current = PORTALS[portal];
   // Guided tour of the portal's home page: shown until they finish or skip it.
   const tour = isTourKey(portal) ? portal : null;
-  let tourSeen = true;
-  if (tour) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.from("guided_tours_seen").select("tour").eq("tour", tour).maybeSingle();
-    tourSeen = Boolean(data) || Boolean(error);
-  }
   const nav = current.nav.filter((i) => !i.permission || access.permissions.includes(i.permission));
   // Coaches, students and parents also get the outside video app: their coach's own
-  // profile link, or the academy's, when one is set.
-  if (portal === "coach" || portal === "student" || portal === "parent") {
-    const videoApp = await videoAppNavItem(access, portal);
-    if (videoApp) nav.push(videoApp);
-  }
+  // profile link, or the academy's, when one is set. Read at the same time as the tour.
+  const [tourSeen, videoApp] = await Promise.all([
+    (async () => {
+      if (!tour) return true;
+      const supabase = await createClient();
+      const { data, error } = await supabase.from("guided_tours_seen").select("tour").eq("tour", tour).maybeSingle();
+      return Boolean(data) || Boolean(error);
+    })(),
+    portal === "coach" || portal === "student" || portal === "parent" ? videoAppNavItem(access, portal) : null,
+  ]);
+  if (videoApp) nav.push(videoApp);
   // The pages under "More" on a phone (as BottomNav splits them), named in the staff tours.
   const inBar = nav.filter((i) => i.mobile).slice(0, 4);
   const morePages = nav.filter((i) => !inBar.includes(i)).map((i) => i.label);
