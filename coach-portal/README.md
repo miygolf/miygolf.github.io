@@ -9,8 +9,8 @@ This folder is self-contained and independent of the other apps in this reposito
 | Phase | Scope | State |
 |---|---|---|
 | 1 | Scaffold, design system, authentication, roles, approval workflow | **Done** |
-| 2 | Remaining schema (settings, locations, bookings, packages, payments, lessons, drills, notifications, ledger), RLS, RPCs, seed | Next |
-| 3 | Dashboards, client management | |
+| 2 | Remaining schema, RLS, database functions (RPCs), storage buckets, seed, DB tests | **Done** |
+| 3 | Dashboards, client management | Next |
 | 4 | Booking, availability, calendar | |
 | 5 | Packages, payments, credit ledger | |
 | 6 | Lessons, media, swing analysis (basic) | |
@@ -35,6 +35,38 @@ Phases 9-11 depend on the media tables/storage of phases 2 and 6 and are schedul
 - Rate limiting for login, registration and password reset (database-backed when `SUPABASE_SECRET_KEY` is set, in-memory fallback for local dev).
 - Security headers/CSP, safe `next` redirects, no account enumeration, no secrets or personal data in logs.
 
+### Phase 2 – what exists (database only; screens arrive in Phases 3-7)
+
+Migrations, applied in order: `…100_foundation_profiles` · `…200_core_schema` · `…300_rls_policies` · `…400_booking_functions` · `…500_package_payment_functions`.
+
+**Tables** (all with RLS): `coach_settings` (singleton: duration 60, buffer 30, min advance 12 h, cancellation notice 24 h, all editable) · `locations` · `lesson_types` · `availability_rules` · `availability_exceptions` · `packages` · `client_packages` · `bookings` · `credit_transactions` · `payments` · `lessons` · `lesson_private_notes` · `client_coach_notes` · `lesson_media` · `drills` · `client_drills` · `notifications` · plus `profiles`, `activity_logs`, `rate_limits` from Phase 1. Money is integer sen. Private coach text is kept in separate tables (RLS cannot hide a column).
+
+**Who can do what**
+- Coach: everything. Active client: only their own rows; for lessons and media only *published* ones; drills only if assigned. Pending, rejected and suspended clients: nothing. Anonymous: nothing.
+- Bookings, credits and payments have **no direct write grants for anyone**; they change only through the functions below, each one transactional, idempotent where retries are possible, and written to the audit log.
+
+| Function | Who | What |
+|---|---|---|
+| `get_available_slots(location, lesson_type, from, to)` | coach, active client | Bookable start times; clients also get the minimum-notice rule |
+| `create_booking(client, lesson_type, location, starts_at, payment_mode, notes)` | coach, active client | Instant or request, per the slot's mode. Re-validates the slot at submission; the coach can book any time |
+| `confirm_booking` / `reject_booking` | coach | Confirm reserves a package credit; overlapping pending requests are auto-rejected and notified |
+| `cancel_booking(id, reason, forfeit_credit)` | coach; client for own *pending* only | Releases the credit, or consumes it when the coach marks a late cancellation |
+| `request_booking_change` / `decline_booking_change` | client / coach | Client asks to cancel or reschedule a confirmed lesson |
+| `reschedule_booking` | coach | Keeps the credit; checks overlap and package expiry |
+| `complete_booking(id, 'completed'\|'no_show')` | coach | Consumes the credit once; completion creates the draft lesson report |
+| `assign_package` / `adjust_credits` / `cancel_client_package` | coach | Credits only ever change through the append-only ledger |
+| `record_payment` / `settle_payment` / `refund_payment` | coach | Manual records (source is always `manual_entry`; never "bank verified"); status follows the amounts; refunded is final |
+| `complete_drill` | client | Marks their own assigned drill complete with feedback |
+
+**Guarantees (all covered by tests)**
+- Two held bookings (confirmed/completed/no-show) can never overlap, buffer included: a Postgres exclusion constraint, so it holds even if application code is wrong. Real concurrent sessions are tested.
+- Credits can never go negative or be over-booked (table CHECKs); each booking can be reserved, released and consumed at most once (unique ledger index); counters always equal the ledger sums.
+- Booking status transitions are enforced inside the functions; final states stay final.
+- `credit_transactions` and `activity_logs` are append-only, even for the database owner.
+- Private storage buckets `swing-media` and `drill-media`; a client can read a file only if it is recorded against *their published* lesson / *their assigned* drill. Path convention `<client_id>/<lesson_id>/<file>`.
+
+**Seed** (optional example data, never referenced by app logic): `supabase/seed.sql` adds the three example locations, one "Private lesson" type (RM 250) and one example 5-lesson package. Run it in the SQL editor after the migrations; it is idempotent. Replace the prices and validity with your own.
+
 ## Local setup
 
 ```bash
@@ -44,7 +76,7 @@ cp .env.example .env.local   # fill in your Supabase values
 npm run dev            # http://localhost:3000
 ```
 
-Checks: `npm run typecheck`, `npm run lint`, `npm test` (unit), `npm run test:db` (migrations + RLS tests on a throw-away local PostgreSQL 15+; needs `initdb`/`pg_ctl` installed, no Docker or Supabase account).
+Checks: `npm run typecheck`, `npm run lint`, `npm test` (unit), `npm run test:db` (migrations, RLS, functions and concurrency tests on a throw-away local PostgreSQL 15+; needs `initdb`/`pg_ctl` installed, no Docker or Supabase account). Each DB test file runs in a fresh database.
 
 ## Supabase setup
 
@@ -63,8 +95,12 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test` (unit), `npm run test:db
 
 See `DEPLOYMENT.md` for the checklist. Root directory: `coach-portal`; region `sin1` (in `vercel.json`).
 
-## Known limitations (Phase 1)
+## Known limitations
 
+- Database tests run on plain PostgreSQL with a small stand-in for Supabase Auth/Storage (`supabase/tests/00_supabase_stub.sql`), **not** on a real Supabase project. Run the migrations on a real project and re-check the storage policies and signed URLs there before relying on them.
+- Phase 2 has no screens yet: the functions are exercised by tests, not by the UI. Server actions that call them (with Zod validation) arrive with each screen in Phases 3-7.
+- Deleting a client who has bookings, payments or lessons is refused by design (financial/lesson history is kept); suspend them instead.
+- If two availability windows overlap with different modes, the more permissive mode (instant) wins.
 - Authentication has been verified by unit tests, database/RLS tests and a browser smoke test against an unreachable database. A full sign-in round trip needs a real Supabase project and has **not** been exercised yet.
 - Light theme only. PWA, offline handling and icons arrive in Phase 8.
 - Client private coach notes will be a separate table (Phase 3) so they can never share a row with client-readable data.
