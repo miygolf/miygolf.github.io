@@ -59,8 +59,9 @@ separate Supabase project** for NUSA — do not reuse another app's project.
    Supabase database (keep every academy's Supabase project in Singapore, ap-southeast-1).
    Each page asks the database several times, so a function far from it (Vercel's default is
    Washington, `iad1`) adds a trip across the Pacific to every request. Check it at
-   `https://YOUR-DOMAIN/api/health`: `region` should read `sin1` and `database_round_trip_ms`
-   a few milliseconds. The check reads no data (the database refuses its query).
+   `https://YOUR-DOMAIN/api/health`: `region` should read `sin1`, and `database_round_trip_ms`
+   is usually 30–80 ms (each trip goes through Supabase's API gateway; the first one in a while
+   is slower while the connection opens). The check reads no data (the database refuses its query).
 
 ## 3. Create the first Super Admin (one time)
 
