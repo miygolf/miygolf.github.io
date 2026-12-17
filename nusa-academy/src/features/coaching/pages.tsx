@@ -70,7 +70,6 @@ import {
   type VideoRow,
 } from "./queries";
 import { DeleteVideoButton, VideoPlayer, VideoUploader } from "./video";
-import { aiDraftUsage } from "./ai-actions";
 import { BRAND } from "@/lib/brand";
 
 type SP = Record<string, string | string[] | undefined>;
@@ -594,7 +593,7 @@ async function VideosTab({
   lessons: { id: string; label: string }[];
   today: string;
 }) {
-  const [maxMb, family, ai] = await Promise.all([maxUploadMb(), familyProfiles(studentId), canCoach ? aiDraftUsage() : null]);
+  const [maxMb, family] = await Promise.all([maxUploadMb(), familyProfiles(studentId)]);
   const manage = can(access, "coaching.manage");
   return (
     <section className="space-y-4">
@@ -645,7 +644,7 @@ async function VideosTab({
                   <TextBlock label="Technical observations" text={v.technical_observations} />
                   {canCoach && v.status === "ready" && (
                     <Disclosure summary={v.coach_feedback ? "Edit feedback" : "Give feedback"}>
-                      <VideoFeedbackForm v={v} familyUpload={familyUpload} ai={ai} />
+                      <VideoFeedbackForm v={v} familyUpload={familyUpload} />
                     </Disclosure>
                   )}
                   {(manage || v.uploaded_by === access.user_id) && <DeleteVideoButton id={v.id} path={v.storage_path} />}
