@@ -24,6 +24,9 @@ player is signed in and online.
 | 6 | Strokes gained (shot-by-shot entry, by part of the game) | **Done** |
 | 7 | Updates: "New for you" in the app + phone notifications | **Done** |
 | 8 | Coaching programme: lessons, packages, practice & review, assessments, timeline, progress report | **Done** |
+| 9 | Coach-approved students (pending / approved / paused) | **Done** |
+| 10 | Lesson bookings: open times, requests, confirm / decline, cancel | **Done** |
+| 11 | Package credits on bookings, payments record | **Done** |
 
 ## Run it on your computer
 
@@ -73,6 +76,57 @@ Other commands:
    VITE_SUPABASE_URL=https://xxxx.supabase.co
    VITE_SUPABASE_ANON_KEY=eyJ...
    ```
+
+### Approving students (Phase 9)
+
+A student who types your coach code is now **pending**: you see only their name (and home club) under
+*Coaching → Requests to join*, with **Approve** and **Decline**. Only after you approve can you see their
+profile, rounds, practice and send them lessons. On a student's page, **Pause** stops all access at once
+(*Paused* list → **Reactivate**); **Remove** ends the link. Students already linked before this update stay
+approved. Run `supabase/migrations/007_client_approval.sql` (or `setup_all.sql` again) to turn it on.
+
+Limits: a declined student can ask again with your code (use *New code* in Coaching to stop that), and
+approval is only about the coach–student link: Phone notifications still say "new student connected".
+
+### Lesson bookings (Phase 10)
+
+**Coach:** *Coaching → Bookings → My available times*. Add weekly windows (day, from, until, where) and the
+rules (lesson length, how early a student can book, how far ahead). Students then see only the free slots cut
+from those windows. A request lands in *Bookings → Requests*: **Confirm** puts the lesson in your lessons list
+(and your upcoming lessons), **Decline** can give a reason. **Cancel** works on confirmed lessons.
+
+**Student (approved):** *Coaching → Book a lesson*: pick a day, a time, add a note, **Request this time**.
+You can have up to 3 requests waiting. Cancelling a confirmed lesson under 24 hours before it starts is marked
+as a *late cancellation* (the coach sees it; the app does not charge anything).
+
+Safety: only approved students see slots; a slot can't be held twice (the database refuses it, and two phones
+tapping at the same instant get one winner and one clear message); a lesson the coach planned by hand also blocks
+its time; bookings can't be edited directly, only through the confirm/decline/cancel functions.
+Run `supabase/migrations/008_lesson_bookings.sql` (or `setup_all.sql` again) to turn it on.
+
+Limits: times are shown in the viewer's phone time zone while windows are set in the coach's time zone; there is
+no reschedule button (cancel and book again); booking notifications are in the app (the *New for you* list), not
+phone push.
+
+### Credits and payments (Phase 11)
+
+**Credits.** Packages already count lessons left (done lessons use a credit). A **confirmed booking** now counts
+against the student's oldest running package that still has a lesson left, shown as "booked" until the lesson is
+marked done; a cancelled booking gives the credit back; with no package left the lesson is pay-per-lesson.
+Each package card has a **Credit history** list (package started, each lesson, the balance after it). The history
+is worked out from the lessons, so it follows any lesson the coach edits or deletes: it is a view, not a locked ledger.
+Late cancellations (under 24 hours) are flagged for the coach; no credit is taken and nothing is charged by the app.
+
+**Payments.** On a student's *Lessons* tab the coach taps **Record payment** (amount in RM, date, method, optional
+package, note). The student sees their own list and total under *Lessons*. A payment can never be edited or deleted:
+a mistake is **voided** (it stays listed, struck through, and stops counting). Only the coach records; the app does
+not take money or issue receipts. Run `supabase/migrations/009_credits_payments.sql` (or `setup_all.sql`).
+
+### Tests for Phases 9–11
+
+- `npm run test:db`: SQL rules on a throw-away local Postgres (approval, bookings incl. a double-booking race,
+  credits, payments; also checks `setup_all.sql` holds every migration and runs twice without error).
+- `npm run test:e2e`: browser tests against a real mini-Supabase in Docker (needs Docker + Playwright).
 
 ### Keeping data safe
 

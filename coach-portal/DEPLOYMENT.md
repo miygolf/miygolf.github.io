@@ -30,7 +30,13 @@ Nothing in this guide has been run against a real Supabase project or Vercel acc
 
 - [ ] The **build fails on purpose** if these are missing or obviously wrong (secret key pasted into a public variable, `/rest/v1/` in the URL, http in production). Run the same check locally before deploying: `npm run check:env` (add `-- --production` for the strict rules, and `node --env-file=.env.local scripts/check-env.mjs` to read a file).
 - [ ] `vercel.json` already sets region `sin1` and a daily cron (`/api/cron/cleanup`, 19:17 UTC = 03:17 Malaysia). Vercel sends `Authorization: Bearer $CRON_SECRET` itself.
-- [ ] Add the custom domain and force https (Vercel does this by default; the app also sends HSTS).
+- [ ] **Custom domain: `coach.nusagolf.com`** (a subdomain of the domain that already runs the NUSA academy; the portal is its **own** Vercel project and its **own** Supabase project, never shared with the academy, so client data stays separate).
+  1. Vercel → this project → Settings → Domains → add `coach.nusagolf.com`. Vercel shows the exact DNS record to create.
+  2. Namecheap → Domain List → `nusagolf.com` → Advanced DNS → add **one** record: Type `CNAME`, Host `coach`, Value = what Vercel shows (normally `cname.vercel-dns.com`). Do **not** change or delete the existing `@` / `www` records: they serve the academy.
+  3. Wait until Vercel shows the domain as valid (a few minutes, sometimes longer). https is issued automatically; the app also sends HSTS.
+  4. Set `NEXT_PUBLIC_SITE_URL=https://coach.nusagolf.com` in Vercel (Production) and **redeploy**, so e-mail links use it.
+  5. Supabase (the portal's project) → Authentication → URL Configuration: Site URL `https://coach.nusagolf.com`, Redirect URL `https://coach.nusagolf.com/**`.
+  6. Only after `https://coach.nusagolf.com/api/health` answers OK, add the "Client portal" link to the MIY Golf website pointing at `https://coach.nusagolf.com/login`.
 
 ## 3. First run
 

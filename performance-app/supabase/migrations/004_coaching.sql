@@ -135,6 +135,8 @@ end;
 $$;
 
 -- The student shares their data with the coach who owns `coach_code`.
+-- (007 changes this function's columns, so a re-run starts from a clean slate)
+drop function if exists public.link_coach(text);
 create or replace function public.link_coach(coach_code text)
 returns table (coach_id uuid, full_name text) language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -151,6 +153,8 @@ end;
 $$;
 
 -- The coaches the signed-in student shares with, and their names.
+-- (007 changes this function's columns, so a re-run starts from a clean slate)
+drop function if exists public.my_coaches();
 create or replace function public.my_coaches()
 returns table (coach_id uuid, full_name text, home_club text, linked_at timestamptz)
 language sql stable security definer set search_path = '' as $$

@@ -9,7 +9,9 @@
     "build:pages": "tsc -b && vite build --mode pages && node scripts/pages-routes.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "test:db": "bash supabase/tests/run_local.sh",
+    "test:e2e": "bash tests/e2e/run.sh"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
