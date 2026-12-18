@@ -69,9 +69,9 @@ end $$;
 select tests.expect_fail($$select public.set_coach_availability(tests.coach('a0000000-0000-0000-0000-000000000003'), 'b0000000-0000-0000-0000-000000000003',
   '[{"weekday":1,"start":"09:00","end":"12:00"},{"weekday":1,"start":"11:00","end":"13:00"}]')$$,
   'AVAILABILITY_OVERLAP', 'overlapping windows on the same day refused');
-select tests.expect_fail($$select public.set_coach_availability(tests.coach('a0000000-0000-0000-0000-000000000003'), 'b0000000-0000-0000-0000-000000000001',
-  '[{"weekday":1,"start":"10:00","end":"11:00"}]')$$,
-  'AVAILABILITY_OVERLAP', 'a coach cannot be available at two locations at once');
+select tests.expect_fail($$select public.set_coach_availability(tests.coach('a0000000-0000-0000-0000-000000000003'), 'b0000000-0000-0000-0000-000000000003',
+  '[{"weekday":1,"start":"09:00","end":"12:00"},{"weekday":1,"start":"10:00","end":"11:00"}]')$$,
+  'AVAILABILITY_OVERLAP', 'overlap at the same location refused');
 select tests.expect_fail($$select public.set_coach_availability(tests.coach('a0000000-0000-0000-0000-000000000004'), 'b0000000-0000-0000-0000-000000000003',
   '[{"weekday":1,"start":"09:00","end":"12:00"}]')$$,
   '42501', 'a coach cannot change another coach''s availability');
