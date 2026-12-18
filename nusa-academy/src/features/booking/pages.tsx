@@ -905,7 +905,8 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
   if (at && !Number.isNaN(Date.parse(at))) {
     const start = new Date(at).toISOString();
     const end = new Date(Date.parse(start) + programme.default_duration_minutes * 60000).toISOString();
-    const price = programme.programme_locations.find((pl) => pl.location_id === location.id)?.price_myr ?? programme.base_price_myr;
+    const { data: coachPrice } = await supabase.from("coach_prices").select("price_myr").eq("coach_id", coach.id).eq("programme_id", programme.id).maybeSingle();
+    const price = coachPrice?.price_myr ?? programme.programme_locations.find((pl) => pl.location_id === location.id)?.price_myr ?? programme.base_price_myr;
     const terms = moving ? null : await currentTermsRef();
     return (
       <>

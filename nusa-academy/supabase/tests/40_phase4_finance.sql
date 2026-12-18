@@ -110,6 +110,19 @@ select public.set_package_scope('d0000000-0000-0000-0000-000000000001', '{}', '{
 do $$ begin
   perform tests.assert(not exists (select 1 from public.package_coaches where package_id = 'd0000000-0000-0000-0000-000000000001'), 'an empty coach list means every coach');
 end $$;
+do $$
+declare c uuid := tests.coach('a0000000-0000-0000-0000-000000000003'); base numeric;
+begin
+  base := (select coalesce(pl.price_myr, p.base_price_myr) from public.programmes p
+           left join public.programme_locations pl on pl.programme_id = p.id and pl.location_id = 'b0000000-0000-0000-0000-000000000001'
+           where p.id = 'c0000000-0000-0000-0000-000000000005');
+  perform tests.assert(app_private.lesson_price(c, 'c0000000-0000-0000-0000-000000000005', 'b0000000-0000-0000-0000-000000000001') is not distinct from base,
+    'without a coach price the location / base price applies');
+  insert into public.coach_prices (coach_id, programme_id, price_myr) values (c, 'c0000000-0000-0000-0000-000000000005', 321);
+  perform tests.assert(app_private.lesson_price(c, 'c0000000-0000-0000-0000-000000000005', 'b0000000-0000-0000-0000-000000000001') = 321,
+    'a coach price overrides the location price');
+  delete from public.coach_prices;
+end $$;
 select public.set_package_scope('d0000000-0000-0000-0000-000000000001',
   array['c0000000-0000-0000-0000-000000000005']::uuid[], '{}');
 commit;
