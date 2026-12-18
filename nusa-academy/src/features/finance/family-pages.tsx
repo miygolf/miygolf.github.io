@@ -216,6 +216,18 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
   const today = academyDayRange().ymd;
   const [{ rows }, terms, values] = await Promise.all([listPackages(true), currentTermsRef(), termsValues()]);
   const list = forStudent(rows, chosen.is_junior, today);
+  // Group by coach: a package limited to coaches is listed under each of them, the rest under "Any coach".
+  const groupMap = new Map<string, { key: string; title: string; items: typeof list }>();
+  const addTo = (key: string, title: string, p: (typeof list)[number]) => {
+    const g = groupMap.get(key) ?? { key, title, items: [] };
+    g.items.push(p);
+    groupMap.set(key, g);
+  };
+  for (const p of list) {
+    if (p.package_coaches.length === 0) addTo("any", "Any coach", p);
+    else for (const x of p.package_coaches) addTo(x.coach_id, `Coach ${x.coaches?.display_name ?? ""}`.trim(), p);
+  }
+  const groups = [...groupMap.values()].sort((a, b) => (a.key === "any" ? 1 : b.key === "any" ? -1 : a.title.localeCompare(b.title)));
   return (
     <>
       <BackLink {...back} />
@@ -229,47 +241,54 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
           <EmptyState icon={Package} title="No packages on sale right now" description="Please ask the academy." />
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {list.map((p) => (
-            <Card key={p.id} className="flex flex-col">
-              <CardHeader title={p.name} description={p.description ?? undefined} />
-              <CardBody className="mt-auto space-y-4">
-                <div>
-                  <p className="text-2xl font-semibold tabular-nums">{formatMYR(p.price_myr)}</p>
-                  <p className="text-sm text-slate">
-                    {p.credits} lesson{p.credits === 1 ? "" : "s"} · {formatMYR(Number(p.price_myr) / p.credits)} each · valid {p.validity_days} days
-                  </p>
-                  {p.package_programmes.length > 0 && (
-                    <p className="mt-1 text-xs text-slate">For: {p.package_programmes.map((x) => x.programmes?.name).join(", ")}</p>
-                  )}
-                  {p.package_locations.length > 0 && (
-                    <p className="text-xs text-slate">At: {p.package_locations.map((x) => x.locations?.name).join(", ")}</p>
-                  )}
-                  {p.package_coaches.length > 0 && (
-                    <p className="text-xs text-slate">With coach: {p.package_coaches.map((x) => x.coaches?.display_name).join(", ")}</p>
-                  )}
-                </div>
-                <ConfirmAction
-                  trigger={`Buy ${p.name}`}
-                  triggerVariant="primary"
-                  triggerSize="md"
-                  title={`Buy ${p.name}?`}
-                  description={
-                    <div className="space-y-4">
-                      <p>
-                        {Number(p.price_myr) === 0
-                          ? "It is free and starts straight away."
-                          : `${formatMYR(p.price_myr)} for ${p.credits} lesson${p.credits === 1 ? "" : "s"}. Next you send the payment (bank transfer / DuitNow with the receipt, or pay at the counter).`}
-                      </p>
-                      {terms && <TermsTick terms={terms} feePercent={values.late_fee_percent} />}
-                    </div>
-                  }
-                  confirmLabel="Continue"
-                  action={buyPackageAction}
-                  hidden={{ student_id: chosen.id, package_id: p.id, portal }}
-                />
-              </CardBody>
-            </Card>
+        <div className="space-y-8">
+          {groups.map((g) => (
+            <section key={g.key}>
+              <h2 className="mb-3 text-sm font-semibold tracking-wide text-slate uppercase">{g.title}</h2>
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {g.items.map((p) => (
+                  <Card key={`${g.key}-${p.id}`} className="flex flex-col">
+                    <CardHeader title={p.name} description={p.description ?? undefined} />
+                    <CardBody className="mt-auto space-y-4">
+                      <div>
+                        <p className="text-2xl font-semibold tabular-nums">{formatMYR(p.price_myr)}</p>
+                        <p className="text-sm text-slate">
+                          {p.credits} lesson{p.credits === 1 ? "" : "s"} · {formatMYR(Number(p.price_myr) / p.credits)} each · valid {p.validity_days} days
+                        </p>
+                        {p.package_programmes.length > 0 && (
+                          <p className="mt-1 text-xs text-slate">For: {p.package_programmes.map((x) => x.programmes?.name).join(", ")}</p>
+                        )}
+                        {p.package_locations.length > 0 && (
+                          <p className="text-xs text-slate">At: {p.package_locations.map((x) => x.locations?.name).join(", ")}</p>
+                        )}
+                        {p.package_coaches.length > 0 && (
+                          <p className="text-xs text-slate">With coach: {p.package_coaches.map((x) => x.coaches?.display_name).join(", ")}</p>
+                        )}
+                      </div>
+                      <ConfirmAction
+                        trigger={`Buy ${p.name}`}
+                        triggerVariant="primary"
+                        triggerSize="md"
+                        title={`Buy ${p.name}?`}
+                        description={
+                          <div className="space-y-4">
+                            <p>
+                              {Number(p.price_myr) === 0
+                                ? "It is free and starts straight away."
+                                : `${formatMYR(p.price_myr)} for ${p.credits} lesson${p.credits === 1 ? "" : "s"}. Next you send the payment (bank transfer / DuitNow with the receipt, or pay at the counter).`}
+                            </p>
+                            {terms && <TermsTick terms={terms} feePercent={values.late_fee_percent} />}
+                          </div>
+                        }
+                        confirmLabel="Continue"
+                        action={buyPackageAction}
+                        hidden={{ student_id: chosen.id, package_id: p.id, portal }}
+                      />
+                    </CardBody>
+                  </Card>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}
