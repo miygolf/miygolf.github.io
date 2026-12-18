@@ -7,7 +7,7 @@ import {
   isMedia, today, type Assessment, type AssessmentDraft, type CoachApi, type CoachNote, type CoachPackage, type Drill, type DrillDraft, type LogDraft, type NoteDraft, type PackageDraft, type PracticeLog,
 } from '../../lib/coach'
 import {
-  activePackage, addMonths, assessmentPair, avgScore, catName, DRILL_CATS, DRILL_PRESETS, drillStats, longDate, PACKAGE_PRESETS, packageState, pct, shortDay, SKILL_TAGS, SKILLS, type TimelineItem, type WeekRow,
+  activePackage, addMonths, assessmentPair, avgScore, catName, DRILL_CATS, DRILL_PRESETS, drillStats, lessonsOnly, longDate, PACKAGE_PRESETS, packageState, pct, shortDay, SKILL_TAGS, SKILLS, type TimelineItem, type WeekRow,
 } from '../../lib/programme'
 import { Badge, Button, Card, cx, Field, inputCls, Notice, Segmented } from '../ui'
 
@@ -302,7 +302,34 @@ export function PackageCard({ pkg, notes, onEdit, onDelete }: { pkg: CoachPackag
       </div>
       {s.warn && <p className="mt-2 text-xs font-semibold text-warn">{s.warn}</p>}
       {pkg.focus && <p className="mt-2 text-sm text-silver-200"><b className="text-white">Focus: </b>{pkg.focus}</p>}
+      <CreditHistory pkg={pkg} notes={notes} />
     </Card>
+  )
+}
+
+/** Every credit movement of one package, oldest first, with the balance after each. Worked out from the lessons. */
+function CreditHistory({ pkg, notes }: { pkg: CoachPackage; notes: CoachNote[] }) {
+  const mine = lessonsOnly(notes).filter(n => n.packageId === pkg.id).sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))
+  if (!mine.length) return null
+  let left = pkg.sessions
+  const rows = mine.map(n => {
+    const used = n.status === 'done'
+    if (used) left -= 1
+    return { id: n.id, date: n.date, label: n.status === 'done' ? 'Lesson done' : n.status === 'planned' ? 'Booked (credit reserved)' : 'Cancelled (no credit used)', delta: used ? -1 : 0, left }
+  })
+  return (
+    <details className="mt-3 border-t border-white/[0.07] pt-3">
+      <summary className="cursor-pointer list-none text-xs font-semibold text-silver-300">Credit history ({rows.length})</summary>
+      <ul className="mt-2 space-y-1.5 text-xs text-silver-300">
+        <li className="flex justify-between"><span>{longDate(pkg.startDate)} · Package started</span><span className="tabular text-white">+{pkg.sessions} → {pkg.sessions}</span></li>
+        {rows.map(r => (
+          <li key={r.id} className="flex justify-between gap-3">
+            <span className="min-w-0 truncate">{longDate(r.date)} · {r.label}</span>
+            <span className="tabular shrink-0 text-white">{r.delta ? r.delta : '·'} → {r.left}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
 

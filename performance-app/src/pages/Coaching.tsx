@@ -15,6 +15,7 @@ import {
   AssessmentCard, AssessmentForm, blankAssessment, blankDrill, Change, DrillCard, DrillForm, LessonCard, LessonForm, PackageCard, PackageForm, SkillCompare, Stat, Tabs, Timeline, useTab, WeekDots, WeeklyBars,
 } from '../components/coaching/parts'
 import ProgressReport from '../components/coaching/ProgressReport'
+import Payments from '../components/coaching/Payments'
 import { fmt, formatHandicap, roundTotals } from '../lib/stats'
 import { shortDate } from '../components/RoundList'
 import StatsGrid from '../components/StatsGrid'
@@ -812,6 +813,7 @@ function StudentSide({ api, fold }: { api: CoachApi; fold?: boolean }) {
             <>
               <SectionTitle>Programmes</SectionTitle>
               <ul className="space-y-2">{f.packages.map(p => <li key={p.id}><PackageCard pkg={p} notes={f.notes} /></li>)}</ul>
+              {!api.sample && <Payments userId={api.userId} packages={f.packages} />}
             </>
           )}
         </>
@@ -1160,6 +1162,8 @@ export function CoachStudent() {
               ))}
             </ul>
           )}
+
+          {!api.sample && <Payments userId={api.userId} studentId={student.id} packages={pkgs} />}
 
           <SectionTitle action={!form && <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-silver-200" onClick={() => setForm(blankNote(student.id))}><Plus className="size-3.5" aria-hidden /> Add lesson</button>}>
             Lessons

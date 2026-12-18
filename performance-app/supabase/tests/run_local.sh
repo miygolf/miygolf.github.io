@@ -51,6 +51,18 @@ for day in 3 4 5 6 7; do
 done
 echo "race     5 simultaneous double-booking attempts: exactly one winner each time"
 
+# setup_all.sql must contain every migration word for word (it is assembled by hand, so check it).
+for f in "$ROOT"/migrations/*.sql; do
+  python3 - "$f" "$ROOT/setup_all.sql" <<'PY' || { echo "FAIL setup_all.sql is missing the content of $(basename "$f")"; exit 1; }
+import sys
+mig=open(sys.argv[1]).read().strip(); allsql=open(sys.argv[2]).read()
+# the "reload schema" call and the table-list query at the very end of a file are left out of setup_all on purpose
+for tail in ("\n\nnotify pgrst, 'reload schema';", "\n\nselect table_name"):
+    if tail in mig: mig = mig[:mig.index(tail)]
+sys.exit(0 if mig in allsql else 1)
+PY
+done
+echo "setup    setup_all.sql holds every migration unchanged"
 # setup_all.sql is what gets pasted into Supabase: it must apply cleanly on a new database and again on top of itself.
 n=$((n + 1)); DB="t$n"
 admin -c "create database $DB" >/dev/null

@@ -30,7 +30,7 @@ const { reset, BASE, API, ANON, sql, check, signUp, login, finish } = require(".
   const prof = await fetch(`${API}/rest/v1/profiles?id=eq.${alice.id}&select=id`, { headers: { apikey: ANON, Authorization: "Bearer " + (await c.evaluate(() => Object.values(localStorage).map((v) => { try { return JSON.parse(v).access_token; } catch { return null; } }).find(Boolean))) } }).then((r) => r.json());
   check("coach cannot read the pending student's profile through the API", Array.isArray(prof) && prof.length === 0, JSON.stringify(prof));
   check("pending student is not in My students", (await c.locator("a[href*='/coaching/students/']").count()) === 0);
-  await c.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/ng-requests.png" : "/dev/null" });
+  if (process.env.SHOT_DIR) await c.screenshot({ path: process.env.SHOT_DIR + "/ng-requests.png" });
 
   // 3. Approve
   await c.click("button:has-text('Approve')");
@@ -53,7 +53,7 @@ const { reset, BASE, API, ANON, sql, check, signUp, login, finish } = require(".
   await a.goto(BASE + "/coaching");
   await a.waitForSelector("text=Paused by your coach");
   check("student sees paused", !(await text(a)).includes("Sharing since"));
-  await a.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/ng-student-paused.png" : "/dev/null" });
+  if (process.env.SHOT_DIR) await a.screenshot({ path: process.env.SHOT_DIR + "/ng-student-paused.png" });
 
   // 5. Reactivate
   await c.click("button:has-text('Reactivate')");

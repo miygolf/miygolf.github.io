@@ -9,6 +9,7 @@ import {
   type Booking, type Slot,
 } from '../lib/bookings'
 import type { CoachApi } from '../lib/coach'
+import { activePackage, packageState } from '../lib/programme'
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, inputCls, Notice, PageHeader, SectionTitle, Spinner } from '../components/ui'
 
 const back = (
@@ -87,6 +88,7 @@ function StudentBookings({ api }: { api: CoachApi }) {
   const online = useOnline()
   const coaches = useRemote(`${api.userId}.myCoaches`, () => api.myCoaches(), true)
   const bookings = useRemote(`${api.userId}.bookings`, () => listBookings(), true)
+  const file = useRemote(`${api.userId}.myFile`, () => api.myFile(), true)
   const approved = (coaches.data ?? []).filter(c => c.status === 'approved')
   const [coachId, setCoachId] = useState<string>('')
   const coach = approved.find(c => c.id === coachId) ?? approved[0]
@@ -151,6 +153,24 @@ function StudentBookings({ api }: { api: CoachApi }) {
               </select>
             </Field>
           )}
+          {(() => {
+            const f = file.data
+            if (!f) return null
+            const pkg = activePackage(f.packages, f.notes)
+            const st = pkg ? packageState(pkg, f.notes) : null
+            return (
+              <Card className="mb-1 !py-3">
+                {pkg && st ? (
+                  <p className="text-sm text-silver-200">
+                    <b className="text-white">{pkg.name}</b>: {st.left} lesson{st.left === 1 ? '' : 's'} left
+                    {st.planned ? ` (${st.planned} already booked)` : ''}. A confirmed lesson counts against it.
+                  </p>
+                ) : (
+                  <p className="text-sm text-silver-300">You have no running package, so this lesson is pay-per-lesson. Ask your coach about packages.</p>
+                )}
+              </Card>
+            )
+          })()}
           <SectionTitle>Book a lesson with {coach.name}</SectionTitle>
           {slots.loading && !slots.data ? <Spinner /> : slots.error ? (
             <Notice tone="error">{slots.error}</Notice>

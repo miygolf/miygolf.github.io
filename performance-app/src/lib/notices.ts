@@ -89,7 +89,7 @@ async function load(uid: string) {
   const seen = loadSeen(uid)
   const notesSince = later(seen.base, seen.notes)
   // The programme tables come with 006_coaching_programme.sql; until then their errors are ignored.
-  const [notes, links, drills, reviews, assessments, bookings] = await Promise.all([
+  const [notes, linksWithStatus, drills, reviews, assessments, bookings] = await Promise.all([
     sb.from('coach_notes').select('*').eq('student_id', uid).gt('updated_at', notesSince).order('updated_at', { ascending: false }).limit(20),
     sb.from('coach_links').select('student_id, created_at, status').eq('coach_id', uid),
     sb.from('practice_drills').select('id, title, coach_name, created_at').eq('student_id', uid).gt('created_at', notesSince).limit(20),
@@ -98,6 +98,8 @@ async function load(uid: string) {
     // 008_lesson_bookings.sql; errors are ignored until it has been run.
     sb.from('bookings').select('id, coach_id, student_id, status, starts_at, created_at, decided_at, cancelled_by').order('created_at', { ascending: false }).limit(40),
   ])
+  // Before 007_client_approval.sql there is no status column: read the links the old way, all approved.
+  const links = linksWithStatus.error ? await sb.from('coach_links').select('student_id, created_at').eq('coach_id', uid) : linksWithStatus
   if (notes.error || links.error) return // offline or not set up: keep what we had
 
   const items: AppNotice[] = []
@@ -129,8 +131,9 @@ async function load(uid: string) {
   }
 
   // A pending request is not yet a student: the coach only gets a nudge to open Coaching and decide.
+  const statusOf = (l: unknown) => (l as { status?: string }).status
   for (const l of links.data ?? []) {
-    if (l.status === 'pending' && (l.created_at as string) > later(seen.base, seen.links)) {
+    if (statusOf(l) === 'pending' && (l.created_at as string) > later(seen.base, seen.links)) {
       items.push({ id: 'request:' + l.student_id, kind: 'student', title: 'New student request', body: 'Someone asked to join your coaching. Open Coaching to approve or decline.', to: '/coaching', at: l.created_at as string, studentId: l.student_id as string })
     }
   }
@@ -148,7 +151,7 @@ async function load(uid: string) {
       if (title) items.push({ id: 'booking:' + b.id + ':' + b.status, kind: 'lesson', title, body: when, to: '/coaching/bookings', at: b.decided_at as string })
     }
   }
-  const linkRows = (links.data ?? []).filter(l => l.status === 'approved')
+  const linkRows = (links.data ?? []).filter(l => statusOf(l) !== 'pending' && statusOf(l) !== 'suspended')
   if (linkRows.length) {
     const ids = linkRows.map(l => l.student_id as string)
     // A student's rounds count from when they connected (or when this phone started watching).

@@ -300,7 +300,9 @@ export function cloudCoach(userId: string): CoachApi {
       return data as string
     },
     async students() {
-      const { data: links, error } = await sb.from('coach_links').select('student_id, created_at').eq('coach_id', userId).eq('status', 'approved')
+      let { data: links, error } = await sb.from('coach_links').select('student_id, created_at').eq('coach_id', userId).eq('status', 'approved')
+      // A database that has not had 007_client_approval.sql yet has no status column: every link counts as approved.
+      if (error && missingSchema(error)) ({ data: links, error } = await sb.from('coach_links').select('student_id, created_at').eq('coach_id', userId))
       fail(error)
       const ids = (links ?? []).map(l => l.student_id as string)
       if (!ids.length) return []
@@ -366,7 +368,7 @@ export function cloudCoach(userId: string): CoachApi {
       const { data, error } = await sb.rpc('link_coach', { coach_code: code })
       fail(error)
       const r = ((data ?? []) as Record<string, string>[])[0]
-      return { id: r.coach_id, name: r.full_name || 'Coach', homeClub: '', linkedAt: new Date().toISOString(), status: (r.status as LinkStatus) ?? 'pending' }
+      return { id: r.coach_id, name: r.full_name || 'Coach', homeClub: '', linkedAt: new Date().toISOString(), status: (r.status as LinkStatus) ?? 'approved' }
     },
     async stopSharing(coachId) {
       const { error } = await sb.from('coach_links').delete().eq('coach_id', coachId).eq('student_id', userId)

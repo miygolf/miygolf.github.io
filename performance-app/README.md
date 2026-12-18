@@ -26,6 +26,7 @@ player is signed in and online.
 | 8 | Coaching programme: lessons, packages, practice & review, assessments, timeline, progress report | **Done** |
 | 9 | Coach-approved students (pending / approved / paused) | **Done** |
 | 10 | Lesson bookings: open times, requests, confirm / decline, cancel | **Done** |
+| 11 | Package credits on bookings, payments record | **Done** |
 
 ## Run it on your computer
 
@@ -106,6 +107,26 @@ Run `supabase/migrations/008_lesson_bookings.sql` (or `setup_all.sql` again) to 
 Limits: times are shown in the viewer's phone time zone while windows are set in the coach's time zone; there is
 no reschedule button (cancel and book again); booking notifications are in the app (the *New for you* list), not
 phone push.
+
+### Credits and payments (Phase 11)
+
+**Credits.** Packages already count lessons left (done lessons use a credit). A **confirmed booking** now counts
+against the student's oldest running package that still has a lesson left, shown as "booked" until the lesson is
+marked done; a cancelled booking gives the credit back; with no package left the lesson is pay-per-lesson.
+Each package card has a **Credit history** list (package started, each lesson, the balance after it). The history
+is worked out from the lessons, so it follows any lesson the coach edits or deletes: it is a view, not a locked ledger.
+Late cancellations (under 24 hours) are flagged for the coach; no credit is taken and nothing is charged by the app.
+
+**Payments.** On a student's *Lessons* tab the coach taps **Record payment** (amount in RM, date, method, optional
+package, note). The student sees their own list and total under *Lessons*. A payment can never be edited or deleted:
+a mistake is **voided** (it stays listed, struck through, and stops counting). Only the coach records; the app does
+not take money or issue receipts. Run `supabase/migrations/009_credits_payments.sql` (or `setup_all.sql`).
+
+### Tests for Phases 9–11
+
+- `npm run test:db`: SQL rules on a throw-away local Postgres (approval, bookings incl. a double-booking race,
+  credits, payments; also checks `setup_all.sql` holds every migration and runs twice without error).
+- `npm run test:e2e`: browser tests against a real mini-Supabase in Docker (needs Docker + Playwright).
 
 ### Keeping data safe
 
