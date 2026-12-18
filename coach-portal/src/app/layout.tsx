@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Private coaching portal for Iqbal Yusoff – Personal Golf Coach: bookings, lesson reports, swing videos, drills and progress.",
   applicationName: "Iqbal Yusoff Golf",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Iqbal Golf", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "MYGT", statusBarStyle: "default" },
   icons: { icon: [{ url: "/icons/favicon-48.png", sizes: "48x48", type: "image/png" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
   other: { "apple-mobile-web-app-capable": "yes" },
   formatDetection: { telephone: false },
