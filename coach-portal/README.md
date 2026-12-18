@@ -68,7 +68,7 @@ Not covered by it: Storage (avatar upload/signed URLs are covered by SQL policy 
 
 ### Phase 2 – what exists (database only; screens arrive in Phases 3-7)
 
-Migrations, applied in order: `…100_foundation_profiles` · `…200_core_schema` · `…300_rls_policies` · `…400_booking_functions` · `…500_package_payment_functions`.
+Migrations, applied in order: `…100_foundation_profiles` · `…200_core_schema` · `…300_rls_policies` · `…400_booking_functions` · `…500_package_payment_functions`. · `…600_avatars` · `…700_booking_race_hardening` (a heavy-contention test found that 6+ people grabbing one slot at the same instant could make the database abort one request with a raw deadlock error instead of "that time was just taken". No double booking ever happened; the loser's message is now friendly, and `npm run test:db` fails without the fix).
 
 **Tables** (all with RLS): `coach_settings` (singleton: duration 60, buffer 30, min advance 12 h, cancellation notice 24 h, all editable) · `locations` · `lesson_types` · `availability_rules` · `availability_exceptions` · `packages` · `client_packages` · `bookings` · `credit_transactions` · `payments` · `lessons` · `lesson_private_notes` · `client_coach_notes` · `lesson_media` · `drills` · `client_drills` · `notifications` · plus `profiles`, `activity_logs`, `rate_limits` from Phase 1. Money is integer sen. Private coach text is kept in separate tables (RLS cannot hide a column).
 

@@ -56,6 +56,27 @@ for day in 5 6 7 8 9; do
 done
 echo "race     5 simultaneous double-booking attempts: exactly one winner each time"
 
+# Heavy contention (pgbench starts all clients at the same instant): 24 sessions on one slot.
+# One wins; EVERY loser must get the friendly slot_unavailable answer, never a raw deadlock (40P01) or
+# serialization failure, and nothing is double-booked.
+cat > "$WORK/race.pgbench" <<SQL
+\\set u random(0, 1)
+begin;
+select set_config('request.jwt.claims', format('{"sub":"%s"}', case :u when 0 then '$ALICE' else '$BOB' end), true);
+set local role authenticated;
+select public.create_booking(null,'$LT','$LOC',test.slot(:day,'08:00'));
+commit;
+SQL
+for day in $(seq 15 60); do
+  out="$WORK/race.out"
+  "$PGBIN/pgbench" -n -h "$WORK" -p "$PORT" -U postgres -d "$DB" -c 24 -j 24 -t 1 -D day=$day --verbose-errors -f "$WORK/race.pgbench" >"$out" 2>&1 || true
+  held=$("${PSQL[@]}" -tAc "select count(*) from public.bookings where starts_at = test.slot($day,'08:00') and status = 'confirmed'")
+  [ -n "${RACE_DEBUG:-}" ] && { echo "--- day $day"; grep -iE "error|fail|deadlock|transactions" "$out" | head -6; }
+  bad=$(grep -c "ERROR" "$out" || true); friendly=$(grep -c "slot_unavailable" "$out" || true)
+  if [ "$held" != "1" ] || [ "$bad" != "$friendly" ] || grep -qiE "deadlock|serializ" "$out"; then echo "FAIL heavy race (day $day): held=$held errors=$bad friendly=$friendly"; grep -E "ERROR|deadlock" "$out" | head -5; exit 1; fi
+done
+echo "race     46 rounds of 24 sessions on one slot: one winner, every loser gets slot_unavailable (no raw deadlocks)"
+
 "${PSQL[@]}" -c "do \$\$ begin perform test.as_user('00000000-0000-0000-0000-0000000000c1'); perform public.assign_package('$ALICE','00000000-0000-0000-0000-0000000000b1'); perform public.adjust_credits((select id from public.client_packages limit 1), -4, 'leave one credit'); end \$\$" >/dev/null
 for day in 11 12 13; do
   as_client $ALICE "select public.create_booking(null,'$LT','$LOC',test.slot($day,'08:00'),'package')" & pa=$!
