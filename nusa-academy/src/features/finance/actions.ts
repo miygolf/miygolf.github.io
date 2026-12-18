@@ -530,3 +530,26 @@ export async function markStatementPaidAction(_prev: ActionState, fd: FormData):
     return failed(e);
   }
 }
+
+/** Removes a package that was never sold; one that has been sold is taken off sale instead (history is kept). */
+export async function removePackageAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const base = staffBase(fd);
+  try {
+    await requirePermission("packages.manage");
+    const id = z.guid().parse(fd.get("id"));
+    const supabase = await createClient();
+    const { count } = await supabase.from("package_purchases").select("*", { count: "exact", head: true }).eq("package_id", id);
+    if ((count ?? 0) > 0) {
+      const { error } = await supabase.from("packages").update({ is_active: false }).eq("id", id);
+      if (error) return failed(error, fd);
+      refresh();
+      return { ok: true, message: "This package was already sold, so it is taken off sale instead of deleted. Students keep their lessons and history." };
+    }
+    const { error } = await supabase.from("packages").delete().eq("id", id);
+    if (error) return failed(error, fd);
+  } catch (e) {
+    return failed(e, fd);
+  }
+  refresh();
+  redirect(`${base}/packages`);
+}
