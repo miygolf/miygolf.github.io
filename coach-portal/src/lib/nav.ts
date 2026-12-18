@@ -12,20 +12,20 @@ export interface NavItem {
 
 export const COACH_NAV: NavItem[] = [
   { href: "/coach/dashboard", label: "Dashboard", icon: "dashboard", ready: true },
-  { href: "/coach/calendar", label: "Calendar", icon: "calendar", ready: false },
-  { href: "/coach/bookings", label: "Bookings", icon: "bookings", ready: false },
+  { href: "/coach/calendar", label: "Calendar", icon: "calendar", ready: true },
+  { href: "/coach/bookings", label: "Bookings", icon: "bookings", ready: true },
   { href: "/coach/clients", label: "Clients", icon: "clients", ready: true },
   { href: "/coach/lessons", label: "Lessons", icon: "lessons", ready: false },
   { href: "/coach/drills", label: "Drills", icon: "drills", ready: false },
   { href: "/coach/packages", label: "Packages", icon: "packages", ready: false },
   { href: "/coach/payments", label: "Payments", icon: "payments", ready: false },
   { href: "/coach/notifications", label: "Notifications", icon: "notifications", ready: false },
-  { href: "/coach/settings", label: "Settings", icon: "settings", ready: false },
+  { href: "/coach/settings", label: "Settings", icon: "settings", ready: true },
 ];
 
 export const CLIENT_NAV: NavItem[] = [
   { href: "/app/dashboard", label: "Home", icon: "dashboard", ready: true },
-  { href: "/app/bookings", label: "Bookings", icon: "bookings", ready: false },
+  { href: "/app/bookings", label: "Bookings", icon: "bookings", ready: true },
   { href: "/app/lessons", label: "Lessons", icon: "lessons", ready: false },
   { href: "/app/practice", label: "Practice", icon: "drills", ready: false },
   { href: "/app/packages", label: "Packages", icon: "packages", ready: false },

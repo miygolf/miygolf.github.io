@@ -29,6 +29,8 @@ async function login(page, email, pw = PW) {
   await page.fill("#password", pw);
   await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 15000 }), page.click("button[type=submit]")]);
 }
+// Pages stream in behind loading skeletons: wait until real rows (or the empty state) are on screen.
+const settled = (page) => page.waitForFunction(() => document.querySelector("main ul li a") || document.body.innerText.includes("No clients match"), null, { timeout: 10000 }).catch(() => {});
 async function register(page, name, email, phone = "") {
   await page.goto(BASE + "/register");
   await page.waitForSelector("button[type=submit]:not([disabled])");
@@ -126,24 +128,24 @@ async function tokenFor(email) {
   }
   sql("update profiles set status='active' where email like 'student%'");
   const cp = coachU.page;
-  await cp.goto(BASE + "/coach/clients");
+  await cp.goto(BASE + "/coach/clients"); await settled(cp);
   body = await cp.textContent("body");
   check("client list shows the total", body.includes("26 in total"), body.slice(0, 200));
   check("first page has 20 rows and a pager", (await cp.locator("main ul li a").count()) === 20 && body.includes("Page 1 of 2"));
   await cp.getByRole("link", { name: /Next/ }).first().click();
-  await cp.waitForURL(/page=2/);
+  await cp.waitForURL(/page=2/); await settled(cp);
   check("page 2 shows the remaining 6", (await cp.locator("main ul li a").count()) === 6);
-  await cp.goto(BASE + "/coach/clients?q=alice");
+  await cp.goto(BASE + "/coach/clients?q=alice"); await settled(cp);
   check("search by name finds Alice only", (await cp.locator("main ul li a").count()) === 1 && (await cp.textContent("body")).includes("Alice Tan"));
-  await cp.goto(BASE + "/coach/clients?q=" + encodeURIComponent("student07@"));
+  await cp.goto(BASE + "/coach/clients?q=" + encodeURIComponent("student07@")); await settled(cp);
   check("search by email works", (await cp.locator("main ul li a").count()) === 1);
-  await cp.goto(BASE + "/coach/clients?q=zzzz-nobody");
+  await cp.goto(BASE + "/coach/clients?q=zzzz-nobody"); await settled(cp);
   check("empty result shows an empty state", (await cp.textContent("body")).includes("No clients match"));
-  await cp.goto(BASE + "/coach/clients?q=" + encodeURIComponent("x),role.eq.coach,(y"));
+  await cp.goto(BASE + "/coach/clients?q=" + encodeURIComponent("x),role.eq.coach,(y")); await settled(cp);
   { const main = await cp.textContent("main"); check("filter-injection attempt is neutralised (no error, no coach leaked)", !main.includes("could not load") && !main.includes("Iqbal") && (await cp.locator("main ul li a").count()) === 0, main.slice(0, 160)); }
-  await cp.goto(BASE + "/coach/clients?level=intermediate");
+  await cp.goto(BASE + "/coach/clients?level=intermediate"); await settled(cp);
   check("level filter works", (await cp.locator("main ul li a").count()) === 1, String(await cp.locator("main ul li a").count()) + " " + sql("select email,experience_level from profiles where experience_level is not null"));
-  await cp.goto(BASE + "/coach/clients?status=suspended&page=zzz");
+  await cp.goto(BASE + "/coach/clients?status=suspended&page=zzz"); await settled(cp);
   check("bad page parameter falls back safely", (await cp.textContent("body")).includes("No clients match"));
 
   console.log("\n== create client");

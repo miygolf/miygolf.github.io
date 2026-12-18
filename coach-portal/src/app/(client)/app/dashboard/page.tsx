@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Bell, CalendarClock, CreditCard, Dumbbell, Target } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireActiveClient } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/datetime";
@@ -56,6 +57,7 @@ export default async function ClientDashboard() {
               <p className="mt-0.5 text-lg font-semibold">No lesson booked yet</p>
             )}
             {(requests.count ?? 0) > 0 && <p className="mt-2 text-sm text-primary-foreground/80">{requests.count} request{requests.count === 1 ? "" : "s"} waiting for your coach</p>}
+            <Button asChild variant="accent" size="sm" className="mt-3"><Link href={nb ? "/app/bookings" : "/app/bookings/new"}>{nb ? "My bookings" : "Book a lesson"}</Link></Button>
           </div>
         </CardContent>
       </Card>
