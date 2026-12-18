@@ -840,6 +840,9 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
     const until = addDays(today, policy.advanceDays);
     // Coaches' own calendars (busy elsewhere): read again if older than a few minutes.
     await refreshBusyTimes(coachesHere.map((c) => c.id), { maxAgeMinutes: 5, timeoutMs: 4000 });
+    const { data: cps } = await supabase.from("coach_prices").select("coach_id, price_myr").eq("programme_id", programme.id);
+    const coachPriceOf = (id: string) => (cps ?? []).find((x) => x.coach_id === id)?.price_myr;
+    const basePrice = programme.programme_locations.find((pl) => pl.location_id === location.id)?.price_myr ?? programme.base_price_myr;
     const info = await Promise.all(
       coachesHere.map(async (c) => {
         const [mode, next] = await Promise.all([
@@ -879,7 +882,12 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
                       Next free: {dayLabel(ymdOf(next!, location.timezone))}, {timeOf(next!, location.timezone)}
                     </p>
                   </div>
-                  <Badge tone={mode === "automatic" ? "success" : "neutral"}>{mode === "automatic" ? "Instant" : "On request"}</Badge>
+                  <div className="flex flex-col items-end gap-1">
+                    {(coachPriceOf(c.id) ?? basePrice) !== null && (
+                      <span className="text-sm font-semibold tabular-nums">{formatMYR(coachPriceOf(c.id) ?? basePrice!)}</span>
+                    )}
+                    <Badge tone={mode === "automatic" ? "success" : "neutral"}>{mode === "automatic" ? "Instant" : "On request"}</Badge>
+                  </div>
                 </Card>
               </Link>
             ))}
