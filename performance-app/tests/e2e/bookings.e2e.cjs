@@ -65,7 +65,7 @@ const SHOT = process.env.SHOT_DIR;
   const u = new URL(href || "http://x");
   const [ds, de] = (u.searchParams.get("dates") || "/").split("/");
   const dbSpan = sql(`select to_char(starts_at at time zone 'utc','YYYYMMDD"T"HH24MISS"Z"')||'/'||to_char(ends_at at time zone 'utc','YYYYMMDD"T"HH24MISS"Z"') from bookings`);
-  check("student gets an Add to Google Calendar link with the right times", u.host === "calendar.google.com" && u.searchParams.get("action") === "TEMPLATE" && `${ds}/${de}` === dbSpan && /Golf lesson with/.test(u.searchParams.get("text") || "") && u.searchParams.get("location") === "Range A", href);
+  check("student gets an Add to Google Calendar link with the right times", u.host === "calendar.google.com" && u.searchParams.get("action") === "TEMPLATE" && `${ds}/${de}` === dbSpan && /Golf lesson with/.test(u.searchParams.get("text") || "") && (u.searchParams.get("details") || "").includes("ngshot-booking:" + sql(`select id from bookings`)) && u.searchParams.get("location") === "Range A", href);
   await c.goto(BASE + "/coaching/bookings");
   await c.waitForSelector("a:has-text('Add to Google Calendar')");
   const ch = new URL(await c.locator("a:has-text('Add to Google Calendar')").first().getAttribute("href"));

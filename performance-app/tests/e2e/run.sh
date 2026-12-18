@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Browser tests for the coaching screens against a REAL mini-Supabase (GoTrue + PostgREST + Postgres).
 # Needs Docker, Playwright (global) and the stack scripts in ../coach-portal/tests/e2e.
-# Usage: npm run test:e2e [approval|bookings|payments]   (default: all)
+# Usage: npm run test:e2e [approval|bookings|payments|calendar]   (default: all)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 APP="$(pwd)"; STACK="$APP/../coach-portal/tests/e2e/stack.sh"
-SCRIPTS=("${@:-approval bookings payments}"); read -ra SCRIPTS <<<"${SCRIPTS[*]}"
+SCRIPTS=("${@:-approval bookings payments calendar}"); read -ra SCRIPTS <<<"${SCRIPTS[*]}"
 OUT="$(mktemp -d)"; SRV=""
 cleanup() { if [ -n "$SRV" ]; then pkill -f "vite preview --outDir $OUT/dist" 2>/dev/null || true; kill "$SRV" 2>/dev/null || true; fi; bash "$STACK" down >/dev/null 2>&1 || true; rm -rf "$OUT"; }
 trap cleanup EXIT

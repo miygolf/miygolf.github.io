@@ -27,6 +27,7 @@ player is signed in and online.
 | 9 | Coach-approved students (pending / approved / paused) | **Done** |
 | 10 | Lesson bookings: open times, requests, confirm / decline, cancel | **Done** |
 | 11 | Package credits on bookings, payments record | **Done** |
+| 12 | Google Calendar: busy times are never offered to students | **Done** |
 
 ## Run it on your computer
 
@@ -122,10 +123,41 @@ package, note). The student sees their own list and total under *Lessons*. A pay
 a mistake is **voided** (it stays listed, struck through, and stops counting). Only the coach records; the app does
 not take money or issue receipts. Run `supabase/migrations/009_credits_payments.sql` (or `setup_all.sql`).
 
-### Tests for Phases 9–11
+### Google Calendar (Phase 12)
+
+A coach connects their Google Calendar so students are never offered (and cannot request) a time when the
+coach already has something on. It also stops the coach confirming a request that now clashes.
+
+**How.** Coaching → Bookings → My available times → **Google Calendar**: paste the calendar's *Secret address in iCal
+format* (Google Calendar in a browser, "Desktop site" on a phone → Settings → the calendar → Integrate calendar).
+The `sync-calendar` Edge Function reads it and keeps **only start and end times** (never titles, places or guests)
+for the next 120 days, repeating events included. It re-reads when a student or the coach opens Bookings, at most
+every 5 minutes; the coach's **Read it now** button works every 20 seconds.
+Free ("transparent") events, cancelled events, events the coach declined and the lessons this app adds to the
+calendar ("Add to Google Calendar" notes carry `ngshot-booking:`) do not block anything.
+
+**Set up (once).**
+1. Run `supabase/update_google_calendar.sql` in the Supabase SQL Editor (or `setup_all.sql` on a new project).
+2. Supabase → Edge Functions → Deploy a new function → *Via Editor* → name it exactly `sync-calendar` → paste
+   `supabase/functions/sync-calendar/index.ts` → Deploy. No keys to add. If asked about "Verify JWT", either
+   setting works (the function checks the signed-in user itself).
+
+**Safety.** The link is a secret, stored in plain text in `coach_calendar`: only that coach can read it (row level
+security) and only calendar.google.com addresses are accepted (database rule + function check, no redirects).
+Students can read neither the link nor the busy list; only the function (connecting as the database owner)
+can write it. A failed read keeps the last busy times and shows the reason on the coach's screen. Errors written to
+the function log hide the link. Resetting the secret in Google Calendar invalidates the old one.
+
+**Limits.** It is a read of a Google link, not a two-way sync: events are not written into Google. A booking made in
+this app only appears in Google if the coach taps *Add to Google Calendar*. If Google is unreachable the last known
+busy times stay in force (and the coach sees "last read … ago"). Busy times are only as fresh as the last read
+(up to 5 minutes, plus Google's own delay, which can be a few minutes to hours for its iCal feed).
+
+### Tests for Phases 9–12
 
 - `npm run test:db`: SQL rules on a throw-away local Postgres (approval, bookings incl. a double-booking race,
-  credits, payments; also checks `setup_all.sql` holds every migration and runs twice without error).
+  credits, payments, calendar busy times; also checks `setup_all.sql` and `update_google_calendar.sql` run twice without error).
+- `npm run test:unit`: the calendar reader (time zones, repeating events, all-day, who may call it), no database needed.
 - `npm run test:e2e`: browser tests against a real mini-Supabase in Docker (needs Docker + Playwright).
 
 ### Keeping data safe

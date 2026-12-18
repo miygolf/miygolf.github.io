@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, MapPin, X } from 'lucide-react'
 import { useCoachApi, useRemote } from '../hooks/useCoach'
@@ -8,6 +8,7 @@ import {
   cancelBooking, dayLabel, googleCalendarUrl, hoursUntil, LATE_HOURS, listBookings, localDay, openSlots, requestBooking, respondBooking, timeLabel,
   type Booking, type Slot,
 } from '../lib/bookings'
+import { refreshCalendarQuietly } from '../lib/calendar'
 import type { CoachApi } from '../lib/coach'
 import { activePackage, packageState } from '../lib/programme'
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, inputCls, Notice, PageHeader, SectionTitle, Spinner } from '../components/ui'
@@ -100,7 +101,10 @@ function StudentBookings({ api }: { api: CoachApi }) {
     to.setDate(to.getDate() + 20)
     return { from: localDay(from), to: localDay(to) }
   }, [])
-  const slots = useRemote<Slot[]>(coach ? `${api.userId}.slots.${coach.id}` : null, () => openSlots(coach!.id, days.from, days.to), false)
+  const slots = useRemote<Slot[]>(coach ? `${api.userId}.slots.${coach.id}` : null, async () => {
+    await refreshCalendarQuietly(coach!.id)
+    return openSlots(coach!.id, days.from, days.to)
+  }, false)
   const byDay = useMemo(() => {
     const m = new Map<string, Slot[]>()
     for (const s of slots.data ?? []) {
@@ -272,7 +276,7 @@ function BookingRow({ b, name, actions, calTitle }: { b: Booking; name?: string;
         {b.location && <div className="mt-0.5 flex items-center gap-1 text-xs text-silver-400"><MapPin className="size-3.5" aria-hidden /> {b.location}</div>}
         <div className="mt-1">{statusBadge(b, asCoach)}</div>
         {calTitle && b.status === 'confirmed' && new Date(b.endsAt) > new Date() && (
-          <a href={googleCalendarUrl(b, calTitle, 'Booked in NGShot.')} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-good underline underline-offset-2">
+          <a href={googleCalendarUrl(b, calTitle, `Booked in NGShot. ngshot-booking:${b.id}`)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-good underline underline-offset-2">
             <CalendarPlus className="size-4" aria-hidden /> Add to Google Calendar
           </a>
         )}
@@ -291,6 +295,9 @@ function CoachBookings({ api }: { api: CoachApi }) {
   const bookings = useRemote(`${api.userId}.bookings`, () => listBookings(), true)
   const clients = useRemote(`${api.userId}.clients`, () => api.clients(), true)
   const act = useAction()
+  useEffect(() => {
+    void refreshCalendarQuietly(api.userId) // pick up new Google Calendar events before the coach answers requests
+  }, [api.userId])
   const name = (id: string) => clients.data?.find(c => c.id === id)?.name ?? 'Student'
   const all = bookings.data ?? []
   const requests = all.filter(b => b.status === 'requested' && new Date(b.endsAt) > new Date()).sort((a, b) => a.startsAt.localeCompare(b.startsAt))

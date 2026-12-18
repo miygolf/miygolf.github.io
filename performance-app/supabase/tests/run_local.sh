@@ -71,4 +71,20 @@ PSQL=(psql -h "$WORK" -p "$PORT" -U postgres -d "$DB" -v ON_ERROR_STOP=1 -q -X)
 grep -v 'create extension if not exists pg_net' "$ROOT/setup_all.sql" > "$WORK/setup_all.sql"
 for pass in 1 2; do PGOPTIONS="-c client_min_messages=warning -c search_path=public,extensions" "${PSQL[@]}" -f "$WORK/setup_all.sql" >/dev/null; done
 echo "setup    setup_all.sql applies on a new database and again on top of itself"
+# update_google_calendar.sql is pasted on top of a project that already has 001-009: it must apply twice and really change behaviour.
+n=$((n + 1)); DB="t$n"
+admin -c "create database $DB" >/dev/null
+PSQL=(psql -h "$WORK" -p "$PORT" -U postgres -d "$DB" -v ON_ERROR_STOP=1 -q -X)
+"${PSQL[@]}" -f "$HERE/00_supabase_stub.sql"
+for f in "$WORK"/mig/00[1-9]_*.sql; do PGOPTIONS="-c client_min_messages=warning -c search_path=public,extensions" "${PSQL[@]}" -f "$f" >/dev/null; done
+grep -v 'create extension if not exists pg_net' "$ROOT/update_google_calendar.sql" > "$WORK/update_cal.sql"
+for pass in 1 2; do PGOPTIONS="-c client_min_messages=warning -c search_path=public,extensions" "${PSQL[@]}" -f "$WORK/update_cal.sql" >/dev/null; done
+tables=$("${PSQL[@]}" -tAc "select string_agg(table_name, ',' order by table_name) from information_schema.tables where table_schema='public' and table_name in ('coach_calendar','calendar_busy')")
+[ "$tables" = "calendar_busy,coach_calendar" ] || { echo "FAIL update_google_calendar.sql did not create the tables ($tables)"; exit 1; }
+python3 - "$ROOT/migrations/010_calendar_busy.sql" "$ROOT/update_google_calendar.sql" <<'PY' || { echo "FAIL update_google_calendar.sql does not hold migration 010 unchanged"; exit 1; }
+import sys
+mig=open(sys.argv[1]).read().strip(); mig=mig[:mig.rindex("notify pgrst, 'reload schema';")].rstrip()
+sys.exit(0 if mig in open(sys.argv[2]).read() else 1)
+PY
+echo "update   update_google_calendar.sql applies on a 001-009 database, twice"
 echo "ALL PASSED"

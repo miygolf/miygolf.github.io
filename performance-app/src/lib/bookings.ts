@@ -52,7 +52,8 @@ const missing = (e: { code?: string; message?: string }) =>
 function fail(e: { message: string; code?: string } | null): void {
   if (!e) return
   if (missing(e)) throw new Error(BOOKING_UPDATE_MSG)
-  throw new Error(e.message.replace(/^slot_unavailable:\s*/, ''))
+  const text = e.message.replace(/^slot_unavailable:\s*/, '')
+  throw new Error(text.charAt(0).toUpperCase() + text.slice(1))
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
