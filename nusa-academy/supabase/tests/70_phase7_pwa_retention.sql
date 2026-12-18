@@ -6,6 +6,8 @@
 -- People from suite 10: …01 admin, …02 manager, …05 Sam, …06 Siti.
 -- New here: …10 Ron (adult student who leaves the academy).
 -- =============================================================================
+-- Tests book several single lessons for one student in a month: the monthly limit is tested in 99e.
+update public.system_settings set value = '0' where key = 'booking.single_lessons_per_month';
 \set ON_ERROR_STOP 1
 select set_config('request.jwt.claims', '{}', false);
 

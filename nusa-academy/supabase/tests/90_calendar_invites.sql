@@ -5,6 +5,8 @@
 -- turning off forgets everything; only the server reads the queue.
 -- People from suite 10: …03 Coach Aiman, …04 Coach Bella, …05 Sam (student).
 -- =============================================================================
+-- Tests book several single lessons for one student in a month: the monthly limit is tested in 99e.
+update public.system_settings set value = '0' where key = 'booking.single_lessons_per_month';
 \set ON_ERROR_STOP 1
 select set_config('request.jwt.claims', '{}', false);
 

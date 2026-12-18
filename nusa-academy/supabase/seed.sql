@@ -66,3 +66,6 @@ insert into public.drills (title, category, description, difficulty, objectives,
   ('Metronome tempo', 'tempo', '3:1 backswing-to-downswing with a metronome app.', 'beginner', 'Consistent tempo', 20, 10, 'understand'),
   ('Feet-together swings', 'balance', 'Half swings with feet together, hold finish 3 s.', 'beginner', 'Balance and centred pivot', 15, 10, 'strengthen'),
   ('Three-club strategy', 'course_management', 'Play 9 holes choosing targets and writing the plan.', 'advanced', 'Decision making', 1, 120, 'achieve');
+
+-- Development only: tests book several single lessons for one student in a month.
+update public.system_settings set value = '0' where key = 'booking.single_lessons_per_month';

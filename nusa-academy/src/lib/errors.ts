@@ -32,6 +32,7 @@ const HINTS: Record<string, string> = {
   LOCATION_CLOSED: "The location is closed on that day.",
   COACH_UNAVAILABLE: "The coach is not available at that time.",
   COACH_TIME_OFF: "The coach is away at that time.",
+  SINGLE_LESSON_LIMIT: "You already have a single lesson this month. To book more lessons, please buy a package.",
   TRAVEL_BUFFER: "The coach is at another location just before or after that time (travel time). Please choose a time further apart.",
   COACH_BUSY: "The coach is busy at that time (their own calendar shows another appointment).",
   BUSY_CALENDAR_URL: "Paste the private iCal address from Google Calendar (\"Secret address in iCal format\"), Outlook or iCloud.",
