@@ -25,17 +25,34 @@ export function paymentFor(p: PaymentRow) {
   return "Payment";
 }
 
-export function CreditsMeter({ left, total }: { left: number; total: number }) {
-  const pct = total > 0 ? Math.max(0, Math.min(100, (left / total) * 100)) : 0;
+export function CreditsMeter({ left, total, used, booked }: { left: number; total: number; used?: number; booked?: number }) {
+  const pct = (n: number) => (total > 0 ? Math.max(0, Math.min(100, (n / total) * 100)) : 0);
+  const taken = Math.max(0, used ?? 0);
+  const upcoming = Math.max(0, Math.min(booked ?? 0, left));
+  const free = Math.max(0, left - upcoming);
   return (
     <div>
       <div className="flex items-baseline justify-between text-sm">
         <span className="text-2xl font-semibold tabular-nums">{left}</span>
         <span className="text-slate">of {total} lessons left</span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-mist" aria-hidden="true">
-        <div className={cn("h-full rounded-full", left <= 1 ? "bg-warning" : "bg-ink")} style={{ width: `${pct}%` }} />
+      <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-mist" aria-hidden="true">
+        <div className={cn("h-full", free <= 1 ? "bg-warning" : "bg-ink")} style={{ width: `${pct(free)}%` }} />
+        <div className="h-full bg-silver" style={{ width: `${pct(upcoming)}%` }} />
       </div>
+      {used !== undefined && (
+        <p className="mt-2 text-sm text-slate">
+          <span className="font-medium text-ink">{taken}</span> taken
+          {booked !== undefined && booked > 0 && (
+            <>
+              {" · "}
+              <span className="font-medium text-ink">{upcoming}</span> booked
+            </>
+          )}
+          {" · "}
+          <span className="font-medium text-ink">{free}</span> free to book
+        </p>
+      )}
     </div>
   );
 }
@@ -54,7 +71,7 @@ export function PurchaseSummary({ p, showStudent }: { p: PurchaseWithBalance & {
         </div>
         <PurchaseBadge p={p} />
       </div>
-      {p.status !== "pending_payment" && p.status !== "cancelled" && <CreditsMeter left={p.credits_left} total={p.credits_total} />}
+      {p.status !== "pending_payment" && p.status !== "cancelled" && <CreditsMeter left={p.credits_left} total={p.credits_total} used={p.credits_used} booked={p.credits_booked} />}
       {(p.due > 0 || p.pending > 0) && p.status !== "cancelled" && p.status !== "refunded" && (
         <p className="text-sm">
           {p.due > 0 && (

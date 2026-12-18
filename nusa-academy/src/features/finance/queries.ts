@@ -150,6 +150,18 @@ export async function familyFinance(studentIds: string[]) {
           .order("created_at", { ascending: false })
       ).data ?? []) as LedgerRow[]
     : [];
+  // Lessons already booked (upcoming) on each package, not yet taken off.
+  const reserved = purchaseIds.length
+    ? ((
+        await supabase
+          .from("bookings")
+          .select("id, package_purchase_id")
+          .in("package_purchase_id", purchaseIds)
+          .in("status", ["requested", "confirmed"])
+          .gte("starts_at", new Date().toISOString())
+      ).data ?? []) as { id: string; package_purchase_id: string }[]
+    : [];
+  const takenOff = new Set(ledger.filter((l) => l.entry_type === "lesson_deduction" && l.booking_id).map((l) => l.booking_id));
   const pays = (payments.data ?? []) as unknown as PaymentRow[];
   const balance = (id: string) => ledger.filter((l) => l.package_purchase_id === id).reduce((s, l) => s + l.credits, 0);
   const paidFor = (pick: (p: PaymentRow) => boolean, statuses: string[]) =>
@@ -158,6 +170,8 @@ export async function familyFinance(studentIds: string[]) {
   const purchasesOut = rows.map((r) => ({
     ...r,
     credits_left: balance(r.id),
+    credits_used: -ledger.filter((l) => l.package_purchase_id === r.id && (l.entry_type === "lesson_deduction" || l.entry_type === "lesson_reversal")).reduce((s, l) => s + l.credits, 0),
+    credits_booked: reserved.filter((b) => b.package_purchase_id === r.id && !takenOff.has(b.id)).length,
     paid: paidFor((p) => p.package_purchase_id === r.id, PAID),
     pending: paidFor((p) => p.package_purchase_id === r.id, ["submitted"]),
     due: Number(r.price_myr) - paidFor((p) => p.package_purchase_id === r.id, [...PAID, "submitted"]),

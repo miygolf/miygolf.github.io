@@ -537,7 +537,7 @@ export async function StudentPackagesCard({ base, studentId }: { base: string; s
             <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
               <span className="min-w-0 truncate font-medium text-ink">{p.package_name}</span>
               <span className="shrink-0 text-right tabular-nums text-slate">
-                {p.status === "pending_payment" ? "Unpaid" : `${p.credits_left}/${p.credits_total} left`}
+                {p.status === "pending_payment" ? "Unpaid" : `${p.credits_left}/${p.credits_total} left · ${p.credits_used} taken`}
                 {p.expires_at && <span className="block text-xs text-slate">until {formatDate(new Date(Date.parse(p.expires_at) - 1))}</span>}
               </span>
             </li>
