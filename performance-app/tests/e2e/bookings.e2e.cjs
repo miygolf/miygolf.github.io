@@ -60,6 +60,16 @@ const SHOT = process.env.SHOT_DIR;
   await a.reload();
   await a.waitForSelector("text=Confirmed");
   check("student sees Confirmed", true);
+  if (SHOT) await a.screenshot({ path: SHOT + "/ng-gcal.png" });
+  const href = await a.locator("a:has-text('Add to Google Calendar')").first().getAttribute("href");
+  const u = new URL(href || "http://x");
+  const [ds, de] = (u.searchParams.get("dates") || "/").split("/");
+  const dbSpan = sql(`select to_char(starts_at at time zone 'utc','YYYYMMDD"T"HH24MISS"Z"')||'/'||to_char(ends_at at time zone 'utc','YYYYMMDD"T"HH24MISS"Z"') from bookings`);
+  check("student gets an Add to Google Calendar link with the right times", u.host === "calendar.google.com" && u.searchParams.get("action") === "TEMPLATE" && `${ds}/${de}` === dbSpan && /Golf lesson with/.test(u.searchParams.get("text") || "") && u.searchParams.get("location") === "Range A", href);
+  await c.goto(BASE + "/coaching/bookings");
+  await c.waitForSelector("a:has-text('Add to Google Calendar')");
+  const ch = new URL(await c.locator("a:has-text('Add to Google Calendar')").first().getAttribute("href"));
+  check("coach gets the link too, titled with the student", /Alice Tan/.test(ch.searchParams.get("text") || ""));
 
   // 5. Alice cancels (more than 24h ahead: not late)
   await a.click("button:has-text('Cancel')");
