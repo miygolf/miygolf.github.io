@@ -17,8 +17,8 @@ export const COACH_NAV: NavItem[] = [
   { href: "/coach/clients", label: "Clients", icon: "clients", ready: true },
   { href: "/coach/lessons", label: "Lessons", icon: "lessons", ready: false },
   { href: "/coach/drills", label: "Drills", icon: "drills", ready: false },
-  { href: "/coach/packages", label: "Packages", icon: "packages", ready: false },
-  { href: "/coach/payments", label: "Payments", icon: "payments", ready: false },
+  { href: "/coach/packages", label: "Packages", icon: "packages", ready: true },
+  { href: "/coach/payments", label: "Payments", icon: "payments", ready: true },
   { href: "/coach/notifications", label: "Notifications", icon: "notifications", ready: false },
   { href: "/coach/settings", label: "Settings", icon: "settings", ready: true },
 ];
@@ -28,8 +28,8 @@ export const CLIENT_NAV: NavItem[] = [
   { href: "/app/bookings", label: "Bookings", icon: "bookings", ready: true },
   { href: "/app/lessons", label: "Lessons", icon: "lessons", ready: false },
   { href: "/app/practice", label: "Practice", icon: "drills", ready: false },
-  { href: "/app/packages", label: "Packages", icon: "packages", ready: false },
-  { href: "/app/payments", label: "Payments", icon: "payments", ready: false },
+  { href: "/app/packages", label: "Packages", icon: "packages", ready: true },
+  { href: "/app/payments", label: "Payments", icon: "payments", ready: true },
   { href: "/app/notifications", label: "Alerts", icon: "notifications", ready: false },
   { href: "/app/profile", label: "Profile", icon: "profile", ready: true },
 ];

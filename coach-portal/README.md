@@ -12,7 +12,7 @@ This folder is self-contained and independent of the other apps in this reposito
 | 2 | Remaining schema, RLS, database functions (RPCs), storage buckets, seed, DB tests | **Done** |
 | 3 | Dashboards, client management | Done |
 | 4 | Booking, availability, calendar, settings | Done |
-| 5 | Packages, payments, credit ledger | |
+| 5 | Packages, payments, credit ledger | Done |
 | 6 | Lessons, media, swing analysis (basic) | |
 | 7 | Drills, practice, notifications | |
 | 8 | PWA, performance, deployment prep | |
@@ -35,6 +35,17 @@ Phases 9-11 depend on the media tables/storage of phases 2 and 6 and are schedul
 - Rate limiting for login, registration and password reset (database-backed when `SUPABASE_SECRET_KEY` is set, in-memory fallback for local dev).
 - Security headers/CSP, safe `next` redirects, no account enumeration, no secrets or personal data in logs.
 
+### Phase 5 – what exists
+
+- **Coach packages** (`/coach/packages`, `/coach/packages/[id]`): a catalogue (name, price, lessons, validity; editing never changes packages already sold), assigning a package to a client (grants credits, notifies the client, expiry counts from the purchase date), and a detail page per sold package with the **credit ledger**, *adjust credits* (signed, needs a reason, cannot go below what is held or used) and *cancel package* (refused while lessons still hold a credit).
+- **Coach payments** (`/coach/payments`): record what is due and what has been received so far; add further amounts later; mark as refunded (final). Status follows the amounts (pending / partially paid / paid). Totals for received this month and outstanding. Payments can be linked to a package (the package page pre-fills the form).
+- **Client** (`/app/packages`, `/app/payments`): balance (available / booked / used), expiry, and the credit history; payments the coach recorded, with what is outstanding. Read-only.
+- Credits are reserved when a lesson is booked with a package, released on cancellation, and used on completion or a forfeited late cancellation; every step is a ledger line, one per booking and type, so retries and double clicks cannot deduct twice (concurrent repeat cancellations are tested).
+- **Payments are manual records.** Nothing is "bank verified" anywhere (the database only allows `source = manual_entry`), and both screens say so.
+- No database changes: all of it uses the Phase 2 functions.
+
+Phase 5 e2e (68 checks): catalogue and assignment through the screens, balances and ledger, client isolation (another client sees no packages, ledger or payments; a client cannot call assign / adjust / record / cancel through the API or open coach pages), booking with a credit, release on cancel, forfeit on late cancel, repeated and simultaneous cancellations changing nothing, adjustments and refusals, nobody (not even the coach) editing the ledger through the API, partial / full / over-payment / zero-amount / refund rules, cancelling a package, and 390 px layouts.
+
 ### Phase 4 – what exists
 
 - **Coach settings** (`/coach/settings`): booking rules (lesson length, buffer after a lesson, minimum notice, free-cancellation notice), locations, lesson types (price typed in ringgit, stored as integer sen), weekly availability (pick days + hours + location; each window is *instant* or *needs approval*), and one-off time off / extra sessions. Nothing is hard-coded: with an empty database clients see "booking is not open yet".
@@ -52,7 +63,7 @@ Phase 4 e2e (58 checks, real GoTrue/PostgREST/Postgres): set-up through the sett
 - **Client:** dashboard with honest empty states, profile page (goals, handicap, level, avatar), avatars in a private bucket (2 MB, JPEG/PNG/WebP checked by magic bytes, folder-per-user policies, signed URLs).
 - Forms use `method="post"` and stay disabled until hydrated, so credentials can never end up in a URL (a bug the browser test caught).
 
-**Browser e2e (`npm run test:e2e`)** drives real Chromium against the built app, a real GoTrue (auth) and PostgREST, with all migrations applied (needs Docker + a global Playwright; `npm run test:e2e phase4` runs one script, each on a fresh database). Phase 3: 62 checks: registration and approval gate, client isolation, privilege-escalation attempts straight at the API, client management, notes privacy, suspend/reactivate lock-out on the next request, sign-out, 390 px mobile overflow, rate limiting.
+**Browser e2e (`npm run test:e2e`)** drives real Chromium against the built app, a real GoTrue (auth) and PostgREST, with all migrations applied (needs Docker + a global Playwright; `npm run test:e2e phase4` runs one script, each on a fresh database). Phase 3 has 62 checks, Phase 4 has 58, Phase 5 has 68. Phase 3: registration and approval gate, client isolation, privilege-escalation attempts straight at the API, client management, notes privacy, suspend/reactivate lock-out on the next request, sign-out, 390 px mobile overflow, rate limiting.
 Not covered by it: Storage (avatar upload/signed URLs are covered by SQL policy tests only) and e-mail (invites, reset links).
 
 ### Phase 2 – what exists (database only; screens arrive in Phases 3-7)
@@ -119,7 +130,7 @@ See `DEPLOYMENT.md` for the checklist. Root directory: `coach-portal`; region `s
 
 - Database tests run on plain PostgreSQL with a small stand-in for Supabase Auth/Storage (`supabase/tests/00_supabase_stub.sql`), **not** on a real Supabase project. Run the migrations on a real project and re-check the storage policies and signed URLs there before relying on them.
 - Phase 2 booking/credit/payment functions have no screens yet (Phases 4-7); they are exercised by database tests. Phase 3 screens are tested end to end, except Storage and e-mail (see above).
-- Not built yet in booking: recurring bookings, waiting lists, e-mail/push reminders (in-app notifications are created by the database but there is no notifications screen until Phase 7), and a package/credit screen (credits can be used when a client has a package; assigning packages arrives in Phase 5).
+- Not built yet in booking: recurring bookings, waiting lists, e-mail/push reminders (in-app notifications are created by the database but there is no notifications screen until Phase 7), online payment or invoices/receipts (payments are manual records), and automatic expiry reminders.
 - Deleting a client who has bookings, payments or lessons is refused by design (financial/lesson history is kept); suspend them instead.
 - If two availability windows overlap with different modes, the more permissive mode (instant) wins.
 - Authentication has been verified by unit tests, database/RLS tests and a browser smoke test against an unreachable database. Sign-in is exercised end to end against a real GoTrue in `npm run test:e2e`; a real hosted Supabase project and Vercel deployment have **not** been exercised.

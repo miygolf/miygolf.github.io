@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Full browser e2e: needs Docker + Playwright (global). Starts the mini-Supabase stack, builds the app
 # against it, then runs each phase script on a FRESH database, and tears everything down.
-# Usage: npm run test:e2e [phase3|phase4]   (default: all)
+# Usage: npm run test:e2e [phase3|phase4|phase5]   (default: all)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-SCRIPTS=("${@:-phase3 phase4}"); read -ra SCRIPTS <<<"${SCRIPTS[*]}"
+SCRIPTS=("${@:-phase3 phase4 phase5}"); read -ra SCRIPTS <<<"${SCRIPTS[*]}"
 fresh() { bash tests/e2e/stack.sh down >/dev/null 2>&1 || true; bash tests/e2e/stack.sh up >/dev/null; }
 fresh
 set -a; . /tmp/coach-portal-e2e/env; set +a

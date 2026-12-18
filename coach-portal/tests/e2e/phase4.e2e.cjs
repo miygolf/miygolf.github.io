@@ -217,11 +217,11 @@ const dateKL = (offsetDays) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asi
 
   console.log("\n== calendar and blocking time");
   await cp.goto(BASE + `/coach/calendar?week=${dateKL(20)}`);
-  check("calendar week shows the coach-booked lesson", (await cp.textContent("main")).includes("Alice Tan"));
+  check("calendar week shows the coach-booked lesson", await has(cp, "Alice Tan"));
   await cp.goto(BASE + `/coach/calendar?week=${day}`);
-  check("calendar shows the client's booking in its week", (await cp.textContent("main")).includes("Alice Tan"));
+  check("calendar shows the client's booking in its week", await has(cp, "Alice Tan"));
   await cp.goto(BASE + "/coach/calendar?week=not-a-date");
-  check("a bad week parameter falls back safely", (await cp.textContent("main")).includes("Calendar") && !(await cp.textContent("body")).includes("Application error"));
+  check("a bad week parameter falls back safely", (await has(cp, "Calendar")) && !(await cp.textContent("body")).includes("Application error"));
   const blockDay = dateKL(5);
   await cp.goto(BASE + "/coach/settings");
   await cp.waitForSelector("#ex-start");
@@ -231,7 +231,7 @@ const dateKL = (offsetDays) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asi
   const blocked = await rpc("get_available_slots", { p_location: locId, p_lesson_type: typeId, p_from: blockDay, p_to: blockDay }, aliceTok);
   check("no slots are offered on a blocked day", Array.isArray(blocked.body) && blocked.body.length === 0, JSON.stringify(blocked.body).slice(0, 120));
   await cp.goto(BASE + `/coach/calendar?week=${blockDay}`);
-  check("blocked time shows on the calendar", (await cp.textContent("main")).includes("Public holiday"));
+  check("blocked time shows on the calendar", await has(cp, "Public holiday"));
 
   console.log("\n== finished lesson can be completed");
   sql(`insert into bookings (client_id, lesson_type_id, location_id, starts_at, ends_at, duration_minutes, buffer_minutes, status, booking_mode, payment_mode, confirmed_at, blocked_range)

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { CoachNotes } from "@/components/clients/coach-notes";
 import { ProfileForm } from "@/components/clients/profile-form";
 import { StatusActions } from "@/components/clients/status-actions";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -166,7 +167,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                     return (
                       <li key={p.id} className="rounded-lg border p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-medium">{p.name}</span>
+                          <Link href={`/coach/packages/${p.id}`} className="text-sm font-medium hover:underline">{p.name}</Link>
                           <StatusBadge status={p.status === "cancelled" ? "cancelled" : expired ? "expired" : "active"} />
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -177,6 +178,12 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                     );
                   })}
                 </ul>
+              )}
+              {client.status === "active" && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button asChild size="sm" variant="secondary"><Link href={`/coach/packages?client=${client.id}`}>Assign package</Link></Button>
+                  <Button asChild size="sm" variant="outline"><Link href={`/coach/payments?client=${client.id}#record`}>Record payment</Link></Button>
+                </div>
               )}
             </CardContent>
           </Card>
