@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Check, ChevronLeft, ChevronRight, ClipboardList, Copy, Dumbbell, FileText, GraduationCap, KeyRound, MessageSquare, Pause, Pencil, Play, Plus, RefreshCw, Share2, Trash2, TrendingUp, UserMinus, Users, X } from 'lucide-react'
+import { CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardList, Copy, Dumbbell, FileText, GraduationCap, KeyRound, MessageSquare, Pause, Pencil, Play, Plus, RefreshCw, Share2, Trash2, TrendingUp, UserMinus, Users, X } from 'lucide-react'
 import { setSample, useCoachApi, useRemote } from '../hooks/useCoach'
 import { markSeen, notesSeenAt, useNotices } from '../lib/notices'
 import { useProfile, useRounds } from '../hooks/useData'
+import { listBookings } from '../lib/bookings'
 import { useOnline } from '../hooks/useOnline'
 import { analyse, improvement, type RangeKey } from '../lib/analytics'
 import { blankNote, resetSampleCoach, today, type AssessmentDraft, type ClientEntry, type CoachApi, type CoachingFile, type CoachNote, type DrillDraft, type NoteDraft, type PackageDraft, type Student } from '../lib/coach'
@@ -342,6 +343,17 @@ function ClientRequests({ api, clients, onChange }: { api: CoachApi; clients: Cl
   )
 }
 
+/** Link to the booking requests, with the number waiting for an answer. */
+function BookingsLink({ api }: { api: CoachApi }) {
+  const bookings = useRemote(`${api.userId}.bookings`, () => listBookings(), true)
+  const waiting = (bookings.data ?? []).filter(b => b.status === 'requested' && new Date(b.endsAt) > new Date()).length
+  return (
+    <ButtonLink to="/coaching/bookings" variant={waiting ? 'primary' : 'secondary'} className="mb-4 w-full">
+      <CalendarClock className="size-4" aria-hidden /> Bookings{waiting ? ` · ${waiting} waiting` : ''}
+    </ButtonLink>
+  )
+}
+
 function CoachSide({ api }: { api: CoachApi }) {
   const students = useRemote(`${api.userId}.students`, () => api.students(), !api.sample)
   const clients = useRemote(`${api.userId}.clients`, () => api.clients(), !api.sample)
@@ -365,6 +377,7 @@ function CoachSide({ api }: { api: CoachApi }) {
   return (
     <>
       {f?.needsUpdate && <UpdateNeeded />}
+      {!api.sample && <BookingsLink api={api} />}
       {!api.sample && clients.data && <ClientRequests api={api} clients={clients.data} onChange={reload} />}
       {list.length > 0 && (
         <>
@@ -584,6 +597,11 @@ function StudentSide({ api, fold }: { api: CoachApi; fold?: boolean }) {
             </Card>
           ))}
         </ul>
+      )}
+      {coaches.data?.some(c => c.status === 'approved') && (
+        <ButtonLink to="/coaching/bookings" variant="primary" className="mb-3 w-full">
+          <CalendarClock className="size-4" aria-hidden /> Book a lesson
+        </ButtonLink>
       )}
       {linked || fold ? (
         <details className="group">

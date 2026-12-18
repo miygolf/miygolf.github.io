@@ -25,6 +25,7 @@ player is signed in and online.
 | 7 | Updates: "New for you" in the app + phone notifications | **Done** |
 | 8 | Coaching programme: lessons, packages, practice & review, assessments, timeline, progress report | **Done** |
 | 9 | Coach-approved students (pending / approved / paused) | **Done** |
+| 10 | Lesson bookings: open times, requests, confirm / decline, cancel | **Done** |
 
 ## Run it on your computer
 
@@ -85,6 +86,26 @@ approved. Run `supabase/migrations/007_client_approval.sql` (or `setup_all.sql` 
 
 Limits: a declined student can ask again with your code (use *New code* in Coaching to stop that), and
 approval is only about the coach–student link: Phone notifications still say "new student connected".
+
+### Lesson bookings (Phase 10)
+
+**Coach:** *Coaching → Bookings → My available times*. Add weekly windows (day, from, until, where) and the
+rules (lesson length, how early a student can book, how far ahead). Students then see only the free slots cut
+from those windows. A request lands in *Bookings → Requests*: **Confirm** puts the lesson in your lessons list
+(and your upcoming lessons), **Decline** can give a reason. **Cancel** works on confirmed lessons.
+
+**Student (approved):** *Coaching → Book a lesson*: pick a day, a time, add a note, **Request this time**.
+You can have up to 3 requests waiting. Cancelling a confirmed lesson under 24 hours before it starts is marked
+as a *late cancellation* (the coach sees it; the app does not charge anything).
+
+Safety: only approved students see slots; a slot can't be held twice (the database refuses it, and two phones
+tapping at the same instant get one winner and one clear message); a lesson the coach planned by hand also blocks
+its time; bookings can't be edited directly, only through the confirm/decline/cancel functions.
+Run `supabase/migrations/008_lesson_bookings.sql` (or `setup_all.sql` again) to turn it on.
+
+Limits: times are shown in the viewer's phone time zone while windows are set in the coach's time zone; there is
+no reschedule button (cancel and book again); booking notifications are in the app (the *New for you* list), not
+phone push.
 
 ### Keeping data safe
 

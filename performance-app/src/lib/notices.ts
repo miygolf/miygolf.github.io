@@ -89,12 +89,14 @@ async function load(uid: string) {
   const seen = loadSeen(uid)
   const notesSince = later(seen.base, seen.notes)
   // The programme tables come with 006_coaching_programme.sql; until then their errors are ignored.
-  const [notes, links, drills, reviews, assessments] = await Promise.all([
+  const [notes, links, drills, reviews, assessments, bookings] = await Promise.all([
     sb.from('coach_notes').select('*').eq('student_id', uid).gt('updated_at', notesSince).order('updated_at', { ascending: false }).limit(20),
     sb.from('coach_links').select('student_id, created_at, status').eq('coach_id', uid),
     sb.from('practice_drills').select('id, title, coach_name, created_at').eq('student_id', uid).gt('created_at', notesSince).limit(20),
     sb.from('practice_logs').select('id, drill_id, feedback, reviewed_at').eq('student_id', uid).gt('reviewed_at', notesSince).limit(20),
     sb.from('player_assessments').select('id, kind, coach_name, created_at').eq('student_id', uid).gt('created_at', notesSince).limit(5),
+    // 008_lesson_bookings.sql; errors are ignored until it has been run.
+    sb.from('bookings').select('id, coach_id, student_id, status, starts_at, created_at, decided_at, cancelled_by').order('created_at', { ascending: false }).limit(40),
   ])
   if (notes.error || links.error) return // offline or not set up: keep what we had
 
@@ -130,6 +132,20 @@ async function load(uid: string) {
   for (const l of links.data ?? []) {
     if (l.status === 'pending' && (l.created_at as string) > later(seen.base, seen.links)) {
       items.push({ id: 'request:' + l.student_id, kind: 'student', title: 'New student request', body: 'Someone asked to join your coaching. Open Coaching to approve or decline.', to: '/coaching', at: l.created_at as string, studentId: l.student_id as string })
+    }
+  }
+  // Bookings: a coach is told about new requests and student cancellations; a student about the coach's answer.
+  for (const b of bookings.error ? [] : bookings.data ?? []) {
+    const when = new Date(b.starts_at as string).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+    if (b.coach_id === uid) {
+      if (b.status === 'requested' && (b.created_at as string) > later(seen.base, seen.links)) {
+        items.push({ id: 'booking-request:' + b.id, kind: 'student', title: 'New lesson request', body: when, to: '/coaching/bookings', at: b.created_at as string, studentId: b.student_id as string })
+      } else if (b.status === 'cancelled' && b.cancelled_by === 'student' && b.decided_at && (b.decided_at as string) > later(seen.base, seen.links)) {
+        items.push({ id: 'booking-cancel:' + b.id, kind: 'student', title: 'A student cancelled', body: when, to: '/coaching/bookings', at: b.decided_at as string, studentId: b.student_id as string })
+      }
+    } else if (b.student_id === uid && b.decided_at && (b.decided_at as string) > later(seen.base, seen.notes)) {
+      const title = b.status === 'confirmed' ? 'Lesson confirmed' : b.status === 'declined' ? 'Lesson request declined' : b.cancelled_by === 'coach' ? 'Lesson cancelled by your coach' : ''
+      if (title) items.push({ id: 'booking:' + b.id + ':' + b.status, kind: 'lesson', title, body: when, to: '/coaching/bookings', at: b.decided_at as string })
     }
   }
   const linkRows = (links.data ?? []).filter(l => l.status === 'approved')

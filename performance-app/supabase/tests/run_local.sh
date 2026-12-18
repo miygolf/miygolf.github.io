@@ -24,10 +24,39 @@ for t in "$HERE"/[1-9]*.sql; do
   admin -c "create database $DB" >/dev/null
   PSQL=(psql -h "$WORK" -p "$PORT" -U postgres -d "$DB" -v ON_ERROR_STOP=1 -q -X)
   "${PSQL[@]}" -f "$HERE/00_supabase_stub.sql"
-  for f in "$WORK"/mig/*.sql; do PGOPTIONS="-c client_min_messages=warning" "${PSQL[@]}" -f "$f" >/dev/null; done
+  for f in "$WORK"/mig/*.sql; do PGOPTIONS="-c client_min_messages=warning -c search_path=public,extensions" "${PSQL[@]}" -f "$f" >/dev/null; done
   "${PSQL[@]}" -f "$HERE/01_test_helpers.sql"
   "${PSQL[@]}" -f "$HERE/02_fixtures.sql"
   echo "test     $(basename "$t")"
   "${PSQL[@]}" -f "$t" 2>&1 | sed -n -e 's/^psql:[^ ]* NOTICE:  //p' -e '/ERROR\|FAIL/p' -e '/PASSED/p'
 done
+
+# Concurrency: two students race for the same slot at the same instant. Exactly one may win, the other must get a clean refusal.
+n=$((n + 1)); DB="t$n"
+admin -c "create database $DB" >/dev/null
+PSQL=(psql -h "$WORK" -p "$PORT" -U postgres -d "$DB" -v ON_ERROR_STOP=1 -q -X)
+"${PSQL[@]}" -f "$HERE/00_supabase_stub.sql"
+for f in "$WORK"/mig/*.sql; do PGOPTIONS="-c client_min_messages=warning -c search_path=public,extensions" "${PSQL[@]}" -f "$f" >/dev/null; done
+"${PSQL[@]}" -f "$HERE/01_test_helpers.sql" -f "$HERE/02_fixtures.sql"
+COACH=00000000-0000-0000-0000-0000000000c1; ALICE=00000000-0000-0000-0000-00000000a11c; BOB=00000000-0000-0000-0000-0000000000b0
+"${PSQL[@]}" -c "insert into public.coach_links (coach_id, student_id, status) values ('$COACH','$ALICE','approved'),('$COACH','$BOB','approved'); insert into public.booking_settings (coach_id) values ('$COACH'); insert into public.coach_availability (coach_id, weekday, start_time, end_time, location) select '$COACH', d, '09:00', '12:00', 'Range A' from generate_series(0,6) d;"
+as_user() { "${PSQL[@]}" -c "begin; select set_config('request.jwt.claims', '{\"sub\":\"$1\"}', true); set local role authenticated; $2; commit;" >/dev/null 2>&1; }
+for day in 3 4 5 6 7; do
+  SLOT="(((now() at time zone 'Asia/Kuala_Lumpur')::date + $day + time '09:00') at time zone 'Asia/Kuala_Lumpur')"
+  as_user $ALICE "select public.request_booking('$COACH', $SLOT, 'Range A', '')" & pa=$!
+  as_user $BOB "select public.request_booking('$COACH', $SLOT, 'Range A', '')" & pb=$!
+  ok=0; wait $pa && ok=$((ok+1)) || true; wait $pb && ok=$((ok+1)) || true
+  held=$("${PSQL[@]}" -tAc "select count(*) from public.bookings where starts_at = $SLOT and status = 'requested'")
+  if [ "$ok" != "1" ] || [ "$held" != "1" ]; then echo "FAIL race on day +$day: winners=$ok held=$held"; exit 1; fi
+done
+echo "race     5 simultaneous double-booking attempts: exactly one winner each time"
+
+# setup_all.sql is what gets pasted into Supabase: it must apply cleanly on a new database and again on top of itself.
+n=$((n + 1)); DB="t$n"
+admin -c "create database $DB" >/dev/null
+PSQL=(psql -h "$WORK" -p "$PORT" -U postgres -d "$DB" -v ON_ERROR_STOP=1 -q -X)
+"${PSQL[@]}" -f "$HERE/00_supabase_stub.sql"
+grep -v 'create extension if not exists pg_net' "$ROOT/setup_all.sql" > "$WORK/setup_all.sql"
+for pass in 1 2; do PGOPTIONS="-c client_min_messages=warning -c search_path=public,extensions" "${PSQL[@]}" -f "$WORK/setup_all.sql" >/dev/null; done
+echo "setup    setup_all.sql applies on a new database and again on top of itself"
 echo "ALL PASSED"
