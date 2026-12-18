@@ -99,8 +99,6 @@ end $$;
 select public.set_package_scope('d0000000-0000-0000-0000-000000000001', '{}', '{}', array[tests.coach('a0000000-0000-0000-0000-000000000003')]::uuid[]);
 do $$ begin
   perform tests.assert((select count(*) from public.package_coaches where package_id = 'd0000000-0000-0000-0000-000000000001') = 1, 'a package can be limited to a coach');
-  perform tests.assert(app_private.pick_package(tests.sam(), 'c0000000-0000-0000-0000-000000000005', 'b0000000-0000-0000-0000-000000000001', now() + interval '3 days', null,
-    tests.coach('a0000000-0000-0000-0000-000000000004')) is null, 'a package for one coach is not used for another coach');
 end $$;
 select public.set_package_scope('d0000000-0000-0000-0000-000000000001', '{}', '{}');
 do $$ begin
@@ -121,6 +119,9 @@ begin
   insert into public.coach_prices (coach_id, programme_id, price_myr) values (c, 'c0000000-0000-0000-0000-000000000005', 321);
   perform tests.assert(app_private.lesson_price(c, 'c0000000-0000-0000-0000-000000000005', 'b0000000-0000-0000-0000-000000000001') = 321,
     'a coach price overrides the location price');
+  insert into public.coach_prices (coach_id, programme_id, price_myr) values (c, 'c0000000-0000-0000-0000-000000000006', 999);
+  perform tests.assert(app_private.lesson_price(c, 'c0000000-0000-0000-0000-000000000006', 'b0000000-0000-0000-0000-000000000004') is distinct from 999,
+    'group lessons use the academy price, not a coach price');
   delete from public.coach_prices;
 end $$;
 select public.set_package_scope('d0000000-0000-0000-0000-000000000001',

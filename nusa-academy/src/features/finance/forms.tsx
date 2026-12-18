@@ -222,7 +222,7 @@ export function PackageScopeForm({
       </fieldset>
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Coaches</legend>
-        <p className="mb-3 text-xs text-slate">Tick none to allow every coach. Coaches charge differently? Make one package per coach and tick that coach here.</p>
+        <p className="mb-3 text-xs text-slate">The coach this package is sold for (shown to students when they buy). Tick none for any coach. Students can still book another coach for private lessons: if that coach charges more, they pay the difference. Coaches with the same price? Tick all of them and there is no difference to pay.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {coaches.map((c) => (
             <Checkbox key={c.id} name="coach_ids" value={c.id} defaultChecked={coachIds.includes(c.id)} label={`${c.display_name}${c.is_active ? "" : " (inactive)"}`} />

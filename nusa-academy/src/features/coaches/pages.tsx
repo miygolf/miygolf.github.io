@@ -172,7 +172,7 @@ export async function CoachDetailPage({ access, base, id }: StaffPageProps & { i
             </CardBody>
           </Card>
           <Card>
-            <CardHeader title="Lesson prices" description="This coach's own price for a single lesson. Leave blank to use the location or normal price." />
+            <CardHeader title="Lesson prices" description="This coach's own price for a private (1-to-1) lesson. Group lessons (adult, junior, corporate) always use the academy price. Leave blank to use the normal price." />
             <CardBody>
               <CoachPricesForm coachId={c.id} programmes={programmes} prices={prices} readOnly={!canManage} />
             </CardBody>

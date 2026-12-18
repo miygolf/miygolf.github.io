@@ -118,7 +118,7 @@ export async function MyPackagesPage({ access, portal, sp }: { access: Access; p
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-medium">
-                        {b.late_fee_percent ? `Late cancellation fee (${b.late_fee_percent}%) · ${b.programmes?.name}` : `${b.programmes?.name} (pay per lesson)`}
+                        {b.late_fee_percent ? `Late cancellation fee (${b.late_fee_percent}%) · ${b.programmes?.name}` : Number(b.coach_top_up_myr) > 0 ? `Coach price difference · ${b.programmes?.name}` : `${b.programmes?.name} (pay per lesson)`}
                       </p>
                       <p className="text-sm text-slate">
                         {multi && nameOf(b.student_id) && <>{nameOf(b.student_id)} · </>}
@@ -234,7 +234,7 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
       <PageHeader
         eyebrow={portal === "parent" ? `For ${chosen.first_name}` : "Buy a package"}
         title="Choose a package"
-        description="Credits are added once the academy has verified your payment. Each lesson you attend uses one credit."
+        description="Credits are added once the academy has verified your payment. Each lesson you attend uses one credit. For private lessons you can book any coach; if that coach charges more than the coach you bought for, you pay the difference for that lesson."
       />
       {list.length === 0 ? (
         <Card>

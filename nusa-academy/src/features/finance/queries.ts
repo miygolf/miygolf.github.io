@@ -111,6 +111,7 @@ export type DueLesson = {
   status: string;
   /** Set when this is the fee for a late cancellation (share of the lesson price). */
   late_fee_percent: number | null;
+  coach_top_up_myr: number;
   programmes: Named;
   coaches: { display_name: string } | null;
   due: number;
@@ -131,9 +132,8 @@ export async function familyFinance(studentIds: string[]) {
     supabase.from("payments").select(PAYMENT_COLS).in("student_id", ids).order("created_at", { ascending: false }).limit(200),
     supabase
       .from("bookings")
-      .select("id, student_id, starts_at, price_myr, status, late_fee_percent, programmes(name), coaches(display_name)")
+      .select("id, student_id, starts_at, price_myr, status, late_fee_percent, coach_top_up_myr, programmes(name), coaches(display_name)")
       .in("student_id", ids)
-      .is("package_purchase_id", null)
       .not("price_myr", "is", null)
       .or("status.in.(confirmed,completed,no_show),and(status.eq.cancelled,late_fee_percent.not.is.null)")
       .order("starts_at", { ascending: false })
