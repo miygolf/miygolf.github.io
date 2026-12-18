@@ -186,12 +186,16 @@ export function PackageScopeForm({
   locations,
   programmeIds,
   locationIds,
+  coaches,
+  coachIds,
 }: {
   id: string;
   programmes: { id: string; name: string; is_active: boolean }[];
   locations: { id: string; name: string; is_active: boolean }[];
   programmeIds: string[];
   locationIds: string[];
+  coaches: { id: string; display_name: string; is_active: boolean }[];
+  coachIds: string[];
 }) {
   const [state, run] = useActionState(savePackageScopeAction, null);
   return (
@@ -213,6 +217,15 @@ export function PackageScopeForm({
         <div className="grid gap-2 sm:grid-cols-2">
           {locations.map((l) => (
             <Checkbox key={l.id} name="location_ids" value={l.id} defaultChecked={locationIds.includes(l.id)} label={`${l.name}${l.is_active ? "" : " (closed)"}`} />
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Coaches</legend>
+        <p className="mb-3 text-xs text-slate">Tick none to allow every coach. Coaches charge differently? Make one package per coach and tick that coach here.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {coaches.map((c) => (
+            <Checkbox key={c.id} name="coach_ids" value={c.id} defaultChecked={coachIds.includes(c.id)} label={`${c.display_name}${c.is_active ? "" : " (inactive)"}`} />
           ))}
         </div>
       </fieldset>

@@ -101,7 +101,7 @@ export function NewPackagePage({ base }: StaffPageProps) {
 }
 
 export async function PackageDetailPage({ base, id, created }: StaffPageProps & { id: string; created?: boolean }) {
-  const { pkg, programmes, locations } = await getPackage(id);
+  const { pkg, programmes, locations, coaches } = await getPackage(id);
   if (!pkg) {
     return (
       <>
@@ -116,7 +116,7 @@ export async function PackageDetailPage({ base, id, created }: StaffPageProps & 
     <>
       <BackLink href={`${base}/packages`} label="Packages" />
       <PageHeader eyebrow="Package" title={pkg.name} description={`${pkg.credits} lessons · ${formatMYR(pkg.price_myr)} · ${pkg.validity_days} days`} />
-      {created && <Alert tone="success" title="Package created" className="mb-6">Now choose which lessons and locations it covers (or leave all open).</Alert>}
+      {created && <Alert tone="success" title="Package created" className="mb-6">Now choose which lessons, locations and coaches it covers (or leave all open).</Alert>}
       <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader title="Details" />
@@ -125,7 +125,7 @@ export async function PackageDetailPage({ base, id, created }: StaffPageProps & 
           </CardBody>
         </Card>
         <Card className="self-start">
-          <CardHeader title="Where it can be used" description="Bookings use a package only for these lessons and locations." />
+          <CardHeader title="Where it can be used" description="Bookings use a package only for these lessons, locations and coaches." />
           <CardBody>
             <PackageScopeForm
               id={pkg.id}
@@ -133,6 +133,8 @@ export async function PackageDetailPage({ base, id, created }: StaffPageProps & 
               locations={locations}
               programmeIds={pkg.package_programmes.map((x) => x.programme_id)}
               locationIds={pkg.package_locations.map((x) => x.location_id)}
+              coaches={coaches}
+              coachIds={pkg.package_coaches.map((x) => x.coach_id)}
             />
           </CardBody>
         </Card>

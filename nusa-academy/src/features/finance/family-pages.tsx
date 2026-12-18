@@ -245,6 +245,9 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
                   {p.package_locations.length > 0 && (
                     <p className="text-xs text-slate">At: {p.package_locations.map((x) => x.locations?.name).join(", ")}</p>
                   )}
+                  {p.package_coaches.length > 0 && (
+                    <p className="text-xs text-slate">With coach: {p.package_coaches.map((x) => x.coaches?.display_name).join(", ")}</p>
+                  )}
                 </div>
                 <ConfirmAction
                   trigger={`Buy ${p.name}`}
