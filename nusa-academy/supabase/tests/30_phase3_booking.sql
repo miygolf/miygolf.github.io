@@ -580,6 +580,21 @@ select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-000
   'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '11:00'), 'second single lesson', p_terms_version_id => tests.terms())$$,
   'SINGLE_LESSON_LIMIT', 'a second single lesson in the month needs a package');
 commit;
+-- With the academy switch on, the same booking becomes a request for the coach.
+update public.system_settings set value = 'true' where key = 'booking.single_over_limit_request';
+begin;
+select tests.login('a0000000-0000-0000-0000-000000000005');  -- Sam
+set local role authenticated;
+do $$
+declare r jsonb;
+begin
+  r := public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
+    'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '11:00'), 'second single lesson', p_terms_version_id => tests.terms());
+  perform tests.assert(r ->> 'status' = 'requested', 'over the monthly limit the lesson goes to the coach as a request');
+  perform tests.assert((select status = 'requested' and method = 'manual_request' from public.bookings where id = (r ->> 'booking_id')::uuid), 'the booking waits for approval');
+end $$;
+commit;
+update public.system_settings set value = 'false' where key = 'booking.single_over_limit_request';
 update public.system_settings set value = '0' where key = 'booking.single_lessons_per_month';
 
 -- Restore the switch this suite changed.
