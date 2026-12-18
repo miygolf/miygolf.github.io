@@ -1,11 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock, CalendarDays, Check, ChevronLeft, MapPin, X } from 'lucide-react'
+import { CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, MapPin, X } from 'lucide-react'
 import { useCoachApi, useRemote } from '../hooks/useCoach'
 import { useProfile } from '../hooks/useData'
 import { useOnline } from '../hooks/useOnline'
 import {
-  cancelBooking, dayLabel, hoursUntil, LATE_HOURS, listBookings, localDay, openSlots, requestBooking, respondBooking, timeLabel,
+  cancelBooking, dayLabel, googleCalendarUrl, hoursUntil, LATE_HOURS, listBookings, localDay, openSlots, requestBooking, respondBooking, timeLabel,
   type Booking, type Slot,
 } from '../lib/bookings'
 import type { CoachApi } from '../lib/coach'
@@ -244,7 +244,7 @@ function StudentBookings({ api }: { api: CoachApi }) {
         <ul className="space-y-2">
           {upcoming.map(b => (
             <Card as="li" key={b.id} className="!py-3">
-              <BookingRow b={b} actions={<Button variant="danger" className="!h-9 !px-3 text-sm" disabled={!online || act.busy === b.id} onClick={() => cancel(b)}><X className="size-4" aria-hidden /> Cancel</Button>} />
+              <BookingRow b={b} calTitle={`Golf lesson with ${(coaches.data ?? []).find(c => c.id === b.coachId)?.name ?? 'my coach'}`} actions={<Button variant="danger" className="!h-9 !px-3 text-sm" disabled={!online || act.busy === b.id} onClick={() => cancel(b)}><X className="size-4" aria-hidden /> Cancel</Button>} />
             </Card>
           ))}
         </ul>
@@ -262,7 +262,7 @@ function StudentBookings({ api }: { api: CoachApi }) {
   )
 }
 
-function BookingRow({ b, name, actions }: { b: Booking; name?: string; actions?: ReactNode }) {
+function BookingRow({ b, name, actions, calTitle }: { b: Booking; name?: string; actions?: ReactNode; calTitle?: string }) {
   const asCoach = !!name
   return (
     <div className="flex items-start justify-between gap-3">
@@ -271,6 +271,11 @@ function BookingRow({ b, name, actions }: { b: Booking; name?: string; actions?:
         <div className={name ? 'text-sm text-silver-200' : 'font-semibold text-white'}>{when(b)}</div>
         {b.location && <div className="mt-0.5 flex items-center gap-1 text-xs text-silver-400"><MapPin className="size-3.5" aria-hidden /> {b.location}</div>}
         <div className="mt-1">{statusBadge(b, asCoach)}</div>
+        {calTitle && b.status === 'confirmed' && new Date(b.endsAt) > new Date() && (
+          <a href={googleCalendarUrl(b, calTitle, 'Booked in NGShot.')} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-good underline underline-offset-2">
+            <CalendarPlus className="size-4" aria-hidden /> Add to Google Calendar
+          </a>
+        )}
         {b.studentNote && <p className="mt-1.5 text-xs text-silver-300">“{b.studentNote}”</p>}
         {b.coachNote && <p className="mt-1.5 text-xs text-silver-400">Coach: {b.coachNote}</p>}
       </div>
@@ -348,7 +353,7 @@ function CoachBookings({ api }: { api: CoachApi }) {
         <ul className="space-y-2">
           {upcoming.map(b => (
             <Card as="li" key={b.id} className="!py-3">
-              <BookingRow b={b} name={name(b.studentId)} actions={<Button variant="danger" className="!h-9 !px-3 text-sm" disabled={!online || act.busy === b.id} onClick={() => cancel(b)}><X className="size-4" aria-hidden /> Cancel</Button>} />
+              <BookingRow b={b} name={name(b.studentId)} calTitle={`Golf lesson: ${name(b.studentId)}`} actions={<Button variant="danger" className="!h-9 !px-3 text-sm" disabled={!online || act.busy === b.id} onClick={() => cancel(b)}><X className="size-4" aria-hidden /> Cancel</Button>} />
             </Card>
           ))}
         </ul>

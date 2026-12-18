@@ -145,3 +145,13 @@ export const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString(undef
 export const dayLabel = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 /** Hours from now until the lesson starts (negative once it has begun). */
 export const hoursUntil = (iso: string) => (new Date(iso).getTime() - Date.now()) / 3_600_000
+
+const calStamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
+
+/** A "add to Google Calendar" link: opens Google's own event form, filled in. Nothing is sent to Google until the person taps Save there. */
+export function googleCalendarUrl(b: Pick<Booking, 'startsAt' | 'endsAt' | 'location'>, title: string, details = ''): string {
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: title, dates: `${calStamp(b.startsAt)}/${calStamp(b.endsAt)}` })
+  if (b.location) q.set('location', b.location)
+  if (details) q.set('details', details)
+  return `https://calendar.google.com/calendar/render?${q.toString()}`
+}

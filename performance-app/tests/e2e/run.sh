@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 APP="$(pwd)"; STACK="$APP/../coach-portal/tests/e2e/stack.sh"
 SCRIPTS=("${@:-approval bookings payments}"); read -ra SCRIPTS <<<"${SCRIPTS[*]}"
 OUT="$(mktemp -d)"; SRV=""
-cleanup() { [ -n "$SRV" ] && kill "$SRV" 2>/dev/null || true; bash "$STACK" down >/dev/null 2>&1 || true; rm -rf "$OUT"; }
+cleanup() { if [ -n "$SRV" ]; then pkill -f "vite preview --outDir $OUT/dist" 2>/dev/null || true; kill "$SRV" 2>/dev/null || true; fi; bash "$STACK" down >/dev/null 2>&1 || true; rm -rf "$OUT"; }
 trap cleanup EXIT
 # applies the migrations of THIS app (PGOPTIONS makes the btree_gist operator classes visible)
 export PGOPTIONS="-c search_path=public,extensions"
@@ -17,7 +17,7 @@ unset PGOPTIONS
 VITE_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" VITE_SUPABASE_ANON_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" npx vite build --outDir "$OUT/dist" >/dev/null
 npx vite preview --outDir "$OUT/dist" --port 4173 --strictPort >"$OUT/preview.log" 2>&1 &
 SRV=$!
-sleep 3
+for _ in $(seq 1 30); do curl -sf -o /dev/null http://localhost:4173/ && break; sleep 1; done
 status=0
 for s in "${SCRIPTS[@]}"; do
   echo "######## $s"
