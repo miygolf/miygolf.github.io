@@ -11,6 +11,7 @@ export interface SessionProfile {
   status: AccountStatus;
   fullName: string;
   email: string;
+  avatarPath: string | null;
 }
 
 /**
@@ -24,9 +25,9 @@ export const getSessionProfile = cache(async (): Promise<SessionProfile | null> 
   const { data: claims } = await supabase.auth.getClaims();
   const uid = claims?.claims?.sub;
   if (!uid) return null;
-  const { data } = await supabase.from("profiles").select("id, role, status, full_name, email").eq("id", uid).maybeSingle();
+  const { data } = await supabase.from("profiles").select("id, role, status, full_name, email, avatar_path").eq("id", uid).maybeSingle();
   if (!data) return null;
-  return { id: data.id, role: data.role, status: data.status, fullName: data.full_name, email: data.email };
+  return { id: data.id, role: data.role, status: data.status, fullName: data.full_name, email: data.email, avatarPath: data.avatar_path };
 });
 
 /** Use in coach layouts/pages/actions. Anyone else is redirected. */

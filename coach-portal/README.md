@@ -10,7 +10,7 @@ This folder is self-contained and independent of the other apps in this reposito
 |---|---|---|
 | 1 | Scaffold, design system, authentication, roles, approval workflow | **Done** |
 | 2 | Remaining schema, RLS, database functions (RPCs), storage buckets, seed, DB tests | **Done** |
-| 3 | Dashboards, client management | Next |
+| 3 | Dashboards, client management | Done |
 | 4 | Booking, availability, calendar | |
 | 5 | Packages, payments, credit ledger | |
 | 6 | Lessons, media, swing analysis (basic) | |
@@ -34,6 +34,15 @@ Phases 9-11 depend on the media tables/storage of phases 2 and 6 and are schedul
 - Coach dashboard with real counts and approve/reject (with confirmation); client dashboard; coach drawer/sidebar and client bottom navigation (nav items appear only when their page exists).
 - Rate limiting for login, registration and password reset (database-backed when `SUPABASE_SECRET_KEY` is set, in-memory fallback for local dev).
 - Security headers/CSP, safe `next` redirects, no account enumeration, no secrets or personal data in logs.
+
+### Phase 3 – what exists
+
+- **Coach:** real dashboard (next 7 days, booking requests, pending registrations, active clients, this month's recorded payments); client list with search, status/level filters and pagination (search text is sanitised before it reaches PostgREST); create a client (account active at once, invite or temporary password); client detail with profile edit, avatar, status actions (approve/reject/suspend/reactivate, each confirmed and audited) and **private coach notes** that clients cannot read.
+- **Client:** dashboard with honest empty states, profile page (goals, handicap, level, avatar), avatars in a private bucket (2 MB, JPEG/PNG/WebP checked by magic bytes, folder-per-user policies, signed URLs).
+- Forms use `method="post"` and stay disabled until hydrated, so credentials can never end up in a URL (a bug the browser test caught).
+
+**Browser e2e (`npm run test:e2e`)** drives real Chromium against the built app, a real GoTrue (auth) and PostgREST, with all migrations applied (needs Docker + a global Playwright). 62 checks: registration and approval gate, client isolation, privilege-escalation attempts straight at the API, client management, notes privacy, suspend/reactivate lock-out on the next request, sign-out, 390 px mobile overflow, rate limiting.
+Not covered by it: Storage (avatar upload/signed URLs are covered by SQL policy tests only) and e-mail (invites, reset links).
 
 ### Phase 2 – what exists (database only; screens arrive in Phases 3-7)
 
@@ -98,9 +107,9 @@ See `DEPLOYMENT.md` for the checklist. Root directory: `coach-portal`; region `s
 ## Known limitations
 
 - Database tests run on plain PostgreSQL with a small stand-in for Supabase Auth/Storage (`supabase/tests/00_supabase_stub.sql`), **not** on a real Supabase project. Run the migrations on a real project and re-check the storage policies and signed URLs there before relying on them.
-- Phase 2 has no screens yet: the functions are exercised by tests, not by the UI. Server actions that call them (with Zod validation) arrive with each screen in Phases 3-7.
+- Phase 2 booking/credit/payment functions have no screens yet (Phases 4-7); they are exercised by database tests. Phase 3 screens are tested end to end, except Storage and e-mail (see above).
 - Deleting a client who has bookings, payments or lessons is refused by design (financial/lesson history is kept); suspend them instead.
 - If two availability windows overlap with different modes, the more permissive mode (instant) wins.
-- Authentication has been verified by unit tests, database/RLS tests and a browser smoke test against an unreachable database. A full sign-in round trip needs a real Supabase project and has **not** been exercised yet.
+- Authentication has been verified by unit tests, database/RLS tests and a browser smoke test against an unreachable database. Sign-in is exercised end to end against a real GoTrue in `npm run test:e2e`; a real hosted Supabase project and Vercel deployment have **not** been exercised.
 - Light theme only. PWA, offline handling and icons arrive in Phase 8.
 - Private coach notes already live in their own tables (`client_coach_notes`, `lesson_private_notes`); their screens arrive in Phases 3 and 6.

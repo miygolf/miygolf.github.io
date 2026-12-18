@@ -1,11 +1,11 @@
 import { BrandLockup } from "@/components/brand-logo";
 import { BottomNav, TopNav } from "@/components/shell/nav-links";
 import { SignOutButton } from "@/components/shell/sign-out-button";
-import { initials } from "@/lib/utils";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import type { NavItem } from "@/lib/nav";
 
 /** Header with top links on larger screens, bottom navigation on phones. */
-export function ClientShell({ items, name, children }: { items: NavItem[]; name: string; children: React.ReactNode }) {
+export function ClientShell({ items, name, avatarUrl, children }: { items: NavItem[]; name: string; avatarUrl?: string | null; children: React.ReactNode }) {
   const showNav = items.length > 1;
   return (
     <div className="min-h-dvh">
@@ -14,7 +14,7 @@ export function ClientShell({ items, name, children }: { items: NavItem[]; name:
           <BrandLockup className="[&_svg]:size-8" />
           {showNav && <TopNav items={items} />}
           <div className="flex items-center gap-2">
-            <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-primary">{initials(name)}</span>
+            <UserAvatar name={name} url={avatarUrl} className="size-9 text-xs" />
             <SignOutButton className="hidden sm:inline-flex" />
           </div>
         </div>

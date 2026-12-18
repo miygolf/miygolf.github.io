@@ -1,8 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Bell, CalendarDays, ClipboardList, Dumbbell, LayoutDashboard, type LucideIcon, Package, Receipt, Settings, User, Users, Video, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { NavItem } from "@/lib/nav";
+import type { IconName, NavItem } from "@/lib/nav";
+
+const ICONS: Record<IconName, LucideIcon> = {
+  dashboard: LayoutDashboard, calendar: CalendarDays, bookings: ClipboardList, clients: Users, lessons: Video, drills: Dumbbell,
+  packages: Package, payments: Wallet, notifications: Bell, settings: Settings, "new-booking": ClipboardList, profile: User, receipt: Receipt,
+};
 
 export function useIsActive() {
   const pathname = usePathname();
@@ -14,7 +20,9 @@ export function SideNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: 
   const isActive = useIsActive();
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
-      {items.map(({ href, label, icon: Icon }) => (
+      {items.map(({ href, label, icon }) => {
+        const Icon = ICONS[icon];
+        return (
         <Link
           key={href}
           href={href}
@@ -28,7 +36,8 @@ export function SideNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: 
           <Icon className="size-[18px]" aria-hidden />
           {label}
         </Link>
-      ))}
+        );
+      })}
     </nav>
   );
 }
@@ -39,7 +48,9 @@ export function BottomNav({ items }: { items: NavItem[] }) {
   return (
     <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur md:hidden">
       <ul className="mx-auto flex max-w-lg justify-around">
-        {items.map(({ href, label, icon: Icon }) => (
+        {items.map(({ href, label, icon }) => {
+          const Icon = ICONS[icon];
+          return (
           <li key={href} className="flex-1">
             <Link
               href={href}
@@ -50,7 +61,8 @@ export function BottomNav({ items }: { items: NavItem[] }) {
               {label}
             </Link>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </nav>
   );

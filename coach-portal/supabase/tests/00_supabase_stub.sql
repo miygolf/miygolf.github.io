@@ -44,3 +44,13 @@ grant select, insert, update, delete on storage.objects to authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+
+-- storage.foldername(): path segments before the file name (as in real Supabase Storage).
+create or replace function storage.foldername(name text) returns text[]
+language plpgsql immutable as $$
+declare parts text[];
+begin
+  parts := string_to_array(name, '/');
+  return parts[1:array_length(parts, 1) - 1];
+end $$;
+grant execute on function storage.foldername(text) to anon, authenticated, service_role;

@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useHydrated } from "@/lib/use-hydrated";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -11,6 +12,7 @@ import { register } from "@/lib/auth/actions";
 import { registerSchema, type RegisterInput } from "@/lib/auth/schemas";
 
 export function RegisterForm() {
+  const hydrated = useHydrated();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function RegisterForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <form method="post" onSubmit={onSubmit} className="space-y-4" noValidate>
       {error && <Alert variant="error">{error}</Alert>}
       <Field id="fullName" label="Full name" error={errors.fullName?.message}>
         <Input id="fullName" autoComplete="name" {...err("fullName")} {...form.register("fullName")} />
@@ -61,7 +63,7 @@ export function RegisterForm() {
       <Field id="confirmPassword" label="Confirm password" error={errors.confirmPassword?.message}>
         <PasswordInput id="confirmPassword" autoComplete="new-password" {...err("confirmPassword")} {...form.register("confirmPassword")} />
       </Field>
-      <Button type="submit" size="lg" className="w-full" loading={pending}>Request access</Button>
+      <Button type="submit" size="lg" className="w-full" loading={pending} disabled={!hydrated}>Request access</Button>
       <p className="text-center text-xs text-muted-foreground">New accounts are reviewed and approved by your coach before you can sign in.</p>
     </form>
   );

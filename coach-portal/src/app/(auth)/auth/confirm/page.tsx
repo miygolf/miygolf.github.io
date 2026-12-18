@@ -6,6 +6,7 @@ export const metadata: Metadata = { title: "Continue", robots: { index: false } 
 
 const COPY: Record<string, { title: string; body: string; cta: string }> = {
   recovery: { title: "Reset your password", body: "Tap continue to choose a new password.", cta: "Continue" },
+  invite: { title: "Set up your account", body: "Coach Iqbal has invited you. Tap continue to choose your password.", cta: "Continue" },
   signup: { title: "Confirm your email", body: "Tap continue to confirm your email address.", cta: "Confirm email" },
   email_change: { title: "Confirm your new email", body: "Tap continue to confirm the change.", cta: "Confirm" },
 };

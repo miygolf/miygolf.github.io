@@ -146,7 +146,8 @@ export async function confirmEmailLink(formData: FormData): Promise<void> {
     logAuthError("verify-otp", error);
     redirect("/login?error=link");
   }
-  if (parsed.data.type === "recovery") redirect("/reset-password");
+  // Invited clients and password resets both end on "choose a password".
+  if (parsed.data.type === "recovery" || parsed.data.type === "invite") redirect("/reset-password");
   redirect(safeNextPath(parsed.data.next) ?? "/");
 }
 
@@ -162,7 +163,7 @@ export async function setClientStatus(input: z.input<typeof clientStatusSchema>)
     logAuthError("set-client-status", error);
     return { ok: false, error: error.message.includes("not allowed") ? "That change is not allowed for this client's current status." : "Could not update the client. Please try again." };
   }
-  revalidatePath("/coach/dashboard");
+  revalidatePath("/coach", "layout");
   const verb = { active: "approved", rejected: "rejected", suspended: "suspended" }[parsed.data.status];
   return { ok: true, message: `Client ${verb}.` };
 }
