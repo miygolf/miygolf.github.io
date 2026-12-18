@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "bash supabase/tests/run_local.sh",
-    "test:e2e": "bash tests/e2e/run.sh"
+    "test:e2e": "bash tests/e2e/run.sh",
+    "check:env": "node scripts/check-env.mjs",
+    "icons": "node scripts/make-icons.cjs"
   },
   "engines": {
     "node": ">=20.9"
@@ -42,6 +44,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
     "eslint": "^9.39.0",
     "eslint-config-next": "^16.5.1",
     "tailwindcss": "^4.3.5",

@@ -82,3 +82,4 @@
 
 /* Leave room for the iOS home indicator / Android gesture bar under fixed bottom navigation. */
 .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+.safe-top { padding-top: calc(env(safe-area-inset-top, 0px) + 0.5rem); }

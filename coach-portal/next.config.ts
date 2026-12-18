@@ -1,4 +1,12 @@
 import type { NextConfig } from "next";
+import { checkEnv } from "./scripts/check-env.mjs";
+
+// A Vercel build with missing or mistyped settings would silently ship a broken site (pages pre-rendered as logged-out).
+// Fail the build instead. Local builds and tests are not affected.
+if (process.env.VERCEL_ENV) {
+  const { errors } = checkEnv(process.env, { production: process.env.VERCEL_ENV === "production" });
+  if (errors.length) throw new Error(`Deployment settings are wrong:\n - ${errors.join("\n - ")}`);
+}
 
 const supabase = (() => {
   try {
@@ -40,7 +48,15 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    const noStore = [{ key: "Cache-Control", value: "private, no-store, max-age=0" }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Pages that show personal data must never be kept by a browser cache, proxy or CDN.
+      ...["/coach/:path*", "/app/:path*", "/pending-approval", "/login", "/register", "/api/:path*"].map((source) => ({ source, headers: noStore })),
+      // The service worker file itself must always be re-checked so updates reach people.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Service-Worker-Allowed", value: "/" }] },
+      { source: "/icons/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+    ];
   },
 };
 

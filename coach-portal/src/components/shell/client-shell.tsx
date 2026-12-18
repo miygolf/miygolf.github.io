@@ -1,4 +1,5 @@
 import { BrandLockup } from "@/components/brand-logo";
+import { InstallPrompt } from "@/components/pwa/pwa";
 import { BottomNav, TopNav } from "@/components/shell/nav-links";
 import { SignOutButton } from "@/components/shell/sign-out-button";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -19,7 +20,7 @@ export function ClientShell({ items, name, avatarUrl, badges, children }: { item
           </div>
         </div>
       </header>
-      <main className={`mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 ${showNav ? "pb-24 md:pb-8" : ""}`}>{children}</main>
+      <main className={`mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8 ${showNav ? "pb-24 md:pb-8" : ""}`}><InstallPrompt />{children}</main>
       {showNav && <BottomNav items={items} badges={badges} />}
     </div>
   );

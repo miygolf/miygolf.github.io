@@ -4,6 +4,7 @@ import { Menu } from "lucide-react";
 import { BrandLockup } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { InstallPrompt } from "@/components/pwa/pwa";
 import { SideNav } from "@/components/shell/nav-links";
 import type { NavItem } from "@/lib/nav";
 
@@ -38,7 +39,7 @@ export function CoachShell({ items, footer, badges, children }: { items: NavItem
           </Dialog>
           <BrandLockup className="[&_svg]:size-8" />
         </header>
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10"><InstallPrompt />{children}</main>
       </div>
     </div>
   );

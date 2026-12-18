@@ -15,7 +15,7 @@ This folder is self-contained and independent of the other apps in this reposito
 | 5 | Packages, payments, credit ledger | Done |
 | 6 | Lessons, media, swing analysis (basic) | **Done** |
 | 7 | Drills, practice, notifications | **Done** |
-| 8 | PWA, performance, deployment prep | |
+| 8 | PWA, performance, deployment prep | **Done** |
 | 9 | **Private coaching space** (feed, direct messages incl. voice notes, timeline) | Added to roadmap |
 | 10 | **Advanced swing analysis workspace** (player, frame stepping, drawing, comparison, voice-over, trimming) | Added to roadmap |
 | 11 | **Coaching programmes** and **client progress** timeline | Added to roadmap |
@@ -34,6 +34,19 @@ Phases 9-11 depend on the media tables/storage of phases 2 and 6 and are schedul
 - Coach dashboard with real counts and approve/reject (with confirmation); client dashboard; coach drawer/sidebar and client bottom navigation (nav items appear only when their page exists).
 - Rate limiting for login, registration and password reset (database-backed when `SUPABASE_SECRET_KEY` is set, in-memory fallback for local dev).
 - Security headers/CSP, safe `next` redirects, no account enumeration, no secrets or personal data in logs.
+
+### Phase 8 – what exists
+
+- **Installable app (PWA):** web manifest (name, colours, icons incl. a maskable one, shortcuts to *Book a lesson* and *Practice drills*), the **MYGT logo** as app icon / favicon / iPhone home-screen icon (generated from `scripts/brand/mygt-logo.jpg` by `npm run icons`), an *Add to home screen* card (Chrome/Android uses the browser's own prompt, iPhone Safari gets the manual steps, remembered for 14 days when dismissed), and an offline banner.
+- **Service worker (`public/sw.js`)** is deliberately minimal and safe: it caches only files that are identical for everyone (built JS/CSS, icons, manifest, offline page), never a page, API call, server action, Supabase request or signed media URL. Page loads always go to the network; with no connection a friendly offline page is shown instead. So nothing private is ever stored on the phone's cache, and signing out leaves nothing behind (both tested). Registration is production-only.
+- **Caching headers:** pages with personal data (`/coach/*`, `/app/*`, `/login`, `/register`, `/api/*`) are `private, no-store`; `sw.js` is never cached; icons are cached for a day.
+- **Housekeeping job** (`/api/cron/cleanup`, daily via Vercel Cron, protected by `CRON_SECRET`, timing-safe compare, disabled when the secret is unset or short): deletes private files older than 24 h that no lesson, drill or profile points at (abandoned or rejected uploads) through the new service-role-only database function `orphan_storage_objects` (migration `…000900`). This closes the "orphan uploads" limitation.
+- **Health check** `/api/health` (uptime monitors): yes/no facts only (`{"ok":true,"auth":"up"}`), 503 when the auth service is unreachable.
+- **Deployment guard:** `npm run check:env` validates the settings (bare Supabase URL, secret key not in a public variable, https in production, time zone…) and the same check **fails a Vercel build** that has wrong settings, instead of shipping a site that silently treats everyone as signed out. It never prints secret values.
+- **Performance and polish:** loading skeletons on every list page, a last-resort `global-error` page, safe-area padding for notched phones. Measured on a simulated Slow 4G phone with 4× CPU slowdown: FCP about 0.6 s, LCP about 0.9 s, layout shift 0, 178–236 KB of compressed JavaScript per page (budget 350 KB, enforced by the test).
+- **Accessibility:** automated axe-core checks (WCAG 2.0/2.1/2.2 A and AA) on **25 pages** at phone size report no violations, and the test proves axe really ran. This is an automated check only; it does not replace testing with a screen reader.
+
+Phase 8 e2e (94 checks): manifest and icon validity (real PNG dimensions), headers (CSP, HSTS, no-store, no `X-Powered-By`), health endpoint, service worker registers/controls the page, only public files in the cache (also after browsing private pages and after signing out), offline fallback for private and public pages without leaking private content, offline banner, install card behaviour (event, accept, dismiss, iPhone steps, no nagging), housekeeping job auth (none / wrong / a user token are refused) and behaviour (old orphan deleted, recorded file kept, fresh upload left alone, repeat is harmless), axe on 25 pages, and the performance budgets.
 
 ### Phase 7 – what exists
 
@@ -84,7 +97,7 @@ Phase 4 e2e (58 checks, real GoTrue/PostgREST/Postgres): set-up through the sett
 - **Client:** dashboard with honest empty states, profile page (goals, handicap, level, avatar), avatars in a private bucket (2 MB, JPEG/PNG/WebP checked by magic bytes, folder-per-user policies, signed URLs).
 - Forms use `method="post"` and stay disabled until hydrated, so credentials can never end up in a URL (a bug the browser test caught).
 
-**Browser e2e (`npm run test:e2e`)** drives real Chromium against the built app, a real GoTrue (auth) and PostgREST, with all migrations applied (needs Docker + a global Playwright; `npm run test:e2e phase4` runs one script, each on a fresh database). Phase 3 has 62 checks, Phase 4 has 58, Phase 5 has 68, Phase 6 has 71, Phase 7 has 93. The stack includes the real Supabase `storage-api` image, so uploads, signed URLs and Storage RLS are exercised for real. Phase 3: registration and approval gate, client isolation, privilege-escalation attempts straight at the API, client management, notes privacy, suspend/reactivate lock-out on the next request, sign-out, 390 px mobile overflow, rate limiting.
+**Browser e2e (`npm run test:e2e`)** drives real Chromium against the built app, a real GoTrue (auth) and PostgREST, with all migrations applied (needs Docker + a global Playwright; `npm run test:e2e phase4` runs one script, each on a fresh database). Phase 3 has 62 checks, Phase 4 has 58, Phase 5 has 68, Phase 6 has 71, Phase 7 has 93, Phase 8 has 94. The stack includes the real Supabase `storage-api` image, so uploads, signed URLs and Storage RLS are exercised for real. Phase 3: registration and approval gate, client isolation, privilege-escalation attempts straight at the API, client management, notes privacy, suspend/reactivate lock-out on the next request, sign-out, 390 px mobile overflow, rate limiting.
 Not covered by it: e-mail (invites, reset links) and a real hosted Supabase/Vercel deployment.
 
 ### Phase 2 – what exists (database only; screens arrive in Phases 3-7)
@@ -145,7 +158,7 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test` (unit), `npm run test:db
 
 ## Deployment (Vercel)
 
-See `DEPLOYMENT.md` for the checklist. Root directory: `coach-portal`; region `sin1` (in `vercel.json`).
+See `DEPLOYMENT.md` for the runbook and verification checklist. Root directory: `coach-portal`; region `sin1` and the daily cron are in `vercel.json`. Run `npm run check:env` before deploying.
 
 ## Known limitations
 
@@ -158,4 +171,5 @@ See `DEPLOYMENT.md` for the checklist. Root directory: `coach-portal`; region `s
 - Authentication has been verified by unit tests, database/RLS tests and a browser smoke test against an unreachable database. Sign-in is exercised end to end against a real GoTrue in `npm run test:e2e`; a real hosted Supabase project and Vercel deployment have **not** been exercised.
 - Light theme only. PWA, offline handling and icons arrive in Phase 8.
 - Private coach notes already live in their own tables (`client_coach_notes`, `lesson_private_notes`); their screens exist since Phases 3 and 6.
-- Swing media: an upload that is started but never registered (browser closed mid-way) leaves an orphan object in Storage; there is no clean-up job yet. Unpublishing stops new signed URLs immediately, but a URL already issued stays valid for up to one hour. Frame stepping assumes 30 fps. HEIC photos/videos are not accepted (convert or export as JPEG/MP4).
+- Swing media: an upload that is started but never registered is removed by the daily clean-up job after 24 hours (it must be scheduled on Vercel with `CRON_SECRET` set). Unpublishing stops new signed URLs immediately, but a URL already issued stays valid for up to one hour. Frame stepping assumes 30 fps. HEIC photos/videos are not accepted (convert or export as JPEG/MP4).
+- PWA: tested in desktop Chromium with phone emulation only, **not on a real iPhone or Android phone** (the install prompt event is simulated). There is no push notification and no offline data: offline you see a notice and the offline page, never cached private pages. Lighthouse itself was not run; the performance figures come from a throttled Chromium measurement. The in-app header still shows the earlier flag mark; the app icon, favicon and offline page use the MYGT logo.

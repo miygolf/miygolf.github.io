@@ -1,0 +1,36 @@
+name: Coach portal checks
+# Runs only when the coaching portal changes. The database tests (npm run test:db) and the browser e2e
+# (npm run test:e2e, needs Docker) are run locally; see coach-portal/README.md.
+on:
+  push:
+    paths: ["coach-portal/**", ".github/workflows/coach-portal-ci.yml"]
+  pull_request:
+    paths: ["coach-portal/**", ".github/workflows/coach-portal-ci.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: coach-portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: coach-portal/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: Production build (placeholder settings, no real secrets)
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example-project.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+          SUPABASE_SECRET_KEY: sb_secret_placeholder
+          NEXT_PUBLIC_SITE_URL: https://coach.example.com
