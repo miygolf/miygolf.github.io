@@ -11,7 +11,8 @@
     "typecheck": "tsc -b",
     "icons": "node scripts/make-icons.mjs",
     "test:db": "bash supabase/tests/run_local.sh",
-    "test:e2e": "bash tests/e2e/run.sh"
+    "test:e2e": "bash tests/e2e/run.sh",
+    "test:unit": "node --test tests/unit/calendar.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -30,6 +31,8 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "ical.js": "2.2.1",
+    "postgres": "3.4.5",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

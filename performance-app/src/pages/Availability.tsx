@@ -4,6 +4,7 @@ import { ChevronLeft, Plus, Trash2 } from 'lucide-react'
 import { useCoachApi, useRemote } from '../hooks/useCoach'
 import { useOnline } from '../hooks/useOnline'
 import { addWindow, DEFAULT_SETTINGS, deleteWindow, getSettings, listWindows, saveSettings, WEEKDAYS, type BookingSettings } from '../lib/bookings'
+import CalendarLink from '../components/coaching/CalendarLink'
 import { Button, ButtonLink, Card, EmptyState, Field, inputCls, Notice, PageHeader, SectionTitle, Spinner } from '../components/ui'
 
 const back = (
@@ -122,6 +123,8 @@ export default function Availability() {
           </Button>
         </form>
       </Card>
+
+      <CalendarLink coachId={api.userId} />
 
       <SectionTitle>Booking rules</SectionTitle>
       {settings.error && <Notice tone="error">{settings.error}</Notice>}
