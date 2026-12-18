@@ -8,5 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 export default async function ClientLayout({ children }: { children: React.ReactNode }) {
   const me = await requireActiveClient();
   const avatar = me.avatarPath ? await signedUrls(await createClient(), "avatars", [me.avatarPath]) : null;
-  return <ClientShell items={readyItems(CLIENT_NAV)} name={me.fullName} avatarUrl={avatar?.get(me.avatarPath ?? "")}>{children}</ClientShell>;
+  const unread = await createClient().then((c) => c.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", me.id).is("read_at", null));
+  return <ClientShell items={readyItems(CLIENT_NAV)} name={me.fullName} avatarUrl={avatar?.get(me.avatarPath ?? "")} badges={{ "/app/notifications": unread.count ?? 0 }}>{children}</ClientShell>;
 }

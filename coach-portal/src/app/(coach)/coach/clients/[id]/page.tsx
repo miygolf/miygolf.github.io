@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarCheck, CreditCard, Mail, Phone, Ticket, Wallet } from "lucide-react";
 import { z } from "zod";
 import { CoachNotes } from "@/components/clients/coach-notes";
+import { AssignDrillForm } from "@/components/drills/assign-drill-form";
+import { RemoveAssignmentButton } from "@/components/drills/remove-assignment-button";
 import { ProfileForm } from "@/components/clients/profile-form";
 import { StatusActions } from "@/components/clients/status-actions";
 import { Button } from "@/components/ui/button";
@@ -15,7 +17,7 @@ import { requireCoach } from "@/lib/auth/session";
 import { updateClientProfile } from "@/lib/clients/actions";
 import { LEVEL_LABEL } from "@/lib/clients/schemas";
 import { buildTimeline } from "@/lib/clients/timeline";
-import { formatDate, formatDateTime } from "@/lib/datetime";
+import { formatDate, formatDateTime, localToday } from "@/lib/datetime";
 import { availableCredits, formatMYR } from "@/lib/money";
 import { signedUrls } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
@@ -34,14 +36,17 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
   const { data: client } = await supabase.from("profiles").select("*").eq("id", id).eq("role", "client").maybeSingle<ClientRow>();
   if (!client) notFound();
 
-  const [bookings, lessons, payments, packages, notes, avatar] = await Promise.all([
+  const [bookings, lessons, payments, packages, notes, avatar, clientDrills, drillLibrary] = await Promise.all([
     supabase.from("bookings").select("id, starts_at, status, lesson_types(name), locations(name)").eq("client_id", id).order("starts_at", { ascending: false }).limit(200),
     supabase.from("lessons").select("id, lesson_at, published_at").eq("client_id", id).order("lesson_at", { ascending: false }).limit(200),
     supabase.from("payments").select("id, created_at, amount_sen, paid_sen, status, method").eq("client_id", id).order("created_at", { ascending: false }).limit(200),
     supabase.from("client_packages").select("id, name, purchased_at, expires_at, status, total_credits, reserved_credits, used_credits").eq("client_id", id).order("purchased_at", { ascending: false }),
     supabase.from("client_coach_notes").select("id, note, created_at").eq("client_id", id).order("created_at", { ascending: false }),
     signedUrls(supabase, "avatars", [client.avatar_path]),
+    supabase.from("client_drills").select("id, status, due_date, assigned_at, completed_at, client_feedback, drills(title)").eq("client_id", id).order("assigned_at", { ascending: false }).limit(30),
+    supabase.from("drills").select("id, title").eq("active", true).order("title").limit(500),
   ]);
+  const drillRows = (clientDrills.data ?? []) as unknown as { id: string; status: string; due_date: string | null; assigned_at: string; completed_at: string | null; client_feedback: string | null; drills: { title: string } | { title: string }[] | null }[];
 
   type BookingRow = { id: string; starts_at: string; status: string; lesson_types: { name: string } | { name: string }[] | null; locations: { name: string } | { name: string }[] | null };
   const bookingRows = (bookings.data ?? []) as BookingRow[];
@@ -65,7 +70,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
     },
     formatMYR,
   );
-  const loadFailed = [bookings, lessons, payments, packages, notes].some((r) => r.error);
+  const loadFailed = [bookings, lessons, payments, packages, notes, clientDrills].some((r) => r.error);
 
   return (
     <div className="space-y-6">
@@ -185,6 +190,30 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                   <Button asChild size="sm" variant="outline"><Link href={`/coach/payments?client=${client.id}#record`}>Record payment</Link></Button>
                 </div>
               )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Practice drills</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              {drillRows.length === 0 ? <p className="text-sm text-muted-foreground">No drills assigned yet.</p> : (
+                <ul className="space-y-2">
+                  {drillRows.map((r) => (
+                    <li key={r.id} className="flex items-start gap-2 rounded-lg border p-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium">{one(r.drills)?.title ?? "Drill"}</p>
+                        <p className="text-xs text-muted-foreground">{r.status === "completed" ? `Done ${formatDateTime(r.completed_at!)}` : r.due_date ? `Due ${formatDate(r.due_date)}` : `Assigned ${formatDate(r.assigned_at)}`}</p>
+                        {r.client_feedback && <p className="mt-1 whitespace-pre-wrap text-xs">&ldquo;{r.client_feedback}&rdquo;</p>}
+                      </div>
+                      <StatusBadge status={r.status} />
+                      {r.status === "assigned" && <RemoveAssignmentButton id={r.id} />}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {client.status === "active" && (drillLibrary.data ?? []).length > 0 && (
+                <AssignDrillForm clientId={client.id} drills={((drillLibrary.data ?? []) as { id: string; title: string }[]).map((d) => ({ id: d.id, name: d.title }))} today={localToday()} />
+              )}
+              {client.status === "active" && (drillLibrary.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">Create a drill in the <Link href="/coach/drills/new" className="font-medium text-primary hover:underline">drill library</Link> first.</p>}
             </CardContent>
           </Card>
           <Card>

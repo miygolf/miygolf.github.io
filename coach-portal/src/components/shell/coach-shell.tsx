@@ -8,14 +8,14 @@ import { SideNav } from "@/components/shell/nav-links";
 import type { NavItem } from "@/lib/nav";
 
 /** Dark sidebar on desktop; slide-in drawer on phones and tablets. `footer` is the server-rendered user block. */
-export function CoachShell({ items, footer, children }: { items: NavItem[]; footer: React.ReactNode; children: React.ReactNode }) {
+export function CoachShell({ items, footer, badges, children }: { items: NavItem[]; footer: React.ReactNode; badges?: Record<string, number>; children: React.ReactNode }) {
   const [open, setOpen] = React.useState(false);
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col justify-between bg-charcoal p-4 lg:flex">
         <div className="space-y-8">
           <div className="px-2 pt-2"><BrandLockup light /></div>
-          <SideNav items={items} />
+          <SideNav items={items} badges={badges} />
         </div>
         {footer}
       </aside>
@@ -31,7 +31,7 @@ export function CoachShell({ items, footer, children }: { items: NavItem[]; foot
                 <DialogTitle className="sr-only">Menu</DialogTitle>
                 <DialogDescription className="sr-only">Coach navigation</DialogDescription>
                 <div className="px-2 pt-2"><BrandLockup light /></div>
-                <SideNav items={items} onNavigate={() => setOpen(false)} />
+                <SideNav items={items} badges={badges} onNavigate={() => setOpen(false)} />
               </div>
               {footer}
             </DialogContent>

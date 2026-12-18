@@ -64,17 +64,19 @@ export default async function ClientDashboard() {
 
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: "Lesson credits", value: credits, icon: CreditCard },
-          { label: "Drills to do", value: drills.count ?? 0, icon: Dumbbell },
-          { label: "Unread updates", value: unread.count ?? 0, icon: Bell },
-        ].map(({ label, value, icon: Icon }) => (
-          <Card key={label}>
-            <CardContent className="p-3 pt-3 text-center sm:p-4 sm:pt-4">
-              <Icon className="mx-auto size-4 text-primary" aria-hidden />
-              <p className="mt-1.5 text-xl font-semibold tabular-nums">{value}</p>
-              <p className="text-[11px] leading-tight text-muted-foreground sm:text-xs">{label}</p>
-            </CardContent>
-          </Card>
+          { label: "Lesson credits", value: credits, icon: CreditCard, href: "/app/packages" },
+          { label: "Drills to do", value: drills.count ?? 0, icon: Dumbbell, href: "/app/practice" },
+          { label: "Unread updates", value: unread.count ?? 0, icon: Bell, href: "/app/notifications" },
+        ].map(({ label, value, icon: Icon, href }) => (
+          <Link key={label} href={href} className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <Card className="h-full transition-colors hover:bg-muted/50">
+              <CardContent className="p-3 pt-3 text-center sm:p-4 sm:pt-4">
+                <Icon className="mx-auto size-4 text-primary" aria-hidden />
+                <p className="mt-1.5 text-xl font-semibold tabular-nums">{value}</p>
+                <p className="text-[11px] leading-tight text-muted-foreground sm:text-xs">{label}</p>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
 

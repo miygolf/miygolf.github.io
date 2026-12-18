@@ -14,7 +14,7 @@ This folder is self-contained and independent of the other apps in this reposito
 | 4 | Booking, availability, calendar, settings | Done |
 | 5 | Packages, payments, credit ledger | Done |
 | 6 | Lessons, media, swing analysis (basic) | **Done** |
-| 7 | Drills, practice, notifications | |
+| 7 | Drills, practice, notifications | **Done** |
 | 8 | PWA, performance, deployment prep | |
 | 9 | **Private coaching space** (feed, direct messages incl. voice notes, timeline) | Added to roadmap |
 | 10 | **Advanced swing analysis workspace** (player, frame stepping, drawing, comparison, voice-over, trimming) | Added to roadmap |
@@ -34,6 +34,17 @@ Phases 9-11 depend on the media tables/storage of phases 2 and 6 and are schedul
 - Coach dashboard with real counts and approve/reject (with confirmation); client dashboard; coach drawer/sidebar and client bottom navigation (nav items appear only when their page exists).
 - Rate limiting for login, registration and password reset (database-backed when `SUPABASE_SECRET_KEY` is set, in-memory fallback for local dev).
 - Security headers/CSP, safe `next` redirects, no account enumeration, no secrets or personal data in logs.
+
+### Phase 7 – what exists
+
+- **Drill library** (`/coach/drills`, `/new`, `/[id]`): name, summary, step-by-step instructions, repetitions and minutes, and an optional **demo video** (MP4/MOV/WebM up to 200 MB) uploaded straight to the private `drill-media` bucket with the same signed-upload + server-side magic-byte check as swing media (a disguised file is refused and its object deleted; replacing or removing a video deletes the old object). Tabs: *Library*, *To do* (open assignments, with a remove button), *Completed* (with the client's feedback) and *Archived*. Archiving hides a drill from the assign lists without touching what clients already have; a drill that has ever been assigned cannot be deleted (history is kept).
+- **Assigning**: from the drill page (pick a client) or from the client page (pick a drill), with an optional due date and a note to the client. The client is notified by the database; assigning the same open drill twice is refused. A to-do assignment can be taken back; a completed one cannot (it is history).
+- **Client practice** (`/app/practice`, `/[id]`): *To do* (overdue ones flagged) and *Completed*; the drill page shows the coach's note, instructions, the demo video (signed URL, one hour) and a *Mark as done* form with optional feedback. Completion goes through the `complete_drill` database function (a client cannot write the table directly); doing it twice changes nothing and notifies the coach once.
+- **Notifications** (`/coach/notifications`, `/app/notifications`): everything the database notifies (bookings, lessons, packages, drills), newest first, unread highlighted, *Unread* filter, mark one or *mark all as read*; clicking an item opens the right page and marks it read. An **unread badge** shows in the coach sidebar and the client navigation. No e-mail or push (see limitations).
+- **Phones:** the client bottom bar now has Home, Bookings, Lessons, Practice, Alerts and **More** (Packages, Payments, Profile) so the labels stay readable at 390 px. The client dashboard tiles link to Packages / Practice / Alerts, and the coach's client page has a *Practice drills* card.
+- No database changes: drills, assignments, `complete_drill`, notifications and the storage policies were all built and DB-tested in Phase 2.
+
+Phase 7 e2e (93 checks, real Storage): create/validate/edit a drill, real demo-video upload, disguised HTML and a photo refused, replacing deletes the old object, signed URL refused for a client who does not have the drill (and for anonymous), assignment with due date and note, duplicate refused, another client cannot see/sign/complete anything, the unread badge, click-through that marks read, completion with feedback, writing the table directly refused, completing twice changes nothing, coach notified once, mark all read, assigning from the client page, remove vs completed history, archive / restore / delete rules, a client unable to create drills, self-assign or forge notifications, and 390 px layouts including the More menu.
 
 ### Phase 6 – what exists
 
@@ -73,7 +84,7 @@ Phase 4 e2e (58 checks, real GoTrue/PostgREST/Postgres): set-up through the sett
 - **Client:** dashboard with honest empty states, profile page (goals, handicap, level, avatar), avatars in a private bucket (2 MB, JPEG/PNG/WebP checked by magic bytes, folder-per-user policies, signed URLs).
 - Forms use `method="post"` and stay disabled until hydrated, so credentials can never end up in a URL (a bug the browser test caught).
 
-**Browser e2e (`npm run test:e2e`)** drives real Chromium against the built app, a real GoTrue (auth) and PostgREST, with all migrations applied (needs Docker + a global Playwright; `npm run test:e2e phase4` runs one script, each on a fresh database). Phase 3 has 62 checks, Phase 4 has 58, Phase 5 has 68, Phase 6 has 71. The stack includes the real Supabase `storage-api` image, so uploads, signed URLs and Storage RLS are exercised for real. Phase 3: registration and approval gate, client isolation, privilege-escalation attempts straight at the API, client management, notes privacy, suspend/reactivate lock-out on the next request, sign-out, 390 px mobile overflow, rate limiting.
+**Browser e2e (`npm run test:e2e`)** drives real Chromium against the built app, a real GoTrue (auth) and PostgREST, with all migrations applied (needs Docker + a global Playwright; `npm run test:e2e phase4` runs one script, each on a fresh database). Phase 3 has 62 checks, Phase 4 has 58, Phase 5 has 68, Phase 6 has 71, Phase 7 has 93. The stack includes the real Supabase `storage-api` image, so uploads, signed URLs and Storage RLS are exercised for real. Phase 3: registration and approval gate, client isolation, privilege-escalation attempts straight at the API, client management, notes privacy, suspend/reactivate lock-out on the next request, sign-out, 390 px mobile overflow, rate limiting.
 Not covered by it: e-mail (invites, reset links) and a real hosted Supabase/Vercel deployment.
 
 ### Phase 2 – what exists (database only; screens arrive in Phases 3-7)
@@ -139,7 +150,8 @@ See `DEPLOYMENT.md` for the checklist. Root directory: `coach-portal`; region `s
 ## Known limitations
 
 - Database tests run on plain PostgreSQL with a small stand-in for Supabase Auth/Storage (`supabase/tests/00_supabase_stub.sql`), **not** on a real Supabase project. Run the migrations on a real project and re-check the storage policies and signed URLs there before relying on them.
-- Drills/practice and the notifications screens (Phase 7) do not exist yet; the database already creates the notifications and the drill functions are covered by database tests.
+- Notifications are in-app only: there is no e-mail, push or reminder delivery yet (PWA push, if wanted, is a Phase 8 decision). Notifications are not live; the list and badge update when a page is opened or refreshed.
+- Drills: no recurring/scheduled practice plans, no client-uploaded practice videos and no repetition tracking (a drill is simply to do or done). Programmes that group drills into weeks come in Phase 11.
 - Not built yet in booking: recurring bookings, waiting lists, e-mail/push reminders (in-app notifications are created by the database but there is no notifications screen until Phase 7), online payment or invoices/receipts (payments are manual records), and automatic expiry reminders.
 - Deleting a client who has bookings, payments or lessons is refused by design (financial/lesson history is kept); suspend them instead.
 - If two availability windows overlap with different modes, the more permissive mode (instant) wins.
