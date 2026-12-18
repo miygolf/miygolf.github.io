@@ -97,8 +97,9 @@ export async function savePackageScopeAction(_prev: ActionState, fd: FormData): 
     const id = z.guid().parse(fd.get("id"));
     const programmes = z.array(z.guid()).parse(fd.getAll("programme_ids"));
     const locations = z.array(z.guid()).parse(fd.getAll("location_ids"));
+    const coaches = z.array(z.guid()).parse(fd.getAll("coach_ids"));
     const supabase = await createClient();
-    const { error } = await supabase.rpc("set_package_scope", { p_package_id: id, p_programme_ids: programmes, p_location_ids: locations });
+    const { error } = await supabase.rpc("set_package_scope", { p_package_id: id, p_programme_ids: programmes, p_location_ids: locations, p_coach_ids: coaches });
     if (error) return failed(error, fd);
     refresh();
     return { ok: true, message: "Saved. New bookings use these rules." };

@@ -24,9 +24,10 @@ export type PackageRow = {
   sort_order: number;
   package_programmes: { programme_id: string; programmes: Named }[];
   package_locations: { location_id: string; locations: Named }[];
+  package_coaches: { coach_id: string; coaches: { display_name: string } | null }[];
 };
 const PACKAGE_COLS =
-  "id, name, description, audience, price_myr, credits, validity_days, sale_ends_on, is_transferable, transfer_rules, is_active, sort_order, package_programmes(programme_id, programmes(name)), package_locations(location_id, locations(name))";
+  "id, name, description, audience, price_myr, credits, validity_days, sale_ends_on, is_transferable, transfer_rules, is_active, sort_order, package_programmes(programme_id, programmes(name)), package_locations(location_id, locations(name)), package_coaches(coach_id, coaches(display_name))";
 
 export async function listPackages(activeOnly = false) {
   const supabase = await createClient();
@@ -38,12 +39,14 @@ export async function listPackages(activeOnly = false) {
 
 export async function getPackage(id: string) {
   const supabase = await createClient();
-  const [pkg, programmes, locations] = await Promise.all([
+  const [pkg, programmes, locations, coaches] = await Promise.all([
     supabase.from("packages").select(PACKAGE_COLS).eq("id", id).maybeSingle(),
     supabase.from("programmes").select("id, name, is_active").order("sort_order").order("name"),
     supabase.from("locations").select("id, name, is_active").order("name"),
+    supabase.from("coaches").select("id, display_name, is_active").order("display_name"),
   ]);
   return {
+    coaches: (coaches.data ?? []) as { id: string; display_name: string; is_active: boolean }[],
     pkg: (pkg.data as unknown as PackageRow | null) ?? null,
     programmes: (programmes.data ?? []) as { id: string; name: string; is_active: boolean }[],
     locations: (locations.data ?? []) as { id: string; name: string; is_active: boolean }[],

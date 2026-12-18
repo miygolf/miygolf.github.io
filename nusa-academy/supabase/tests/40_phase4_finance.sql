@@ -96,6 +96,22 @@ do $$ begin
     and not exists (select 1 from public.package_locations where package_id = 'd0000000-0000-0000-0000-000000000001'),
     'package scope is replaced as a whole (programme kept, locations cleared = everywhere)');
 end $$;
+select public.set_package_scope('d0000000-0000-0000-0000-000000000001', '{}', '{}', array[tests.coach('a0000000-0000-0000-0000-000000000003')]::uuid[]);
+do $$ begin
+  perform tests.assert((select count(*) from public.package_coaches where package_id = 'd0000000-0000-0000-0000-000000000001') = 1, 'a package can be limited to a coach');
+  perform tests.assert(app_private.pick_package(tests.sam(), 'c0000000-0000-0000-0000-000000000005', 'b0000000-0000-0000-0000-000000000001', now() + interval '3 days', null,
+    tests.coach('a0000000-0000-0000-0000-000000000004')) is null, 'a package for one coach is not used for another coach');
+end $$;
+select public.set_package_scope('d0000000-0000-0000-0000-000000000001', '{}', '{}');
+do $$ begin
+  perform tests.assert((select count(*) from public.package_coaches where package_id = 'd0000000-0000-0000-0000-000000000001') = 1, 'leaving the coach list out keeps it');
+end $$;
+select public.set_package_scope('d0000000-0000-0000-0000-000000000001', '{}', '{}', '{}');
+do $$ begin
+  perform tests.assert(not exists (select 1 from public.package_coaches where package_id = 'd0000000-0000-0000-0000-000000000001'), 'an empty coach list means every coach');
+end $$;
+select public.set_package_scope('d0000000-0000-0000-0000-000000000001',
+  array['c0000000-0000-0000-0000-000000000005']::uuid[], '{}');
 commit;
 
 -- -----------------------------------------------------------------------------
