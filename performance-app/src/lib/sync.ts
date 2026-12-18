@@ -31,18 +31,32 @@ export function syncNow(): Promise<SyncResult> {
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e))
 
+export const OTHER_ACCOUNT_MSG =
+  "This phone still holds another account's data (for example the coach's). To sync this account here, tap “Erase all data on this device” at the bottom of this page, then sign in again. Or use a different phone or browser for this account."
+
 async function doSync(): Promise<SyncResult> {
   const none = { pushed: 0, pulled: 0, failed: 0 }
+  // A reason the sync could not even start is remembered, so the Settings page shows it (not only right after the button).
+  const stop = async (error: string, remember = true): Promise<SyncResult> => {
+    if (remember) {
+      const prev = await lastSync()
+      await setMeta('lastSync', { at: prev?.at ?? '', error })
+    }
+    return { ...none, error }
+  }
   if (!supabase) return { ...none, error: 'Cloud sync is not set up in this build.' }
   if (!navigator.onLine) return { ...none, error: 'Offline — changes will sync when you are back online.' }
-  const { data: auth } = await supabase.auth.getUser()
-  const user = auth.user
+  let user
+  try {
+    user = (await supabase.auth.getUser()).data.user
+  } catch (e) {
+    return stop(`Could not reach your account: ${errText(e)}`)
+  }
   if (!user) return { ...none, error: 'Sign in to sync.' }
 
   // Never mix two people's data: this device's data belongs to the first account that synced it.
   const owner = await getMeta<string | null>('ownerId', null)
-  if (owner && owner !== user.id)
-    return { ...none, error: "This device holds another account's data. Erase the data on this device (Settings) before syncing with this account." }
+  if (owner && owner !== user.id) return stop(OTHER_ACCOUNT_MSG)
   if (!owner) await setMeta('ownerId', user.id)
 
   // Before 0.7.1 a coach's phone also downloaded the students' rounds (a coach may read them)

@@ -317,6 +317,7 @@ function SyncCard() {
   const last = useLiveQuery(() => lastSync(), [])
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
 
   const status = !cloudConfigured ? 'Saved on this device only' : !session ? 'Sign in to turn on sync' : !online ? 'Offline — will sync when back online' : pending ? `${pending} change${pending === 1 ? '' : 's'} waiting to sync` : 'Up to date'
 
@@ -324,7 +325,7 @@ function SyncCard() {
     <Card className="space-y-3">
       <Row label="Status" value={status} />
       <Row label="Last synced" value={last?.at ? new Date(last.at).toLocaleString() : 'Never'} />
-      {last?.error && session && <Notice tone="error">{last.error}</Notice>}
+      {(failure ?? last?.error) && session && <Notice tone="error">{failure ?? last?.error}</Notice>}
       {result && <Notice tone="success">{result}</Notice>}
       {cloudConfigured && session && (
         <Button
@@ -335,7 +336,9 @@ function SyncCard() {
             setResult(null)
             const r = await syncNow()
             setBusy(false)
-            if (!r.error) setResult(r.pushed || r.pulled ? `Sent ${r.pushed}, received ${r.pulled}.` : 'Everything is up to date.')
+            if (r.error) setResult(null)
+            else setResult(r.pushed || r.pulled ? `Sent ${r.pushed}, received ${r.pulled}.` : 'Everything is up to date.')
+            setFailure(r.error ?? null)
           }}
         >
           <RefreshCw className={`size-4 ${busy ? 'animate-spin' : ''}`} aria-hidden /> {busy ? 'Syncing…' : 'Sync now'}
