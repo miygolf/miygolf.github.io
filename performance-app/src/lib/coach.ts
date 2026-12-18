@@ -134,11 +134,25 @@ export interface Student {
   sample?: boolean
 }
 
+/** Where a student–coach link stands: pending (waiting for the coach), approved, or suspended (paused by the coach). */
+export type LinkStatus = 'pending' | 'approved' | 'suspended'
+
 export interface MyCoach {
   id: string
   name: string
   homeClub: string
   linkedAt: string
+  status: LinkStatus
+}
+
+/** A student as the coach sees them in the approval list (any status). */
+export interface ClientEntry {
+  id: string
+  name: string
+  homeClub: string
+  requestedAt: string
+  status: LinkStatus
+  decidedAt: string | null
 }
 
 type Draft<T> = Omit<T, 'id' | 'coachId' | 'coachName' | 'createdAt' | 'updatedAt'> & { id?: string }
@@ -155,7 +169,12 @@ export interface CoachApi {
   myCode(): Promise<string | null>
   newCode(): Promise<string>
   students(): Promise<Student[]>
+  /** Declines a request or removes a student: ends the link. */
   removeStudent(id: string): Promise<void>
+  /** Every student who has asked to join or is linked, in any state. */
+  clients(): Promise<ClientEntry[]>
+  /** Approve a request, pause (suspend) a student, or reactivate one. */
+  setClientStatus(id: string, status: 'approved' | 'suspended'): Promise<void>
   notesFor(studentId: string): Promise<CoachNote[]>
   saveNote(n: NoteDraft): Promise<void>
   deleteNote(id: string): Promise<void>
@@ -187,7 +206,7 @@ export interface CoachApi {
 
 export const MEDIA_LIMIT = 50 * 1024 * 1024
 export const isMedia = (ref: string) => ref.startsWith('media:')
-export const UPDATE_MSG = 'This needs the new database update: run 006_coaching_programme.sql in Supabase (SQL Editor), then try again.'
+export const UPDATE_MSG = 'This needs the new database update: run setup_all.sql (or 007_client_approval.sql) in Supabase (SQL Editor), then try again.'
 
 export function blankNote(studentId: string, kind: NoteKind = 'lesson', roundId: string | null = null): NoteDraft {
   return { studentId, kind, roundId, date: today(), title: '', body: '', homework: '', status: 'done', time: null, durationMin: kind === 'lesson' ? 60 : null, skills: [], observations: '', swing: '', corrections: '', objectives: '', videoBefore: '', videoAfter: '', packageId: null }
@@ -281,7 +300,7 @@ export function cloudCoach(userId: string): CoachApi {
       return data as string
     },
     async students() {
-      const { data: links, error } = await sb.from('coach_links').select('student_id, created_at').eq('coach_id', userId)
+      const { data: links, error } = await sb.from('coach_links').select('student_id, created_at').eq('coach_id', userId).eq('status', 'approved')
       fail(error)
       const ids = (links ?? []).map(l => l.student_id as string)
       if (!ids.length) return []
@@ -307,6 +326,22 @@ export function cloudCoach(userId: string): CoachApi {
       const { error } = await sb.from('coach_links').delete().eq('coach_id', userId).eq('student_id', id)
       fail(error)
     },
+    async clients() {
+      const { data, error } = await sb.rpc('coach_clients')
+      fail(error)
+      return ((data ?? []) as Record<string, string | null>[]).map(r => ({
+        id: r.student_id as string,
+        name: r.full_name || 'Student (no name yet)',
+        homeClub: r.home_club ?? '',
+        requestedAt: r.requested_at as string,
+        status: r.status as LinkStatus,
+        decidedAt: r.decided_at,
+      }))
+    },
+    async setClientStatus(id, status) {
+      const { error } = await sb.rpc('set_client_status', { p_student: id, p_status: status })
+      fail(error)
+    },
     async notesFor(studentId) {
       const { data, error } = await sb.from('coach_notes').select('*').eq('student_id', studentId).eq('coach_id', userId).order('note_date', { ascending: false })
       fail(error)
@@ -325,13 +360,13 @@ export function cloudCoach(userId: string): CoachApi {
     async myCoaches() {
       const { data, error } = await sb.rpc('my_coaches')
       fail(error)
-      return ((data ?? []) as Record<string, string>[]).map(r => ({ id: r.coach_id, name: r.full_name || 'Coach', homeClub: r.home_club, linkedAt: r.linked_at }))
+      return ((data ?? []) as Record<string, string>[]).map(r => ({ id: r.coach_id, name: r.full_name || 'Coach', homeClub: r.home_club, linkedAt: r.linked_at, status: (r.status as LinkStatus) ?? 'approved' }))
     },
     async linkCoach(code) {
       const { data, error } = await sb.rpc('link_coach', { coach_code: code })
       fail(error)
       const r = ((data ?? []) as Record<string, string>[])[0]
-      return { id: r.coach_id, name: r.full_name || 'Coach', homeClub: '', linkedAt: new Date().toISOString() }
+      return { id: r.coach_id, name: r.full_name || 'Coach', homeClub: '', linkedAt: new Date().toISOString(), status: (r.status as LinkStatus) ?? 'pending' }
     },
     async stopSharing(coachId) {
       const { error } = await sb.from('coach_links').delete().eq('coach_id', coachId).eq('student_id', userId)
@@ -518,6 +553,8 @@ export function sampleCoach(): CoachApi {
       s.students = s.students.filter(x => x.id !== id)
       await wait(null)
     },
+    clients: () => wait(s.students.map(x => ({ id: x.id, name: x.name, homeClub: x.homeClub, requestedAt: x.linkedAt, status: 'approved' as const, decidedAt: null }))),
+    setClientStatus: () => Promise.reject(new Error('The sample preview cannot approve students.')),
     notesFor: studentId => wait(f.notes.filter(n => n.studentId === studentId).sort(byNewest)),
     saveNote: async n => {
       const old = f.notes.find(x => x.id === n.id)

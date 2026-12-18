@@ -78,7 +78,15 @@ for i in $(seq 90); do psql_ -tAc "select to_regclass('storage.objects')" 2>/dev
 curl -sf http://127.0.0.1:5000/status >/dev/null || { docker logs cp-storage | tail -20; echo "storage-api did not start"; exit 1; }
 # What Supabase's platform setup grants on the storage schema (storage-api itself does not)
 psql_ -c "grant usage on schema storage, auth to anon, authenticated, service_role; grant all on all tables in schema storage to anon, authenticated, service_role; grant all on all sequences in schema storage to anon, authenticated, service_role; grant execute on all functions in schema storage to anon, authenticated, service_role; alter default privileges in schema storage grant all on tables to anon, authenticated, service_role;"
-for f in "$ROOT"/supabase/migrations/*.sql; do psql_ -f "$f"; done
+# MIG_DIR lets other apps in this repo (NGShot) reuse this stack with their own migrations.
+# PGNET_STUB=1: this Postgres has no pg_net extension, so give the app a do-nothing net.http_post instead.
+MIG_DIR="${MIG_DIR:-$ROOT/supabase/migrations}"
+if [ "${PGNET_STUB:-}" = "1" ]; then
+  psql_ -c "create schema if not exists net; create or replace function net.http_post(url text, body jsonb default '{}'::jsonb, headers jsonb default '{}'::jsonb) returns bigint language sql as \$f\$ select 0::bigint \$f\$; grant usage on schema net to anon, authenticated, service_role;"
+fi
+for f in "$MIG_DIR"/*.sql; do
+  if [ "${PGNET_STUB:-}" = "1" ]; then grep -v 'create extension if not exists pg_net' "$f" | psql_ -f -; else psql_ -f "$f"; fi
+done
 
 # --- PostgREST
 docker run -d --name cp-postgrest --network host \

@@ -24,6 +24,7 @@ player is signed in and online.
 | 6 | Strokes gained (shot-by-shot entry, by part of the game) | **Done** |
 | 7 | Updates: "New for you" in the app + phone notifications | **Done** |
 | 8 | Coaching programme: lessons, packages, practice & review, assessments, timeline, progress report | **Done** |
+| 9 | Coach-approved students (pending / approved / paused) | **Done** |
 
 ## Run it on your computer
 
@@ -73,6 +74,17 @@ Other commands:
    VITE_SUPABASE_URL=https://xxxx.supabase.co
    VITE_SUPABASE_ANON_KEY=eyJ...
    ```
+
+### Approving students (Phase 9)
+
+A student who types your coach code is now **pending**: you see only their name (and home club) under
+*Coaching → Requests to join*, with **Approve** and **Decline**. Only after you approve can you see their
+profile, rounds, practice and send them lessons. On a student's page, **Pause** stops all access at once
+(*Paused* list → **Reactivate**); **Remove** ends the link. Students already linked before this update stay
+approved. Run `supabase/migrations/007_client_approval.sql` (or `setup_all.sql` again) to turn it on.
+
+Limits: a declined student can ask again with your code (use *New code* in Coaching to stop that), and
+approval is only about the coach–student link: Phone notifications still say "new student connected".
 
 ### Keeping data safe
 

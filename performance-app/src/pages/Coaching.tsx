@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, ClipboardList, Copy, Dumbbell, FileText, GraduationCap, KeyRound, MessageSquare, Pencil, Plus, RefreshCw, Share2, Trash2, TrendingUp, UserMinus, Users } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, ClipboardList, Copy, Dumbbell, FileText, GraduationCap, KeyRound, MessageSquare, Pause, Pencil, Play, Plus, RefreshCw, Share2, Trash2, TrendingUp, UserMinus, Users, X } from 'lucide-react'
 import { setSample, useCoachApi, useRemote } from '../hooks/useCoach'
 import { markSeen, notesSeenAt, useNotices } from '../lib/notices'
 import { useProfile, useRounds } from '../hooks/useData'
 import { useOnline } from '../hooks/useOnline'
 import { analyse, improvement, type RangeKey } from '../lib/analytics'
-import { blankNote, resetSampleCoach, today, type AssessmentDraft, type CoachApi, type CoachingFile, type CoachNote, type DrillDraft, type NoteDraft, type PackageDraft, type Student } from '../lib/coach'
+import { blankNote, resetSampleCoach, today, type AssessmentDraft, type ClientEntry, type CoachApi, type CoachingFile, type CoachNote, type DrillDraft, type NoteDraft, type PackageDraft, type Student } from '../lib/coach'
 import {
   addMonths, assessmentPair, avgScore, consistency, daysBetween, doneLessons, drillStats, lessonNumbers, lessonsOnly, PACKAGE_PRESETS, packageState, pendingReview, scoringChange, shortDay, timeline, upcoming, weeklyPractice, weekStart,
 } from '../lib/programme'
@@ -262,8 +262,89 @@ function attentionList(students: Student[], file: CoachingFile): Attention[] {
   return out.sort((a, b) => a.weight - b.weight)
 }
 
+/** Students who asked to join (approve / decline) and students the coach has paused (reactivate / remove). */
+function ClientRequests({ api, clients, onChange }: { api: CoachApi; clients: ClientEntry[]; onChange: () => void }) {
+  const canWrite = useCanWrite(api)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const pending = clients.filter(c => c.status === 'pending')
+  const paused = clients.filter(c => c.status === 'suspended')
+  if (!pending.length && !paused.length) return null
+  const run = async (id: string, what: () => Promise<void>) => {
+    setBusy(id)
+    setErr(null)
+    try {
+      await what()
+      onChange()
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+  const decline = (c: ClientEntry) => {
+    if (!confirm(`Decline ${c.name}? They will see that the request ended and can ask again with your code.`)) return
+    return run(c.id, () => api.removeStudent(c.id))
+  }
+  const row = (c: ClientEntry, actions: ReactNode, note: string) => (
+    <Card as="li" key={c.id} className="!py-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="truncate font-semibold text-white">{c.name}</div>
+          <div className="text-xs text-silver-400">{[c.homeClub, note].filter(Boolean).join(' · ')}</div>
+        </div>
+        <div className="flex shrink-0 gap-2">{actions}</div>
+      </div>
+    </Card>
+  )
+  return (
+    <>
+      {pending.length > 0 && (
+        <>
+          <SectionTitle>Requests to join ({pending.length})</SectionTitle>
+          <p className="mb-2 text-xs text-silver-400">You see only a name until you approve. Approving lets you see their profile, rounds and practice.</p>
+          <ul className="space-y-2">
+            {pending.map(c =>
+              row(
+                c,
+                <>
+                  <Button variant="primary" className="!h-10 !px-3 text-sm" disabled={!canWrite || busy === c.id} onClick={() => run(c.id, () => api.setClientStatus(c.id, 'approved'))} aria-label={`Approve ${c.name}`}>
+                    <Check className="size-4" aria-hidden /> Approve
+                  </Button>
+                  <Button variant="danger" className="!h-10 !px-3 text-sm" disabled={!canWrite || busy === c.id} onClick={() => decline(c)} aria-label={`Decline ${c.name}`}>
+                    <X className="size-4" aria-hidden /> Decline
+                  </Button>
+                </>,
+                `asked ${shortDate(c.requestedAt)}`,
+              ),
+            )}
+          </ul>
+        </>
+      )}
+      {paused.length > 0 && (
+        <>
+          <SectionTitle>Paused ({paused.length})</SectionTitle>
+          <ul className="space-y-2">
+            {paused.map(c =>
+              row(
+                c,
+                <Button variant="secondary" className="!h-10 !px-3 text-sm" disabled={!canWrite || busy === c.id} onClick={() => run(c.id, () => api.setClientStatus(c.id, 'approved'))} aria-label={`Reactivate ${c.name}`}>
+                  <Play className="size-4" aria-hidden /> Reactivate
+                </Button>,
+                c.decidedAt ? `paused ${shortDate(c.decidedAt)}` : 'paused',
+              ),
+            )}
+          </ul>
+        </>
+      )}
+      {err && <div className="mt-2"><Notice tone="error">{err}</Notice></div>}
+    </>
+  )
+}
+
 function CoachSide({ api }: { api: CoachApi }) {
   const students = useRemote(`${api.userId}.students`, () => api.students(), !api.sample)
+  const clients = useRemote(`${api.userId}.clients`, () => api.clients(), !api.sample)
   const file = useRemote(`${api.userId}.coachFile`, () => api.coachFile(), !api.sample)
   const { perStudent } = useNotices()
   useEffect(() => {
@@ -271,7 +352,7 @@ function CoachSide({ api }: { api: CoachApi }) {
   }, [api])
   const list = students.data ?? []
   const f = file.data
-  const reload = () => (students.reload(), file.reload())
+  const reload = () => (students.reload(), file.reload(), clients.reload())
 
   const done = f ? doneLessons(f.notes) : []
   const month = today().slice(0, 7)
@@ -284,6 +365,7 @@ function CoachSide({ api }: { api: CoachApi }) {
   return (
     <>
       {f?.needsUpdate && <UpdateNeeded />}
+      {!api.sample && clients.data && <ClientRequests api={api} clients={clients.data} onChange={reload} />}
       {list.length > 0 && (
         <>
           <div className="grid grid-cols-2 gap-2">
@@ -351,7 +433,7 @@ function CoachSide({ api }: { api: CoachApi }) {
       {students.data === undefined ? (
         students.loading ? <Spinner /> : null
       ) : list.length === 0 ? (
-        <EmptyState icon={<Users className="size-5" />} title="No students yet" body="Give students your coach code (below). When they type it in Coaching on their phone, they appear here." />
+        <EmptyState icon={<Users className="size-5" />} title="No students yet" body="Give students your coach code (below). When they type it in Coaching on their phone, their request appears here for you to approve." />
       ) : (
         <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-900">
           {list.map(s => {
@@ -429,7 +511,10 @@ function StudentSide({ api, fold }: { api: CoachApi; fold?: boolean }) {
     try {
       const c = await api.linkCoach(code)
       setCode('')
-      setMsg({ tone: 'success', text: `You’re now sharing your rounds with ${c.name}.` })
+      setMsg({
+        tone: 'success',
+        text: c.status === 'approved' ? `You’re now sharing your rounds with ${c.name}.` : `Request sent to ${c.name}. Nothing is shared until they approve it.`,
+      })
       coaches.reload()
       file.reload()
     } catch (err) {
@@ -439,7 +524,8 @@ function StudentSide({ api, fold }: { api: CoachApi; fold?: boolean }) {
     }
   }
   const stop = async (id: string, name: string) => {
-    if (!confirm(`Stop sharing with ${name}? They will no longer see your rounds or practice. You keep their lessons and drills.`)) return
+    const waiting = coaches.data?.find(c => c.id === id)?.status === 'pending'
+    if (!confirm(waiting ? `Cancel your request to ${name}?` : `Stop sharing with ${name}? They will no longer see your rounds or practice. You keep their lessons and drills.`)) return
     try {
       await api.stopSharing(id)
       coaches.reload()
@@ -468,10 +554,10 @@ function StudentSide({ api, fold }: { api: CoachApi; fold?: boolean }) {
           />
         </Field>
         <p className="text-xs text-silver-400">
-          Your coach will see your profile (name, handicap, home club, clubs), all the rounds and shots your phone syncs, and the practice you log. You can stop sharing at any time.
+          Your coach has to approve your request first. Once they do, they see your profile (name, handicap, home club, clubs), all the rounds and shots your phone syncs, and the practice you log. You can stop sharing at any time.
         </p>
         <Button type="submit" variant="primary" className="w-full" disabled={busy || code.length !== 6 || !canWrite}>
-          {busy ? 'Please wait…' : 'Share my rounds with this coach'}
+          {busy ? 'Please wait…' : 'Ask to join this coach'}
         </Button>
         {!canWrite && <p className="text-xs text-warn">You’re offline. Connect to the internet to add a coach.</p>}
       </form>
@@ -488,10 +574,12 @@ function StudentSide({ api, fold }: { api: CoachApi; fold?: boolean }) {
             <Card as="li" key={c.id} className="flex items-center justify-between gap-3 !py-3">
               <div className="min-w-0">
                 <div className="truncate font-semibold text-white">{c.name}</div>
-                <div className="text-xs text-silver-400">Sharing since {shortDate(c.linkedAt)}</div>
+                <div className={`text-xs ${c.status === 'approved' ? 'text-silver-400' : 'text-warn'}`}>
+                  {c.status === 'pending' ? 'Waiting for your coach to approve' : c.status === 'suspended' ? 'Paused by your coach' : `Sharing since ${shortDate(c.linkedAt)}`}
+                </div>
               </div>
               <Button variant="danger" className="!h-10 shrink-0 !px-3 text-sm" onClick={() => stop(c.id, c.name)} disabled={!canWrite}>
-                <UserMinus className="size-4" aria-hidden /> Stop sharing
+                <UserMinus className="size-4" aria-hidden /> {c.status === 'pending' ? 'Cancel request' : 'Stop sharing'}
               </Button>
             </Card>
           ))}
@@ -931,6 +1019,12 @@ export function CoachStudent() {
     for (const v of [n.videoBefore, n.videoAfter]) await api.removeMedia(v).catch(() => {})
     reload()
   }
+  const pause = async () => {
+    if (!confirm(`Pause ${student.name}? They lose access to your coaching and you stop seeing their rounds and practice until you reactivate them.`)) return
+    await api.setClientStatus(student.id, 'suspended')
+    students.reload()
+    nav('/coaching')
+  }
   const remove = async () => {
     if (!confirm(`Remove ${student.name}? You will no longer see their rounds or practice. They keep your lessons and drills.`)) return
     await api.removeStudent(student.id)
@@ -1015,6 +1109,11 @@ export function CoachStudent() {
             </Card>
           )}
           <SectionTitle>Student</SectionTitle>
+          {!api.sample && (
+            <Button variant="secondary" className="mb-2 w-full" onClick={pause} disabled={!canWrite}>
+              <Pause className="size-4" aria-hidden /> Pause {student.name}
+            </Button>
+          )}
           <Button variant="danger" className="w-full" onClick={remove} disabled={!canWrite}>
             <UserMinus className="size-4" aria-hidden /> Remove {student.name}
           </Button>
