@@ -15,7 +15,7 @@ import type { StaffPageProps } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { academyDayRange, formatDate, formatDateTime, formatMYR } from "@/lib/utils";
 import { ReasonAction } from "@/features/booking/forms";
-import { cancelPurchaseAction, rejectPaymentAction, runExpiryAction, verifyPaymentAction, waiveLateFeeAction } from "./actions";
+import { cancelPurchaseAction, rejectPaymentAction, removePackageAction, runExpiryAction, verifyPaymentAction, waiveLateFeeAction } from "./actions";
 import { LedgerList, PaymentBadge, PaymentList, PurchaseSummary, paymentFor } from "./components";
 import {
   AdjustCreditsButton,
@@ -100,7 +100,7 @@ export function NewPackagePage({ base }: StaffPageProps) {
   );
 }
 
-export async function PackageDetailPage({ base, id, created }: StaffPageProps & { id: string; created?: boolean }) {
+export async function PackageDetailPage({ access, base, id, created }: StaffPageProps & { id: string; created?: boolean }) {
   const { pkg, programmes, locations, coaches } = await getPackage(id);
   if (!pkg) {
     return (
@@ -122,6 +122,20 @@ export async function PackageDetailPage({ base, id, created }: StaffPageProps & 
           <CardHeader title="Details" />
           <CardBody>
             <PackageForm base={base} pkg={pkg} />
+            {can(access, "packages.manage") && (
+              <div className="mt-6 border-t border-mist pt-4">
+                <ConfirmAction
+                  trigger="Remove package"
+                  triggerVariant="ghost"
+                  title={`Remove ${pkg.name}?`}
+                  description="A package that was never sold is deleted. One that students already bought is only taken off sale, so their lessons and history stay."
+                  confirmLabel="Remove"
+                  confirmVariant="danger"
+                  action={removePackageAction}
+                  hidden={{ id: pkg.id, base }}
+                />
+              </div>
+            )}
           </CardBody>
         </Card>
         <Card className="self-start">

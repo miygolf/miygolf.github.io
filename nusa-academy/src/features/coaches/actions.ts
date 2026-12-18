@@ -133,3 +133,25 @@ export async function saveCoachPricesAction(_prev: ActionState, fd: FormData): P
     return failed(e, fd);
   }
 }
+
+/** Takes a coach out of the academy: hidden from booking and lists, history kept. */
+export async function removeCoachAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    await requirePermission(PERM);
+    const id = z.guid().parse(fd.get("id"));
+    const supabase = await createClient();
+    const { count } = await supabase
+      .from("bookings")
+      .select("*", { count: "exact", head: true })
+      .eq("coach_id", id)
+      .in("status", ["requested", "confirmed"])
+      .gte("starts_at", new Date().toISOString());
+    if ((count ?? 0) > 0) return { ok: false, error: `This coach still has ${count} upcoming lesson${count === 1 ? "" : "s"}. Move or cancel them first.` };
+    const { error } = await supabase.from("coaches").update({ is_active: false, auto_booking_enabled: false }).eq("id", id);
+    if (error) return failed(error);
+    refresh();
+    return { ok: true, message: "Coach removed. They no longer appear for booking. Past lessons and records are kept." };
+  } catch (e) {
+    return failed(e);
+  }
+}

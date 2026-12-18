@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { can } from "@/lib/auth/access";
 import type { StaffPageProps } from "@/lib/auth/staff";
-import { removeCoachLocationAction, setPrimaryLocationAction } from "./actions";
+import { removeCoachAction, removeCoachLocationAction, setPrimaryLocationAction } from "./actions";
 import { AddCoachLocationForm, CoachForm, CoachPricesForm } from "./forms";
 import { getCoach, listCoaches } from "./queries";
 
@@ -211,6 +211,20 @@ export async function CoachDetailPage({ access, base, id }: StaffPageProps & { i
           <CardHeader title="Profile" description="What students see when they choose a coach." />
           <CardBody className="py-5">
             <CoachForm coach={c} readOnly={!canManage} />
+            {canManage && c.is_active && (
+              <div className="mt-6 border-t border-mist pt-4">
+                <ConfirmAction
+                  trigger="Remove coach"
+                  triggerVariant="ghost"
+                  title={`Remove ${c.display_name}?`}
+                  description="The coach no longer appears for booking and is hidden from lists. Past lessons, notes and earnings are kept. You can switch them back on later with the Active box."
+                  confirmLabel="Remove"
+                  confirmVariant="danger"
+                  action={removeCoachAction}
+                  hidden={{ id: c.id }}
+                />
+              </div>
+            )}
           </CardBody>
         </Card>
       </div>
