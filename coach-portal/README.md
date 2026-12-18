@@ -13,7 +13,7 @@ This folder is self-contained and independent of the other apps in this reposito
 | 3 | Dashboards, client management | Done |
 | 4 | Booking, availability, calendar, settings | Done |
 | 5 | Packages, payments, credit ledger | Done |
-| 6 | Lessons, media, swing analysis (basic) | |
+| 6 | Lessons, media, swing analysis (basic) | **Done** |
 | 7 | Drills, practice, notifications | |
 | 8 | PWA, performance, deployment prep | |
 | 9 | **Private coaching space** (feed, direct messages incl. voice notes, timeline) | Added to roadmap |
@@ -34,6 +34,16 @@ Phases 9-11 depend on the media tables/storage of phases 2 and 6 and are schedul
 - Coach dashboard with real counts and approve/reject (with confirmation); client dashboard; coach drawer/sidebar and client bottom navigation (nav items appear only when their page exists).
 - Rate limiting for login, registration and password reset (database-backed when `SUPABASE_SECRET_KEY` is set, in-memory fallback for local dev).
 - Security headers/CSP, safe `next` redirects, no account enumeration, no secrets or personal data in logs.
+
+### Phase 6 – what exists
+
+- **Coach lessons** (`/coach/lessons`, `/coach/lessons/new`, `/coach/lessons/[id]`): tabs *Needs report* / *Published* / *All*; a lesson record is created automatically when a booking is marked completed, or by hand for a session without a booking. The lesson page has the **report** (technical observations, strengths, areas to improve, next-session goals) plus **private notes** (separate table, never sent to the client), and the **swing photos / videos**.
+- **Publishing:** a draft is invisible to the client. *Publish to client* needs at least one saved section, makes the report and its media visible and notifies the client **once** (publishing again after an unpublish does not message them twice; migration `…000800`). *Unpublish* hides everything again.
+- **Swing media:** photos (JPEG/PNG/WebP, 25 MB) and videos (MP4/MOV/WebM, 500 MB), each tagged *Face-on / Down the line / Other* with a caption. Files go **straight from the browser to private Storage** through a one-time signed upload URL for a server-chosen path `<client>/<lesson>/<uuid>.<ext>` (large videos never pass through the app server). After the upload the server re-reads the first bytes of the stored object, decides the real type itself (a renamed HTML/script file is refused and its object deleted), checks the size, and only then records it. HEIC is refused with a clear message.
+- **Viewing:** clients see their own *published* lessons (`/app/lessons`, `/app/lessons/[id]`); photos load lazily, videos use `preload="metadata"` so nothing big downloads until played, and every file URL is a signed URL valid for one hour. The player has speed buttons (0.25× / 0.5× / 1×) and one-frame stepping (assumes 30 fps, so it is approximate).
+- Deleting a file removes the object and the record. The advanced analysis workspace (drawing, side-by-side compare, voice-over) is Phase 10; nothing here claims automatic or AI swing analysis.
+
+Phase 6 e2e (71 checks, against the **real Supabase Storage service**): create / save / publish rules (empty report refused), private notes in a separate table and absent from the client's page and API, drafts invisible to the client (page and API), real uploads (video + photo) with the recorded type/size/path, HTML disguised as MP4 refused and cleaned up, PDF refused in the browser, a client unable to get an upload URL or write to Storage, signed URLs refused before publishing (client, other client, anonymous) and working after, range requests, another client unable to open, sign or list the files, unpublish revoking access, one notification only, deleting removes object and row, **avatar upload through real Storage** (closes the Phase 3 gap), 390 px layouts.
 
 ### Phase 5 – what exists
 
@@ -63,8 +73,8 @@ Phase 4 e2e (58 checks, real GoTrue/PostgREST/Postgres): set-up through the sett
 - **Client:** dashboard with honest empty states, profile page (goals, handicap, level, avatar), avatars in a private bucket (2 MB, JPEG/PNG/WebP checked by magic bytes, folder-per-user policies, signed URLs).
 - Forms use `method="post"` and stay disabled until hydrated, so credentials can never end up in a URL (a bug the browser test caught).
 
-**Browser e2e (`npm run test:e2e`)** drives real Chromium against the built app, a real GoTrue (auth) and PostgREST, with all migrations applied (needs Docker + a global Playwright; `npm run test:e2e phase4` runs one script, each on a fresh database). Phase 3 has 62 checks, Phase 4 has 58, Phase 5 has 68. Phase 3: registration and approval gate, client isolation, privilege-escalation attempts straight at the API, client management, notes privacy, suspend/reactivate lock-out on the next request, sign-out, 390 px mobile overflow, rate limiting.
-Not covered by it: Storage (avatar upload/signed URLs are covered by SQL policy tests only) and e-mail (invites, reset links).
+**Browser e2e (`npm run test:e2e`)** drives real Chromium against the built app, a real GoTrue (auth) and PostgREST, with all migrations applied (needs Docker + a global Playwright; `npm run test:e2e phase4` runs one script, each on a fresh database). Phase 3 has 62 checks, Phase 4 has 58, Phase 5 has 68, Phase 6 has 71. The stack includes the real Supabase `storage-api` image, so uploads, signed URLs and Storage RLS are exercised for real. Phase 3: registration and approval gate, client isolation, privilege-escalation attempts straight at the API, client management, notes privacy, suspend/reactivate lock-out on the next request, sign-out, 390 px mobile overflow, rate limiting.
+Not covered by it: e-mail (invites, reset links) and a real hosted Supabase/Vercel deployment.
 
 ### Phase 2 – what exists (database only; screens arrive in Phases 3-7)
 
@@ -129,10 +139,11 @@ See `DEPLOYMENT.md` for the checklist. Root directory: `coach-portal`; region `s
 ## Known limitations
 
 - Database tests run on plain PostgreSQL with a small stand-in for Supabase Auth/Storage (`supabase/tests/00_supabase_stub.sql`), **not** on a real Supabase project. Run the migrations on a real project and re-check the storage policies and signed URLs there before relying on them.
-- Phase 2 booking/credit/payment functions have no screens yet (Phases 4-7); they are exercised by database tests. Phase 3 screens are tested end to end, except Storage and e-mail (see above).
+- Drills/practice and the notifications screens (Phase 7) do not exist yet; the database already creates the notifications and the drill functions are covered by database tests.
 - Not built yet in booking: recurring bookings, waiting lists, e-mail/push reminders (in-app notifications are created by the database but there is no notifications screen until Phase 7), online payment or invoices/receipts (payments are manual records), and automatic expiry reminders.
 - Deleting a client who has bookings, payments or lessons is refused by design (financial/lesson history is kept); suspend them instead.
 - If two availability windows overlap with different modes, the more permissive mode (instant) wins.
 - Authentication has been verified by unit tests, database/RLS tests and a browser smoke test against an unreachable database. Sign-in is exercised end to end against a real GoTrue in `npm run test:e2e`; a real hosted Supabase project and Vercel deployment have **not** been exercised.
 - Light theme only. PWA, offline handling and icons arrive in Phase 8.
-- Private coach notes already live in their own tables (`client_coach_notes`, `lesson_private_notes`); their screens arrive in Phases 3 and 6.
+- Private coach notes already live in their own tables (`client_coach_notes`, `lesson_private_notes`); their screens exist since Phases 3 and 6.
+- Swing media: an upload that is started but never registered (browser closed mid-way) leaves an orphan object in Storage; there is no clean-up job yet. Unpublishing stops new signed URLs immediately, but a URL already issued stays valid for up to one hour. Frame stepping assumes 30 fps. HEIC photos/videos are not accepted (convert or export as JPEG/MP4).

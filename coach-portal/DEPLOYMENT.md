@@ -10,3 +10,6 @@
 - [ ] Confirm a pending/suspended student cannot open `/app/*`
 - [ ] `npm run typecheck && npm run lint && npm test && npm run test:db` pass
 - [ ] Never commit `.env*` files
+- [ ] Storage: the migrations create the private buckets `swing-media` (500 MB per file), `drill-media` and `avatars` (2 MB). Supabase also has a **project-wide upload limit** (Storage settings; the free plan caps files at 50 MB). Raise it to 500 MB (paid plan) or lower the bucket limit and `VIDEO_MAX_BYTES` in `src/lib/lessons/media.ts` to match, otherwise large swing videos are refused with "The upload was refused"
+- [ ] Storage: all three buckets are NOT public; upload a swing photo as the coach, publish the lesson, and confirm the student can see it but another student cannot
+- [ ] Optional: schedule a clean-up of storage objects with no matching `lesson_media` row (abandoned uploads)

@@ -126,6 +126,10 @@ begin
   perform test.eq('un-published lesson hides its media record again', (select count(*)::int from public.lesson_media), 0);
   perform test.eq('...and its files', (select count(*)::int from storage.objects), 0);
   perform test.reset();
+  perform test.as_user(coach);
+  update public.lessons set published_at = now() where id = ls;    -- publish again
+  perform test.reset();
+  perform test.eq('publishing again does not notify the client twice', (select count(*)::int from public.notifications where type = 'lesson_published'), 1);
 
   -- ================================================= drills
   perform test.as_user(coach);

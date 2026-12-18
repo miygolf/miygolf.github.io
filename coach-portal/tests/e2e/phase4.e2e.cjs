@@ -51,9 +51,9 @@ const dateKL = (offsetDays) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asi
 
   console.log("\n== coach is empty-state honest before setup");
   await aliceU.page.goto(BASE + "/app/bookings/new");
-  check("client sees 'not open yet' with nothing configured", (await aliceU.page.textContent("main")).includes("not open yet"));
+  check("client sees 'not open yet' with nothing configured", await has(aliceU.page, "not open yet"));
   await coachU.page.goto(BASE + "/coach/calendar");
-  check("calendar renders an empty week", (await coachU.page.textContent("main")).includes("Free"));
+  check("calendar renders an empty week", await has(coachU.page, "Free"));
 
   console.log("\n== settings: locations, lesson types, rules, availability");
   const cp = coachU.page;
