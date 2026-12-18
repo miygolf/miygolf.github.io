@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
     name: "Iqbal Yusoff – Personal Golf Coaching",
-    short_name: "Iqbal Golf",
+    short_name: "MYGT",
     description: "Private coaching portal: bookings, lesson reports, swing videos and practice drills.",
     start_url: "/",
     scope: "/",
