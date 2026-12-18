@@ -99,3 +99,37 @@ export async function setPrimaryLocationAction(_prev: ActionState, fd: FormData)
     return failed(e);
   }
 }
+
+export async function saveCoachPricesAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    await requirePermission(PERM);
+    const coachId = z.guid().parse(fd.get("coach_id"));
+    const supabase = await createClient();
+    const keep: { coach_id: string; programme_id: string; price_myr: number }[] = [];
+    const drop: string[] = [];
+    for (const [key, value] of fd.entries()) {
+      if (!key.startsWith("price_")) continue;
+      const programmeId = z.guid().parse(key.slice(6));
+      const raw = String(value).trim().replace(/^RM\s*/i, "");
+      if (raw === "") {
+        drop.push(programmeId);
+        continue;
+      }
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0 || n > 100000) return { ok: false, message: "Enter prices as numbers, for example 250. Leave blank to use the normal price." };
+      keep.push({ coach_id: coachId, programme_id: programmeId, price_myr: Math.round(n * 100) / 100 });
+    }
+    if (drop.length) {
+      const { error } = await supabase.from("coach_prices").delete().eq("coach_id", coachId).in("programme_id", drop);
+      if (error) return failed(error, fd);
+    }
+    if (keep.length) {
+      const { error } = await supabase.from("coach_prices").upsert(keep, { onConflict: "coach_id,programme_id" });
+      if (error) return failed(error, fd);
+    }
+    refresh();
+    return { ok: true, message: "Prices saved. New bookings use them; lessons already booked keep their price." };
+  } catch (e) {
+    return failed(e, fd);
+  }
+}

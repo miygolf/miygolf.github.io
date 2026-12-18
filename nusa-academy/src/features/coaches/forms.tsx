@@ -4,7 +4,7 @@ import { FormMessage } from "@/components/ui/alert";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useFormAction } from "@/components/ui/use-form-action";
-import { addCoachLocationAction, updateCoachAction } from "./actions";
+import { addCoachLocationAction, saveCoachPricesAction, updateCoachAction } from "./actions";
 import type { CoachRow } from "./queries";
 import { VideoAppFields } from "@/features/video-app/fields";
 
@@ -101,6 +101,38 @@ export function AddCoachLocationForm({ coachId, options }: { coachId: string; op
         </SubmitButton>
       </div>
       <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function CoachPricesForm({
+  coachId,
+  programmes,
+  prices,
+  readOnly,
+}: {
+  coachId: string;
+  programmes: { id: string; name: string; base_price_myr: number | null }[];
+  prices: Record<string, number>;
+  readOnly?: boolean;
+}) {
+  const { state, run } = useFormAction(saveCoachPricesAction);
+  return (
+    <form action={run} className="space-y-4" noValidate>
+      <input type="hidden" name="coach_id" value={coachId} />
+      <FormMessage state={state} />
+      <fieldset disabled={readOnly} className="space-y-3">
+        {programmes.map((p) => (
+          <Field key={p.id} label={`${p.name} (RM)`} htmlFor={`price_${p.id}`} hint={p.base_price_myr !== null ? `Normal price RM ${p.base_price_myr}` : "No normal price"}>
+            <Input id={`price_${p.id}`} name={`price_${p.id}`} inputMode="decimal" defaultValue={prices[p.id] ?? ""} placeholder="Same as normal" />
+          </Field>
+        ))}
+      </fieldset>
+      {!readOnly && (
+        <div className="flex justify-end">
+          <SubmitButton pendingText="Saving…">Save prices</SubmitButton>
+        </div>
+      )}
     </form>
   );
 }

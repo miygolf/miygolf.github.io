@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/ui/states";
 import { can } from "@/lib/auth/access";
 import type { StaffPageProps } from "@/lib/auth/staff";
 import { removeCoachLocationAction, setPrimaryLocationAction } from "./actions";
-import { AddCoachLocationForm, CoachForm } from "./forms";
+import { AddCoachLocationForm, CoachForm, CoachPricesForm } from "./forms";
 import { getCoach, listCoaches } from "./queries";
 
 export async function CoachesListPage({ access, base }: StaffPageProps) {
@@ -93,7 +93,7 @@ export async function CoachDetailPage({ access, base, id }: StaffPageProps & { i
       </>
     );
   }
-  const { coach: c, links, locations, students } = data;
+  const { coach: c, links, locations, students, programmes, prices } = data;
   const canManage = can(access, "coaches.manage");
   const canStudents = can(access, "students.view");
   const linked = new Set(links.map((l) => l.location_id));
@@ -169,6 +169,12 @@ export async function CoachDetailPage({ access, base, id }: StaffPageProps & { i
                 </ul>
               )}
               {canManage && <AddCoachLocationForm coachId={c.id} options={options} />}
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Lesson prices" description="This coach's own price for a single lesson. Leave blank to use the location or normal price." />
+            <CardBody>
+              <CoachPricesForm coachId={c.id} programmes={programmes} prices={prices} readOnly={!canManage} />
             </CardBody>
           </Card>
           <Card>
