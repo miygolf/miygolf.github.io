@@ -134,6 +134,7 @@ export async function removeTimeOffAction(_prev: ActionState, fd: FormData): Pro
 export async function bookSlotAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const done = safePath(fd.get("done"), "/");
   let status: string;
+  let payBooking: string | null = null;
   try {
     await requireAccess();
     const startsAt = z.iso.datetime({ offset: true }).parse(fd.get("starts_at"));
@@ -154,11 +155,14 @@ export async function bookSlotAction(_prev: ActionState, fd: FormData): Promise<
           p_terms_version_id: fd.get("terms_version_id") ? z.guid().parse(fd.get("terms_version_id")) : null,
         });
     if (error) return failed(error, fd);
-    status = (data as { status?: string } | null)?.status ?? "requested";
+    const res = data as { status?: string; booking_id?: string; pay_now?: boolean } | null;
+    status = res?.status ?? "requested";
+    if (res?.pay_now && res.booking_id) payBooking = res.booking_id;
   } catch (e) {
     return failed(e, fd);
   }
   refresh();
+  if (payBooking) redirect(`/${done.startsWith("/parent") ? "parent" : "student"}/packages/pay?booking=${payBooking}&hold=1`);
   redirect(`${done}${done.includes("?") ? "&" : "?"}booked=${status === "confirmed" ? "confirmed" : "requested"}`);
 }
 

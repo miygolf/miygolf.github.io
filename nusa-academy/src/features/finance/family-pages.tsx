@@ -326,6 +326,11 @@ export async function PayPage({ access, portal, sp }: { access: Access; portal: 
         title={purchase ? purchase.package_name : `${lesson!.programmes?.name} · ${formatDateTime(lesson!.starts_at)}`}
         description={`Total ${formatMYR(purchase ? purchase.price_myr : lesson!.price_myr)} · left to pay ${formatMYR(due)}`}
       />
+      {lesson && one(sp, "hold") && due > 0 && (
+        <Alert tone="warning" title="Your time is held" className="mb-6">
+          You have no lesson credits left, so please pay now to keep this lesson. Upload your receipt here. If nothing is paid or sent in time, the time is released for other students.
+        </Alert>
+      )}
       {due <= 0 ? (
         <Alert tone="success" title="Nothing left to pay">
           {target.pending > 0 ? "Your payment is waiting for verification." : "This is fully paid."}

@@ -9,7 +9,7 @@ insert into public.system_settings (key, value, description, is_public) values
   ('booking.single_lessons_per_month', '1', 'Single (pay-per-lesson) private lessons a student may book per month; more needs a package (0 = no limit)', true)
 on conflict (key) do nothing;
 insert into public.system_settings (key, value, description, is_public) values
-  ('booking.single_over_limit_request', 'false', 'When a student has used the monthly single-lesson limit, send further single lessons to the coach as a request instead of refusing', true)
+  ('booking.single_over_limit_request', 'true', 'When a student has used the monthly single-lesson limit, send further single lessons to the coach as a request instead of refusing', true)
 on conflict (key) do nothing;
 
 -- True when this single lesson would be over the monthly limit (no package covers it).

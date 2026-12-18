@@ -573,6 +573,7 @@ end $$;
 
 -- One single lesson a month without a package (Sam already has single lessons this month).
 update public.system_settings set value = '1' where key = 'booking.single_lessons_per_month';
+update public.system_settings set value = 'false' where key = 'booking.single_over_limit_request';
 begin;
 select tests.login('a0000000-0000-0000-0000-000000000005');  -- Sam
 set local role authenticated;
@@ -596,6 +597,22 @@ end $$;
 commit;
 update public.system_settings set value = 'false' where key = 'booking.single_over_limit_request';
 update public.system_settings set value = '0' where key = 'booking.single_lessons_per_month';
+
+-- Unpaid single lessons are released after booking.pay_within_minutes.
+do $$
+declare n integer; before_count integer;
+begin
+  select count(*) into before_count from public.bookings
+   where status = 'confirmed' and package_purchase_id is null and coalesce(price_myr, 0) > 0 and starts_at > now() and method <> 'staff_created'
+     and not exists (select 1 from public.payments p where p.booking_id = bookings.id);
+  perform tests.assert(before_count > 0, 'there is an unpaid single lesson to release');
+  perform tests.assert(app_private.release_unpaid_bookings() = 0, 'a fresh unpaid lesson is kept');
+  update public.bookings set created_at = now() - interval '3 hours', decided_at = now() - interval '3 hours'
+   where status = 'confirmed' and package_purchase_id is null and coalesce(price_myr, 0) > 0 and starts_at > now() and method <> 'staff_created';
+  n := app_private.release_unpaid_bookings();
+  perform tests.assert(n = before_count, 'unpaid single lessons older than the limit are released');
+  perform tests.assert(app_private.release_unpaid_bookings() = 0, 'nothing is released twice');
+end $$;
 
 -- Restore the switch this suite changed.
 update public.coaches set auto_booking_enabled = true where profile_id = 'a0000000-0000-0000-0000-000000000004';

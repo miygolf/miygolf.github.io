@@ -69,3 +69,4 @@ insert into public.drills (title, category, description, difficulty, objectives,
 
 -- Development only: tests book several single lessons for one student in a month.
 update public.system_settings set value = '0' where key = 'booking.single_lessons_per_month';
+update public.system_settings set value = '0' where key = 'booking.pay_within_minutes';

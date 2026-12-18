@@ -688,6 +688,7 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
   const base = `/${portal}/book`;
   const done = `/${portal}/bookings`;
   const supabase = await createClient();
+  await supabase.rpc("release_unpaid_bookings"); // free times held by lessons that were never paid
   const [students, catalogue, policy] = await Promise.all([bookableStudents(portal, access), bookingCatalogue(), bookingSettings()]);
 
   // Reschedule: everything but the time is fixed by the existing booking.
