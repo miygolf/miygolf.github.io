@@ -46,7 +46,7 @@ export async function getCoach(id: string) {
       .from("student_coaches")
       .select("is_primary, students(id, first_name, last_name, is_junior, status)")
       .eq("coach_id", id),
-    supabase.from("programmes").select("id, name, base_price_myr, is_active").eq("is_active", true).order("sort_order").order("name"),
+    supabase.from("programmes").select("id, name, base_price_myr, is_active").eq("is_active", true).eq("max_participants", 1).order("sort_order").order("name"),
     supabase.from("coach_prices").select("programme_id, price_myr").eq("coach_id", id),
   ]);
   if (c.error) throw new Error(`Could not load the coach: ${c.error.message}`);

@@ -841,7 +841,7 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
     // Coaches' own calendars (busy elsewhere): read again if older than a few minutes.
     await refreshBusyTimes(coachesHere.map((c) => c.id), { maxAgeMinutes: 5, timeoutMs: 4000 });
     const { data: cps } = await supabase.from("coach_prices").select("coach_id, price_myr").eq("programme_id", programme.id);
-    const coachPriceOf = (id: string) => (cps ?? []).find((x) => x.coach_id === id)?.price_myr;
+    const coachPriceOf = (id: string) => (programme.max_participants === 1 ? (cps ?? []).find((x) => x.coach_id === id)?.price_myr : undefined);
     const basePrice = programme.programme_locations.find((pl) => pl.location_id === location.id)?.price_myr ?? programme.base_price_myr;
     const info = await Promise.all(
       coachesHere.map(async (c) => {
@@ -914,7 +914,7 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
     const start = new Date(at).toISOString();
     const end = new Date(Date.parse(start) + programme.default_duration_minutes * 60000).toISOString();
     const { data: coachPrice } = await supabase.from("coach_prices").select("price_myr").eq("coach_id", coach.id).eq("programme_id", programme.id).maybeSingle();
-    const price = coachPrice?.price_myr ?? programme.programme_locations.find((pl) => pl.location_id === location.id)?.price_myr ?? programme.base_price_myr;
+    const price = (programme.max_participants === 1 ? coachPrice?.price_myr : undefined) ?? programme.programme_locations.find((pl) => pl.location_id === location.id)?.price_myr ?? programme.base_price_myr;
     const terms = moving ? null : await currentTermsRef();
     return (
       <>
