@@ -242,7 +242,10 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
       items: list.filter((p) => p.package_coaches.length === 0 || p.package_coaches.some((x) => x.coach_id === c.id)),
     }))
     .filter((g) => g.items.length > 0);
-  if (groups.length === 0 && list.length > 0) groups.push({ key: "any", title: "Any coach", subtitle: undefined, lessons: [], items: list });
+  // Packages open to any coach (and priced the same for all) also appear once here, on top.
+  const openToAny = list.filter((p) => p.package_coaches.length === 0 && !p.price_per_coach);
+  if (openToAny.length > 0) groups.unshift({ key: "any", title: "Any coach", subtitle: "Use with any coach", lessons: [], items: openToAny });
+  else if (groups.length === 0 && list.length > 0) groups.push({ key: "any", title: "Any coach", subtitle: undefined, lessons: [], items: list });
   return (
     <>
       <BackLink {...back} />
@@ -287,7 +290,7 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
                           <p className="text-xs text-slate">At: {p.package_locations.map((x) => x.locations?.name).join(", ")}</p>
                         )}
                         {p.package_coaches.length > 0 && (
-                          <p className="text-xs text-slate">With coach: {p.package_coaches.map((x) => x.coaches?.display_name).join(", ")}</p>
+                          <p className="text-xs text-slate">With coach: {(g.key !== "any" && p.price_per_coach ? p.package_coaches.filter((x) => x.coach_id === g.key) : p.package_coaches).map((x) => x.coaches?.display_name).join(", ")}</p>
                         )}
                       </div>
                       <ConfirmAction
