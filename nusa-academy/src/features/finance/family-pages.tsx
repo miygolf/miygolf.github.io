@@ -290,7 +290,7 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
                           <p className="text-xs text-slate">At: {p.package_locations.map((x) => x.locations?.name).join(", ")}</p>
                         )}
                         {p.package_coaches.length > 0 && (
-                          <p className="text-xs text-slate">With coach: {p.package_coaches.map((x) => x.coaches?.display_name).join(", ")}</p>
+                          <p className="text-xs text-slate">With coach: {(g.key !== "any" && p.price_per_coach ? p.package_coaches.filter((x) => x.coach_id === g.key) : p.package_coaches).map((x) => x.coaches?.display_name).join(", ")}</p>
                         )}
                       </div>
                       <ConfirmAction
