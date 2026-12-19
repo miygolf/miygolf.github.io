@@ -125,9 +125,13 @@ begin
   update public.coach_prices set price_myr = 200 where coach_id = c and programme_id = 'c0000000-0000-0000-0000-000000000005';
   insert into public.packages (id, name, audience, price_myr, credits, validity_days, price_per_coach, discount_percent)
   values ('d0000000-0000-0000-0000-0000000000f1', 'Per coach', 'all', 999, 4, 90, true, 10);
+  update public.packages set coach_price_is_total = false where id = 'd0000000-0000-0000-0000-0000000000f1';
   insert into public.package_programmes (package_id, programme_id) values ('d0000000-0000-0000-0000-0000000000f1', 'c0000000-0000-0000-0000-000000000005');
   perform tests.assert(app_private.package_price_for('d0000000-0000-0000-0000-0000000000f1', c) = 720, 'a per-coach package is priced from the coach with the discount');
   perform tests.assert(app_private.package_price_for('d0000000-0000-0000-0000-000000000001', c) = (select price_myr from public.packages where id = 'd0000000-0000-0000-0000-000000000001'), 'a fixed package keeps its price');
+  update public.packages set coach_price_is_total = true where id = 'd0000000-0000-0000-0000-0000000000f1';
+  perform tests.assert(app_private.package_price_for('d0000000-0000-0000-0000-0000000000f1', c) = 180, 'a coach price that is the whole package price is used as it is, less the discount');
+  update public.packages set coach_price_is_total = false where id = 'd0000000-0000-0000-0000-0000000000f1';
   delete from public.coach_prices where coach_id = c and programme_id = 'c0000000-0000-0000-0000-000000000005';
   perform tests.assert(app_private.package_price_for('d0000000-0000-0000-0000-0000000000f1', c) = round(200 * 4 * 0.9, 0), 'without a coach price the programme price is used');
   delete from public.packages where id = 'd0000000-0000-0000-0000-0000000000f1';

@@ -118,6 +118,7 @@ export type PackageInitial = {
   sort_order?: number;
   price_per_coach?: boolean;
   discount_percent?: number;
+  coach_price_is_total?: boolean;
 };
 
 export function PackageForm({ base, pkg }: { base: string; pkg?: PackageInitial }) {
@@ -128,6 +129,7 @@ export function PackageForm({ base, pkg }: { base: string; pkg?: PackageInitial 
     validity_days: 90,
     sort_order: 100,
     is_active: true,
+    coach_price_is_total: true,
     ...(pkg ?? {}),
   });
   return (
@@ -165,7 +167,12 @@ export function PackageForm({ base, pkg }: { base: string; pkg?: PackageInitial 
       <div className="space-y-3 rounded-xl border border-mist p-4">
         <Checkbox name="price_per_coach" defaultChecked={on("price_per_coach")} label="Price from the coach's own lesson price" />
         <p className="text-xs text-slate">
-          The student chooses a coach when buying. Price = that coach's single-lesson price × the lessons above, less the discount. The fixed price above is used only if a coach has no price.
+          The student chooses a coach when buying. Price = that coach's price for the package programme (see the next box), less the discount. The fixed price above is used only if a coach has no price.
+        </p>
+        <input type="hidden" name="coach_price_is_total_present" value="1" />
+        <Checkbox name="coach_price_is_total" defaultChecked={on("coach_price_is_total")} label="The coach's price is for the whole package (not per lesson)" />
+        <p className="text-xs text-slate">
+          Ticked: the coach's price for the package programme (Coaches → Lesson prices) is the package price. Not ticked: it is multiplied by the number of lessons.
         </p>
         <Field label="Package discount % (optional)" htmlFor="discount_percent" error={err("discount_percent")} hint="0 = no discount. Only used with the box above ticked.">
           <Input id="discount_percent" name="discount_percent" inputMode="decimal" defaultValue={val("discount_percent")} aria-invalid={!!err("discount_percent")} />

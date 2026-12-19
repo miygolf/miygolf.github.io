@@ -40,6 +40,7 @@ const packageSchema = z.object({
   is_active: z.boolean(),
   sort_order: z.coerce.number().int().min(0).max(999),
   price_per_coach: z.boolean(),
+  coach_price_is_total: z.boolean(),
   discount_percent: z.coerce.number({ error: "Enter a discount between 0 and 90" }).min(0, "At least 0").max(90, "At most 90"),
 });
 
@@ -57,6 +58,7 @@ function readPackage(fd: FormData) {
     is_active: fd.has("is_active_present") ? checked(fd, "is_active") : true,
     sort_order: text(fd, "sort_order") ?? "100",
     price_per_coach: checked(fd, "price_per_coach"),
+    coach_price_is_total: fd.has("coach_price_is_total_present") ? checked(fd, "coach_price_is_total") : true,
     discount_percent: text(fd, "discount_percent") ?? "0",
   });
 }
