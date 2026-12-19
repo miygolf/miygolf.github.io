@@ -216,18 +216,33 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
   const today = academyDayRange().ymd;
   const [{ rows }, terms, values] = await Promise.all([listPackages(true), currentTermsRef(), termsValues()]);
   const list = forStudent(rows, chosen.is_junior, today);
-  // Group by coach: a package limited to coaches is listed under each of them, the rest under "Any coach".
-  const groupMap = new Map<string, { key: string; title: string; items: typeof list }>();
-  const addTo = (key: string, title: string, p: (typeof list)[number]) => {
-    const g = groupMap.get(key) ?? { key, title, items: [] };
-    g.items.push(p);
-    groupMap.set(key, g);
-  };
-  for (const p of list) {
-    if (p.package_coaches.length === 0) addTo("any", "Any coach", p);
-    else for (const x of p.package_coaches) addTo(x.coach_id, `Coach ${x.coaches?.display_name ?? ""}`.trim(), p);
-  }
-  const groups = [...groupMap.values()].sort((a, b) => (a.key === "any" ? 1 : b.key === "any" ? -1 : a.title.localeCompare(b.title)));
+  // Every coach who teaches, with their own lesson prices and the packages that suit them
+  // (packages ticked for that coach, plus packages open to any coach).
+  const supabase = await createClient();
+  const [coachRows, priceRows, progRows] = await Promise.all([
+    supabase.from("coaches").select("id, display_name, title, coach_locations(location_id)").eq("is_active", true).order("display_name"),
+    supabase.from("coach_prices").select("coach_id, programme_id, price_myr"),
+    supabase.from("programmes").select("id, name, audience, base_price_myr").eq("is_active", true).eq("max_participants", 1).order("sort_order").order("name"),
+  ]);
+  const { data: perCoach } = await supabase.rpc("package_prices");
+  const coachPrice = new Map(((perCoach ?? []) as { package_id: string; coach_id: string; price_myr: number }[]).map((r) => [`${r.package_id}:${r.coach_id}`, Number(r.price_myr)]));
+  const privateProgs = ((progRows.data ?? []) as { id: string; name: string; audience: string; base_price_myr: number | null }[]).filter(
+    (g) => g.base_price_myr !== null && (g.audience === "all" || (g.audience === "junior") === chosen.is_junior),
+  );
+  const prices = (priceRows.data ?? []) as { coach_id: string; programme_id: string; price_myr: number }[];
+  const coaches = ((coachRows.data ?? []) as unknown as { id: string; display_name: string; title: string | null; coach_locations: unknown[] }[]).filter(
+    (c) => c.coach_locations.length > 0,
+  );
+  const groups = coaches
+    .map((c) => ({
+      key: c.id,
+      title: `Coach ${c.display_name}`,
+      subtitle: c.title ?? undefined,
+      lessons: privateProgs.map((g) => ({ name: g.name, price: prices.find((x) => x.coach_id === c.id && x.programme_id === g.id)?.price_myr ?? g.base_price_myr! })),
+      items: list.filter((p) => p.package_coaches.length === 0 || p.package_coaches.some((x) => x.coach_id === c.id)),
+    }))
+    .filter((g) => g.items.length > 0);
+  if (groups.length === 0 && list.length > 0) groups.push({ key: "any", title: "Any coach", subtitle: undefined, lessons: [], items: list });
   return (
     <>
       <BackLink {...back} />
@@ -244,9 +259,18 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
         <div className="space-y-8">
           {groups.map((g) => (
             <section key={g.key}>
-              <h2 className="mb-3 text-sm font-semibold tracking-wide text-slate uppercase">{g.title}</h2>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {g.items.map((p) => (
+              <h2 className="text-sm font-semibold tracking-wide text-slate uppercase">{g.title}</h2>
+              {(g.subtitle || g.lessons.length > 0) && (
+                <p className="mb-3 mt-1 text-sm text-slate">
+                  {g.subtitle}
+                  {g.subtitle && g.lessons.length > 0 && " · "}
+                  {g.lessons.length > 0 && <>Single lesson: {g.lessons.map((l) => `${l.name} ${formatMYR(l.price)}`).join(" · ")}</>}
+                </p>
+              )}
+              <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {g.items.map((raw) => {
+                  const p = { ...raw, price_myr: raw.price_per_coach ? coachPrice.get(`${raw.id}:${g.key}`) ?? raw.price_myr : raw.price_myr };
+                  return (
                   <Card key={`${g.key}-${p.id}`} className="flex flex-col">
                     <CardHeader title={p.name} description={p.description ?? undefined} />
                     <CardBody className="mt-auto space-y-4">
@@ -254,6 +278,7 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
                         <p className="text-2xl font-semibold tabular-nums">{formatMYR(p.price_myr)}</p>
                         <p className="text-sm text-slate">
                           {p.credits} lesson{p.credits === 1 ? "" : "s"} · {formatMYR(Number(p.price_myr) / p.credits)} each · valid {p.validity_days} days
+                          {p.price_per_coach && Number(p.discount_percent) > 0 && <> · {Number(p.discount_percent)}% package discount</>}
                         </p>
                         {p.package_programmes.length > 0 && (
                           <p className="mt-1 text-xs text-slate">For: {p.package_programmes.map((x) => x.programmes?.name).join(", ")}</p>
@@ -282,11 +307,12 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
                         }
                         confirmLabel="Continue"
                         action={buyPackageAction}
-                        hidden={{ student_id: chosen.id, package_id: p.id, portal }}
+                        hidden={{ student_id: chosen.id, package_id: p.id, portal, ...(g.key !== "any" && (p.price_per_coach || p.package_coaches.length > 0) ? { coach_id: g.key } : {}) }}
                       />
                     </CardBody>
                   </Card>
-                ))}
+                  );
+                })}
               </div>
             </section>
           ))}
@@ -326,6 +352,11 @@ export async function PayPage({ access, portal, sp }: { access: Access; portal: 
         title={purchase ? purchase.package_name : `${lesson!.programmes?.name} · ${formatDateTime(lesson!.starts_at)}`}
         description={`Total ${formatMYR(purchase ? purchase.price_myr : lesson!.price_myr)} · left to pay ${formatMYR(due)}`}
       />
+      {lesson && one(sp, "hold") && due > 0 && (
+        <Alert tone="warning" title="Your time is held" className="mb-6">
+          You have no lesson credits left, so please pay now to keep this lesson. Upload your receipt here. If nothing is paid or sent in time, the time is released for other students.
+        </Alert>
+      )}
       {due <= 0 ? (
         <Alert tone="success" title="Nothing left to pay">
           {target.pending > 0 ? "Your payment is waiting for verification." : "This is fully paid."}

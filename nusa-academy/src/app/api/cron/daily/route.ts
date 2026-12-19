@@ -27,6 +27,7 @@ export async function GET(request: Request) {
   if (!admin) {
     return NextResponse.json({ error: "SUPABASE_SECRET_KEY is not set on the server" }, { status: 500 });
   }
+  await admin.rpc("release_unpaid_bookings");
   const { data: jobs, error } = await admin.rpc("run_daily_jobs");
   if (error) {
     return NextResponse.json({ error: `Daily jobs failed: ${error.message}` }, { status: 500 });

@@ -393,6 +393,7 @@ export async function StudentPackagesPage({ access, base, studentId }: StaffPage
   }
   const today = academyDayRange().ymd;
   const [fin, pkgs, methods] = await Promise.all([familyFinance([studentId]), listPackages(true), paymentMethods()]);
+  const sellCoaches = ((await (await createClient()).from("coaches").select("id, display_name").eq("is_active", true).order("display_name")).data ?? []) as { id: string; display_name: string }[];
   const name = `${student.first_name} ${student.last_name}`;
   const offline = methods.filter((m) => !m.is_online);
   const canPay = can(access, "payments.manage");
@@ -519,7 +520,7 @@ export async function StudentPackagesPage({ access, base, studentId }: StaffPage
           <Card className="self-start">
             <CardHeader title="Sell a package" description={student.status === "active" ? undefined : "Only active students can buy packages."} />
             <CardBody>
-              <SellPackageForm studentId={studentId} packages={forStudent(pkgs.rows, student.is_junior, today)} />
+              <SellPackageForm studentId={studentId} packages={forStudent(pkgs.rows, student.is_junior, today)} coaches={sellCoaches} />
             </CardBody>
           </Card>
         )}

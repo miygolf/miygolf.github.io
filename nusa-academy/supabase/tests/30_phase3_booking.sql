@@ -7,6 +7,8 @@
 -- a000…02 manager, …03 Coach A, …04 Coach B, …05 Sam, …06 Siti, …07 Pat
 -- (guardian of junior Jay).
 -- =============================================================================
+-- Tests book several single lessons for one student in a month: the monthly limit is tested in 99e.
+update public.system_settings set value = '0' where key = 'booking.single_lessons_per_month';
 \set ON_ERROR_STOP 1
 -- Owner-level statements between logins run with no signed-in user.
 select set_config('request.jwt.claims', '{}', false);
@@ -567,6 +569,49 @@ do $$ begin
   perform tests.assert(exists (select 1 from public.audit_logs where table_name = 'coach_availability'), 'availability changes are audited');
   perform tests.assert(exists (select 1 from public.audit_logs where table_name = 'bookings' and actor_id = 'a0000000-0000-0000-0000-000000000004'),
     'approvals are audited with who did it');
+end $$;
+
+-- One single lesson a month without a package (Sam already has single lessons this month).
+update public.system_settings set value = '1' where key = 'booking.single_lessons_per_month';
+update public.system_settings set value = 'false' where key = 'booking.single_over_limit_request';
+begin;
+select tests.login('a0000000-0000-0000-0000-000000000005');  -- Sam
+set local role authenticated;
+select tests.expect_fail($$select public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
+  'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '11:00'), 'second single lesson', p_terms_version_id => tests.terms())$$,
+  'SINGLE_LESSON_LIMIT', 'a second single lesson in the month needs a package');
+commit;
+-- With the academy switch on, the same booking becomes a request for the coach.
+update public.system_settings set value = 'true' where key = 'booking.single_over_limit_request';
+begin;
+select tests.login('a0000000-0000-0000-0000-000000000005');  -- Sam
+set local role authenticated;
+do $$
+declare r jsonb;
+begin
+  r := public.book_lesson(tests.student('a0000000-0000-0000-0000-000000000005'), tests.coach('a0000000-0000-0000-0000-000000000003'),
+    'b0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000003', tests.kl(0, '11:00'), 'second single lesson', p_terms_version_id => tests.terms());
+  perform tests.assert(r ->> 'status' = 'requested', 'over the monthly limit the lesson goes to the coach as a request');
+  perform tests.assert((select status = 'requested' and method = 'manual_request' from public.bookings where id = (r ->> 'booking_id')::uuid), 'the booking waits for approval');
+end $$;
+commit;
+update public.system_settings set value = 'false' where key = 'booking.single_over_limit_request';
+update public.system_settings set value = '0' where key = 'booking.single_lessons_per_month';
+
+-- Unpaid single lessons are released after booking.pay_within_minutes.
+do $$
+declare n integer; before_count integer;
+begin
+  select count(*) into before_count from public.bookings
+   where status = 'confirmed' and package_purchase_id is null and coalesce(price_myr, 0) > 0 and starts_at > now() and method <> 'staff_created'
+     and not exists (select 1 from public.payments p where p.booking_id = bookings.id);
+  perform tests.assert(before_count > 0, 'there is an unpaid single lesson to release');
+  perform tests.assert(app_private.release_unpaid_bookings() = 0, 'a fresh unpaid lesson is kept');
+  update public.bookings set created_at = now() - interval '3 hours', decided_at = now() - interval '3 hours'
+   where status = 'confirmed' and package_purchase_id is null and coalesce(price_myr, 0) > 0 and starts_at > now() and method <> 'staff_created';
+  n := app_private.release_unpaid_bookings();
+  perform tests.assert(n = before_count, 'unpaid single lessons older than the limit are released');
+  perform tests.assert(app_private.release_unpaid_bookings() = 0, 'nothing is released twice');
 end $$;
 
 -- Restore the switch this suite changed.

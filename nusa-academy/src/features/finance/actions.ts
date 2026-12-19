@@ -39,6 +39,8 @@ const packageSchema = z.object({
   transfer_rules: z.string().max(1000).nullable(),
   is_active: z.boolean(),
   sort_order: z.coerce.number().int().min(0).max(999),
+  price_per_coach: z.boolean(),
+  discount_percent: z.coerce.number({ error: "Enter a discount between 0 and 90" }).min(0, "At least 0").max(90, "At most 90"),
 });
 
 function readPackage(fd: FormData) {
@@ -54,6 +56,8 @@ function readPackage(fd: FormData) {
     transfer_rules: text(fd, "transfer_rules"),
     is_active: fd.has("is_active_present") ? checked(fd, "is_active") : true,
     sort_order: text(fd, "sort_order") ?? "100",
+    price_per_coach: checked(fd, "price_per_coach"),
+    discount_percent: text(fd, "discount_percent") ?? "0",
   });
 }
 
@@ -134,7 +138,8 @@ export async function buyPackageAction(_prev: ActionState, fd: FormData): Promis
     const packageId = z.guid().parse(fd.get("package_id"));
     const supabase = await createClient();
     const terms = fd.get("terms_version_id") ? z.guid().parse(fd.get("terms_version_id")) : null;
-    const { data, error } = await supabase.rpc("purchase_package", { p_student_id: studentId, p_package_id: packageId, p_terms_version_id: terms });
+    const coachId = fd.get("coach_id") ? z.guid().parse(fd.get("coach_id")) : null;
+    const { data, error } = await supabase.rpc("purchase_package", { p_student_id: studentId, p_package_id: packageId, p_terms_version_id: terms, p_coach_id: coachId });
     if (error) return failed(error, fd);
     const { data: pp } = await supabase.from("package_purchases").select("status").eq("id", data as string).maybeSingle();
     target = pp?.status === "active" ? `${portal}/packages?started=1` : `${portal}/packages/pay?purchase=${data}`;
@@ -191,6 +196,7 @@ export async function sellPackageAction(_prev: ActionState, fd: FormData): Promi
       p_price_myr: price ? price.data : null,
       p_activate: checked(fd, "activate"),
       p_note: note,
+      p_coach_id: fd.get("coach_id") ? z.guid().parse(fd.get("coach_id")) : null,
     });
     if (error) return failed(error, fd);
     refresh();

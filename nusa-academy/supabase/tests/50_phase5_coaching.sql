@@ -9,6 +9,8 @@
 -- Earlier suites gave both coaches lessons with Sam and Siti, so this suite adds
 -- Coach C (…0c), who teaches nobody, and uses Kay (Quinn's junior, no coach).
 -- =============================================================================
+-- Tests book several single lessons for one student in a month: the monthly limit is tested in 99e.
+update public.system_settings set value = '0' where key = 'booking.single_lessons_per_month';
 \set ON_ERROR_STOP 1
 select set_config('request.jwt.claims', '{}', false);
 

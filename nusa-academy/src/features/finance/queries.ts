@@ -22,12 +22,14 @@ export type PackageRow = {
   transfer_rules: string | null;
   is_active: boolean;
   sort_order: number;
+  price_per_coach: boolean;
+  discount_percent: number;
   package_programmes: { programme_id: string; programmes: Named }[];
   package_locations: { location_id: string; locations: Named }[];
   package_coaches: { coach_id: string; coaches: { display_name: string } | null }[];
 };
 const PACKAGE_COLS =
-  "id, name, description, audience, price_myr, credits, validity_days, sale_ends_on, is_transferable, transfer_rules, is_active, sort_order, package_programmes(programme_id, programmes(name)), package_locations(location_id, locations(name)), package_coaches(coach_id, coaches(display_name))";
+  "id, name, description, audience, price_myr, credits, validity_days, sale_ends_on, is_transferable, transfer_rules, is_active, sort_order, price_per_coach, discount_percent, package_programmes(programme_id, programmes(name)), package_locations(location_id, locations(name)), package_coaches(coach_id, coaches(display_name))";
 
 export async function listPackages(activeOnly = false) {
   const supabase = await createClient();
