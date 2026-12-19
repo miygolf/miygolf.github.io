@@ -116,6 +116,8 @@ export type PackageInitial = {
   transfer_rules?: string | null;
   is_active?: boolean;
   sort_order?: number;
+  price_per_coach?: boolean;
+  discount_percent?: number;
 };
 
 export function PackageForm({ base, pkg }: { base: string; pkg?: PackageInitial }) {
@@ -158,6 +160,15 @@ export function PackageForm({ base, pkg }: { base: string; pkg?: PackageInitial 
         </Field>
         <Field label="Valid for (days)" htmlFor="validity_days" error={err("validity_days")} hint="Counted from the day it starts.">
           <Input id="validity_days" name="validity_days" inputMode="numeric" defaultValue={val("validity_days")} aria-invalid={!!err("validity_days")} />
+        </Field>
+      </div>
+      <div className="space-y-3 rounded-xl border border-mist p-4">
+        <Checkbox name="price_per_coach" defaultChecked={on("price_per_coach")} label="Price from the coach's own lesson price" />
+        <p className="text-xs text-slate">
+          The student chooses a coach when buying. Price = that coach's single-lesson price × the lessons above, less the discount. The fixed price above is used only if a coach has no price.
+        </p>
+        <Field label="Package discount % (optional)" htmlFor="discount_percent" error={err("discount_percent")} hint="0 = no discount. Only used with the box above ticked.">
+          <Input id="discount_percent" name="discount_percent" inputMode="decimal" defaultValue={val("discount_percent")} aria-invalid={!!err("discount_percent")} />
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -349,7 +360,15 @@ export function PaymentForm({
 // =============================================================================
 // Staff: sell a package, adjust credits, extend, refund
 // =============================================================================
-export function SellPackageForm({ studentId, packages }: { studentId: string; packages: { id: string; name: string; price_myr: number; credits: number }[] }) {
+export function SellPackageForm({
+  studentId,
+  packages,
+  coaches,
+}: {
+  studentId: string;
+  packages: { id: string; name: string; price_myr: number; credits: number; price_per_coach?: boolean }[];
+  coaches: { id: string; display_name: string }[];
+}) {
   const { state, run, val, on, err } = useFormAction(sellPackageAction, {});
   return (
     <form action={run} className="space-y-4" noValidate>
@@ -360,7 +379,17 @@ export function SellPackageForm({ studentId, packages }: { studentId: string; pa
           <option value="">Choose a package…</option>
           {packages.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name} · {p.credits} lesson{p.credits === 1 ? "" : "s"} · {formatMYR(p.price_myr)}
+              {p.name} · {p.credits} lesson{p.credits === 1 ? "" : "s"} · {p.price_per_coach ? "price from coach" : formatMYR(p.price_myr)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="Coach (needed for packages priced from the coach)" htmlFor="coach_id">
+        <Select id="coach_id" name="coach_id" defaultValue={val("coach_id")}>
+          <option value="">No coach</option>
+          {coaches.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.display_name}
             </option>
           ))}
         </Select>

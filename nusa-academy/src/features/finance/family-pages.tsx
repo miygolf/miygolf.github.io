@@ -224,6 +224,8 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
     supabase.from("coach_prices").select("coach_id, programme_id, price_myr"),
     supabase.from("programmes").select("id, name, audience, base_price_myr").eq("is_active", true).eq("max_participants", 1).order("sort_order").order("name"),
   ]);
+  const { data: perCoach } = await supabase.rpc("package_prices");
+  const coachPrice = new Map(((perCoach ?? []) as { package_id: string; coach_id: string; price_myr: number }[]).map((r) => [`${r.package_id}:${r.coach_id}`, Number(r.price_myr)]));
   const privateProgs = ((progRows.data ?? []) as { id: string; name: string; audience: string; base_price_myr: number | null }[]).filter(
     (g) => g.base_price_myr !== null && (g.audience === "all" || (g.audience === "junior") === chosen.is_junior),
   );
@@ -266,7 +268,9 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
                 </p>
               )}
               <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {g.items.map((p) => (
+                {g.items.map((raw) => {
+                  const p = { ...raw, price_myr: raw.price_per_coach ? coachPrice.get(`${raw.id}:${g.key}`) ?? raw.price_myr : raw.price_myr };
+                  return (
                   <Card key={`${g.key}-${p.id}`} className="flex flex-col">
                     <CardHeader title={p.name} description={p.description ?? undefined} />
                     <CardBody className="mt-auto space-y-4">
@@ -274,6 +278,7 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
                         <p className="text-2xl font-semibold tabular-nums">{formatMYR(p.price_myr)}</p>
                         <p className="text-sm text-slate">
                           {p.credits} lesson{p.credits === 1 ? "" : "s"} · {formatMYR(Number(p.price_myr) / p.credits)} each · valid {p.validity_days} days
+                          {p.price_per_coach && Number(p.discount_percent) > 0 && <> · {Number(p.discount_percent)}% package discount</>}
                         </p>
                         {p.package_programmes.length > 0 && (
                           <p className="mt-1 text-xs text-slate">For: {p.package_programmes.map((x) => x.programmes?.name).join(", ")}</p>
@@ -302,11 +307,12 @@ export async function BuyPackagePage({ access, portal, sp }: { access: Access; p
                         }
                         confirmLabel="Continue"
                         action={buyPackageAction}
-                        hidden={{ student_id: chosen.id, package_id: p.id, portal }}
+                        hidden={{ student_id: chosen.id, package_id: p.id, portal, ...(g.key !== "any" && (p.price_per_coach || p.package_coaches.length > 0) ? { coach_id: g.key } : {}) }}
                       />
                     </CardBody>
                   </Card>
-                ))}
+                  );
+                })}
               </div>
             </section>
           ))}
