@@ -1,5 +1,5 @@
 /* MIY Golf Outsource — service worker. Bump VERSION when files change so phones pick up the update. */
-const VERSION = "miy-outsource-v1";
+const VERSION = "miy-outsource-v2";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 const EXTRA = ["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"];
 
