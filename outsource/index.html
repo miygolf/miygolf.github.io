@@ -568,7 +568,7 @@ function renderInv(){
   <div class="db">${i.note?`<div style="color:#5d6d64;font-size:12px">Note: ${esc(i.note)}</div>`:""}
   <table><thead><tr><th>#</th><th>Description</th><th class="a">Amount</th></tr></thead><tbody>${i.items.map((it,n)=>`<tr><td>${n+1}</td><td>${esc(it.desc)}</td><td class="a">${rm(it.amount)}</td></tr>`).join("")}</tbody></table>
   <div class="tt"><span>${paid?"Total paid":"Total due"}</span><span>${rm(i.total)}</span></div>
-  ${paid?`<div style="text-align:right;margin-top:10px"><span class="stamp">PAID ${i.paidDate?dot(i.paidDate):""}</span></div>`:biz.bank?`<div class="pay"><b>Payment details</b><br>${esc(biz.bank)}<br><span style="color:#5d6d64">Please quote ${esc(i.no)} as reference.</span></div>`:""}
+  ${paid?"":biz.bank?`<div class="pay"><b>Payment details</b><br>${esc(biz.bank)}<br><span style="color:#5d6d64">Please quote ${esc(i.no)} as reference.</span></div>`:""}
   <p class="ft">Thank you for training with ${esc(biz.name||"MIY GOLF")}.${paid?" This is a computer-generated receipt.":""}</p></div></div>`;
   $("vPay").innerHTML=paid?"":`<div><label for="vPaidDate">Paid on</label><input type="date" id="vPaidDate" value="${today}"></div><div style="display:flex;align-items:end"><button type="button" class="btn" id="vMarkPaid" style="width:100%">Mark as paid</button></div>`;
   const pdfBtns=dl?(paid?`<button type="button" class="btn" id="vPdfR">Download receipt PDF</button><button type="button" class="btn alt" id="vPdfI">Invoice PDF</button>`:`<button type="button" class="btn" id="vPdfI">Download invoice PDF</button>`):"";
@@ -611,8 +611,7 @@ async function savePdf(i,asReceipt){
   d.setFillColor(238,242,238);d.rect(110,y,R-110,12,"F");d.setFillColor(...G);d.rect(110,y,1.5,12,"F");
   d.setTextColor(...INK);d.setFont("helvetica","bold");d.setFontSize(12);d.text(asReceipt?"TOTAL PAID":"TOTAL DUE",115,y+8);d.text("RM "+fmt(i.total),R-3,y+8,{align:"right"});
   y+=24;
-  if(asReceipt){d.setDrawColor(22,99,74);d.setTextColor(22,99,74);d.setLineWidth(0.8);d.roundedRect(R-62,y-9,60,14,2,2);d.setFontSize(16);d.text("PAID "+(i.paidDate?dot(i.paidDate):""),R-32,y,{align:"center"});d.setLineWidth(0.2)}
-  else if(biz.bank){const bl=d.splitTextToSize(biz.bank,160);d.setDrawColor(223,230,224);d.setLineWidth(0.3);d.roundedRect(L,y-6,R-L,bl.length*5+17,1.5,1.5);d.setTextColor(...INK);d.setFont("helvetica","bold");d.setFontSize(10);d.text("Payment details",L+4,y);d.setFont("helvetica","normal");d.text(bl,L+4,y+5.5);d.setFontSize(9);d.setTextColor(...MU);d.text("Please quote "+i.no+" as reference.",L+4,y+5.5+bl.length*5+1)}
+  if(!asReceipt&&biz.bank){const bl=d.splitTextToSize(biz.bank,160);d.setDrawColor(223,230,224);d.setLineWidth(0.3);d.roundedRect(L,y-6,R-L,bl.length*5+17,1.5,1.5);d.setTextColor(...INK);d.setFont("helvetica","bold");d.setFontSize(10);d.text("Payment details",L+4,y);d.setFont("helvetica","normal");d.text(bl,L+4,y+5.5);d.setFontSize(9);d.setTextColor(...MU);d.text("Please quote "+i.no+" as reference.",L+4,y+5.5+bl.length*5+1)}
   d.setDrawColor(223,230,224);d.setLineWidth(0.3);d.line(L,278,R,278);
   d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(...MU);d.text(`Thank you for training with ${biz.name||"MIY GOLF"}.`+(asReceipt?" This is a computer-generated receipt.":""),105,284,{align:"center"});
   const name=`${asReceipt?i.no.replace("INV","RCP"):i.no} ${c.name||""}.pdf`.replace(/[\\/:*?"<>|]/g,"");
