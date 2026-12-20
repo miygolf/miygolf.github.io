@@ -128,12 +128,12 @@ textarea{height:auto;min-height:70px;padding:10px}
     <div class="top"><span>MIY GOLF · Coach portal</span><span id="saved" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px"></span></div>
     <div class="mnav"><button class="ib" id="prev" aria-label="Previous month">‹</button><h1 id="mname">—</h1><button class="ib" id="next" aria-label="Next month">›</button></div>
     <div class="big">
-      <div><small>Money in this month</small><span class="num" id="hIn">RM 0</span></div>
-      <div class="hl"><small style="opacity:.75">Converted this month</small><span class="num" id="hConv">0</span></div>
+      <div><small>Usable this month</small><span class="num" id="hIn">RM 0</span><small id="hSplit" style="margin-top:6px"></small></div>
+      <div class="hl"><small style="opacity:.75">Prepaid, not coached yet</small><span class="num" id="hPre">RM 0</span></div>
     </div>
     <div class="stats">
       <div><b id="sL">0</b><span>Lessons coached</span></div>
-      <div><b id="sP">0</b><span>Packages sold</span></div>
+      <div><b id="hConv">0</b><span>Converted</span></div>
       <div><b id="sN">0</b><span>New students</span></div>
       <div><b id="sO">RM 0</b><span>Still owed</span></div>
     </div>
@@ -209,6 +209,7 @@ textarea{height:auto;min-height:70px;padding:10px}
     <div class="perl"><label for="lPaidOn">Paid on (blank = unpaid)</label><input type="date" id="lPaidOn"></div>
     <div class="full perl"><label for="lMethod">Paid by method</label><select id="lMethod"><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>Card</option><option>Other</option></select></div>
     <div class="full perl"><label class="ck"><input type="checkbox" id="lTrial"> Trial lesson (first lesson to try out)</label></div>
+    <div class="full pkl"><label for="lUnits">Sessions used from package (2 for a 2-hour lesson)</label><input type="number" id="lUnits" min="0.5" step="0.5" inputmode="decimal"></div>
     <div><label for="lMins">Minutes</label><input type="number" id="lMins" min="15" step="15" inputmode="numeric"></div>
     <div><label for="lVenue">Venue</label><input id="lVenue" list="venues"><datalist id="venues"><option>KWASA Driving Range</option><option>XPark PJ South</option><option>XPark Kota Damansara</option><option>Puncak Alam Driving Range</option><option>Semarak Range, Cyberjaya</option></datalist></div>
   </div>
@@ -342,8 +343,11 @@ const coached=l=>l.status==="done"||l.status==="noshow"; /* counts as a lesson g
 const packLessons=pid=>S.lessons.filter(l=>l.packId===pid&&counts(l)).sort(byDate);
 const adjOf=p=>(p.adj||[]).reduce((a,x)=>a+(+x.n||0),0);
 const sizeOf=p=>(Number(p.size)||0)+adjOf(p);
-const used=p=>packLessons(p.id).filter(coached).length;
-const booked=p=>packLessons(p.id).filter(l=>l.status==="booked").length;
+/* sessions a lesson takes from its package: 1 by default, 2 for a 2-hour lesson etc. (same as Outsource) */
+const unitsOf=l=>Math.max(Number(l.units)||1,0.5);
+const sumU=xs=>Math.round(xs.reduce((a,l)=>a+unitsOf(l),0)*10)/10;
+const used=p=>sumU(packLessons(p.id).filter(coached));
+const booked=p=>sumU(packLessons(p.id).filter(l=>l.status==="booked"));
 const left=p=>sizeOf(p)-used(p)-booked(p);
 const expired=p=>!!p.expires&&p.expires<today();
 const paidOf=p=>(p.pays||[]).reduce((a,x)=>a+(+x.amt||0),0);
@@ -353,7 +357,13 @@ const studentPacks=sid=>S.packs.filter(p=>p.studentId===sid).sort(byDate);
 const activePack=sid=>studentPacks(sid).find(p=>left(p)>0&&!expired(p));
 const perLesson=p=>p&&+p.size?(+p.price||0)/(+p.size):0;
 const packOf=l=>l.packId&&S.packs.find(p=>p.id===l.packId);
-const lessonVal=l=>!coached(l)?0:l.packId?r2(perLesson(packOf(l))):(+l.fee||0);
+const lessonVal=l=>!coached(l)?0:l.packId?r2(perLesson(packOf(l))*unitsOf(l)):(+l.fee||0);
+/* usable money (like Outsource): package money counts only as sessions are coached, and only up to what has been paid */
+const packValUsed=(p,d)=>S.lessons.filter(l=>l.packId===p.id&&coached(l)&&l.date<=d).reduce((a,l)=>a+perLesson(p)*unitsOf(l),0);
+const packPaid=(p,d)=>(p.pays||[]).filter(x=>x.date<=d).reduce((a,x)=>a+(+x.amt||0),0);
+const packUsable=(p,d)=>Math.min(packValUsed(p,d),packPaid(p,d));
+const monthEnd=k=>{const[y,m]=k.split("-").map(Number);return iso(new Date(y,m,0))};
+const prevEnd=k=>{const[y,m]=k.split("-").map(Number);return iso(new Date(y,m-1,0))};
 const lessonDue=l=>!l.packId&&counts(l)&&+l.fee&&!l.paidOn?+l.fee:0;
 const owedOf=sid=>S.packs.filter(p=>p.studentId===sid).reduce((a,p)=>a+Math.max(dueOf(p),0),0)+S.lessons.filter(l=>l.studentId===sid&&l.date<=today()).reduce((a,l)=>a+lessonDue(l),0);
 const totalOwed=()=>S.students.reduce((a,c)=>a+owedOf(c.id),0);
@@ -381,15 +391,20 @@ function monthData(k){
     lPack:ls.filter(l=>l.packId).length,lSingle:ls.filter(l=>!l.packId&&!l.trial).length,lTrial:ls.filter(l=>!l.packId&&l.trial).length,
     lNoShow:ls.filter(l=>l.status==="noshow").length,
     earned:ls.reduce((a,l)=>a+lessonVal(l),0),
-    soldVal:sold.reduce((a,p)=>a+(+p.price||0),0)};
+    uSingle:r2(ls.filter(l=>!l.packId&&l.paidOn).reduce((a,l)=>a+(+l.fee||0),0)),
+    uPack:r2(S.packs.reduce((a,p)=>a+packUsable(p,monthEnd(k))-packUsable(p,prevEnd(k)),0)),
+    prepaid:(()=>{const d=monthEnd(k)<today()?monthEnd(k):today();return r2(S.packs.reduce((a,p)=>a+Math.max(packPaid(p,d)-packValUsed(p,d),0),0))})(),
+    hrsPack:sumU(ls.filter(l=>l.packId)),
+    soldVal:sold.reduce((a,p)=>a+(+p.price||0),0),get usable(){return r2(this.uSingle+this.uPack)}};
 }
 
 /* ---- render ---- */
 function render(){
   $("mname").textContent=MONTHS[ym[1]]+" "+ym[0];
   const m=monthData(curKey());
-  $("hIn").textContent=rm(m.inTotal);$("hConv").textContent=m.conv.length;
-  $("sL").textContent=m.ls.length;$("sP").textContent=m.sold.length;$("sN").textContent=m.newS.length;$("sO").textContent=rm(totalOwed());
+  $("hIn").textContent=rm(m.usable);$("hPre").textContent=rm(m.prepaid);$("hConv").textContent=m.conv.length;
+  $("hSplit").textContent=m.usable?`${rm(m.uSingle)} single lessons + ${rm(m.uPack)} from packages`:"Paid lessons coached this month";
+  $("sL").textContent=m.ls.length;$("sN").textContent=m.newS.length;$("sO").textContent=rm(totalOwed());
   for(const t of ["Home","Students","Statement","Prices"])$("v"+t).classList.toggle("hide",tab!==t);
   $("mHead").classList.toggle("hide",tab==="Prices");
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
@@ -425,7 +440,7 @@ function renderHome(m){
 function lessonRow(l,quick){
   const d=parse(l.date);let right;const p=packOf(l);
   if(l.status==="cancelled")right=`<span class="pill">Cancelled</span>`;
-  else if(l.packId){const n=p?packLessons(p.id).findIndex(x=>x.id===l.id)+1:"?";right=`<b>${rm(r2(perLesson(p)))}</b><br><span class="pill Pack">Package ${n}/${p?sizeOf(p):"?"}</span>`}
+  else if(l.packId){let n="?";if(p){let s0=0;for(const x of packLessons(p.id)){if(x.id===l.id)break;s0+=unitsOf(x)}const u=unitsOf(l);n=u>1?`${s0+1}–${s0+u}`:`${s0+1}`}right=`<b>${rm(r2(perLesson(p)*unitsOf(l)))}</b><br><span class="pill Pack">Package ${n}/${p?sizeOf(p):"?"}</span>`}
   else if(!+l.fee)right=`<b>Free</b><br>${l.trial?'<span class="pill Trial">Trial</span>':""}`;
   else right=`<b>${rm(l.fee)}</b><br><button class="pill ${l.paidOn?"Paid":"Unpaid"}" data-pay="${esc(l.id)}">${l.paidOn?"Paid":"Unpaid"}</button>`;
   if(quick){const past=l.date<today();right+=past?`<div class="qa"><button data-mark="done" data-id="${esc(l.id)}">Attended</button><button data-mark="noshow" data-id="${esc(l.id)}">No-show</button></div>`:`<br><span class="pill Booked">${daysTo(l.date)===0?"Today":daysTo(l.date)===1?"Tomorrow":"Booked"}</span>`}
@@ -456,9 +471,11 @@ function statementHtml(m){
   const title=`${MONTHS[ym[1]]} ${ym[0]}`;
   const tr=(a,v,cls="")=>`<tr class="${cls}"><td>${a}</td><td class="a">${v}</td></tr>`;
   return `${bizHead("MONTHLY STATEMENT",title)}
+  <h4>Usable this month</h4><table>
+  ${tr("Single &amp; trial lessons coached and paid",rm2(m.uSingle))}${tr(`Package sessions coached (${m.hrsPack} sessions, paid part only)`,rm2(m.uPack))}${tr("Usable this month",rm2(m.usable),"tt")}
+  ${tr("Prepaid, not coached yet (end of month)",rm2(m.prepaid))}</table>
   <h4>Summary</h4><table>
   ${tr("Money received from packages",rm2(m.inPack))}${tr("Money received from single &amp; trial lessons",rm2(m.inSingle))}${tr("Total money received",rm2(m.inTotal),"tt")}
-  ${tr("Value of lessons coached (package lessons at package rate)",rm2(m.earned))}
   ${tr("Packages sold (value)",`${m.sold.length} (${rm(m.soldVal)})`)}
   ${tr("Lessons coached: package / single / trial",`${m.lPack} / ${m.lSingle} / ${m.lTrial}`)}${m.lNoShow?tr("…of which no-show / late cancel",m.lNoShow):""}
   ${tr("New students",m.newS.length)}${tr("Converted to a package",m.conv.length,"tt")}${tr("Direct package buyers",m.direct.length)}
@@ -485,7 +502,11 @@ function renderPrices(){
 function save(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Phone storage full — save a backup")}render();schedSync()}
 function adopt(v){S={...S,...v,biz:{...DEF_BIZ,...(v.biz||{})},slip:{...DEF_SLIP,...(v.slip||{})},ded:v.ded||{},seq:v.seq||{}};
   /* older saves: one "paid on" date per package becomes a payment */
-  S.packs.forEach(p=>{if(!p.pays){p.pays=p.paidOn?[{id:nid(),date:p.paidOn,amt:+p.price||0,method:"",no:nextRcp(p.paidOn)}]:[];delete p.paidOn}});}
+  S.packs.forEach(p=>{if(!p.pays){p.pays=p.paidOn?[{id:nid(),date:p.paidOn,amt:+p.price||0,method:"",no:nextRcp(p.paidOn)}]:[];delete p.paidOn}});
+  /* first Outsource import counted a 2-hour lesson with an adjustment; now the lesson itself uses 2 sessions */
+  S.packs.forEach(p=>{const a=(p.adj||[]).filter(x=>/^Longer lessons in Outsource/.test(x.reason||""));if(!a.length)return;
+    p.adj=p.adj.filter(x=>!a.includes(x));S.lessons.forEach(l=>{if(l.packId===p.id&&String(l.id).startsWith("os_")&&!l.units&&(+l.mins||60)>60)l.units=Math.round((+l.mins)/30)/2});MIGRATED=true});}
+let MIGRATED=false;
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)adopt(v)}catch(e){}}
 const upsert=(arr,o)=>{const i=arr.findIndex(x=>x.id===o.id);if(i>=0)arr[i]=o;else arr.push(o)};
 
@@ -508,13 +529,13 @@ const syncNew=()=>$("lNewWrap").classList.toggle("hide",$("lPick").value!=="__ne
 const curStudent=()=>$("lPick").value&&$("lPick").value!=="__new"?stu($("lPick").value):null;
 function fillPay(keep){
   const c=curStudent(),cur=ed.l&&S.lessons.find(x=>x.id===ed.l);const opts=[];
-  if(c)studentPacks(c.id).forEach(p=>{const mine=cur&&cur.packId===p.id&&counts(cur);if((left(p)>0&&!expired(p))||(cur&&cur.packId===p.id))opts.push(`<option value="${esc(p.id)}">Package: ${esc(p.name)} — ${left(p)+(mine?1:0)} of ${sizeOf(p)} left${expired(p)?" (ended)":""}</option>`)});
+  if(c)studentPacks(c.id).forEach(p=>{const mine=cur&&cur.packId===p.id&&counts(cur);if((left(p)>0&&!expired(p))||(cur&&cur.packId===p.id))opts.push(`<option value="${esc(p.id)}">Package: ${esc(p.name)} — ${left(p)+(mine?unitsOf(cur):0)} of ${sizeOf(p)} left${expired(p)?" (ended)":""}</option>`)});
   opts.push(`<option value="">Pay for this lesson</option>`);
   $("lPay").innerHTML=opts.join("");
   if(keep!==undefined)$("lPay").value=keep;else{const a=c&&activePack(c.id);$("lPay").value=a?a.id:""}
   syncPay();
 }
-function syncPay(){document.querySelectorAll(".perl").forEach(e=>e.classList.toggle("hide",!!$("lPay").value))}
+function syncPay(){document.querySelectorAll(".perl").forEach(e=>e.classList.toggle("hide",!!$("lPay").value));document.querySelectorAll(".pkl").forEach(e=>e.classList.toggle("hide",!$("lPay").value))}
 function fillItems(sel){
   const xs=singles();$("lItem").innerHTML=xs.map(it=>`<option value="${esc(it.id)}">${esc(it.name)} — ${rm(it.price)}${itemOn(it)?"":" (off)"}</option>`).join("")+`<option value="">Other</option>`;
   $("lItem").value=sel??(xs.find(itemOn)||{}).id??"";
@@ -526,7 +547,7 @@ function openLesson(l,preset){
   $("lDate").value=v.date;$("lTime").value=v.time||"";fillPick(v.studentId);
   const c=stu(v.studentId),prev=!l&&c&&S.lessons.filter(x=>x.studentId===c.id).sort(byDate).pop();
   fillItems(l?v.itemId:(c&&c.junior?"junior1":undefined));
-  $("lFee").value=l?(v.fee??""):"";$("lPaidOn").value=v.paidOn||"";$("lMethod").value=v.method||"Bank transfer";$("lTrial").checked=!!v.trial;$("lStatus").value=v.status||"done";$("lMins").value=v.mins||60;
+  $("lFee").value=l?(v.fee??""):"";$("lPaidOn").value=v.paidOn||"";$("lMethod").value=v.method||"Bank transfer";$("lTrial").checked=!!v.trial;$("lStatus").value=v.status||"done";$("lMins").value=v.mins||60;$("lUnits").value=v.units||1;
   $("lVenue").value=v.venue||(prev&&prev.venue)||"";$("lNotes").value=v.notes||"";$("lHome").value=v.homework||"";
   fillPay(l?(v.packId||""):undefined);if(!l)itemFee();
   const ex=[];
@@ -556,9 +577,9 @@ $("lForm").addEventListener("submit",e=>{e.preventDefault();
   if(!c){toast("Choose a student first");return}
   const packId=$("lPay").value||"",it=S.cat.find(x=>x.id===$("lItem").value),status=$("lStatus").value;
   const was=ed.l&&S.lessons.find(x=>x.id===ed.l);
-  if(packId&&status!=="cancelled"){const p=S.packs.find(x=>x.id===packId);if(p&&left(p)<=0&&!(was&&was.packId===packId&&counts(was))){toast("That package has no sessions left");return}}
+  if(packId&&status!=="cancelled"){const p=S.packs.find(x=>x.id===packId);const need=Math.max(+$("lUnits").value||1,0.5),had=was&&was.packId===packId&&counts(was)?unitsOf(was):0;if(p&&left(p)+had<need){toast(`Only ${left(p)+had} session${left(p)+had===1?"":"s"} left in that package`);return}}
   const paidOn=packId?"":$("lPaidOn").value,fee=packId?0:r2($("lFee").value);
-  const l={id:ed.l||nid(),studentId:c.id,date:$("lDate").value,time:$("lTime").value,mins:+$("lMins").value||60,status,packId,
+  const l={id:ed.l||nid(),studentId:c.id,date:$("lDate").value,time:$("lTime").value,mins:+$("lMins").value||60,units:packId?Math.max(+$("lUnits").value||1,0.5):1,status,packId,
     itemId:packId?"":(it?it.id:""),itemName:packId?"":(it?it.name:"Lesson"),
     fee,paidOn,method:paidOn?$("lMethod").value:"",rcp:paidOn&&fee?(was&&was.rcp)||nextRcp(paidOn):(was&&was.rcp)||"",trial:packId?false:$("lTrial").checked,
     venue:$("lVenue").value.trim(),notes:$("lNotes").value.trim(),homework:$("lHome").value.trim()};
@@ -663,7 +684,7 @@ function showReceipt(x){
 
 /* payslip (from Outsource): earnings for the month, minus EPF/SOCSO/EIS/PCB */
 function slipData(){const k=curKey(),m=monthData(k),sl=S.slip,d=S.ded[k]||{};
-  const gross=r2(sl.basis==="received"?m.inTotal:m.earned);
+  const gross=r2(sl.basis==="received"?m.inTotal:m.usable);
   const epf=sl.epfAuto?Math.ceil(gross*(+sl.epfRate||0)/100):(+d.epf||0);
   const items=[["EPF (employee)",epf],["SOCSO",+d.socso||0],["EIS",+d.eis||0],["PCB",+d.pcb||0]];
   const ded=r2(items.reduce((a,x)=>a+x[1],0));return {k,m,gross,items,ded,net:r2(gross-ded)}}
@@ -671,7 +692,7 @@ function slipHtml(){const x=slipData(),sl=S.slip,m=x.m;
   return `${bizHead("PAYSLIP",`${MONTHS[ym[1]]} ${ym[0]}`)}
    <table style="margin-bottom:8px"><tr><td>Employee</td><td><b>${esc(sl.name||S.biz.person||"")}</b></td></tr><tr><td>Position</td><td>${esc(sl.position)}</td></tr>${sl.tin?`<tr><td>Tax no.</td><td>${esc(sl.tin)}</td></tr>`:""}${sl.epfNo?`<tr><td>EPF no.</td><td>${esc(sl.epfNo)}</td></tr>`:""}${sl.bank?`<tr><td>Bank</td><td>${esc(sl.bank)}</td></tr>`:""}</table>
    <h4>Earnings</h4><table>${sl.basis==="received"?`<tr><td>Package payments received</td><td class="a">${r2(m.inPack).toFixed(2)}</td></tr><tr><td>Single &amp; trial lesson payments</td><td class="a">${r2(m.inSingle).toFixed(2)}</td></tr>`
-     :`<tr><td>Package lessons coached (${m.lPack})</td><td class="a">${r2(m.ls.filter(l=>l.packId).reduce((a,l)=>a+lessonVal(l),0)).toFixed(2)}</td></tr><tr><td>Single &amp; trial lessons coached (${m.lSingle+m.lTrial})</td><td class="a">${r2(m.ls.filter(l=>!l.packId).reduce((a,l)=>a+lessonVal(l),0)).toFixed(2)}</td></tr>`}
+     :`<tr><td>Package sessions coached (${m.hrsPack})</td><td class="a">${m.uPack.toFixed(2)}</td></tr><tr><td>Single &amp; trial lessons coached and paid</td><td class="a">${m.uSingle.toFixed(2)}</td></tr>`}
      <tr class="tt"><td>Gross pay</td><td class="a">${x.gross.toFixed(2)}</td></tr></table>
    <h4>Deductions</h4><table>${x.items.map(([n,v])=>`<tr><td>${n}</td><td class="a">${r2(v).toFixed(2)}</td></tr>`).join("")}<tr class="tt"><td>Total deductions</td><td class="a">${x.ded.toFixed(2)}</td></tr></table>
    <div class="net"><span>Net pay</span><span>${rm2(x.net)}</span></div>
@@ -679,7 +700,7 @@ function slipHtml(){const x=slipData(),sl=S.slip,m=x.m;
 function openSlip(){
   const sl=S.slip,d=S.ded[curKey()]||{};
   $("vTitle").textContent="Payslip — "+MONTHS[ym[1]]+" "+ym[0];
-  $("vForm").innerHTML=`<div class="g"><div class="full"><label for="slBasis">Pay yourself from</label><select id="slBasis"><option value="earned">Value of lessons coached this month</option><option value="received">Money received this month</option></select></div></div>
+  $("vForm").innerHTML=`<div class="g"><div class="full"><label for="slBasis">Pay yourself from</label><select id="slBasis"><option value="earned">Usable this month (lessons coached)</option><option value="received">Money received this month</option></select></div></div>
    <label class="ck"><input type="checkbox" id="slAuto"> Work out EPF at <input type="number" id="slRate" min="0" max="100" step="0.5" style="width:70px;height:36px;margin:0 4px" inputmode="decimal">% of gross</label>
    <div class="g"><div><label for="dEpf">EPF</label><input type="number" id="dEpf" step="0.01" min="0" inputmode="decimal"></div><div><label for="dSocso">SOCSO</label><input type="number" id="dSocso" step="0.01" min="0" inputmode="decimal"></div><div><label for="dEis">EIS</label><input type="number" id="dEis" step="0.01" min="0" inputmode="decimal"></div><div><label for="dPcb">PCB</label><input type="number" id="dPcb" step="0.01" min="0" inputmode="decimal"></div></div>
    <details style="margin-top:10px"><summary class="meta" style="cursor:pointer">Name, tax and bank details</summary><div class="g" style="margin-top:6px"><div class="full"><label for="slName">Name</label><input id="slName"></div><div><label for="slPos">Position</label><input id="slPos"></div><div><label for="slTin">Tax no.</label><input id="slTin"></div><div><label for="slEpfNo">EPF no.</label><input id="slEpfNo"></div><div><label for="slBank">Bank</label><input id="slBank"></div></div></details>`;
@@ -729,13 +750,12 @@ $("bkLoad").onclick=()=>{const b=$("bkLoad");if(b._arm&&Date.now()-b._arm<8000){
 /* Outsource backup ("miy-outsource"): added to what's here (nothing replaced); importing the same file twice adds nothing new */
 function importOutsource(v){const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==="object"&&x.id!=null);const has=(list,id)=>S[list].some(x=>x.id===id);let nS=0,nP=0,nL=0;
   for(const c of arr(v.clients)){const id="os_"+c.id;if(has("students",id))continue;S.students.push({id,name:String(c.name||"Unknown"),phone:c.phone||"",since:"",notes:[c.kind==="Company"?"Company":"",c.notes||""].filter(Boolean).join(" · "),fromOutsource:true});nS++}
-  const units=l=>Math.max(Math.round(Number(l.hrs)||1),1);
+  const units=l=>Math.max(Number(l.hrs)||1,0.5);
   for(const p of arr(v.packs)){const id="os_"+p.id;if(has("packs",id))continue;const size=Math.round(+p.size)||0,price=r2(p.price);
-    const extra=arr(v.lessons).filter(l=>l.packId===p.id).reduce((a,l)=>a+units(l)-1,0);
     S.packs.push({id,studentId:"os_"+p.clientId,itemId:"",name:`Pack of ${size} (Outsource)`,size,disc:0,price,date:p.date||today(),expires:"",notes:p.notes||"",
-      pays:p.status==="Paid"?[{id:nid(),date:p.date||today(),amt:price,method:"",no:""}]:[],adj:extra?[{date:today(),n:-extra,reason:"Longer lessons in Outsource (1 hour = 1 lesson)"}]:[]});nP++}
+      pays:p.status==="Paid"?[{id:nid(),date:p.date||today(),amt:price,method:"",no:""}]:[],adj:[]});nP++}
   for(const l of arr(v.lessons)){const id="os_"+l.id;if(has("lessons",id))continue;const pk=l.packId?"os_"+l.packId:"";
-    S.lessons.push({id,studentId:"os_"+l.clientId,date:l.date||today(),time:l.time||"",mins:Math.round((+l.hrs||1)*60),status:"done",packId:pk,itemId:"",itemName:pk?"":String(l.type||"Lesson"),
+    S.lessons.push({id,studentId:"os_"+l.clientId,date:l.date||today(),time:l.time||"",mins:Math.round((+l.hrs||1)*60),units:pk?units(l):1,status:"done",packId:pk,itemId:"",itemName:pk?"":String(l.type||"Lesson"),
       fee:pk?0:r2(l.fee),paidOn:!pk&&l.status==="Paid"?l.date:"",method:"",rcp:"",trial:false,venue:l.place||"",notes:l.notes||"",homework:""});nL++}
   for(const l of S.lessons)if(l.studentId.startsWith("os_")&&!stu(l.studentId)){S.students.push({id:l.studentId,name:"Unknown (Outsource)",phone:"",since:"",notes:""});nS++}
   save();toast(`Added ${nS} students, ${nP} packs, ${nL} lessons from Outsource`)}
@@ -822,7 +842,7 @@ $("saved").onclick=()=>{tab="Prices";render();setTimeout(()=>$("syBox").scrollIn
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedSync()});window.addEventListener("online",()=>schedSync());
 setInterval(()=>{if(!document.hidden&&SY.ses)syNow()},45000);
 
-load();syLoad();render();syShow();if(SY.ses)syNow();
+load();syLoad();if(MIGRATED){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}render();syShow();if(SY.ses)syNow();
 window.__portal={get S(){return S},monthData};
 }
 </script>
