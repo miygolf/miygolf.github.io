@@ -747,7 +747,7 @@ function syStamp(){const cur=syCur(),init=SY.last==="",now=Date.now(),M=SY.meta;
     else if(m.h!==h||m.x){M[k]={h,u:now,d:1,x:0}}}
   for(const k in M){if(!(k in cur)&&!M[k].x&&!k.startsWith("cfg/")){M[k]={h:"",u:now,d:1,x:1}}}}
 function syApply(rows){const arr={clients,packs,lessons,invoices};let ch=false;SY.applying=true;
-  for(const r of rows){const k=r.col+"/"+r.id,m=SY.meta[k];if(m&&m.u>=r.u)continue;
+  for(const r of rows){if(!(r.col in arr)&&r.col!=="cfg"&&r.col!=="ded")continue;const k=r.col+"/"+r.id,m=SY.meta[k];if(m&&m.u>=r.u)continue;
     if(r.deleted){if(arr[r.col]){const i=arr[r.col].findIndex(x=>x.id===r.id);if(i>=0)arr[r.col].splice(i,1)}else if(r.col==="ded")delete ded[r.id];SY.meta[k]={h:"",u:r.u,d:0,x:1};ch=true;continue}
     const d=r.data;if(!d)continue;
     if(arr[r.col]){const i=arr[r.col].findIndex(x=>x.id===r.id);if(i>=0)arr[r.col][i]=d;else arr[r.col].push(d)}
@@ -759,7 +759,7 @@ async function syNow(){if(!SY.ses)return;if(SY.busy){SY.again=true;return}SY.bus
   try{
     syStamp();
     let last=SY.last,top=last;
-    for(;;){const q="outsource_records?select=col,id,data,deleted,u,srv_at&order=srv_at.asc&limit=500"+(last?"&srv_at=gt."+encodeURIComponent(last):"");const rows=await sbRest(q)||[];if(!rows.length)break;syApply(rows);last=top=rows[rows.length-1].srv_at;if(rows.length<500)break}
+    for(;;){const q="outsource_records?select=col,id,data,deleted,u,srv_at&order=srv_at.asc&limit=500&col=not.like.claim_*"+(last?"&srv_at=gt."+encodeURIComponent(last):"");const rows=await sbRest(q)||[];if(!rows.length)break;syApply(rows);last=top=rows[rows.length-1].srv_at;if(rows.length<500)break}
     const out=[];for(const k in SY.meta){const m=SY.meta[k];if(!m.d)continue;const i=k.indexOf("/"),col=k.slice(0,i),id=k.slice(i+1);let data=null;if(!m.x){const cur=syCur()[k];if(cur===undefined)continue;data=cur}if(!m.u)m.u=Date.now();out.push({col,id,data,deleted:!!m.x,u:m.u})}
     for(let i=0;i<out.length;i+=200)await sbRest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(out.slice(i,i+200))});
     for(const o of out){const m=SY.meta[o.col+"/"+o.id];if(m&&m.u===o.u)m.d=0}
