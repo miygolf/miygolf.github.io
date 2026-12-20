@@ -100,13 +100,17 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .inv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}.inv:last-child{border-bottom:0}
 .chk{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .chk input{width:22px;height:22px;margin:2px 0 0}
-.doc{background:#fff;color:#14201a;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18);overflow:hidden;font-size:13px}
-.doc .dh{background:#0d3b2c;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.doc .dh b{font:700 18px "Barlow Semi Condensed"}.doc .dh .k{font:700 22px "Barlow Semi Condensed";letter-spacing:.5px;text-align:right}
-.doc .db{padding:14px 16px}.doc table{width:100%;border-collapse:collapse;margin-top:10px}
-.doc th{background:#eef2ee;text-align:left;padding:6px 8px;font-size:12px}.doc td{padding:7px 8px;border-bottom:1px solid #e3e8e4;vertical-align:top}
+.doc{background:#fff;color:#14201a;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18);overflow:hidden;font-size:13px;border-top:6px solid #0d3b2c}
+.doc .dh{padding:18px 18px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.doc .dh b{font:700 20px "Barlow Semi Condensed";color:#0d3b2c;letter-spacing:.3px}.doc .dh .k{font:700 28px "Barlow Semi Condensed";letter-spacing:2px;text-align:right;color:#0d3b2c}
+.doc .meta4{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:0 18px;padding:10px 0;border-top:1px solid #e3e8e4;border-bottom:1px solid #e3e8e4}
+.doc .meta4 small{display:block;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#7a887f}.doc .meta4 span{font-weight:600}
+.doc .db{padding:14px 18px 18px}.doc table{width:100%;border-collapse:collapse;margin-top:12px}
+.doc th{background:#0d3b2c;color:#fff;text-align:left;padding:7px 8px;font-size:11px;letter-spacing:.6px;text-transform:uppercase}.doc td{padding:8px;border-bottom:1px solid #e3e8e4;vertical-align:top}
 .doc td.a,.doc th.a{text-align:right;white-space:nowrap}
-.doc .tt{display:flex;justify-content:flex-end;gap:16px;font:700 18px "Barlow Semi Condensed";margin-top:10px}
+.doc .tt{display:flex;justify-content:space-between;align-items:center;background:#eef2ee;border-left:4px solid #0d3b2c;padding:9px 12px;font:700 18px "Barlow Semi Condensed";margin-top:12px}
+.doc .pay{margin-top:14px;padding:10px 12px;border:1px solid #e3e8e4;border-radius:4px;font-size:12px}
+.doc .ft{text-align:center;font-size:11px;color:#7a887f;margin:16px 0 0;padding-top:10px;border-top:1px solid #e3e8e4}
 .slip{background:#fff;color:#14201a;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18);overflow:hidden;font-size:13px}
 .slip .sh{background:#0d3b2c;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .slip .sh b{font:700 17px "Barlow Semi Condensed"}.slip .sh .k{font:700 22px "Barlow Semi Condensed";text-align:right}
@@ -251,7 +255,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <h3>Shown on invoices &amp; receipts</h3>
   <div class="g">
     <div><label for="bzName">Business name</label><input id="bzName"></div>
-    <div><label for="bzReg">Registration no.</label><input id="bzReg"></div>
+    <div><label for="bzReg">SSM no.</label><input id="bzReg"></div>
+    <div class="full"><label for="bzAddress">Business address</label><textarea id="bzAddress" rows="2" style="min-height:70px;font:inherit" placeholder="Street, postcode, city"></textarea></div>
     <div class="full"><label for="bzPerson">Your name</label><input id="bzPerson"></div>
     <div><label for="bzPhone">Phone</label><input id="bzPhone" inputmode="tel"></div>
     <div><label for="bzEmail">Email</label><input id="bzEmail" inputmode="email"></div>
@@ -311,7 +316,7 @@ const TYPES=["Private Range","On-Course","Short Game","Group","Corporate","Other
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"],DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const DEF_PRICES={hourly:250,packs:[{size:4,price:950},{size:8,price:1700}]};
 let prices=DEF_PRICES;
-const DEF_BIZ={name:"MIY GOLF",reg:"",person:"",phone:"",email:"",bank:""};
+const DEF_BIZ={name:"MIY GOLF TRADING",reg:"",address:"",person:"",phone:"",email:"",bank:""};
 let invoices=[],biz=DEF_BIZ,dl=null,ty=new Date().getFullYear();
 let clients=[],packs=[],lessons=[],db=null,local=false,tab="Lessons",filter="All",ed={l:null,c:null,p:null,pClient:null};
 const now=new Date();let ym=[now.getFullYear(),now.getMonth()];
@@ -501,8 +506,8 @@ $("pForm").addEventListener("submit",async e=>{e.preventDefault();const id=ed.p|
 $("pDel").onclick=async()=>{const n=packLessons(ed.p).length;if(n){toast(`${n} lessons use this pack — move or delete them first`);return}if(!armed($("pDel"),"Delete"))return;const id=ed.p;close("pSheet");await del("packs",id);toast("Pack deleted");setTimeout(renderClientExtra,300)};
 
 /* default prices */
-$("pricesBtn").onclick=()=>{const ps=prices.packs||[];$("prHr").value=prices.hourly??"";$("prS1").value=ps[0]?.size??"";$("prP1").value=ps[0]?.price??"";$("prS2").value=ps[1]?.size??"";$("prP2").value=ps[1]?.price??"";$("bzName").value=biz.name||"";$("bzReg").value=biz.reg||"";$("bzPerson").value=biz.person||"";$("bzPhone").value=biz.phone||"";$("bzEmail").value=biz.email||"";$("bzBank").value=biz.bank||"";open("prSheet")};
-$("prForm").addEventListener("submit",async e=>{e.preventDefault();const pk=[[$("prS1").value,$("prP1").value],[$("prS2").value,$("prP2").value]].filter(([s,p])=>s&&p!=="").map(([s,p])=>({size:Number(s),price:Number(p)}));prices={hourly:Number($("prHr").value)||0,packs:pk};const nb={name:$("bzName").value.trim(),reg:$("bzReg").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),email:$("bzEmail").value.trim(),bank:$("bzBank").value.trim()};const bizChanged=JSON.stringify(nb)!==JSON.stringify(biz);biz=nb;close("prSheet");if(local)lsSave();else{try{await db.doc("config/prices").set(prices);if(bizChanged)await db.doc("config/business").set(biz)}catch(err){toast("Couldn't save");return}}toast("Saved")});
+$("pricesBtn").onclick=()=>{const ps=prices.packs||[];$("prHr").value=prices.hourly??"";$("prS1").value=ps[0]?.size??"";$("prP1").value=ps[0]?.price??"";$("prS2").value=ps[1]?.size??"";$("prP2").value=ps[1]?.price??"";$("bzName").value=biz.name||"";$("bzReg").value=biz.reg||"";$("bzAddress").value=biz.address||"";$("bzPerson").value=biz.person||"";$("bzPhone").value=biz.phone||"";$("bzEmail").value=biz.email||"";$("bzBank").value=biz.bank||"";open("prSheet")};
+$("prForm").addEventListener("submit",async e=>{e.preventDefault();const pk=[[$("prS1").value,$("prP1").value],[$("prS2").value,$("prP2").value]].filter(([s,p])=>s&&p!=="").map(([s,p])=>({size:Number(s),price:Number(p)}));prices={hourly:Number($("prHr").value)||0,packs:pk};const nb={address:$("bzAddress").value.trim(),name:$("bzName").value.trim(),reg:$("bzReg").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),email:$("bzEmail").value.trim(),bank:$("bzBank").value.trim()};const bizChanged=JSON.stringify(nb)!==JSON.stringify(biz);biz=nb;close("prSheet");if(local)lsSave();else{try{await db.doc("config/prices").set(prices);if(bizChanged)await db.doc("config/business").set(biz)}catch(err){toast("Couldn't save");return}}toast("Saved")});
 /* ---- running totals ---- */
 const inY=(s,y)=>parse(s).getFullYear()===y;
 function monthNums(y,m){const L=lessons.filter(l=>{const d=parse(l.date);return d.getFullYear()===y&&d.getMonth()===m}),P=packs.filter(p=>{const d=parse(p.date);return d.getFullYear()===y&&d.getMonth()===m});const per=L.filter(l=>!l.packId);
@@ -556,13 +561,15 @@ function renderInv(){
   const i=invoices.find(x=>x.id===ed.i)||null;if(!i){close("vSheet");return}
   const paid=i.status==="Paid",c=cOf(i.clientId)||{};
   $("vTitle").textContent=(paid?"Receipt ":"Invoice ")+i.no;
-  const from=[biz.reg?`(${biz.reg})`:"",biz.person,[biz.phone,biz.email].filter(Boolean).join(" · ")].filter(Boolean);
-  $("doc").innerHTML=`<div class="doc"><div class="dh"><div><b>${esc(biz.name||"MIY GOLF")}</b><div style="opacity:.85;font-size:12px">${from.map(esc).join("<br>")}</div></div><div><div class="k">${paid?"RECEIPT":"INVOICE"}</div><div style="font-size:12px;text-align:right">${paid?"Receipt for ":"No. "}${esc(i.no)}<br>Date: ${dot(paid&&i.paidDate?i.paidDate:i.date)}</div></div></div>
-  <div class="db"><div style="font-size:12px;color:#5d6d64">${paid?"Received from":"Bill to"}</div><div style="font-weight:600">${esc(c.name||"Unknown")}</div>${c.phone?`<div>${esc(c.phone)}</div>`:""}${i.note?`<div style="margin-top:4px;color:#5d6d64">${esc(i.note)}</div>`:""}
+  const from=[biz.reg?`SSM No: ${biz.reg}`:"",...(biz.address||"").split("\n").map(x=>x.trim()).filter(Boolean),biz.phone?`Tel: ${biz.phone}`:"",biz.email||""].filter(Boolean);
+  const dt=dot(paid&&i.paidDate?i.paidDate:i.date);
+  $("doc").innerHTML=`<div class="doc"><div class="dh"><div><b>${esc(biz.name||"MIY GOLF")}</b><div style="color:#5d6d64;font-size:12px;margin-top:2px">${from.map(esc).join("<br>")}</div></div><div><div class="k">${paid?"RECEIPT":"INVOICE"}</div></div></div>
+  <div class="meta4"><div><small>${paid?"Receipt no.":"Invoice no."}</small><span>${esc(paid?i.no.replace("INV","RCP"):i.no)}</span></div><div><small>${paid?"Date paid":"Invoice date"}</small><span>${dt}</span></div><div><small>${paid?"Received from":"Bill to"}</small><span>${esc(c.name||"Unknown")}</span>${c.phone?`<div style="font-size:12px;color:#5d6d64">${esc(c.phone)}</div>`:""}</div><div><small>Status</small><span style="color:${paid?"#16634a":"#c63d2f"}">${paid?"PAID":"UNPAID"}</span></div></div>
+  <div class="db">${i.note?`<div style="color:#5d6d64;font-size:12px">Note: ${esc(i.note)}</div>`:""}
   <table><thead><tr><th>#</th><th>Description</th><th class="a">Amount</th></tr></thead><tbody>${i.items.map((it,n)=>`<tr><td>${n+1}</td><td>${esc(it.desc)}</td><td class="a">${rm(it.amount)}</td></tr>`).join("")}</tbody></table>
   <div class="tt"><span>${paid?"Total paid":"Total due"}</span><span>${rm(i.total)}</span></div>
-  ${paid?`<div style="text-align:right"><span class="stamp">PAID ${i.paidDate?dot(i.paidDate):""}</span></div>`:biz.bank?`<div style="margin-top:12px;font-size:12px"><b>Payment details</b><br>${esc(biz.bank)}</div>`:""}
-  <p style="font-size:12px;color:#5d6d64;margin:14px 0 0">Thank you for training with ${esc(biz.name||"MIY GOLF")}.</p></div></div>`;
+  ${paid?`<div style="text-align:right;margin-top:10px"><span class="stamp">PAID ${i.paidDate?dot(i.paidDate):""}</span></div>`:biz.bank?`<div class="pay"><b>Payment details</b><br>${esc(biz.bank)}<br><span style="color:#5d6d64">Please quote ${esc(i.no)} as reference.</span></div>`:""}
+  <p class="ft">Thank you for training with ${esc(biz.name||"MIY GOLF")}.${paid?" This is a computer-generated receipt.":""}</p></div></div>`;
   $("vPay").innerHTML=paid?"":`<div><label for="vPaidDate">Paid on</label><input type="date" id="vPaidDate" value="${today}"></div><div style="display:flex;align-items:end"><button type="button" class="btn" id="vMarkPaid" style="width:100%">Mark as paid</button></div>`;
   const pdfBtns=dl?(paid?`<button type="button" class="btn" id="vPdfR">Download receipt PDF</button><button type="button" class="btn alt" id="vPdfI">Invoice PDF</button>`:`<button type="button" class="btn" id="vPdfI">Download invoice PDF</button>`):"";
   const ph=waNum(c.phone);
@@ -583,22 +590,31 @@ function loadPdf(){if(window.jspdf)return Promise.resolve();return new Promise((
 async function savePdf(i,asReceipt){
   try{await loadPdf()}catch(e){toast("Couldn't load the PDF maker — check your internet");return}
   const c=cOf(i.clientId)||{},d=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),R=195,L=15;
-  d.setFillColor(13,59,44);d.rect(0,0,210,40,"F");d.setTextColor(255,255,255);
-  d.setFont("helvetica","bold");d.setFontSize(18);d.text(biz.name||"MIY GOLF",L,17);
-  d.setFont("helvetica","normal");d.setFontSize(9);d.text([biz.reg?`(${biz.reg})`:"",biz.person||"",[biz.phone,biz.email].filter(Boolean).join("  ·  ")].filter(Boolean),L,23);
-  d.setFont("helvetica","bold");d.setFontSize(22);d.text(asReceipt?"RECEIPT":"INVOICE",R,18,{align:"right"});
-  d.setFont("helvetica","normal");d.setFontSize(9);d.text([(asReceipt?"Receipt for ":"No. ")+i.no,"Date: "+dot(asReceipt&&i.paidDate?i.paidDate:i.date)],R,25,{align:"right"});
-  d.setTextColor(20,32,26);let y=52;d.setFontSize(9);d.setTextColor(93,109,100);d.text(asReceipt?"Received from":"Bill to",L,y);
-  d.setTextColor(20,32,26);d.setFont("helvetica","bold");d.setFontSize(12);d.text(c.name||"",L,y+6);d.setFont("helvetica","normal");d.setFontSize(10);y+=11;
-  if(c.phone){d.text(c.phone,L,y);y+=5}if(i.note){d.setTextColor(93,109,100);d.text(d.splitTextToSize(i.note,170),L,y);d.setTextColor(20,32,26);y+=6}
-  y+=4;d.setFillColor(238,242,238);d.rect(L,y,R-L,8,"F");d.setFont("helvetica","bold");d.setFontSize(9);d.text("#",L+2,y+5.5);d.text("Description",L+10,y+5.5);d.text("Amount (RM)",R-2,y+5.5,{align:"right"});y+=8;
+  const G=[13,59,44],INK=[20,32,26],MU=[93,109,100],fmt=n=>(+n).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2});
+  d.setFillColor(...G);d.rect(0,0,210,6,"F");
+  d.setTextColor(...G);d.setFont("helvetica","bold");d.setFontSize(20);d.text(biz.name||"MIY GOLF",L,22);
+  d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(...MU);d.text([biz.reg?`SSM No: ${biz.reg}`:"",...d.splitTextToSize(biz.address||"",110),biz.phone?`Tel: ${biz.phone}`:"",biz.email||""].filter(Boolean),L,28);
+  d.setTextColor(...G);d.setFont("helvetica","bold");d.setFontSize(28);d.text(asReceipt?"RECEIPT":"INVOICE",R,23,{align:"right"});
+  let y=50;d.setDrawColor(223,230,224);d.setLineWidth(0.3);d.line(L,y,R,y);
+  const lab=(t,x,yy)=>{d.setFont("helvetica","normal");d.setFontSize(7.5);d.setTextColor(122,136,127);d.text(t.toUpperCase(),x,yy)};
+  const val=(t,x,yy,col)=>{d.setFont("helvetica","bold");d.setFontSize(11);d.setTextColor(...(col||INK));d.text(t,x,yy)};
+  lab(asReceipt?"Receipt no.":"Invoice no.",L,y+6);val(asReceipt?i.no.replace("INV","RCP"):i.no,L,y+12);
+  lab(asReceipt?"Date paid":"Invoice date",80,y+6);val(dot(asReceipt&&i.paidDate?i.paidDate:i.date),80,y+12);
+  lab("Status",140,y+6);val(asReceipt?"PAID":"UNPAID",140,y+12,asReceipt?[22,99,74]:[198,61,47]);
+  y+=20;d.line(L,y,R,y);y+=8;
+  lab(asReceipt?"Received from":"Bill to",L,y);val(c.name||"",L,y+6);d.setFont("helvetica","normal");d.setFontSize(10);d.setTextColor(...MU);y+=11;
+  if(c.phone){d.text(c.phone,L,y);y+=5}if(i.note){d.text(d.splitTextToSize("Note: "+i.note,170),L,y);y+=6}
+  y+=4;d.setFillColor(...G);d.rect(L,y,R-L,8,"F");d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(8.5);d.text("#",L+2,y+5.5);d.text("DESCRIPTION",L+10,y+5.5);d.text("AMOUNT (RM)",R-2,y+5.5,{align:"right"});y+=8;
   d.setFont("helvetica","normal");d.setFontSize(10);
-  i.items.forEach((it,n)=>{const lines=d.splitTextToSize(it.desc,125);const hgt=lines.length*5+4;if(y+hgt>265){d.addPage();y=20}d.text(String(n+1),L+2,y+5.5);d.text(lines,L+10,y+5.5);d.text((+it.amount).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2}),R-2,y+5.5,{align:"right"});y+=hgt;d.setDrawColor(227,232,228);d.line(L,y,R,y)});
-  y+=9;d.setFont("helvetica","bold");d.setFontSize(13);d.text(asReceipt?"TOTAL PAID":"TOTAL DUE",130,y);d.text("RM "+(+i.total).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2}),R-2,y,{align:"right"});
-  y+=14;
-  if(asReceipt){d.setDrawColor(22,99,74);d.setTextColor(22,99,74);d.setLineWidth(0.8);d.roundedRect(R-62,y-9,60,14,2,2);d.setFontSize(16);d.text("PAID "+(i.paidDate?dot(i.paidDate):""),R-32,y,{align:"center"});d.setTextColor(20,32,26);d.setLineWidth(0.2)}
-  else if(biz.bank){d.setFontSize(10);d.text("Payment details",L,y);d.setFont("helvetica","normal");d.text(d.splitTextToSize(biz.bank,170),L,y+5.5)}
-  d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(93,109,100);d.text(`Thank you for training with ${biz.name||"MIY GOLF"}.`,105,285,{align:"center"});
+  i.items.forEach((it,n)=>{const lines=d.splitTextToSize(it.desc,125);const hgt=lines.length*5+5;if(y+hgt>255){d.addPage();y=20}d.setTextColor(...INK);d.text(String(n+1),L+2,y+6);d.text(lines,L+10,y+6);d.text(fmt(it.amount),R-2,y+6,{align:"right"});y+=hgt;d.setDrawColor(227,232,228);d.line(L,y,R,y)});
+  y+=8;if(y>245){d.addPage();y=20}
+  d.setFillColor(238,242,238);d.rect(110,y,R-110,12,"F");d.setFillColor(...G);d.rect(110,y,1.5,12,"F");
+  d.setTextColor(...INK);d.setFont("helvetica","bold");d.setFontSize(12);d.text(asReceipt?"TOTAL PAID":"TOTAL DUE",115,y+8);d.text("RM "+fmt(i.total),R-3,y+8,{align:"right"});
+  y+=24;
+  if(asReceipt){d.setDrawColor(22,99,74);d.setTextColor(22,99,74);d.setLineWidth(0.8);d.roundedRect(R-62,y-9,60,14,2,2);d.setFontSize(16);d.text("PAID "+(i.paidDate?dot(i.paidDate):""),R-32,y,{align:"center"});d.setLineWidth(0.2)}
+  else if(biz.bank){const bl=d.splitTextToSize(biz.bank,160);d.setDrawColor(223,230,224);d.setLineWidth(0.3);d.roundedRect(L,y-6,R-L,bl.length*5+17,1.5,1.5);d.setTextColor(...INK);d.setFont("helvetica","bold");d.setFontSize(10);d.text("Payment details",L+4,y);d.setFont("helvetica","normal");d.text(bl,L+4,y+5.5);d.setFontSize(9);d.setTextColor(...MU);d.text("Please quote "+i.no+" as reference.",L+4,y+5.5+bl.length*5+1)}
+  d.setDrawColor(223,230,224);d.setLineWidth(0.3);d.line(L,278,R,278);
+  d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(...MU);d.text(`Thank you for training with ${biz.name||"MIY GOLF"}.`+(asReceipt?" This is a computer-generated receipt.":""),105,284,{align:"center"});
   const name=`${asReceipt?i.no.replace("INV","RCP"):i.no} ${c.name||""}.pdf`.replace(/[\\/:*?"<>|]/g,"");
   try{await dl.save({filename:name,data:d.output("blob")});toast("PDF saved")}catch(err){const m={declined:"Download cancelled",host_unavailable:"Open this in Chrome to save PDFs",rate_limited:"Wait a moment, then try again"};toast(m[err&&err.code]||"Couldn't save the PDF")}
 }
