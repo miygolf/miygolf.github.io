@@ -125,7 +125,7 @@ textarea{height:auto;min-height:70px;padding:10px}
 <body>
 <div class="wrap">
   <header class="head" id="mHead">
-    <div class="top"><span>MIY GOLF · Coach portal</span><span id="saved"></span></div>
+    <div class="top"><span>MIY GOLF · Coach portal</span><span id="saved" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px"></span></div>
     <div class="mnav"><button class="ib" id="prev" aria-label="Previous month">‹</button><h1 id="mname">—</h1><button class="ib" id="next" aria-label="Next month">›</button></div>
     <div class="big">
       <div><small>Money in this month</small><span class="num" id="hIn">RM 0</span></div>
@@ -176,6 +176,13 @@ textarea{height:auto;min-height:70px;padding:10px}
       </div>
       <div class="acts"><button class="btn" type="submit">Save details</button></div>
     </form>
+    <div class="box" id="syBox" style="padding:0 14px 14px"><h2 style="margin:0 -14px 10px">Sign in &amp; sync<span id="syState"></span></h2>
+      <div id="syOut"><p class="meta" style="margin:0">Sign in with the same email and password on every phone, tablet or computer you use. Everything here is uploaded and kept the same on all of them. Your NGShot / Outsource login works.</p>
+        <div class="g" style="margin-top:8px"><div class="full"><label for="syEmail">Email</label><input id="syEmail" type="email" inputmode="email" autocomplete="username"></div><div class="full"><label for="syPass">Password</label><input id="syPass" type="password" autocomplete="current-password"></div></div>
+        <p class="meta red" id="syMsg"></p>
+        <div class="acts"><button class="btn" type="button" id="syLogin">Sign in</button><button class="btn alt" type="button" id="sySignup">Create account</button></div></div>
+      <div id="syIn" class="hide"><p class="meta" style="margin:0" id="syInfo"></p><div class="acts"><button type="button" class="btn" id="syNow">Sync now</button><button type="button" class="btn del" id="syLogout">Sign out</button></div></div>
+    </div>
     <div class="box" style="padding:0 14px 14px"><h2 style="margin:0 -14px 10px">Backup<span id="bkInfo"></span></h2>
       <p class="meta" style="margin:0">Everything is saved on this phone. Save a backup file now and then (e.g. to Google Drive) so nothing is lost if the phone is changed or cleared.</p>
       <div class="acts"><button class="btn" id="bkSave" type="button">Save backup file</button><button class="btn alt" id="bkLoad" type="button">Restore backup</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
@@ -387,7 +394,7 @@ function render(){
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   $("fab").classList.toggle("hide",tab==="Statement"||tab==="Prices");
   $("fab").textContent=tab==="Home"?"+ Lesson":"+ Student";
-  $("saved").textContent=S.backupAt?"Backup "+dot(iso(new Date(S.backupAt))):"No backup yet";
+  $("saved").textContent=syLabelText();
   if(tab==="Home")renderHome(m);else if(tab==="Students")renderStudents();else if(tab==="Statement")renderStatement(m);else renderPrices();
 }
 function alertsHtml(){
@@ -474,7 +481,7 @@ function renderPrices(){
 }
 
 /* ---- storage ---- */
-function save(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Phone storage full — save a backup")}render()}
+function save(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Phone storage full — save a backup")}render();schedSync()}
 function adopt(v){S={...S,...v,biz:{...DEF_BIZ,...(v.biz||{})},slip:{...DEF_SLIP,...(v.slip||{})},ded:v.ded||{},seq:v.seq||{}};
   /* older saves: one "paid on" date per package becomes a payment */
   S.packs.forEach(p=>{if(!p.pays){p.pays=p.paidOn?[{id:nid(),date:p.paidOn,amt:+p.price||0,method:"",no:nextRcp(p.paidOn)}]:[];delete p.paidOn}});}
@@ -735,7 +742,71 @@ $("vHome").addEventListener("click",e=>{
   const r=e.target.closest("[data-lesson]");if(r)openLesson(S.lessons.find(x=>x.id===r.dataset.lesson))});
 document.addEventListener("click",e=>{const r=e.target.closest(".card[data-student]");if(r)openStudent(stu(r.dataset.student))});
 
-load();render();
+/* ---- sign in & cloud sync between devices (Supabase, same account and table as Outsource; rows are named portal_*) ---- */
+const SB_URL="https://apbtqdqjlilaixybodiv.supabase.co",SB_KEY="sb_publishable_DVmdMyqcQgC6aL-xbwV9yw_xL20yrUg";
+const SES_KEY="miySbSes",META_KEY="miyPortalSyncMeta",P="portal_";
+const SY={ses:null,uid:"",meta:{},last:"",busy:false,again:false,timer:null,state:"",at:0,applying:false,errMsg:""};
+const SY_DEF={biz:JSON.stringify(DEF_BIZ),slip:JSON.stringify(DEF_SLIP)};
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+const LISTS=["students","packs","lessons","cat"];
+function syLoad(){try{SY.ses=JSON.parse(localStorage.getItem(SES_KEY)||"null");const m=JSON.parse(localStorage.getItem(META_KEY)||"null");if(m){SY.uid=m.uid||"";SY.meta=m.meta||{};SY.last=m.last||"";SY.at=m.at||0}}catch(e){}}
+const syKeep=()=>{try{localStorage.setItem(META_KEY,JSON.stringify({uid:SY.uid,meta:SY.meta,last:SY.last,at:SY.at}))}catch(e){}};
+async function sbAuth(path,body){const r=await fetch(SB_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");return j}
+function setSes(j){const s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||(SY.ses&&SY.ses.email)||"",uid:(j.user&&j.user.id)||(SY.ses&&SY.ses.uid)||""};SY.ses=s;localStorage.setItem(SES_KEY,JSON.stringify(s));if(s.uid&&SY.uid!==s.uid){SY.uid=s.uid;SY.meta={};SY.last="";syKeep()}}
+async function sbToken(force){const s=SY.ses;if(!s)throw new Error("Not signed in");if(!force&&s.exp-60>Date.now()/1e3)return s.access;const j=await sbAuth("token?grant_type=refresh_token",{refresh_token:s.refresh});setSes(j);return SY.ses.access}
+async function sbRest(path,opt={}){for(let t=0;t<2;t++){const tok=await sbToken(t>0);const r=await fetch(SB_URL+"/rest/v1/"+path,{...opt,headers:{apikey:SB_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json",...(opt.headers||{})}});if(r.status===401&&t===0)continue;if(!r.ok){const j=await r.json().catch(()=>({}));const e=new Error(j.message||("Error "+r.status));e.code=j.code;e.status=r.status;throw e}return r.status===204?null:r.json().catch(()=>null)}}
+function syCur(){const r={};for(const c of LISTS)for(const x of S[c])r[c+"/"+x.id]=x;r["cfg/biz"]=S.biz;r["cfg/slip"]=S.slip;r["cfg/seq"]=S.seq;for(const k in S.ded)r["ded/"+k]=S.ded[k];return r}
+/* mark what changed on this device since the last sync */
+function syStamp(){const cur=syCur(),init=SY.last==="",now=Date.now(),M=SY.meta;
+  for(const k in cur){const h=canon(cur[k]),m=M[k];
+    if(!m){const dflt=(k.startsWith("cfg/")&&JSON.stringify(cur[k])===SY_DEF[k.slice(4)])||(k.startsWith("cat/")&&DEF_CAT.some(x=>canon(x)===h));M[k]={h,u:init||dflt?0:now,d:dflt?0:1,x:0}}
+    else if(m.h!==h||m.x){M[k]={h,u:now,d:1,x:0}}}
+  for(const k in M){if(!(k in cur)&&!M[k].x&&!k.startsWith("cfg/")){M[k]={h:"",u:now,d:1,x:1}}}}
+/* take in rows from other devices; the newest edit of each item wins */
+function syApply(rows){let ch=false;SY.applying=true;
+  for(const r of rows){if(!r.col.startsWith(P))continue;const col=r.col.slice(P.length),k=col+"/"+r.id,m=SY.meta[k];
+    if(col==="cfg"&&r.id==="seq"&&r.data){for(const y in r.data)S.seq[y]=Math.max(S.seq[y]||0,+r.data[y]||0);const dirty=(m&&m.d)||canon(S.seq)!==canon(r.data);SY.meta[k]={h:canon(S.seq),u:dirty?Math.max(Date.now(),r.u+1,m?m.u:0):Math.max(r.u,m?m.u:0),d:dirty?1:0,x:0};ch=true;continue}
+    if(m&&m.u>=r.u)continue;
+    if(r.deleted){if(LISTS.includes(col)){const i=S[col].findIndex(x=>x.id===r.id);if(i>=0)S[col].splice(i,1)}else if(col==="ded")delete S.ded[r.id];SY.meta[k]={h:"",u:r.u,d:0,x:1};ch=true;continue}
+    const d=r.data;if(!d)continue;
+    if(LISTS.includes(col))upsert(S[col],d);
+    else if(col==="cfg"){if(r.id==="biz")S.biz={...DEF_BIZ,...d};else if(r.id==="slip")S.slip={...DEF_SLIP,...d}}
+    else if(col==="ded")S.ded[r.id]=d;
+    SY.meta[k]={h:canon(col==="cfg"?(r.id==="biz"?S.biz:S.slip):d),u:r.u,d:0,x:0};ch=true}
+  if(ch){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{render()}catch(e){}}SY.applying=false}
+async function syNow(){if(!SY.ses)return;if(SY.busy){SY.again=true;return}SY.busy=true;SY.state="busy";syShow();
+  try{
+    syStamp();
+    let last=SY.last,top=last;
+    for(;;){const q="outsource_records?select=col,id,data,deleted,u,srv_at&order=srv_at.asc&limit=500&col=like."+P+"*"+(last?"&srv_at=gt."+encodeURIComponent(last):"");const rows=await sbRest(q)||[];if(!rows.length)break;syApply(rows);last=top=rows[rows.length-1].srv_at;if(rows.length<500)break}
+    const cur=syCur(),out=[];for(const k in SY.meta){const m=SY.meta[k];if(!m.d)continue;const i=k.indexOf("/"),col=k.slice(0,i),id=k.slice(i+1);let data=null;if(!m.x){if(cur[k]===undefined)continue;data=cur[k]}if(!m.u)m.u=Date.now();out.push({col:P+col,id,data,deleted:!!m.x,u:m.u})}
+    for(let i=0;i<out.length;i+=200)await sbRest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(out.slice(i,i+200))});
+    for(const o of out){const m=SY.meta[o.col.slice(P.length)+"/"+o.id];if(m&&m.u===o.u)m.d=0}
+    SY.last=top||SY.last||new Date(0).toISOString();SY.at=Date.now();SY.state="ok";syKeep();
+  }catch(e){SY.state=(e&&e.status===404)||(e&&e.code==="42P01")||(e&&e.code==="PGRST205")?"setup":(navigator.onLine?"err":"off");SY.errMsg=e&&e.message||"";syKeep()}
+  SY.busy=false;syShow();if(SY.again){SY.again=false;setTimeout(syNow,500)}}
+function schedSync(){if(!SY.ses||SY.applying)return;clearTimeout(SY.timer);SY.timer=setTimeout(syNow,1500)}
+const syTime=()=>{const d=new Date(SY.at);return pad(d.getHours())+":"+pad(d.getMinutes())};
+function syLabelText(){if(!SY.ses)return "Sign in to sync ›";return {busy:"Syncing…",ok:"Synced "+syTime(),off:"Offline",setup:"Sync not set up",err:"Sync problem ›"}[SY.state]||"Signed in"}
+function syShow(){try{$("saved").textContent=syLabelText()}catch(e){}const s=SY.ses;
+  $("syOut").classList.toggle("hide",!!s);$("syIn").classList.toggle("hide",!s);$("syState").textContent=s?"on":"off";if(!s)return;
+  const st={busy:"Syncing…",ok:"Synced at "+(SY.at?syTime():""),off:"Offline — it will sync when you're back online",err:"Couldn't sync: "+(SY.errMsg||"try again"),setup:"The cloud table isn't set up yet"}[SY.state]||"Not synced yet";
+  $("syInfo").textContent=`Signed in as ${s.email||"your account"}. ${st}.`}
+async function syLogin(signup){const em=$("syEmail").value.trim(),pw=$("syPass").value;if(!em||!pw){$("syMsg").textContent="Enter your email and password";return}
+  $("syMsg").textContent="";
+  try{const j=await sbAuth(signup?"signup":"token?grant_type=password",{email:em,password:pw});
+    if(!j.access_token){$("syMsg").textContent="Account created. Check your email to confirm it, then sign in.";return}
+    setSes(j);$("syPass").value="";syShow();toast("Signed in — syncing");syNow()}
+  catch(e){$("syMsg").textContent=e.message||"Couldn't sign in"}}
+$("syLogin").onclick=()=>syLogin(false);$("sySignup").onclick=()=>syLogin(true);
+$("syPass").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();syLogin(false)}});
+$("syNow").onclick=()=>syNow();
+$("syLogout").onclick=()=>{if(!armed($("syLogout"),"Sign out"))return;SY.ses=null;localStorage.removeItem(SES_KEY);SY.state="";syShow();toast("Signed out — your data stays on this device")};
+$("saved").onclick=()=>{tab="Prices";render();setTimeout(()=>$("syBox").scrollIntoView({behavior:"smooth"}),50)};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedSync()});window.addEventListener("online",()=>schedSync());
+setInterval(()=>{if(!document.hidden&&SY.ses)syNow()},45000);
+
+load();syLoad();render();syShow();if(SY.ses)syNow();
 window.__portal={get S(){return S},monthData};
 }
 </script>
