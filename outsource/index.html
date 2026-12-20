@@ -255,7 +255,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <h3>Shown on invoices &amp; receipts</h3>
   <div class="g">
     <div><label for="bzName">Business name</label><input id="bzName"></div>
-    <div><label for="bzReg">Registration no.</label><input id="bzReg"></div>
+    <div><label for="bzReg">SSM no.</label><input id="bzReg"></div>
+    <div class="full"><label for="bzAddress">Business address</label><textarea id="bzAddress" rows="2" style="min-height:70px;font:inherit" placeholder="Street, postcode, city"></textarea></div>
     <div class="full"><label for="bzPerson">Your name</label><input id="bzPerson"></div>
     <div><label for="bzPhone">Phone</label><input id="bzPhone" inputmode="tel"></div>
     <div><label for="bzEmail">Email</label><input id="bzEmail" inputmode="email"></div>
@@ -315,7 +316,7 @@ const TYPES=["Private Range","On-Course","Short Game","Group","Corporate","Other
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"],DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const DEF_PRICES={hourly:250,packs:[{size:4,price:950},{size:8,price:1700}]};
 let prices=DEF_PRICES;
-const DEF_BIZ={name:"MIY GOLF",reg:"",person:"",phone:"",email:"",bank:""};
+const DEF_BIZ={name:"MIY GOLF TRADING",reg:"",address:"",person:"",phone:"",email:"",bank:""};
 let invoices=[],biz=DEF_BIZ,dl=null,ty=new Date().getFullYear();
 let clients=[],packs=[],lessons=[],db=null,local=false,tab="Lessons",filter="All",ed={l:null,c:null,p:null,pClient:null};
 const now=new Date();let ym=[now.getFullYear(),now.getMonth()];
@@ -505,8 +506,8 @@ $("pForm").addEventListener("submit",async e=>{e.preventDefault();const id=ed.p|
 $("pDel").onclick=async()=>{const n=packLessons(ed.p).length;if(n){toast(`${n} lessons use this pack — move or delete them first`);return}if(!armed($("pDel"),"Delete"))return;const id=ed.p;close("pSheet");await del("packs",id);toast("Pack deleted");setTimeout(renderClientExtra,300)};
 
 /* default prices */
-$("pricesBtn").onclick=()=>{const ps=prices.packs||[];$("prHr").value=prices.hourly??"";$("prS1").value=ps[0]?.size??"";$("prP1").value=ps[0]?.price??"";$("prS2").value=ps[1]?.size??"";$("prP2").value=ps[1]?.price??"";$("bzName").value=biz.name||"";$("bzReg").value=biz.reg||"";$("bzPerson").value=biz.person||"";$("bzPhone").value=biz.phone||"";$("bzEmail").value=biz.email||"";$("bzBank").value=biz.bank||"";open("prSheet")};
-$("prForm").addEventListener("submit",async e=>{e.preventDefault();const pk=[[$("prS1").value,$("prP1").value],[$("prS2").value,$("prP2").value]].filter(([s,p])=>s&&p!=="").map(([s,p])=>({size:Number(s),price:Number(p)}));prices={hourly:Number($("prHr").value)||0,packs:pk};const nb={name:$("bzName").value.trim(),reg:$("bzReg").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),email:$("bzEmail").value.trim(),bank:$("bzBank").value.trim()};const bizChanged=JSON.stringify(nb)!==JSON.stringify(biz);biz=nb;close("prSheet");if(local)lsSave();else{try{await db.doc("config/prices").set(prices);if(bizChanged)await db.doc("config/business").set(biz)}catch(err){toast("Couldn't save");return}}toast("Saved")});
+$("pricesBtn").onclick=()=>{const ps=prices.packs||[];$("prHr").value=prices.hourly??"";$("prS1").value=ps[0]?.size??"";$("prP1").value=ps[0]?.price??"";$("prS2").value=ps[1]?.size??"";$("prP2").value=ps[1]?.price??"";$("bzName").value=biz.name||"";$("bzReg").value=biz.reg||"";$("bzAddress").value=biz.address||"";$("bzPerson").value=biz.person||"";$("bzPhone").value=biz.phone||"";$("bzEmail").value=biz.email||"";$("bzBank").value=biz.bank||"";open("prSheet")};
+$("prForm").addEventListener("submit",async e=>{e.preventDefault();const pk=[[$("prS1").value,$("prP1").value],[$("prS2").value,$("prP2").value]].filter(([s,p])=>s&&p!=="").map(([s,p])=>({size:Number(s),price:Number(p)}));prices={hourly:Number($("prHr").value)||0,packs:pk};const nb={address:$("bzAddress").value.trim(),name:$("bzName").value.trim(),reg:$("bzReg").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),email:$("bzEmail").value.trim(),bank:$("bzBank").value.trim()};const bizChanged=JSON.stringify(nb)!==JSON.stringify(biz);biz=nb;close("prSheet");if(local)lsSave();else{try{await db.doc("config/prices").set(prices);if(bizChanged)await db.doc("config/business").set(biz)}catch(err){toast("Couldn't save");return}}toast("Saved")});
 /* ---- running totals ---- */
 const inY=(s,y)=>parse(s).getFullYear()===y;
 function monthNums(y,m){const L=lessons.filter(l=>{const d=parse(l.date);return d.getFullYear()===y&&d.getMonth()===m}),P=packs.filter(p=>{const d=parse(p.date);return d.getFullYear()===y&&d.getMonth()===m});const per=L.filter(l=>!l.packId);
@@ -560,7 +561,7 @@ function renderInv(){
   const i=invoices.find(x=>x.id===ed.i)||null;if(!i){close("vSheet");return}
   const paid=i.status==="Paid",c=cOf(i.clientId)||{};
   $("vTitle").textContent=(paid?"Receipt ":"Invoice ")+i.no;
-  const from=[biz.reg?`(${biz.reg})`:"",biz.person,[biz.phone,biz.email].filter(Boolean).join(" · ")].filter(Boolean);
+  const from=[biz.reg?`SSM No: ${biz.reg}`:"",...(biz.address||"").split("\n").map(x=>x.trim()).filter(Boolean),biz.phone?`Tel: ${biz.phone}`:"",biz.email||""].filter(Boolean);
   const dt=dot(paid&&i.paidDate?i.paidDate:i.date);
   $("doc").innerHTML=`<div class="doc"><div class="dh"><div><b>${esc(biz.name||"MIY GOLF")}</b><div style="color:#5d6d64;font-size:12px;margin-top:2px">${from.map(esc).join("<br>")}</div></div><div><div class="k">${paid?"RECEIPT":"INVOICE"}</div></div></div>
   <div class="meta4"><div><small>${paid?"Receipt no.":"Invoice no."}</small><span>${esc(paid?i.no.replace("INV","RCP"):i.no)}</span></div><div><small>${paid?"Date paid":"Invoice date"}</small><span>${dt}</span></div><div><small>${paid?"Received from":"Bill to"}</small><span>${esc(c.name||"Unknown")}</span>${c.phone?`<div style="font-size:12px;color:#5d6d64">${esc(c.phone)}</div>`:""}</div><div><small>Status</small><span style="color:${paid?"#16634a":"#c63d2f"}">${paid?"PAID":"UNPAID"}</span></div></div>
@@ -592,7 +593,7 @@ async function savePdf(i,asReceipt){
   const G=[13,59,44],INK=[20,32,26],MU=[93,109,100],fmt=n=>(+n).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2});
   d.setFillColor(...G);d.rect(0,0,210,6,"F");
   d.setTextColor(...G);d.setFont("helvetica","bold");d.setFontSize(20);d.text(biz.name||"MIY GOLF",L,22);
-  d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(...MU);d.text([biz.reg?`(${biz.reg})`:"",biz.person||"",biz.phone||"",biz.email||""].filter(Boolean),L,28);
+  d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(...MU);d.text([biz.reg?`SSM No: ${biz.reg}`:"",...d.splitTextToSize(biz.address||"",110),biz.phone?`Tel: ${biz.phone}`:"",biz.email||""].filter(Boolean),L,28);
   d.setTextColor(...G);d.setFont("helvetica","bold");d.setFontSize(28);d.text(asReceipt?"RECEIPT":"INVOICE",R,23,{align:"right"});
   let y=50;d.setDrawColor(223,230,224);d.setLineWidth(0.3);d.line(L,y,R,y);
   const lab=(t,x,yy)=>{d.setFont("helvetica","normal");d.setFontSize(7.5);d.setTextColor(122,136,127);d.text(t.toUpperCase(),x,yy)};
