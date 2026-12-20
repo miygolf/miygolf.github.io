@@ -560,7 +560,7 @@ const waNum=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("0"))d="6"
 function renderInv(){
   const i=invoices.find(x=>x.id===ed.i)||null;if(!i){close("vSheet");return}
   const paid=i.status==="Paid",c=cOf(i.clientId)||{};
-  $("vTitle").textContent=(paid?"Receipt ":"Invoice ")+i.no;
+  $("vTitle").textContent=paid?"Receipt "+i.no.replace("INV","RCP"):"Invoice "+i.no;
   const from=[biz.reg?`SSM No: ${biz.reg}`:"",...(biz.address||"").split("\n").map(x=>x.trim()).filter(Boolean),biz.phone?`Tel: ${biz.phone}`:"",biz.email||""].filter(Boolean);
   const dt=dot(paid&&i.paidDate?i.paidDate:i.date);
   $("doc").innerHTML=`<div class="doc"><div class="dh"><div><b>${esc(biz.name||"MIY GOLF")}</b><div style="color:#5d6d64;font-size:12px;margin-top:2px">${from.map(esc).join("<br>")}</div></div><div><div class="k">${paid?"RECEIPT":"INVOICE"}</div></div></div>
