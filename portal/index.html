@@ -110,6 +110,20 @@ textarea{height:auto;min-height:70px;padding:10px}
 .doc .tt td{font-weight:700;background:#eef2ee}
 .doc .net{display:flex;justify-content:space-between;background:#0d3b2c;color:#fff;border-radius:6px;padding:10px 12px;margin-top:12px;font:700 20px "Barlow Semi Condensed"}
 .doc .ft{text-align:center;font-size:11px;color:#7a887f;margin-top:16px;padding-top:10px;border-top:1px solid #e3e8e4}
+.doc:has(.fmwrap){border-top:0;padding:22px 20px;font-size:12px;line-height:1.45}
+.fmwrap .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.fmwrap .top img{width:84px;height:84px;object-fit:contain}
+.fmwrap .top .r{text-align:right;color:#4b5a52;font-size:11px}.fmwrap .top .r .k{font:500 26px "Barlow Semi Condensed";letter-spacing:1px;color:#4b5a52}.fmwrap .top .r b{display:block;font:700 15px "Barlow Semi Condensed";color:#33423a;margin-top:2px}
+.fmwrap .two{display:flex;justify-content:space-between;gap:14px;margin:18px 0 12px}
+.fmwrap .two h5{margin:0 0 4px;font:700 13px Inter}
+.fmwrap .dt td{border:0;padding:1px 10px 1px 0;font-size:12px}.fmwrap .dt td:first-child{color:#4b5a52}
+.fmwrap .ttl{font:700 13px Inter;margin:8px 0 6px;text-transform:uppercase}
+.fmwrap table.ln{border-top:1px solid #ccd3ce}.fmwrap table.ln th{background:none;color:#14201a;border-bottom:1px solid #ccd3ce;font-size:11px;letter-spacing:0;text-transform:none}.fmwrap table.ln td{border-bottom:1px solid #ccd3ce;padding:8px}
+.fmwrap .sum{display:flex;justify-content:space-between;gap:12px;margin-top:8px}
+.fmwrap .sum .t{min-width:200px}.fmwrap .sum .t div{display:flex;justify-content:space-between;gap:14px;padding:2px 0}.fmwrap .sum .t .b{font-weight:700}
+.fmwrap h6{margin:14px 0 3px;font:700 12px Inter}
+.fmwrap .tc{font-size:11px;margin:0}.fmwrap .pg{text-align:center;font-size:10px;margin-top:18px;color:#4b5a52}
+.fmwrap .st.p{color:#15803d}.fmwrap .st.u{color:#b91c1c}.fmwrap .st.h{color:#b45309}.fmwrap .st.v{color:#6b7280}
 @media(max-width:480px){.doc{padding:12px;font-size:12px}.doc td,.doc th{padding:5px 4px}}
 @media(max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -677,20 +691,35 @@ $("pMakeInv").onclick=()=>{
   S.invs=S.invs||[];S.invs.push(rec);close("pSheet");save();showInvoice("Package",rec,true);
 };
 
+/* shared invoice / receipt layout */
+function fmDoc(o){
+  const b=S.biz,c=o.client||{};
+  const line=o.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${l.d}</td><td class="a">${l.u}</td><td class="a">${l.p.toFixed(2)}</td><td class="a">${l.disc?l.disc.toFixed(2):"-"}</td><td class="a">${l.a.toFixed(2)}</td></tr>`).join("");
+  const det=o.det.map(([k,v])=>`<tr><td>${k}:</td><td>${v}</td></tr>`).join("");
+  const pay=[b.bank?`Bank transfer: ${esc(b.bank)}`:"",b.ewallet?`E-wallet: ${esc(b.ewallet)}`:""].filter(Boolean).join("<br>");
+  return `<div class="fmwrap"><div class="top"><img src="icons/icon-192.png" alt="MIY Golf"><div class="r"><div class="k">${o.title}</div><b>${esc(b.name||"MIY GOLF")}</b>${b.reg?`<div>${esc(b.reg)}</div>`:""}${b.addr?`<div>${esc(b.addr)}</div>`:""}${b.phone?`<div>${esc(b.phone)}</div>`:""}</div></div>
+   <div class="two"><div><h5>${o.toLabel}</h5><div>${esc(c.name||"")}</div>${c.phone?`<div>${esc(c.phone)}</div>`:""}</div><div><h5>Details:</h5><table class="dt">${det}</table></div></div>
+   <div class="ttl">${o.heading}</div>
+   <table class="ln"><tr><th>No</th><th>Description</th><th class="a">Unit</th><th class="a">Price</th><th class="a">Discount</th><th class="a">Amount</th></tr>${line}</table>
+   <div class="sum"><div>${o.remarks?`<h6>Remarks</h6><p class="tc">${o.remarks}</p>`:""}</div><div class="t">${o.totals.map(([k,v,bold])=>`<div class="${bold?"b":""}"><span>${k}:</span><span>${v}</span></div>`).join("")}</div></div>
+   ${o.terms?`<h6>Terms &amp; Conditions</h6><p class="tc">${o.terms}</p>`:""}
+   <p class="tc" style="margin-top:12px">Generated automatically. No signature is required.</p><div class="pg">Page 1/1</div></div>`;
+}
+const fmTerms=()=>{const b=S.biz,pay=[b.bank?`Bank transfer: ${esc(b.bank)}`:"",b.ewallet?`E-wallet: ${esc(b.ewallet)}`:""].filter(Boolean).join("<br>");return `1. Payment by cash, bank transfer or e-wallet.${pay?`<br>${pay}`:""}<br>2. Please send the payment slip to us on WhatsApp${b.phone?` (${esc(b.phone)})`:""} after paying.<br>3. Lessons are booked with 24 hours notice; late cancellations may be charged.`};
+/* line for a package: full price, discount, amount */
+const fmLines=(kind,i)=>{if(kind==="Package"){const full=i.disc?r2(i.total/(1-i.disc/100)):i.total;return [{d:esc(i.what),u:1,p:full,disc:r2(full-i.total),a:i.total}]}return [{d:esc(i.what),u:1,p:i.total,disc:0,a:i.total}]};
+
 /* receipt */
 function receiptHtml(x){
-  const c=stu(x.ref.studentId)||{},b=S.biz;let rows,extra="";
+  const c=stu(x.ref.studentId)||{};let lines,totals;
   if(x.kind==="Package"){const p=x.ref,i=(p.pays||[]).findIndex(y=>y.id===x.id);
     const paidTo=(p.pays||[]).slice(0,i+1).reduce((a,y)=>a+(+y.amt||0),0);
-    rows=`<tr><td>${esc(p.name)} — ${p.size} lessons${p.disc?` (${p.disc}% off)`:""}</td><td class="a">${r2(p.price).toFixed(2)}</td></tr>`;
-    extra=`<tr><td>This payment</td><td class="a">${r2(x.amt).toFixed(2)}</td></tr><tr><td>Balance after this payment</td><td class="a">${r2(Math.max(p.price-paidTo,0)).toFixed(2)}</td></tr>`}
-  else rows=`<tr><td>${esc(x.what)}</td><td class="a">${r2(x.amt).toFixed(2)}</td></tr>`;
-  return `${bizHead("RECEIPT",esc(x.no||""))}
-   <table style="margin-bottom:10px"><tr><td style="border:0;padding-left:0"><small>RECEIVED FROM</small><br><b>${esc(c.name||"")}</b>${c.phone?`<br>${esc(c.phone)}`:""}</td><td class="a" style="border:0"><small>DATE</small><br><b>${dot(x.date)}</b>${x.method?`<br>${esc(x.method)}`:""}</td></tr></table>
-   <table><tr><th>Description</th><th class="a">RM</th></tr>${rows}${extra}</table>
-   <div class="net"><span>Amount received</span><span>${rm2(x.amt)}</span></div>
-   ${b.bank?`<p style="font-size:12px;margin-top:10px">Payment details: ${esc(b.bank)}</p>`:""}
-   <div class="ft">Thank you for training with ${esc(b.name||"MIY Golf")}. This receipt was generated by computer.</div>`;
+    lines=fmLines("Package",{what:`${p.name} — ${p.size} lessons${p.disc?` (${p.disc}% off)`:""}`,total:r2(p.price),disc:+p.disc||0});
+    totals=[["Total",r2(p.price).toFixed(2)],["This payment",r2(x.amt).toFixed(2),1],["Paid to date",r2(paidTo).toFixed(2)],["Balance",r2(Math.max(p.price-paidTo,0)).toFixed(2)]]}
+  else{lines=fmLines("Lesson",{what:x.what,total:r2(x.amt)});totals=[["Total",r2(x.amt).toFixed(2)],["Payment",r2(x.amt).toFixed(2),1],["Balance","0.00"]]}
+  return fmDoc({title:"RECEIPT",toLabel:"Received From:",heading:esc(S.biz.name||"MIY GOLF")+" · Golf coaching",client:c,
+    det:[["REC#",esc(x.no||"")],["Date",dot(x.date)],["Method",esc(x.method||"-")],["By",esc(S.biz.person||S.biz.name||"")],["Status",'<span class="st p">Paid</span>']],
+    lines,totals,remarks:"Thank you for training with "+esc(S.biz.name||"MIY Golf")+".",terms:""});
 }
 function showReceipt(x){
   if(!x){toast("No payment found");return}
@@ -717,15 +746,12 @@ function invInfo(kind,ref){
     : {what:`${ref.itemName||"Lesson"} on ${dot(ref.date)}${ref.trial?" (trial)":""}`,total:r2(ref.fee),paid:0,due:lessonDue(ref)};
 }
 function invoiceHtml(kind,ref){
-  const c=stu(ref.studentId)||{},b=S.biz,x=invInfo(kind,invPack(ref));
-  const tag=ref.void?["VOID","#6b7280"]:x.due<=0?["PAID","#15803d"]:x.paid>0?["PART PAID","#b45309"]:["UNPAID","#b91c1c"];
-  return `${bizHead("INVOICE",esc(ref.inv||""))}
-   <div style="margin:0 0 8px"><span style="display:inline-block;border:1.5px solid ${tag[1]};color:${tag[1]};border-radius:6px;padding:2px 10px;font:700 12px Inter;letter-spacing:.06em">${tag[0]}</span></div>
-   <table style="margin-bottom:10px"><tr><td style="border:0;padding-left:0"><small>BILL TO</small><br><b>${esc(c.name||"")}</b>${c.phone?`<br>${esc(c.phone)}`:""}</td><td class="a" style="border:0"><small>DATE</small><br><b>${dot(ref.issued||today())}</b>${ref.due?`<br><small>DUE</small><br><b>${dot(ref.due)}</b>`:""}</td></tr></table>
-   <table><tr><th>Description</th><th class="a">RM</th></tr><tr><td>${esc(x.what)}</td><td class="a">${x.total.toFixed(2)}</td></tr>${x.paid?`<tr><td>Paid so far</td><td class="a">-${x.paid.toFixed(2)}</td></tr>`:""}</table>
-   <div class="net"><span>Amount due</span><span>${rm2(x.due)}</span></div>
-   <div style="font-size:12px;margin-top:10px"><b>How to pay</b><br>Bank transfer: ${b.bank?esc(b.bank):"ask us for the bank details"}<br>E-wallet: ${b.ewallet?esc(b.ewallet):"ask us for the e-wallet details"}</div>
-   <div class="ft">Thank you for training with ${esc(b.name||"MIY Golf")}. This invoice was generated by computer.</div>`;
+  const c=stu(ref.studentId)||{},b=S.biz,pk=invPack(ref),x=invInfo(kind,pk);
+  const st=ref.void?["Void","v"]:x.due<=0?["Paid","p"]:x.paid>0?["Part paid","h"]:["Unpaid","u"];
+  const totals=[["Subtotal",x.total.toFixed(2)],["Total (MYR)",x.total.toFixed(2),1],["Payment",x.paid.toFixed(2)],["Balance",(ref.void?0:Math.max(x.due,0)).toFixed(2),1]];
+  return fmDoc({title:"INVOICE",toLabel:"Bill To:",heading:esc(kind==="Package"?"Lesson package":"Golf lesson"),client:c,
+    det:[["INV#",esc(ref.inv||"")],["Date",dot(ref.issued||today())],["Due",ref.due?dot(ref.due):"-"],["By",esc(b.person||b.name||"")],["Status",`<span class="st ${st[1]}">${st[0]}</span>`]],
+    lines:fmLines(kind,{what:x.what,total:x.total,disc:kind==="Package"?(+pk.disc||0):0}),totals,remarks:ref.notes?esc(ref.notes):"",terms:fmTerms()});
 }
 function showInvoice(kind,ref,editable){
   if(!ref.inv){ref.inv=nextInv(today());save()}
