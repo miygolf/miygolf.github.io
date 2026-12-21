@@ -570,7 +570,7 @@ function openLesson(l,preset){
   const ex=[];
   if(l&&!l.packId&&l.paidOn&&+l.fee)ex.push(`<button type="button" class="btn alt sm" id="lRcp">Receipt ${esc(l.rcp||"")}</button>`);
   if(l&&!l.packId&&!l.paidOn&&!l.void)ex.push(`<button type="button" class="btn alt sm" id="lVoid">Void lesson</button>`);
-  if(l&&!l.packId&&lessonDue(l)>0)ex.push(`<button type="button" class="btn alt sm" id="lInv">Invoice</button>`);
+  if(l&&counts(l)&&!l.void&&(l.packId||+l.fee))ex.push(`<button type="button" class="btn alt sm" id="lInv">Invoice</button>`);
   if(l&&(l.notes||l.homework))ex.push(`<button type="button" class="btn wa sm" id="lRep">Send report</button>`);
   if(l&&l.status==="booked")ex.push(`<button type="button" class="btn alt sm" id="lCal">Add to Google Calendar</button><button type="button" class="btn wa sm" id="lRem">Send reminder</button>`);
   $("lExtra").innerHTML=ex.join("");
@@ -743,19 +743,23 @@ function ensurePack(rec){
 function invInfo(kind,ref){
   return kind==="Package"
     ? {what:`${ref.name} — ${ref.size} lessons${ref.disc?` (${ref.disc}% off)`:""}`,total:r2(ref.price),paid:r2(paidOf(ref)),due:dueOf(ref)}
-    : {what:`${ref.itemName||"Lesson"} on ${dot(ref.date)}${ref.trial?" (trial)":""}`,total:r2(ref.fee),paid:0,due:lessonDue(ref)};
+    : ref.packId
+    ? (()=>{const p=packOf(ref),t=r2(perLesson(p)*unitsOf(ref)),n=sumU(packLessons(p.id).filter(x=>byDate(x,ref)<=0));return {what:`${ref.itemName||"Lesson"} on ${dot(ref.date)} — ${p.name}, session ${n} of ${sizeOf(p)}`,total:t,paid:t,due:0}})()
+    : {what:`${ref.itemName||"Lesson"} on ${dot(ref.date)}${ref.trial?" (trial)":""}`,total:r2(ref.fee),paid:ref.paidOn?r2(ref.fee):0,due:lessonDue(ref)};
 }
+/* the record that holds the money: a lesson invoice is about the lesson itself, even for a package lesson */
+const invRef=(kind,ref)=>kind==="Lesson"?ref:invPack(ref);
 function invoiceHtml(kind,ref){
-  const c=stu(ref.studentId)||{},b=S.biz,pk=invPack(ref),x=invInfo(kind,pk);
-  const st=ref.void?["Void","v"]:x.due<=0?["Paid","p"]:x.paid>0?["Part paid","h"]:["Unpaid","u"];
+  const c=stu(ref.studentId)||{},b=S.biz,pk=invRef(kind,ref),x=invInfo(kind,pk);
+  const st=ref.void?["Void","v"]:x.due<=0?[ref.packId&&kind==="Lesson"?"Paid (package)":"Paid","p"]:x.paid>0?["Part paid","h"]:["Unpaid","u"];
   const totals=[["Subtotal",x.total.toFixed(2)],["Total (MYR)",x.total.toFixed(2),1],["Payment",x.paid.toFixed(2)],["Balance",(ref.void?0:Math.max(x.due,0)).toFixed(2),1]];
   return fmDoc({title:"INVOICE",toLabel:"Bill To:",heading:esc(kind==="Package"?"Lesson package":"Golf lesson"),client:c,
-    det:[["INV#",esc(ref.inv||"")],["Date",dot(ref.issued||today())],["Due",ref.due?dot(ref.due):"-"],["By",esc(b.person||b.name||"")],["Status",`<span class="st ${st[1]}">${st[0]}</span>`]],
+    det:[["INV#",esc(ref.inv||"")],["Date",dot(ref.issued||(kind==="Lesson"?ref.date:today()))],["Due",ref.due?dot(ref.due):"-"],["By",esc(b.person||b.name||"")],["Status",`<span class="st ${st[1]}">${st[0]}</span>`]],
     lines:fmLines(kind,{what:x.what,total:x.total,disc:kind==="Package"?(+pk.disc||0):0}),totals,remarks:ref.notes?esc(ref.notes):"",terms:fmTerms()});
 }
 function showInvoice(kind,ref,editable){
   if(!ref.inv){ref.inv=nextInv(today());save()}
-  const c=stu(ref.studentId)||{},x=invInfo(kind,invPack(ref)),b=S.biz;
+  const c=stu(ref.studentId)||{},x=invInfo(kind,invRef(kind,ref)),b=S.biz;
   $("vTitle").textContent="Invoice "+ref.inv;
   $("vForm").innerHTML=editable?`<div class="g"><div class="full"><label for="invDue">Due date</label><input type="date" id="invDue" value="${esc(ref.due||"")}"></div></div>`:"";
   if(editable)$("invDue").onchange=()=>{ref.due=$("invDue").value;save();$("vDoc").innerHTML=invoiceHtml(kind,ref)};
@@ -766,7 +770,7 @@ function showInvoice(kind,ref,editable){
   $("vDoc").innerHTML=invoiceHtml(kind,ref);
   $("vActs").innerHTML=`<button class="btn alt" id="vPrint">Print / save PDF</button><button class="btn wa" id="vWa">WhatsApp</button><button class="btn alt sm" data-close2>Close</button>`;
   $("vPrint").onclick=()=>printDoc(invoiceHtml(kind,ref));
-  $("vWa").onclick=()=>wa(c.phone,`Hi ${(c.name||"").split(" ")[0]}, here is invoice ${ref.inv} for ${x.what}. Amount due: ${rm2(x.due)}.${ref.due?" Due "+dot(ref.due)+".":""}${b.bank?"\\nBank: "+b.bank:""}\\n— ${b.name}`);
+  $("vWa").onclick=()=>wa(c.phone,`Hi ${(c.name||"").split(" ")[0]}, here is invoice ${ref.inv} for ${x.what}. ${x.due>0?"Amount due: "+rm2(x.due):"Amount: "+rm2(x.total)+" (paid)"}.${ref.due?" Due "+dot(ref.due)+".":""}${b.bank?"\\nBank: "+b.bank:""}\\n— ${b.name}`);
   $("vActs").querySelector("[data-close2]").onclick=()=>close("vSheet");
   const lastPay=editable&&(invPack(ref).pays||[]).slice(-1)[0];
   if(lastPay){$("vActs").insertAdjacentHTML("afterbegin",`<button class="btn alt sm" id="vRcp">Receipt ${esc(lastPay.no)}</button>`);$("vRcp").onclick=()=>showReceipt(allPays().find(x=>x.id===lastPay.id))}
