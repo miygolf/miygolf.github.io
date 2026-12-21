@@ -259,6 +259,8 @@ textarea{height:auto;min-height:70px;padding:10px}
   </div><p class="meta">Leave the amount at 0 if they haven't paid yet. You can add part payments later.</p></div>
   <div class="g"><div class="full"><label for="pNotes">Notes</label><input id="pNotes"></div></div>
   <p class="meta" id="pHint"></p>
+  <div class="g" style="margin-top:10px"><div class="full"><label for="pDue">Invoice due date (for a client to confirm)</label><input type="date" id="pDue"></div></div>
+  <button type="button" class="btn alt" id="pMakeInv" style="width:100%;margin:8px 0">Create invoice (package not sold yet)</button>
   <div id="pMore"></div>
   <div class="acts"><button type="button" class="btn del" id="pDel">Delete</button><button type="button" class="btn alt" data-close="pSheet">Cancel</button><button type="submit" class="btn">Save package</button></div>
 </form></div>
@@ -308,7 +310,7 @@ const DEF_CAT=[
 ];
 const DEF_BIZ={name:"MIY GOLF TRADING",person:"",phone:"",reg:"",addr:"",bank:"",warn:14,senior:5};
 const DEF_SLIP={name:"",position:"Golf Coach",basis:"earned",epfAuto:true,epfRate:11,tin:"",epfNo:"",bank:""};
-let S={students:[],packs:[],lessons:[],cat:DEF_CAT,biz:DEF_BIZ,slip:DEF_SLIP,ded:{},seq:{},savedAt:0,backupAt:0};
+let S={students:[],packs:[],lessons:[],invs:[],cat:DEF_CAT,biz:DEF_BIZ,slip:DEF_SLIP,ded:{},seq:{},savedAt:0,backupAt:0};
 let tab="Home",filter="All",sFilter="Active",ed={l:null,c:null,p:null,pStudent:null,i:null};
 const now=new Date();let ym=[now.getFullYear(),now.getMonth()];
 
@@ -501,7 +503,7 @@ function renderPrices(){
 
 /* ---- storage ---- */
 function save(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Phone storage full — save a backup")}render();schedSync()}
-function adopt(v){S={...S,...v,biz:{...DEF_BIZ,...(v.biz||{})},slip:{...DEF_SLIP,...(v.slip||{})},ded:v.ded||{},seq:v.seq||{}};
+function adopt(v){S={...S,...v,biz:{...DEF_BIZ,...(v.biz||{})},slip:{...DEF_SLIP,...(v.slip||{})},ded:v.ded||{},seq:v.seq||{},invs:v.invs||[]};
   /* older saves: one "paid on" date per package becomes a payment */
   S.packs.forEach(p=>{if(!p.pays){p.pays=p.paidOn?[{id:nid(),date:p.paidOn,amt:+p.price||0,method:"",no:nextRcp(p.paidOn)}]:[];delete p.paidOn}});
   /* first Outsource import counted a 2-hour lesson with an adjustment; now the lesson itself uses 2 sessions */
@@ -591,7 +593,7 @@ $("lForm").addEventListener("submit",e=>{e.preventDefault();
   upsert(S.lessons,l);close("lSheet");
   const p=packOf(l);save();toast(p?`Saved — ${packLine(p)}`:status==="booked"?"Lesson booked":"Lesson saved");
 });
-$("lDel").onclick=()=>{const l=S.lessons.find(x=>x.id===ed.l);if(l&&((l.paidOn&&+l.fee)||l.inv)){toast("This lesson has a payment or invoice, so it is kept for your records");return}if(!confirm("Delete this lesson? This cannot be undone."))return;S.lessons=S.lessons.filter(x=>x.id!==ed.l);close("lSheet");save();toast("Lesson deleted")};
+$("lDel").onclick=()=>{const l=S.lessons.find(x=>x.id===ed.l);if(!confirm("Delete this lesson? This cannot be undone."))return;S.lessons=S.lessons.filter(x=>x.id!==ed.l);close("lSheet");save();toast("Lesson deleted")};
 
 /* student sheet */
 function openStudent(c){
@@ -601,6 +603,7 @@ function openStudent(c){
   if(c){
     const ps=studentPacks(c.id).slice().reverse(),ls=S.lessons.filter(l=>l.studentId===c.id).sort(byDate).reverse();
     $("cExtra").innerHTML=`<h3>Packages</h3>${ps.map(p=>`<div class="pk" data-pack="${esc(p.id)}"><div class="l1" style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.name)}</b><span>${rm(p.price)}</span></div><div class="meta">Bought ${dot(p.date)} · ${packLine(p)}${p.expires?` · use by ${dot(p.expires)}${expired(p)?" (ended)":""}`:""} · ${p.void?"VOID":dueOf(p)>0?`<span class="red">${rm(dueOf(p))} to pay</span>`:"paid"}</div>${dotsHtml(p)}</div>`).join("")||'<p class="meta">No packages yet.</p>'}
+      ${(S.invs||[]).filter(i=>i.studentId===c.id).map(i=>`<div class="pk" data-inv="${esc(i.id)}"><div class="l1" style="display:flex;justify-content:space-between;gap:8px"><b>Invoice ${esc(i.inv)} · ${esc(i.name)}</b><span>${rm(i.price)}</span></div><div class="meta">${i.due?`Due ${dot(i.due)}`:"No due date yet"} · tap to view or set due date</div></div>`).join("")}
       <div class="acts" style="margin-top:4px"><button type="button" class="btn" id="cSell">Sell package</button><button type="button" class="btn alt" id="cLesson">+ Lesson</button>${c.phone?`<button type="button" class="btn wa sm" id="cWa">WhatsApp</button>`:""}</div>
       <h3>Lessons (${ls.filter(coached).length})</h3>${ls.slice(0,40).map(l=>`<div class="li" data-lesson="${esc(l.id)}"><span>${dot(l.date)} · ${l.packId?"Package":l.trial?"Trial":esc(l.itemName||"Single")}${l.void?" · VOID":""}${l.status!=="done"?` · ${({booked:"booked",noshow:"no-show",cancelled:"cancelled"})[l.status]}`:""}${l.notes?`<br><span class="meta">${esc(l.notes)}</span>`:""}</span><span class="meta">${lessonDue(l)?`<span class="red">${rm(l.fee)} unpaid</span>`:!l.packId&&+l.fee?rm(l.fee):""}</span></div>`).join("")||'<p class="meta">None yet.</p>'}`;
     $("cSell").onclick=()=>{const sen=$("cSenior").checked;close("cSheet");openPack(null,c.id,sen)};
@@ -609,7 +612,8 @@ function openStudent(c){
   }else $("cExtra").innerHTML="";
   open("cSheet");if(!c)setTimeout(()=>$("cName").focus(),60);
 }
-$("cExtra").addEventListener("click",e=>{const p=e.target.closest("[data-pack]");if(p){close("cSheet");openPack(S.packs.find(x=>x.id===p.dataset.pack))}
+$("cExtra").addEventListener("click",e=>{const iv=e.target.closest("[data-inv]");if(iv){const rec=(S.invs||[]).find(x=>x.id===iv.dataset.inv);if(rec){close("cSheet");showInvoice("Package",rec,true)}return}
+  const p=e.target.closest("[data-pack]");if(p){close("cSheet");openPack(S.packs.find(x=>x.id===p.dataset.pack))}
   const l=e.target.closest("[data-lesson]");if(l){close("cSheet");openLesson(S.lessons.find(x=>x.id===l.dataset.lesson))}});
 $("cForm").addEventListener("submit",e=>{e.preventDefault();const name=$("cName").value.trim();if(!name)return;
   const old=ed.c&&stu(ed.c)||{};upsert(S.students,{...old,id:ed.c||nid(),name,phone:$("cPhone").value.trim(),since:$("cSince").value,level:$("cLevel").value,hcp:$("cHcp").value.trim(),goals:$("cGoals").value.trim(),junior:$("cJunior").checked,senior:$("cSenior").checked,inactive:$("cInactive").checked,notes:$("cNotes").value.trim()});
@@ -663,8 +667,15 @@ $("pForm").addEventListener("submit",e=>{e.preventDefault();
   if(!ed.p){const amt=r2($("pPayAmt").value);if(amt>0){const d=$("pPayDate").value||p.date;p.pays.push({id:nid(),date:d,amt,method:$("pPayMethod").value,no:nextRcp(d)})}}
   upsert(S.packs,p);close("pSheet");save();toast("Package saved")});
 $("pDel").onclick=()=>{const p=S.packs.find(x=>x.id===ed.p);if(packLessons(p.id).length){toast("Lessons already use this package — move or delete those first");return}
-  if((p.pays||[]).length||p.inv){toast("This package has payments or an invoice, so it is kept for your records");return}
   if(!confirm("Delete this package? This cannot be undone."))return;S.packs=S.packs.filter(x=>x.id!==ed.p);close("pSheet");save()};
+
+/* invoice for a package the client has not bought yet: creates the invoice only, nothing is sold */
+$("pMakeInv").onclick=()=>{
+  const sid=ed.pStudent,it=S.cat.find(x=>x.id===$("pItem").value),size=Math.round(+$("pSize").value)||0,price=r2($("pPrice").value),disc=+$("pDisc").value||0;
+  if(!sid||!(size>0)||!(price>0)){toast("Choose a package and a price first");return}
+  const rec={id:nid(),inv:nextInv(today()),studentId:sid,itemId:it?it.id:"",name:it?it.name:`Custom ${size} lessons`,size,disc,price,issued:today(),due:$("pDue").value||"",pays:[],notes:$("pNotes").value.trim()};
+  S.invs=S.invs||[];S.invs.push(rec);close("pSheet");save();showInvoice("Package",rec,true);
+};
 
 /* receipt */
 function receiptHtml(x){
@@ -704,19 +715,22 @@ function invoiceHtml(kind,ref){
   const tag=ref.void?["VOID","#6b7280"]:x.due<=0?["PAID","#15803d"]:x.paid>0?["PART PAID","#b45309"]:["UNPAID","#b91c1c"];
   return `${bizHead("INVOICE",esc(ref.inv||""))}
    <div style="margin:0 0 8px"><span style="display:inline-block;border:1.5px solid ${tag[1]};color:${tag[1]};border-radius:6px;padding:2px 10px;font:700 12px Inter;letter-spacing:.06em">${tag[0]}</span></div>
-   <table style="margin-bottom:10px"><tr><td style="border:0;padding-left:0"><small>BILL TO</small><br><b>${esc(c.name||"")}</b>${c.phone?`<br>${esc(c.phone)}`:""}</td><td class="a" style="border:0"><small>DATE</small><br><b>${dot(today())}</b></td></tr></table>
+   <table style="margin-bottom:10px"><tr><td style="border:0;padding-left:0"><small>BILL TO</small><br><b>${esc(c.name||"")}</b>${c.phone?`<br>${esc(c.phone)}`:""}</td><td class="a" style="border:0"><small>DATE</small><br><b>${dot(ref.issued||today())}</b>${ref.due?`<br><small>DUE</small><br><b>${dot(ref.due)}</b>`:""}</td></tr></table>
    <table><tr><th>Description</th><th class="a">RM</th></tr><tr><td>${esc(x.what)}</td><td class="a">${x.total.toFixed(2)}</td></tr>${x.paid?`<tr><td>Paid so far</td><td class="a">-${x.paid.toFixed(2)}</td></tr>`:""}</table>
    <div class="net"><span>Amount due</span><span>${rm2(x.due)}</span></div>
    <div style="font-size:12px;margin-top:10px"><b>How to pay</b><br>Bank transfer: ${b.bank?esc(b.bank):"ask us for the bank details"}<br>E-wallet: ${b.ewallet?esc(b.ewallet):"ask us for the e-wallet details"}</div>
    <div class="ft">Thank you for training with ${esc(b.name||"MIY Golf")}. This invoice was generated by computer.</div>`;
 }
-function showInvoice(kind,ref){
+function showInvoice(kind,ref,editable){
   if(!ref.inv){ref.inv=nextInv(today());save()}
   const c=stu(ref.studentId)||{},x=invInfo(kind,ref),b=S.biz;
-  $("vTitle").textContent="Invoice "+ref.inv;$("vForm").innerHTML="";$("vDoc").innerHTML=invoiceHtml(kind,ref);
+  $("vTitle").textContent="Invoice "+ref.inv;
+  $("vForm").innerHTML=editable?`<div class="g"><div class="full"><label for="invDue">Due date</label><input type="date" id="invDue" value="${esc(ref.due||"")}"></div></div>`:"";
+  if(editable)$("invDue").onchange=()=>{ref.due=$("invDue").value;save();$("vDoc").innerHTML=invoiceHtml(kind,ref)};
+  $("vDoc").innerHTML=invoiceHtml(kind,ref);
   $("vActs").innerHTML=`<button class="btn alt" id="vPrint">Print / save PDF</button><button class="btn wa" id="vWa">WhatsApp</button><button class="btn alt sm" data-close2>Close</button>`;
   $("vPrint").onclick=()=>printDoc(invoiceHtml(kind,ref));
-  $("vWa").onclick=()=>wa(c.phone,`Hi ${(c.name||"").split(" ")[0]}, here is invoice ${ref.inv} for ${x.what}. Amount due: ${rm2(x.due)}.${b.bank?"\\nBank: "+b.bank:""}\\n— ${b.name}`);
+  $("vWa").onclick=()=>wa(c.phone,`Hi ${(c.name||"").split(" ")[0]}, here is invoice ${ref.inv} for ${x.what}. Amount due: ${rm2(x.due)}.${ref.due?" Due "+dot(ref.due)+".":""}${b.bank?"\\nBank: "+b.bank:""}\\n— ${b.name}`);
   $("vActs").querySelector("[data-close2]").onclick=()=>close("vSheet");
   open("vSheet");
 }
@@ -823,7 +837,7 @@ const SES_KEY="miySbSes",META_KEY="miyPortalSyncMeta",P="portal_";
 const SY={ses:null,uid:"",meta:{},last:"",busy:false,again:false,timer:null,state:"",at:0,applying:false,errMsg:""};
 const SY_DEF={biz:JSON.stringify(DEF_BIZ),slip:JSON.stringify(DEF_SLIP)};
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
-const LISTS=["students","packs","lessons","cat"];
+const LISTS=["students","packs","lessons","cat","invs"];
 function syLoad(){try{SY.ses=JSON.parse(localStorage.getItem(SES_KEY)||"null");const m=JSON.parse(localStorage.getItem(META_KEY)||"null");if(m){SY.uid=m.uid||"";SY.meta=m.meta||{};SY.last=m.last||"";SY.at=m.at||0}}catch(e){}}
 const syKeep=()=>{try{localStorage.setItem(META_KEY,JSON.stringify({uid:SY.uid,meta:SY.meta,last:SY.last,at:SY.at}))}catch(e){}};
 async function sbAuth(path,body){const r=await fetch(SB_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");return j}
