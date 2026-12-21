@@ -394,7 +394,7 @@ const allPays=()=>[...S.packs.flatMap(p=>(p.pays||[]).map(x=>({...x,kind:"Packag
 /* month numbers: money in = payments received that month by date paid */
 function monthData(k){
   const pays=allPays().filter(x=>inYM(x.date,k)).sort((a,b)=>a.date.localeCompare(b.date));
-  const ls=S.lessons.filter(l=>inYM(l.date,k)&&coached(l));
+  const ls=S.lessons.filter(l=>inYM(l.date,k)&&coached(l)&&!l.void); /* voided lessons do not count */
   const sold=S.packs.filter(p=>inYM(p.date,k));
   const newS=S.students.filter(c=>inYM(startOf(c.id),k));
   const conv=[],direct=[];
