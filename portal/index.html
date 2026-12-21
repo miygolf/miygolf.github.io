@@ -68,7 +68,7 @@ button.pill{cursor:pointer}
 .search{margin:14px max(4vw,16px) 0}
 .empty{margin:20px max(4vw,16px);padding:26px;text-align:center;color:var(--mute);background:var(--card);border-radius:16px;border:1px dashed var(--line)}
 .nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
-.nav button{flex:1;max-width:170px;height:48px;border:0;background:transparent;color:var(--mute);font:600 15px Inter;border-radius:12px;cursor:pointer}
+.nav button{flex:1;max-width:170px;height:48px;border:0;background:transparent;color:var(--mute);font:600 14px Inter;border-radius:12px;cursor:pointer;padding:0 2px}
 .nav button.on{background:var(--bg);color:var(--ink)}
 .fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(76px + env(safe-area-inset-bottom));height:54px;padding:0 22px;border-radius:27px;border:0;background:var(--flag);color:#1d1a08;font:700 16px Inter;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer;z-index:6}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
@@ -152,6 +152,13 @@ textarea{height:auto;min-height:70px;padding:10px}
     <main id="studentList"></main>
   </section>
 
+  <section id="vMoney" class="hide">
+    <div class="box"><h2>By account this month<span id="mnTot"></span></h2><div id="mnAccts"></div></div>
+    <div class="box"><h2>Taken out this month<span id="mnTakeTot"></span></h2><div id="mnTakes"></div></div>
+    <div class="box"><h2>Payments this month<span>tap to change account</span></h2><div id="mnPays"></div></div>
+    <p class="meta" style="margin:10px max(4vw,16px)"><b>Collected</b> = payments received this month into each account. <b>Taken out</b> = money you took for yourself (tap <b>+ Take out</b>). <b>Left</b> = everything collected minus everything taken out, up to the end of this month. Rename or add accounts in Prices.</p>
+  </section>
+
   <section id="vStatement" class="hide">
     <div class="bar"><button class="chip" id="printBtn">Print / save PDF</button><button class="chip" id="slipBtn">Payslip</button><button class="chip" id="waBtn">WhatsApp summary</button><button class="chip" id="csvBtn">Download CSV</button></div>
     <div id="stDoc" class="doc"></div>
@@ -163,6 +170,8 @@ textarea{height:auto;min-height:70px;padding:10px}
     <header class="head"><div class="top"><span>MIY GOLF · Coach portal</span></div><h1 style="margin:10px 0 0;font-size:32px">Prices &amp; settings</h1></header>
     <div class="box"><h2>Packages &amp; prices<button class="chip" id="addItem" style="height:34px">+ Add</button></h2><div id="catList"></div></div>
     <p class="meta" style="margin:8px max(4vw,16px)">Tap a line to change its price, lessons or promo end date. Turning a line off hides it when you sell, but past sales keep the price they were sold at.</p>
+    <div class="box"><h2>Accounts clients pay into<button class="chip" id="addAcct" style="height:34px">+ Add</button></h2><div id="acctList"></div></div>
+    <p class="meta" style="margin:8px max(4vw,16px)">Tap an account to rename it. An account can be deleted only when no payment uses it.</p>
     <form class="box" id="bizForm" style="padding:0 14px 14px"><h2 style="margin:0 -14px 10px">Business details<span>on statements &amp; receipts</span></h2>
       <div class="g">
         <div class="full"><label for="bzName">Business name</label><input id="bzName"></div>
@@ -192,7 +201,7 @@ textarea{height:auto;min-height:70px;padding:10px}
 </div>
 
 <button class="fab" id="fab">+ Lesson</button>
-<nav class="nav"><button class="on" data-tab="Home">Lessons</button><button data-tab="Students">Students</button><button data-tab="Statement">Statement</button><button data-tab="Prices">Prices</button></nav>
+<nav class="nav"><button class="on" data-tab="Home">Lessons</button><button data-tab="Students">Students</button><button data-tab="Money">Money</button><button data-tab="Statement">Statement</button><button data-tab="Prices">Prices</button></nav>
 
 <!-- lesson -->
 <div class="sheet" id="lSheet" role="dialog" aria-modal="true" aria-labelledby="lTitle"><form class="panel" id="lForm">
@@ -208,6 +217,7 @@ textarea{height:auto;min-height:70px;padding:10px}
     <div class="perl"><label for="lFee">Fee (RM)</label><input type="number" id="lFee" step="0.01" min="0" inputmode="decimal"></div>
     <div class="perl"><label for="lPaidOn">Paid on (blank = unpaid)</label><input type="date" id="lPaidOn"></div>
     <div class="full perl"><label for="lMethod">Paid by method</label><select id="lMethod"><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>Card</option><option>Other</option></select></div>
+    <div class="full perl"><label for="lAcct">Paid into</label><select id="lAcct" class="acctSel"></select></div>
     <div class="full perl"><label class="ck"><input type="checkbox" id="lTrial"> Trial lesson (first lesson to try out)</label></div>
     <div class="full pkl"><label for="lUnits">Sessions used from package (2 for a 2-hour lesson)</label><input type="number" id="lUnits" min="0.5" step="0.5" inputmode="decimal"></div>
     <div><label for="lMins">Minutes</label><input type="number" id="lMins" min="15" step="15" inputmode="numeric"></div>
@@ -255,7 +265,7 @@ textarea{height:auto;min-height:70px;padding:10px}
     <div><label for="pPayAmt">Amount (RM)</label><input type="number" id="pPayAmt" step="0.01" min="0" inputmode="decimal"></div>
     <div><label for="pPayDate">Date</label><input type="date" id="pPayDate"></div>
     <div><label for="pPayMethod">Method</label><select id="pPayMethod"><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>Card</option><option>Other</option></select></div>
-  </div><p class="meta">Leave the amount at 0 if they haven't paid yet. You can add part payments later.</p></div>
+  </div><div style="margin-top:8px"><label for="pPayAcct">Paid into</label><select id="pPayAcct" class="acctSel"></select></div><p class="meta">Leave the amount at 0 if they haven't paid yet. You can add part payments later.</p></div>
   <div class="g"><div class="full"><label for="pNotes">Notes</label><input id="pNotes"></div></div>
   <p class="meta" id="pHint"></p>
   <div id="pMore"></div>
@@ -276,6 +286,24 @@ textarea{height:auto;min-height:70px;padding:10px}
   </div>
   <p class="meta" id="iPer"></p>
   <div class="acts"><button type="button" class="btn del" id="iDel">Delete</button><button type="button" class="btn alt" data-close="iSheet">Cancel</button><button type="submit" class="btn">Save</button></div>
+</form></div>
+
+<!-- money taken out -->
+<div class="sheet" id="tSheet" role="dialog" aria-modal="true" aria-labelledby="tTitle"><form class="panel" id="tForm">
+  <h2 id="tTitle">Take out</h2>
+  <p class="meta" style="margin-top:-6px">Money you took from the month's collection, e.g. your own pay.</p>
+  <div class="g">
+    <div><label for="tDate">Date</label><input type="date" id="tDate" required></div>
+    <div><label for="tAmt">Amount (RM)</label><input type="number" id="tAmt" step="0.01" min="0" inputmode="decimal" required></div>
+    <div class="full"><label for="tAcct">From account</label><select id="tAcct" class="acctSel"></select></div>
+    <div class="full"><label for="tNote">Note</label><input id="tNote" placeholder="e.g. my salary for December"></div>
+  </div>
+  <div class="acts"><button type="button" class="btn del" id="tDel">Delete</button><button type="button" class="btn alt" data-close="tSheet">Cancel</button><button type="submit" class="btn">Save</button></div>
+</form></div>
+<div class="sheet" id="aSheet" role="dialog" aria-modal="true" aria-labelledby="aTitle"><form class="panel" id="aForm">
+  <h2 id="aTitle">Account</h2>
+  <div class="g"><div class="full"><label for="aName">Name</label><input id="aName" required placeholder="e.g. Company account (Maybank)"></div></div>
+  <div class="acts"><button type="button" class="btn del" id="aDel">Delete</button><button type="button" class="btn alt" data-close="aSheet">Cancel</button><button type="submit" class="btn">Save</button></div>
 </form></div>
 
 <!-- paper viewer: receipt / payslip -->
@@ -307,8 +335,9 @@ const DEF_CAT=[
 ];
 const DEF_BIZ={name:"MIY GOLF TRADING",person:"",phone:"",reg:"",addr:"",bank:"",warn:14,senior:5};
 const DEF_SLIP={name:"",position:"Golf Coach",basis:"earned",epfAuto:true,epfRate:11,tin:"",epfNo:"",bank:""};
-let S={students:[],packs:[],lessons:[],cat:DEF_CAT,biz:DEF_BIZ,slip:DEF_SLIP,ded:{},seq:{},savedAt:0,backupAt:0};
-let tab="Home",filter="All",sFilter="Active",ed={l:null,c:null,p:null,pStudent:null,i:null};
+const DEF_ACCTS=[{id:"company",name:"Company account"},{id:"personal",name:"Personal account"},{id:"cash",name:"Cash"}];
+let S={students:[],packs:[],lessons:[],cat:DEF_CAT,accounts:DEF_ACCTS,takes:[],biz:DEF_BIZ,slip:DEF_SLIP,ded:{},seq:{},savedAt:0,backupAt:0};
+let tab="Home",filter="All",sFilter="Active",ed={l:null,c:null,p:null,pStudent:null,i:null,t:null,a:null};
 const now=new Date();let ym=[now.getFullYear(),now.getMonth()];
 
 const $=id=>document.getElementById(id);
@@ -372,7 +401,7 @@ const firstLesson=sid=>S.lessons.filter(l=>l.studentId===sid&&counts(l)).sort(by
 const firstPack=sid=>studentPacks(sid)[0];
 const startOf=sid=>{const c=stu(sid);const xs=[c&&c.since,(firstLesson(sid)||{}).date,(firstPack(sid)||{}).date].filter(Boolean).sort();return xs[0]||""};
 const allPays=()=>[...S.packs.flatMap(p=>(p.pays||[]).map(x=>({...x,kind:"Package",ref:p,who:sName(p.studentId),what:`${p.name} (${p.size} lessons)`}))),
-  ...S.lessons.filter(l=>!l.packId&&l.paidOn&&+l.fee&&counts(l)).map(l=>({id:l.id,date:l.paidOn,amt:+l.fee,method:l.method,no:l.rcp,kind:l.trial?"Trial":"Single",ref:l,who:sName(l.studentId),what:`${l.itemName||"Lesson"} on ${dot(l.date)}`+(l.trial?" (trial)":"")}))];
+  ...S.lessons.filter(l=>!l.packId&&l.paidOn&&+l.fee&&counts(l)).map(l=>({id:l.id,date:l.paidOn,amt:+l.fee,method:l.method,acct:l.acct||"",no:l.rcp,kind:l.trial?"Trial":"Single",ref:l,who:sName(l.studentId),what:`${l.itemName||"Lesson"} on ${dot(l.date)}`+(l.trial?" (trial)":"")}))];
 
 /* month numbers: money in = payments received that month by date paid */
 function monthData(k){
@@ -405,13 +434,13 @@ function render(){
   $("hIn").textContent=rm(m.usable);$("hPre").textContent=rm(m.prepaid);$("hConv").textContent=m.conv.length;
   $("hSplit").textContent=m.usable?`${rm(m.uSingle)} single lessons + ${rm(m.uPack)} from packages`:"Paid lessons coached this month";
   $("sL").textContent=m.ls.length;$("sN").textContent=m.newS.length;$("sO").textContent=rm(totalOwed());
-  for(const t of ["Home","Students","Statement","Prices"])$("v"+t).classList.toggle("hide",tab!==t);
+  for(const t of ["Home","Students","Money","Statement","Prices"])$("v"+t).classList.toggle("hide",tab!==t);
   $("mHead").classList.toggle("hide",tab==="Prices");
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   $("fab").classList.toggle("hide",tab==="Statement"||tab==="Prices");
-  $("fab").textContent=tab==="Home"?"+ Lesson":"+ Student";
+  $("fab").textContent=tab==="Home"?"+ Lesson":tab==="Money"?"+ Take out":"+ Student";
   $("saved").textContent=syLabelText();
-  if(tab==="Home")renderHome(m);else if(tab==="Students")renderStudents();else if(tab==="Statement")renderStatement(m);else renderPrices();
+  if(tab==="Home")renderHome(m);else if(tab==="Students")renderStudents();else if(tab==="Money")renderMoney(m);else if(tab==="Statement")renderStatement(m);else renderPrices();
 }
 function alertsHtml(){
   const warn=+S.biz.warn||0,out=[];
@@ -480,7 +509,8 @@ function statementHtml(m){
   ${tr("Lessons coached: package / single / trial",`${m.lPack} / ${m.lSingle} / ${m.lTrial}`)}${m.lNoShow?tr("…of which no-show / late cancel",m.lNoShow):""}
   ${tr("New students",m.newS.length)}${tr("Converted to a package",m.conv.length,"tt")}${tr("Direct package buyers",m.direct.length)}
   ${tr("Still owed by students (today)",rm2(totalOwed()))}</table>
-  <h4>Payments received</h4>${m.pays.length?`<table><tr><th>Date</th><th>Receipt</th><th>Student</th><th>For</th><th class="a">RM</th></tr>${m.pays.map(x=>`<tr><td>${dot(x.date)}</td><td>${esc(x.no||"")}</td><td>${esc(x.who)}</td><td>${esc(x.what)}${x.method?` · ${esc(x.method)}`:""}</td><td class="a">${r2(x.amt).toFixed(2)}</td></tr>`).join("")}<tr class="tt"><td colspan="4">Total</td><td class="a">${r2(m.inTotal).toFixed(2)}</td></tr></table>`:"<p>No payments recorded this month.</p>"}
+  <h4>By account</h4>${(()=>{const d=moneyData(curKey());return `<table><tr><th>Account</th><th class="a">Collected</th><th class="a">Taken out</th><th class="a">Left</th></tr>${d.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="a">${r.inM.toFixed(2)}</td><td class="a">${r.outM.toFixed(2)}</td><td class="a">${r.left.toFixed(2)}</td></tr>`).join("")}<tr class="tt"><td>Total</td><td class="a">${d.inM.toFixed(2)}</td><td class="a">${d.outM.toFixed(2)}</td><td class="a">${d.left.toFixed(2)}</td></tr></table>${d.takes.length?`<table style="margin-top:6px"><tr><th>Date</th><th>Taken out</th><th>From</th><th class="a">RM</th></tr>${d.takes.map(t=>`<tr><td>${dot(t.date)}</td><td>${esc(t.note||"")}</td><td>${esc(acctName(t.acct))}</td><td class="a">${r2(t.amt).toFixed(2)}</td></tr>`).join("")}</table>`:""}`})()}
+  <h4>Payments received</h4>${m.pays.length?`<table><tr><th>Date</th><th>Receipt</th><th>Student</th><th>For</th><th class="a">RM</th></tr>${m.pays.map(x=>`<tr><td>${dot(x.date)}</td><td>${esc(x.no||"")}</td><td>${esc(x.who)}</td><td>${esc(x.what)}${x.method?` · ${esc(x.method)}`:""}${x.acct?` · ${esc(acctName(x.acct))}`:""}</td><td class="a">${r2(x.amt).toFixed(2)}</td></tr>`).join("")}<tr class="tt"><td colspan="4">Total</td><td class="a">${r2(m.inTotal).toFixed(2)}</td></tr></table>`:"<p>No payments recorded this month.</p>"}
   <h4>Packages sold</h4>${m.sold.length?`<table><tr><th>Date</th><th>Student</th><th>Package</th><th class="a">RM</th><th class="a">To pay</th></tr>${m.sold.map(p=>`<tr><td>${dot(p.date)}</td><td>${esc(sName(p.studentId))}</td><td>${esc(p.name)} (${p.size})</td><td class="a">${r2(p.price).toFixed(2)}</td><td class="a">${dueOf(p)>0?r2(dueOf(p)).toFixed(2):"—"}</td></tr>`).join("")}</table>`:"<p>None.</p>"}
   <div class="ft">Generated ${dot(today())} · MIY Golf coach portal</div>`;
 }
@@ -490,7 +520,7 @@ function renderStatement(m){
   $("convList").innerHTML=m.conv.length?m.conv.map(x=>`<div class="card" data-student="${esc(x.c.id)}"><div class="l1"><span class="who">${esc(x.c.name)}</span><span>${rm(x.p.price)}</span></div><div class="meta">${x.first.trial?"Trial":"Single lesson"} ${dot(x.first.date)} → ${esc(x.p.name)} on ${dot(x.p.date)}</div></div>`).join("")
     :`<div class="empty" style="margin:12px">No conversions this month yet.</div>`;
 }
-function renderPrices(){
+function renderPrices(){renderAccts();
   const sorted=S.cat.slice().sort((a,b)=>(a.size-b.size)||a.name.localeCompare(b.name));
   $("catList").innerHTML=sorted.map(it=>{const st=!it.on?"Off":it.until&&it.until<today()?`Promo ended ${dot(it.until)}`:it.until?`Promo until ${dot(it.until)}`:"";
     return `<div class="cat${itemOn(it)?"":" off"}" data-item="${esc(it.id)}"><div><div class="who">${esc(it.name)}</div><div class="meta">${it.size>1?`${it.size} lessons · ${rm(r2(it.price/it.size))} each`:"Single lesson"}${it.months?` · valid ${it.months} months`:""}${st?" · "+st:""}${it.note?" · "+esc(it.note):""}</div></div><div class="amt"><b>${rm(it.price)}</b></div></div>`}).join("")||`<div class="empty">No prices yet.</div>`;
@@ -498,9 +528,44 @@ function renderPrices(){
   $("bkInfo").textContent=S.backupAt?"last "+dot(iso(new Date(S.backupAt))):"none yet";
 }
 
+/* ---- accounts & money taken out ---- */
+const acctName=id=>{const a=S.accounts.find(x=>x.id===id);return a?a.name:"Not set"};
+const acctOpts=sel=>`<option value="">Not set</option>`+S.accounts.map(a=>`<option value="${esc(a.id)}"${a.id===sel?" selected":""}>${esc(a.name)}</option>`).join("");
+function fillAccts(){document.querySelectorAll(".acctSel").forEach(el=>{const v=el.value;el.innerHTML=acctOpts(v);el.value=v})}
+/* the account used for the newest payment, so the next one starts there */
+const lastAcct=()=>{const xs=allPays().filter(x=>x.acct).sort((a,b)=>(a.date||"").localeCompare(b.date||""));return xs.length?xs[xs.length-1].acct:(S.accounts[0]||{}).id||""};
+function moneyData(k){const end=monthEnd(k),pays=allPays(),ids=[...S.accounts.map(a=>a.id),""];
+  const rows=ids.map(id=>{const inM=pays.filter(x=>(x.acct||"")===id&&inYM(x.date,k)).reduce((a,x)=>a+x.amt,0),outM=S.takes.filter(t=>(t.acct||"")===id&&inYM(t.date,k)).reduce((a,t)=>a+(+t.amt||0),0);
+    const inAll=pays.filter(x=>(x.acct||"")===id&&x.date<=end).reduce((a,x)=>a+x.amt,0),outAll=S.takes.filter(t=>(t.acct||"")===id&&t.date<=end).reduce((a,t)=>a+(+t.amt||0),0);
+    return {id,name:acctName(id),inM:r2(inM),outM:r2(outM),left:r2(inAll-outAll)}}).filter(r=>r.id||r.inM||r.outM||r.left);
+  const takes=S.takes.filter(t=>inYM(t.date,k)).sort(byDate);
+  return {rows,takes,inM:r2(rows.reduce((a,r)=>a+r.inM,0)),outM:r2(rows.reduce((a,r)=>a+r.outM,0)),left:r2(rows.reduce((a,r)=>a+r.left,0))}}
+function renderMoney(m){const k=curKey(),d=moneyData(k);
+  $("mnTot").textContent=`${rm(d.inM)} in · ${rm(d.outM)} out`;
+  $("mnAccts").innerHTML=d.rows.map(r=>`<div class="card" style="cursor:default"><div class="l1"><span class="who">${esc(r.name)}</span><b>${rm(r.left)} left</b></div><div class="meta">Collected ${rm(r.inM)} · taken out ${rm(r.outM)} this month</div></div>`).join("")||`<div class="empty" style="margin:12px">No accounts yet.</div>`;
+  $("mnTakeTot").textContent=rm(d.outM);
+  $("mnTakes").innerHTML=d.takes.map(t=>`<div class="row" data-take="${esc(t.id)}"><div class="d"><b>${pad(parse(t.date).getDate())}</b><i>${DAYS[parse(t.date).getDay()]}</i></div><div><div class="who">${esc(t.note||"Taken out")}</div><div class="meta">from ${esc(acctName(t.acct))}</div></div><div class="amt"><b>${rm(t.amt)}</b></div></div>`).join("")||`<div class="empty" style="margin:12px">Nothing taken out this month. Tap <b>+ Take out</b>.</div>`;
+  $("mnPays").innerHTML=m.pays.map(x=>`<div class="card" style="cursor:default"><div class="l1"><span class="who">${esc(x.who)}</span><b>${rm(x.amt)}</b></div><div class="meta">${dot(x.date)} · ${esc(x.what)}${x.method?" · "+esc(x.method):""}</div><select data-pacct="${esc(x.kind==="Package"?x.ref.id+"|"+x.id:"L|"+x.id)}" aria-label="Paid into" style="height:40px;margin-top:6px">${acctOpts(x.acct||"")}</select></div>`).join("")||`<div class="empty" style="margin:12px">No payments this month.</div>`;
+}
+$("mnPays").addEventListener("change",e=>{const el=e.target.closest("[data-pacct]");if(!el)return;const[a,b]=el.dataset.pacct.split("|");
+  if(a==="L"){const l=S.lessons.find(x=>x.id===b);if(l)l.acct=el.value}else{const p=S.packs.find(x=>x.id===a);const y=p&&(p.pays||[]).find(z=>z.id===b);if(y)y.acct=el.value}
+  save();toast("Saved: "+acctName(el.value))});
+$("mnTakes").addEventListener("click",e=>{const r=e.target.closest("[data-take]");if(r)openTake(S.takes.find(x=>x.id===r.dataset.take))});
+function openTake(t){ed.t=t?t.id:null;$("tTitle").textContent=t?"Edit take out":"Take out";$("tDel").classList.toggle("hide",!t);fillAccts();
+  $("tDate").value=t?t.date:(curKey()===today().slice(0,7)?today():monthEnd(curKey()));$("tAmt").value=t?t.amt:"";$("tAcct").value=t?t.acct||"":lastAcct();$("tNote").value=t?t.note||"":"";open("tSheet");if(!t)setTimeout(()=>$("tAmt").focus(),60)}
+$("tForm").addEventListener("submit",e=>{e.preventDefault();const amt=r2($("tAmt").value);if(!(amt>0)){toast("Enter an amount");return}
+  upsert(S.takes,{id:ed.t||nid(),date:$("tDate").value,amt,acct:$("tAcct").value,note:$("tNote").value.trim()});close("tSheet");save();toast("Saved")});
+$("tDel").onclick=()=>{if(!armed($("tDel"),"Delete"))return;S.takes=S.takes.filter(x=>x.id!==ed.t);close("tSheet");save()};
+function renderAccts(){$("acctList").innerHTML=S.accounts.map(a=>`<div class="cat" data-acct="${esc(a.id)}"><div class="who">${esc(a.name)}</div><div class="meta">${allPays().filter(x=>x.acct===a.id).length} payments ›</div></div>`).join("")||`<div class="empty" style="margin:12px">No accounts yet.</div>`}
+$("acctList").addEventListener("click",e=>{const r=e.target.closest("[data-acct]");if(r)openAcct(S.accounts.find(x=>x.id===r.dataset.acct))});
+$("addAcct").onclick=()=>openAcct(null);
+function openAcct(a){ed.a=a?a.id:null;$("aDel").classList.toggle("hide",!a);$("aName").value=a?a.name:"";open("aSheet");setTimeout(()=>$("aName").focus(),60)}
+$("aForm").addEventListener("submit",e=>{e.preventDefault();const name=$("aName").value.trim();if(!name)return;upsert(S.accounts,{id:ed.a||nid(),name});close("aSheet");save();toast("Account saved")});
+$("aDel").onclick=()=>{const id=ed.a;if(allPays().some(x=>x.acct===id)||S.takes.some(t=>t.acct===id)){toast("Payments use this account — move them first");return}if(!armed($("aDel"),"Delete"))return;S.accounts=S.accounts.filter(x=>x.id!==id);close("aSheet");save()};
+
 /* ---- storage ---- */
 function save(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Phone storage full — save a backup")}render();schedSync()}
-function adopt(v){S={...S,...v,biz:{...DEF_BIZ,...(v.biz||{})},slip:{...DEF_SLIP,...(v.slip||{})},ded:v.ded||{},seq:v.seq||{}};
+function adopt(v){S={...S,...v,accounts:Array.isArray(v.accounts)?v.accounts:S.accounts,takes:Array.isArray(v.takes)?v.takes:S.takes,biz:{...DEF_BIZ,...(v.biz||{})},slip:{...DEF_SLIP,...(v.slip||{})},ded:v.ded||{},seq:v.seq||{}};
   /* older saves: one "paid on" date per package becomes a payment */
   S.packs.forEach(p=>{if(!p.pays){p.pays=p.paidOn?[{id:nid(),date:p.paidOn,amt:+p.price||0,method:"",no:nextRcp(p.paidOn)}]:[];delete p.paidOn}});
   /* first Outsource import counted a 2-hour lesson with an adjustment; now the lesson itself uses 2 sessions */
@@ -547,7 +612,7 @@ function openLesson(l,preset){
   $("lDate").value=v.date;$("lTime").value=v.time||"";fillPick(v.studentId);
   const c=stu(v.studentId),prev=!l&&c&&S.lessons.filter(x=>x.studentId===c.id).sort(byDate).pop();
   fillItems(l?v.itemId:(c&&c.junior?"junior1":undefined));
-  $("lFee").value=l?(v.fee??""):"";$("lPaidOn").value=v.paidOn||"";$("lMethod").value=v.method||"Bank transfer";$("lTrial").checked=!!v.trial;$("lStatus").value=v.status||"done";$("lMins").value=v.mins||60;$("lUnits").value=v.units||1;
+  $("lFee").value=l?(v.fee??""):"";$("lPaidOn").value=v.paidOn||"";$("lMethod").value=v.method||"Bank transfer";fillAccts();$("lAcct").value=v.acct||(v.paidOn?"":lastAcct());$("lTrial").checked=!!v.trial;$("lStatus").value=v.status||"done";$("lMins").value=v.mins||60;$("lUnits").value=v.units||1;
   $("lVenue").value=v.venue||(prev&&prev.venue)||"";$("lNotes").value=v.notes||"";$("lHome").value=v.homework||"";
   fillPay(l?(v.packId||""):undefined);if(!l)itemFee();
   const ex=[];
@@ -581,7 +646,7 @@ $("lForm").addEventListener("submit",e=>{e.preventDefault();
   const paidOn=packId?"":$("lPaidOn").value,fee=packId?0:r2($("lFee").value);
   const l={id:ed.l||nid(),studentId:c.id,date:$("lDate").value,time:$("lTime").value,mins:+$("lMins").value||60,units:packId?Math.max(+$("lUnits").value||1,0.5):1,status,packId,
     itemId:packId?"":(it?it.id:""),itemName:packId?"":(it?it.name:"Lesson"),
-    fee,paidOn,method:paidOn?$("lMethod").value:"",rcp:paidOn&&fee?(was&&was.rcp)||nextRcp(paidOn):(was&&was.rcp)||"",trial:packId?false:$("lTrial").checked,
+    fee,paidOn,method:paidOn?$("lMethod").value:"",acct:paidOn?$("lAcct").value:"",rcp:paidOn&&fee?(was&&was.rcp)||nextRcp(paidOn):(was&&was.rcp)||"",trial:packId?false:$("lTrial").checked,
     venue:$("lVenue").value.trim(),notes:$("lNotes").value.trim(),homework:$("lHome").value.trim()};
   upsert(S.lessons,l);close("lSheet");
   const p=packOf(l);save();toast(p?`Saved — ${packLine(p)}`:status==="booked"?"Lesson booked":"Lesson saved");
@@ -620,20 +685,20 @@ function openPack(p,sid){
   const xs=S.cat.filter(it=>+it.size>1&&(itemOn(it)||(p&&p.itemId===it.id)));
   $("pItem").innerHTML=xs.map(it=>`<option value="${esc(it.id)}">${esc(it.name)} — ${rm(it.price)}${it.until?` (until ${dot(it.until)})`:""}</option>`).join("")+`<option value="">Custom package</option>`;
   if(p){$("pItem").value=p.itemId||"";$("pSize").value=p.size;$("pDisc").value=p.disc||"";$("pPrice").value=p.price;$("pDate").value=p.date;$("pExp").value=p.expires||"";$("pNotes").value=p.notes||""}
-  else{const pick=xs.find(it=>c&&c.junior?/junior/i.test(it.name):!/junior/i.test(it.name))||xs[0];$("pItem").value=pick?pick.id:"";$("pDate").value=today();$("pNotes").value="";$("pDisc").value=c&&c.senior?(S.biz.senior||""):"";applyItem();$("pPayDate").value=today();$("pPayAmt").value=$("pPrice").value}
+  else{const pick=xs.find(it=>c&&c.junior?/junior/i.test(it.name):!/junior/i.test(it.name))||xs[0];$("pItem").value=pick?pick.id:"";$("pDate").value=today();$("pNotes").value="";$("pDisc").value=c&&c.senior?(S.biz.senior||""):"";applyItem();$("pPayDate").value=today();$("pPayAmt").value=$("pPrice").value;fillAccts();$("pPayAcct").value=lastAcct()}
   hint();renderPackMore();open("pSheet");
 }
 function renderPackMore(){
   const p=ed.p&&S.packs.find(x=>x.id===ed.p);if(!p){$("pMore").innerHTML="";return}
   const ls=packLessons(p.id);
   $("pMore").innerHTML=`<h3>Payments · ${dueOf(p)>0?`<span class="red">${rm(dueOf(p))} still to pay</span>`:"fully paid"}</h3>
-   ${(p.pays||[]).map(x=>`<div class="li" data-rcp="${esc(x.id)}"><span>${dot(x.date)} · ${esc(x.no)}${x.method?` · ${esc(x.method)}`:""}</span><span><b>${rm(x.amt)}</b> ›</span></div>`).join("")||'<p class="meta">No payment yet.</p>'}
-   <div class="sub"><div class="g3"><div><label for="ppAmt">Amount</label><input type="number" id="ppAmt" step="0.01" min="0" inputmode="decimal" value="${Math.max(dueOf(p),0)}"></div><div><label for="ppDate">Date</label><input type="date" id="ppDate" value="${today()}"></div><div><label for="ppMethod">Method</label><select id="ppMethod">${METHODS.map(m=>`<option>${m}</option>`).join("")}</select></div></div><button type="button" class="btn sm" id="ppAdd" style="margin-top:8px;width:100%">Add payment</button></div>
+   ${(p.pays||[]).map(x=>`<div class="li" data-rcp="${esc(x.id)}"><span>${dot(x.date)} · ${esc(x.no)}${x.method?` · ${esc(x.method)}`:""}${x.acct?` · ${esc(acctName(x.acct))}`:""}</span><span><b>${rm(x.amt)}</b> ›</span></div>`).join("")||'<p class="meta">No payment yet.</p>'}
+   <div class="sub"><div class="g3"><div><label for="ppAmt">Amount</label><input type="number" id="ppAmt" step="0.01" min="0" inputmode="decimal" value="${Math.max(dueOf(p),0)}"></div><div><label for="ppDate">Date</label><input type="date" id="ppDate" value="${today()}"></div><div><label for="ppMethod">Method</label><select id="ppMethod">${METHODS.map(m=>`<option>${m}</option>`).join("")}</select></div></div><div style="margin-top:6px"><label for="ppAcct">Paid into</label><select id="ppAcct">${acctOpts(lastAcct())}</select></div><button type="button" class="btn sm" id="ppAdd" style="margin-top:8px;width:100%">Add payment</button></div>
    <h3>Sessions · ${packLine(p)}</h3>${dotsHtml(p)}
    ${ls.map((l,i)=>`<div class="li" data-pl="${esc(l.id)}"><span>${i+1}. ${dot(l.date)}${l.status!=="done"?` · ${l.status==="booked"?"booked":"no-show"}`:""}</span><span class="meta">${esc(l.venue||"")}</span></div>`).join("")}
    ${(p.adj||[]).map(a=>`<div class="li"><span>${dot(a.date)} · ${a.n>0?"+":""}${a.n} session${Math.abs(a.n)>1?"s":""} · ${esc(a.reason)}</span><span class="meta">adjusted</span></div>`).join("")}
    <div class="sub"><p class="meta" style="margin:0 0 4px">Give a bonus or make-up session, or take one off (e.g. +1 make-up for rain).</p><div class="g"><div><label for="adN">Change (sessions)</label><input type="number" id="adN" step="1" inputmode="numeric" placeholder="+1 or -1"></div><div><label for="adR">Reason</label><input id="adR" placeholder="Rain make-up"></div></div><button type="button" class="btn alt sm" id="adAdd" style="margin-top:8px;width:100%">Save adjustment</button></div>`;
-  $("ppAdd").onclick=()=>{const amt=r2($("ppAmt").value);if(!(amt>0)){toast("Enter an amount");return}const d=$("ppDate").value||today();(p.pays=p.pays||[]).push({id:nid(),date:d,amt,method:$("ppMethod").value,no:nextRcp(d)});save();renderPackMore();toast("Payment added")};
+  $("ppAdd").onclick=()=>{const amt=r2($("ppAmt").value);if(!(amt>0)){toast("Enter an amount");return}const d=$("ppDate").value||today();(p.pays=p.pays||[]).push({id:nid(),date:d,amt,method:$("ppMethod").value,acct:$("ppAcct").value,no:nextRcp(d)});save();renderPackMore();toast("Payment added")};
   $("adAdd").onclick=()=>{const n=Math.round(+$("adN").value);const reason=$("adR").value.trim();if(!n){toast("Enter +1, -1, …");return}if(!reason){toast("Give a reason");return}if(left(p)+n<0){toast("Can't take off more than what's left");return}(p.adj=p.adj||[]).push({date:today(),n,reason});save();renderPackMore()};
 }
 $("pMore").addEventListener("click",e=>{const r=e.target.closest("[data-rcp]");if(r){const p=S.packs.find(x=>x.id===ed.p);showReceipt(allPays().find(x=>x.id===r.dataset.rcp&&x.ref===p))}
@@ -651,7 +716,7 @@ $("pForm").addEventListener("submit",e=>{e.preventDefault();
   const old=ed.p&&S.packs.find(x=>x.id===ed.p)||{};
   if(ed.p&&size+adjOf(old)<used(old)+booked(old)){toast(`${used(old)+booked(old)} sessions already used or booked`);return}
   const p={...old,id:ed.p||nid(),studentId:ed.pStudent,itemId:it?it.id:"",name:it?it.name:(old.name&&!old.itemId?old.name:`Custom ${size} lessons`),size,disc:+$("pDisc").value||0,price:r2($("pPrice").value),date:$("pDate").value,expires:$("pExp").value,notes:$("pNotes").value.trim(),pays:old.pays||[],adj:old.adj||[]};
-  if(!ed.p){const amt=r2($("pPayAmt").value);if(amt>0){const d=$("pPayDate").value||p.date;p.pays.push({id:nid(),date:d,amt,method:$("pPayMethod").value,no:nextRcp(d)})}}
+  if(!ed.p){const amt=r2($("pPayAmt").value);if(amt>0){const d=$("pPayDate").value||p.date;p.pays.push({id:nid(),date:d,amt,method:$("pPayMethod").value,acct:$("pPayAcct").value,no:nextRcp(d)})}}
   upsert(S.packs,p);close("pSheet");save();toast("Package saved")});
 $("pDel").onclick=()=>{const p=S.packs.find(x=>x.id===ed.p);if(packLessons(p.id).length){toast("Lessons already use this package — move or delete those first");return}
   if(!armed($("pDel"),"Delete"))return;S.packs=S.packs.filter(x=>x.id!==ed.p);close("pSheet");save()};
@@ -762,13 +827,13 @@ function importOutsource(v){const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&ty
 $("bkFile").onchange=async()=>{const f=$("bkFile").files[0];if(!f)return;try{const v=JSON.parse(await f.text());
   if(v&&v.app==="miy-outsource"&&Array.isArray(v.lessons)){importOutsource(v);$("bkFile").value="";return}
   if(!Array.isArray(v.students)||!Array.isArray(v.lessons))throw 0;
-  S={students:[],packs:[],lessons:[],cat:DEF_CAT,biz:DEF_BIZ,slip:DEF_SLIP,ded:{},seq:{},savedAt:0,backupAt:0};adopt(v);save();toast("Backup restored")}catch(e){toast("That file isn't a portal or Outsource backup")}$("bkFile").value=""};
+  S={students:[],packs:[],lessons:[],cat:DEF_CAT,accounts:DEF_ACCTS,takes:[],biz:DEF_BIZ,slip:DEF_SLIP,ded:{},seq:{},savedAt:0,backupAt:0};adopt(v);save();toast("Backup restored")}catch(e){toast("That file isn't a portal or Outsource backup")}$("bkFile").value=""};
 
 /* clicks */
 $("prev").onclick=()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];render()};
 $("next").onclick=()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];render()};
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
-$("fab").onclick=()=>tab==="Home"?openLesson(null):openStudent(null);
+$("fab").onclick=()=>tab==="Home"?openLesson(null):tab==="Money"?openTake(null):openStudent(null);
 $("filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){filter=b.dataset.f;render()}});
 $("sFilters").addEventListener("click",e=>{const b=e.target.closest("[data-sf]");if(b){sFilter=b.dataset.sf;render()}});
 $("q").addEventListener("input",renderStudents);
@@ -784,7 +849,7 @@ const SES_KEY="miySbSes",META_KEY="miyPortalSyncMeta",P="portal_";
 const SY={ses:null,uid:"",meta:{},last:"",busy:false,again:false,timer:null,state:"",at:0,applying:false,errMsg:""};
 const SY_DEF={biz:JSON.stringify(DEF_BIZ),slip:JSON.stringify(DEF_SLIP)};
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
-const LISTS=["students","packs","lessons","cat"];
+const LISTS=["students","packs","lessons","cat","accounts","takes"];
 function syLoad(){try{SY.ses=JSON.parse(localStorage.getItem(SES_KEY)||"null");const m=JSON.parse(localStorage.getItem(META_KEY)||"null");if(m){SY.uid=m.uid||"";SY.meta=m.meta||{};SY.last=m.last||"";SY.at=m.at||0}}catch(e){}}
 const syKeep=()=>{try{localStorage.setItem(META_KEY,JSON.stringify({uid:SY.uid,meta:SY.meta,last:SY.last,at:SY.at}))}catch(e){}};
 async function sbAuth(path,body){const r=await fetch(SB_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");return j}
@@ -795,7 +860,7 @@ function syCur(){const r={};for(const c of LISTS)for(const x of S[c])r[c+"/"+x.i
 /* mark what changed on this device since the last sync */
 function syStamp(){const cur=syCur(),init=SY.last==="",now=Date.now(),M=SY.meta;
   for(const k in cur){const h=canon(cur[k]),m=M[k];
-    if(!m){const dflt=(k.startsWith("cfg/")&&JSON.stringify(cur[k])===SY_DEF[k.slice(4)])||(k.startsWith("cat/")&&DEF_CAT.some(x=>canon(x)===h));M[k]={h,u:init||dflt?0:now,d:dflt?0:1,x:0}}
+    if(!m){const dflt=(k.startsWith("cfg/")&&JSON.stringify(cur[k])===SY_DEF[k.slice(4)])||(k.startsWith("cat/")&&DEF_CAT.some(x=>canon(x)===h))||(k.startsWith("accounts/")&&DEF_ACCTS.some(x=>canon(x)===h));M[k]={h,u:init||dflt?0:now,d:dflt?0:1,x:0}}
     else if(m.h!==h||m.x){M[k]={h,u:now,d:1,x:0}}}
   for(const k in M){if(!(k in cur)&&!M[k].x&&!k.startsWith("cfg/")){M[k]={h:"",u:now,d:1,x:1}}}}
 /* take in rows from other devices; the newest edit of each item wins */
