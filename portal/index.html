@@ -352,7 +352,7 @@ const booked=p=>sumU(packLessons(p.id).filter(l=>l.status==="booked"));
 const left=p=>sizeOf(p)-used(p)-booked(p);
 const expired=p=>!!p.expires&&p.expires<today();
 const paidOf=p=>(p.pays||[]).reduce((a,x)=>a+(+x.amt||0),0);
-const dueOf=p=>r2((+p.price||0)-paidOf(p));
+const dueOf=p=>p.void?0:r2((+p.price||0)-paidOf(p));
 const studentPacks=sid=>S.packs.filter(p=>p.studentId===sid).sort(byDate);
 /* the package a new lesson uses: oldest one that still has sessions and hasn't expired */
 const activePack=sid=>studentPacks(sid).find(p=>left(p)>0&&!expired(p));
@@ -365,7 +365,7 @@ const packPaid=(p,d)=>(p.pays||[]).filter(x=>x.date<=d).reduce((a,x)=>a+(+x.amt|
 const packUsable=(p,d)=>Math.min(packValUsed(p,d),packPaid(p,d));
 const monthEnd=k=>{const[y,m]=k.split("-").map(Number);return iso(new Date(y,m,0))};
 const prevEnd=k=>{const[y,m]=k.split("-").map(Number);return iso(new Date(y,m-1,0))};
-const lessonDue=l=>!l.packId&&counts(l)&&+l.fee&&!l.paidOn?+l.fee:0;
+const lessonDue=l=>!l.packId&&counts(l)&&!l.void&&+l.fee&&!l.paidOn?+l.fee:0;
 const owedOf=sid=>S.packs.filter(p=>p.studentId===sid).reduce((a,p)=>a+Math.max(dueOf(p),0),0)+S.lessons.filter(l=>l.studentId===sid&&l.date<=today()).reduce((a,l)=>a+lessonDue(l),0);
 const totalOwed=()=>S.students.reduce((a,c)=>a+owedOf(c.id),0);
 const itemOn=it=>it.on&&!(it.until&&it.until<today());
@@ -553,12 +553,14 @@ function openLesson(l,preset){
   fillPay(l?(v.packId||""):undefined);if(!l)itemFee();
   const ex=[];
   if(l&&!l.packId&&l.paidOn&&+l.fee)ex.push(`<button type="button" class="btn alt sm" id="lRcp">Receipt ${esc(l.rcp||"")}</button>`);
+  if(l&&!l.packId&&!l.paidOn&&!l.void)ex.push(`<button type="button" class="btn alt sm" id="lVoid">Void lesson</button>`);
   if(l&&!l.packId&&lessonDue(l)>0)ex.push(`<button type="button" class="btn alt sm" id="lInv">Invoice</button>`);
   if(l&&(l.notes||l.homework))ex.push(`<button type="button" class="btn wa sm" id="lRep">Send report</button>`);
   if(l&&l.status==="booked")ex.push(`<button type="button" class="btn alt sm" id="lCal">Add to Google Calendar</button><button type="button" class="btn wa sm" id="lRem">Send reminder</button>`);
   $("lExtra").innerHTML=ex.join("");
   if($("lRcp"))$("lRcp").onclick=()=>showReceipt(allPays().find(x=>x.ref===l));
   if($("lInv"))$("lInv").onclick=()=>showInvoice("Lesson",l);
+  if($("lVoid"))$("lVoid").onclick=()=>{if(!confirm("Void this lesson? It will not count as owed. The record is kept."))return;l.void=true;close("lSheet");save();toast("Lesson voided")};
   if($("lRep"))$("lRep").onclick=()=>{const c=stu(l.studentId);wa(c&&c.phone,`Hi ${(c&&c.name||"").split(" ")[0]}, lesson notes from ${dot(l.date)}:\n\nWhat we worked on: ${l.notes||"-"}\n\nHomework / next session: ${l.homework||"-"}\n\n${packOf(l)?`Package: ${packLine(packOf(l))}.\n\n`:""}Coach ${S.biz.person||"Iqbal"}, ${S.biz.name}`)};
   if($("lCal"))$("lCal").onclick=()=>{const st=(l.date+"T"+(l.time||"09:00")).replace(/[-:]/g,"")+"00";const e=new Date(parse(l.date));const[h,mi]=(l.time||"09:00").split(":").map(Number);e.setHours(h,mi+(+l.mins||60));const en=`${iso(e).replace(/-/g,"")}T${pad(e.getHours())}${pad(e.getMinutes())}00`;
     window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Golf lesson — "+sName(l.studentId))}&dates=${st}/${en}&ctz=Asia/Kuala_Lumpur&location=${encodeURIComponent(l.venue||"")}`,"_blank")};
@@ -598,9 +600,9 @@ function openStudent(c){
   $("cJunior").checked=!!(c&&c.junior);$("cSenior").checked=!!(c&&c.senior);$("cInactive").checked=!!(c&&c.inactive);$("cNotes").value=c?c.notes||"":"";
   if(c){
     const ps=studentPacks(c.id).slice().reverse(),ls=S.lessons.filter(l=>l.studentId===c.id).sort(byDate).reverse();
-    $("cExtra").innerHTML=`<h3>Packages</h3>${ps.map(p=>`<div class="pk" data-pack="${esc(p.id)}"><div class="l1" style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.name)}</b><span>${rm(p.price)}</span></div><div class="meta">Bought ${dot(p.date)} · ${packLine(p)}${p.expires?` · use by ${dot(p.expires)}${expired(p)?" (ended)":""}`:""} · ${dueOf(p)>0?`<span class="red">${rm(dueOf(p))} to pay</span>`:"paid"}</div>${dotsHtml(p)}</div>`).join("")||'<p class="meta">No packages yet.</p>'}
+    $("cExtra").innerHTML=`<h3>Packages</h3>${ps.map(p=>`<div class="pk" data-pack="${esc(p.id)}"><div class="l1" style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.name)}</b><span>${rm(p.price)}</span></div><div class="meta">Bought ${dot(p.date)} · ${packLine(p)}${p.expires?` · use by ${dot(p.expires)}${expired(p)?" (ended)":""}`:""} · ${p.void?"VOID":dueOf(p)>0?`<span class="red">${rm(dueOf(p))} to pay</span>`:"paid"}</div>${dotsHtml(p)}</div>`).join("")||'<p class="meta">No packages yet.</p>'}
       <div class="acts" style="margin-top:4px"><button type="button" class="btn" id="cSell">Sell package</button><button type="button" class="btn alt" id="cLesson">+ Lesson</button>${c.phone?`<button type="button" class="btn wa sm" id="cWa">WhatsApp</button>`:""}</div>
-      <h3>Lessons (${ls.filter(coached).length})</h3>${ls.slice(0,40).map(l=>`<div class="li" data-lesson="${esc(l.id)}"><span>${dot(l.date)} · ${l.packId?"Package":l.trial?"Trial":esc(l.itemName||"Single")}${l.status!=="done"?` · ${({booked:"booked",noshow:"no-show",cancelled:"cancelled"})[l.status]}`:""}${l.notes?`<br><span class="meta">${esc(l.notes)}</span>`:""}</span><span class="meta">${lessonDue(l)?`<span class="red">${rm(l.fee)} unpaid</span>`:!l.packId&&+l.fee?rm(l.fee):""}</span></div>`).join("")||'<p class="meta">None yet.</p>'}`;
+      <h3>Lessons (${ls.filter(coached).length})</h3>${ls.slice(0,40).map(l=>`<div class="li" data-lesson="${esc(l.id)}"><span>${dot(l.date)} · ${l.packId?"Package":l.trial?"Trial":esc(l.itemName||"Single")}${l.void?" · VOID":""}${l.status!=="done"?` · ${({booked:"booked",noshow:"no-show",cancelled:"cancelled"})[l.status]}`:""}${l.notes?`<br><span class="meta">${esc(l.notes)}</span>`:""}</span><span class="meta">${lessonDue(l)?`<span class="red">${rm(l.fee)} unpaid</span>`:!l.packId&&+l.fee?rm(l.fee):""}</span></div>`).join("")||'<p class="meta">None yet.</p>'}`;
     $("cSell").onclick=()=>{const sen=$("cSenior").checked;close("cSheet");openPack(null,c.id,sen)};
     $("cLesson").onclick=()=>{close("cSheet");openLesson(null,c.id)};
     if($("cWa"))$("cWa").onclick=()=>wa(c.phone,`Hi ${c.name.split(" ")[0]}, `);
@@ -632,12 +634,14 @@ function renderPackMore(){
   $("pMore").innerHTML=`<h3>Payments · ${dueOf(p)>0?`<span class="red">${rm(dueOf(p))} still to pay</span>`:"fully paid"}</h3>
    ${(p.pays||[]).map(x=>`<div class="li" data-rcp="${esc(x.id)}"><span>${dot(x.date)} · ${esc(x.no)}${x.method?` · ${esc(x.method)}`:""}</span><span><b>${rm(x.amt)}</b> ›</span></div>`).join("")||'<p class="meta">No payment yet.</p>'}
    ${dueOf(p)>0?`<button type="button" class="btn alt sm" id="pInv" style="margin:0 0 10px">Invoice</button>`:""}
+   ${p.void?'<p class="meta" style="margin:0 0 10px">This package is void. It owes nothing and is kept for your records.</p>':(p.pays||[]).length?'':'<button type="button" class="btn alt sm" id="pVoid" style="margin:0 0 10px">Void package</button>'}
    <div class="sub"><div class="g3"><div><label for="ppAmt">Amount</label><input type="number" id="ppAmt" step="0.01" min="0" inputmode="decimal" value="${Math.max(dueOf(p),0)}"></div><div><label for="ppDate">Date</label><input type="date" id="ppDate" value="${today()}"></div><div><label for="ppMethod">Method</label><select id="ppMethod">${METHODS.map(m=>`<option>${m}</option>`).join("")}</select></div></div><button type="button" class="btn sm" id="ppAdd" style="margin-top:8px;width:100%">Add payment</button></div>
    <h3>Sessions · ${packLine(p)}</h3>${dotsHtml(p)}
    ${ls.map((l,i)=>`<div class="li" data-pl="${esc(l.id)}"><span>${i+1}. ${dot(l.date)}${l.status!=="done"?` · ${l.status==="booked"?"booked":"no-show"}`:""}</span><span class="meta">${esc(l.venue||"")}</span></div>`).join("")}
    ${(p.adj||[]).map(a=>`<div class="li"><span>${dot(a.date)} · ${a.n>0?"+":""}${a.n} session${Math.abs(a.n)>1?"s":""} · ${esc(a.reason)}</span><span class="meta">adjusted</span></div>`).join("")}
    <div class="sub"><p class="meta" style="margin:0 0 4px">Give a bonus or make-up session, or take one off (e.g. +1 make-up for rain).</p><div class="g"><div><label for="adN">Change (sessions)</label><input type="number" id="adN" step="1" inputmode="numeric" placeholder="+1 or -1"></div><div><label for="adR">Reason</label><input id="adR" placeholder="Rain make-up"></div></div><button type="button" class="btn alt sm" id="adAdd" style="margin-top:8px;width:100%">Save adjustment</button></div>`;
   if($("pInv"))$("pInv").onclick=()=>showInvoice("Package",p);
+  if($("pVoid"))$("pVoid").onclick=()=>{if(!confirm("Void this package? It will not count as owed. The record is kept."))return;p.void=true;close("pSheet");save();toast("Package voided")};
   $("ppAdd").onclick=()=>{const amt=r2($("ppAmt").value);if(!(amt>0)){toast("Enter an amount");return}const d=$("ppDate").value||today();(p.pays=p.pays||[]).push({id:nid(),date:d,amt,method:$("ppMethod").value,no:nextRcp(d)});save();renderPackMore();toast("Payment added")};
   $("adAdd").onclick=()=>{const n=Math.round(+$("adN").value);const reason=$("adR").value.trim();if(!n){toast("Enter +1, -1, …");return}if(!reason){toast("Give a reason");return}if(left(p)+n<0){toast("Can't take off more than what's left");return}(p.adj=p.adj||[]).push({date:today(),n,reason});save();renderPackMore()};
 }
@@ -697,7 +701,7 @@ function invInfo(kind,ref){
 }
 function invoiceHtml(kind,ref){
   const c=stu(ref.studentId)||{},b=S.biz,x=invInfo(kind,ref);
-  const tag=x.due<=0?["PAID","#15803d"]:x.paid>0?["PART PAID","#b45309"]:["UNPAID","#b91c1c"];
+  const tag=ref.void?["VOID","#6b7280"]:x.due<=0?["PAID","#15803d"]:x.paid>0?["PART PAID","#b45309"]:["UNPAID","#b91c1c"];
   return `${bizHead("INVOICE",esc(ref.inv||""))}
    <div style="margin:0 0 8px"><span style="display:inline-block;border:1.5px solid ${tag[1]};color:${tag[1]};border-radius:6px;padding:2px 10px;font:700 12px Inter;letter-spacing:.06em">${tag[0]}</span></div>
    <table style="margin-bottom:10px"><tr><td style="border:0;padding-left:0"><small>BILL TO</small><br><b>${esc(c.name||"")}</b>${c.phone?`<br>${esc(c.phone)}`:""}</td><td class="a" style="border:0"><small>DATE</small><br><b>${dot(today())}</b></td></tr></table>
