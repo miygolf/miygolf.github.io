@@ -603,7 +603,7 @@ function openStudent(c){
   if(c){
     const ps=studentPacks(c.id).slice().reverse(),ls=S.lessons.filter(l=>l.studentId===c.id).sort(byDate).reverse();
     $("cExtra").innerHTML=`<h3>Packages</h3>${ps.map(p=>`<div class="pk" data-pack="${esc(p.id)}"><div class="l1" style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.name)}</b><span>${rm(p.price)}</span></div><div class="meta">Bought ${dot(p.date)} · ${packLine(p)}${p.expires?` · use by ${dot(p.expires)}${expired(p)?" (ended)":""}`:""} · ${p.void?"VOID":dueOf(p)>0?`<span class="red">${rm(dueOf(p))} to pay</span>`:"paid"}</div>${dotsHtml(p)}</div>`).join("")||'<p class="meta">No packages yet.</p>'}
-      ${(S.invs||[]).filter(i=>i.studentId===c.id).map(i=>`<div class="pk" data-inv="${esc(i.id)}"><div class="l1" style="display:flex;justify-content:space-between;gap:8px"><b>Invoice ${esc(i.inv)} · ${esc(i.name)}</b><span>${rm(i.price)}</span></div><div class="meta">${dueOf(i)<=0?"Paid in full":i.due?`Due ${dot(i.due)}`:"No due date yet"} · tap to view</div></div>`).join("")}
+      ${(S.invs||[]).filter(i=>i.studentId===c.id).map(i=>`<div class="pk" data-inv="${esc(i.id)}"><div class="l1" style="display:flex;justify-content:space-between;gap:8px"><b>Invoice ${esc(i.inv)} · ${esc(i.name)}</b><span>${rm(i.price)}</span></div><div class="meta">${dueOf(invPack(i))<=0?"Paid in full":i.due?`Due ${dot(i.due)}`:"No due date yet"} · tap to view</div></div>`).join("")}
       <div class="acts" style="margin-top:4px"><button type="button" class="btn" id="cSell">Sell package</button><button type="button" class="btn alt" id="cLesson">+ Lesson</button>${c.phone?`<button type="button" class="btn wa sm" id="cWa">WhatsApp</button>`:""}</div>
       <h3>Lessons (${ls.filter(coached).length})</h3>${ls.slice(0,40).map(l=>`<div class="li" data-lesson="${esc(l.id)}"><span>${dot(l.date)} · ${l.packId?"Package":l.trial?"Trial":esc(l.itemName||"Single")}${l.void?" · VOID":""}${l.status!=="done"?` · ${({booked:"booked",noshow:"no-show",cancelled:"cancelled"})[l.status]}`:""}${l.notes?`<br><span class="meta">${esc(l.notes)}</span>`:""}</span><span class="meta">${lessonDue(l)?`<span class="red">${rm(l.fee)} unpaid</span>`:!l.packId&&+l.fee?rm(l.fee):""}</span></div>`).join("")||'<p class="meta">None yet.</p>'}`;
     $("cSell").onclick=()=>{const sen=$("cSenior").checked;close("cSheet");openPack(null,c.id,sen)};
@@ -705,13 +705,19 @@ function showReceipt(x){
 
 /* invoice for a package or a single lesson that is still owed */
 const nextInv=date=>{const y=(date||today()).slice(0,4);S.seq["INV"+y]=(S.seq["INV"+y]||0)+1;return `INV-${y}-${String(S.seq["INV"+y]).padStart(3,"0")}`};
+const invPack=rec=>rec.packId?(S.packs.find(p=>p.id===rec.packId)||rec):rec;
+function ensurePack(rec){
+  if(rec.packId){const p=S.packs.find(x=>x.id===rec.packId);if(p)return p}
+  const p={id:nid(),studentId:rec.studentId,itemId:rec.itemId||"",name:rec.name,size:rec.size,disc:rec.disc||0,price:rec.price,date:rec.issued||today(),expires:"",notes:rec.notes||"",pays:[],adj:[],fromInvoice:rec.inv};
+  S.packs.push(p);rec.packId=p.id;return p;
+}
 function invInfo(kind,ref){
   return kind==="Package"
     ? {what:`${ref.name} — ${ref.size} lessons${ref.disc?` (${ref.disc}% off)`:""}`,total:r2(ref.price),paid:r2(paidOf(ref)),due:dueOf(ref)}
     : {what:`${ref.itemName||"Lesson"} on ${dot(ref.date)}${ref.trial?" (trial)":""}`,total:r2(ref.fee),paid:0,due:lessonDue(ref)};
 }
 function invoiceHtml(kind,ref){
-  const c=stu(ref.studentId)||{},b=S.biz,x=invInfo(kind,ref);
+  const c=stu(ref.studentId)||{},b=S.biz,x=invInfo(kind,invPack(ref));
   const tag=ref.void?["VOID","#6b7280"]:x.due<=0?["PAID","#15803d"]:x.paid>0?["PART PAID","#b45309"]:["UNPAID","#b91c1c"];
   return `${bizHead("INVOICE",esc(ref.inv||""))}
    <div style="margin:0 0 8px"><span style="display:inline-block;border:1.5px solid ${tag[1]};color:${tag[1]};border-radius:6px;padding:2px 10px;font:700 12px Inter;letter-spacing:.06em">${tag[0]}</span></div>
@@ -723,19 +729,21 @@ function invoiceHtml(kind,ref){
 }
 function showInvoice(kind,ref,editable){
   if(!ref.inv){ref.inv=nextInv(today());save()}
-  const c=stu(ref.studentId)||{},x=invInfo(kind,ref),b=S.biz;
+  const c=stu(ref.studentId)||{},x=invInfo(kind,invPack(ref)),b=S.biz;
   $("vTitle").textContent="Invoice "+ref.inv;
   $("vForm").innerHTML=editable?`<div class="g"><div class="full"><label for="invDue">Due date</label><input type="date" id="invDue" value="${esc(ref.due||"")}"></div></div>`:"";
   if(editable)$("invDue").onchange=()=>{ref.due=$("invDue").value;save();$("vDoc").innerHTML=invoiceHtml(kind,ref)};
-  if(editable&&dueOf(ref)>0){
-    $("vForm").insertAdjacentHTML("beforeend",`<h3>Receive payment</h3><div class="g"><div><label for="rcAmt">Amount (RM)</label><input type="number" id="rcAmt" step="0.01" min="0" inputmode="decimal" value="${Math.max(dueOf(ref),0)}"></div><div><label for="rcDate">Date</label><input type="date" id="rcDate" value="${today()}"></div><div><label for="rcMethod">Method</label><select id="rcMethod">${METHODS.map(m=>`<option>${m}</option>`).join("")}</select></div></div><button type="button" class="btn" id="rcAdd" style="width:100%;margin-top:8px">Receive payment</button>`);
-    $("rcAdd").onclick=()=>{const amt=r2($("rcAmt").value);if(!(amt>0)){toast("Enter an amount");return}const d=$("rcDate").value||today();(ref.pays=ref.pays||[]).push({id:nid(),date:d,amt,method:$("rcMethod").value,no:nextRcp(d)});save();showInvoice(kind,ref,true);toast("Payment received")};
+  if(editable&&dueOf(invPack(ref))>0){
+    $("vForm").insertAdjacentHTML("beforeend",`<h3>Receive payment</h3><div class="g"><div><label for="rcAmt">Amount (RM)</label><input type="number" id="rcAmt" step="0.01" min="0" inputmode="decimal" value="${Math.max(dueOf(invPack(ref)),0)}"></div><div><label for="rcDate">Date</label><input type="date" id="rcDate" value="${today()}"></div><div><label for="rcMethod">Method</label><select id="rcMethod">${METHODS.map(m=>`<option>${m}</option>`).join("")}</select></div></div><button type="button" class="btn" id="rcAdd" style="width:100%;margin-top:8px">Receive payment</button>`);
+    $("rcAdd").onclick=()=>{const amt=r2($("rcAmt").value);if(!(amt>0)){toast("Enter an amount");return}const d=$("rcDate").value||today();ensurePack(ref).pays.push({id:nid(),date:d,amt,method:$("rcMethod").value,no:nextRcp(d)});save();showInvoice(kind,ref,true);toast("Payment received")};
   }
   $("vDoc").innerHTML=invoiceHtml(kind,ref);
   $("vActs").innerHTML=`<button class="btn alt" id="vPrint">Print / save PDF</button><button class="btn wa" id="vWa">WhatsApp</button><button class="btn alt sm" data-close2>Close</button>`;
   $("vPrint").onclick=()=>printDoc(invoiceHtml(kind,ref));
   $("vWa").onclick=()=>wa(c.phone,`Hi ${(c.name||"").split(" ")[0]}, here is invoice ${ref.inv} for ${x.what}. Amount due: ${rm2(x.due)}.${ref.due?" Due "+dot(ref.due)+".":""}${b.bank?"\\nBank: "+b.bank:""}\\n— ${b.name}`);
   $("vActs").querySelector("[data-close2]").onclick=()=>close("vSheet");
+  const lastPay=editable&&(invPack(ref).pays||[]).slice(-1)[0];
+  if(lastPay){$("vActs").insertAdjacentHTML("afterbegin",`<button class="btn alt sm" id="vRcp">Receipt ${esc(lastPay.no)}</button>`);$("vRcp").onclick=()=>showReceipt(allPays().find(x=>x.id===lastPay.id))}
   open("vSheet");
 }
 
