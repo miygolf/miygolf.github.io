@@ -22,6 +22,7 @@
    (receipt numbers, payslip). Same look as Outsource: fairway green, white cards, flag yellow. */
 :root{color-scheme:light dark;--bg:light-dark(#eef2ee,#0b1410);--card:light-dark(#fff,#13201a);--ink:light-dark(#0e1a14,#e8efe9);--mute:light-dark(#5d6d64,#93a59a);--line:light-dark(#dfe6e0,#24352c);--green:#0d3b2c;--flag:#f2c230;--red:light-dark(#c63d2f,#ff7a6b);--unp:light-dark(#ffe1dc,#4d1f1a);--paid:light-dark(#d3f2df,#163f2a);--pk:light-dark(#efe7ff,#2d2347);--tr:light-dark(#fff1c7,#4a3d12);--bk:light-dark(#dbe8ff,#1c2f52)}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Barlow Semi Condensed",Inter,sans-serif}
 .wrap{max-width:720px;margin:0 auto;padding-bottom:150px}
@@ -183,7 +184,7 @@ textarea{height:auto;min-height:70px;padding:10px}
         <div class="full"><label for="bzPerson">Coach name</label><input id="bzPerson"></div>
         <div><label for="bzPhone">Phone</label><input id="bzPhone" inputmode="tel"></div>
         <div><label for="bzReg">SSM no.</label><input id="bzReg"></div>
-        <div class="full"><label for="bzAddr">Address</label><input id="bzAddr"></div>
+        <div class="full"><label for="bzAddr">Address (one line per row, 4–5 rows)</label><textarea id="bzAddr" rows="5" placeholder="Casa Indah 2 Condominium&#10;Persiaran Surian, Tropicana Indah&#10;47810 Petaling Jaya&#10;Selangor"></textarea></div>
         <div class="full"><label for="bzBank">Bank details (on receipts)</label><input id="bzBank" placeholder="e.g. Maybank 1234 5678 9012 · MIY GOLF TRADING"></div>
         <div class="full"><label for="bzEwallet">E-wallet details (on invoices)</label><input id="bzEwallet" placeholder="e.g. TNG / DuitNow 012-345 6789 · MIY GOLF"></div>
         <div><label for="bzWarn">Warn when a package ends within (days)</label><input id="bzWarn" type="number" min="0" step="1" inputmode="numeric"></div>
@@ -483,7 +484,8 @@ function studentCard(c){
   const tags=[c.level,c.hcp?"HCP "+c.hcp:"",c.junior?"Junior":"",c.senior?"Senior":""].filter(Boolean).map(esc).join(" · ");
   return `<div class="card" data-student="${esc(c.id)}"><div class="l1"><span class="who">${esc(c.name)}</span>${ow?`<span class="red">${rm(ow)} owed</span>`:""}</div>${pk}<div class="meta">${next?"Next "+dot(next.date)+" · ":""}${last?"Last lesson "+dot(last.date):"No lessons yet"}${tags?" · "+tags:""}</div></div>`;
 }
-function bizHead(title,sub){const b=S.biz;return `<div class="dh"><div><b>${esc(b.name||"MIY GOLF")}</b>${b.reg?`<div>SSM ${esc(b.reg)}</div>`:""}${b.addr?`<div>${esc(b.addr)}</div>`:""}${b.person?`<div>${esc(b.person)}</div>`:""}${b.phone?`<div>${esc(b.phone)}</div>`:""}</div><div><div class="k">${title}</div><div style="text-align:right">${sub}</div></div></div>`}
+const addrHtml=a=>String(a||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>`<div>${esc(x)}</div>`).join("");
+function bizHead(title,sub){const b=S.biz;return `<div class="dh"><div><b>${esc(b.name||"MIY GOLF")}</b>${b.reg?`<div>SSM ${esc(b.reg)}</div>`:""}${addrHtml(b.addr)}${b.person?`<div>${esc(b.person)}</div>`:""}${b.phone?`<div>${esc(b.phone)}</div>`:""}</div><div><div class="k">${title}</div><div style="text-align:right">${sub}</div></div></div>`}
 function statementHtml(m){
   const title=`${MONTHS[ym[1]]} ${ym[0]}`;
   const tr=(a,v,cls="")=>`<tr class="${cls}"><td>${a}</td><td class="a">${v}</td></tr>`;
@@ -558,7 +560,7 @@ function pdfFromJpegs(pages){
 }
 async function makePdf(html){
   await loadH2c();
-  const host=document.createElement("div");host.className="doc";host.style.cssText="position:fixed;left:-10000px;top:0;width:760px;padding:36px 40px;box-sizing:border-box;box-shadow:none;border-radius:0";host.innerHTML=html;document.body.appendChild(host);
+  const host=document.createElement("div");host.className="doc";host.style.cssText="-webkit-text-size-adjust:100%;text-size-adjust:100%;position:fixed;left:-10000px;top:0;width:760px;padding:36px 40px;box-sizing:border-box;box-shadow:none;border-radius:0";host.innerHTML=html;document.body.appendChild(host);
   try{
     await Promise.all([...host.querySelectorAll("img")].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));
     const cv=await html2canvas(host,{scale:2,backgroundColor:"#ffffff",useCORS:true});
@@ -753,7 +755,7 @@ function fmDoc(o){
   const line=o.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${l.d}</td><td class="a">${l.u}</td><td class="a">${l.p.toFixed(2)}</td><td class="a">${l.disc?l.disc.toFixed(2):"-"}</td><td class="a">${l.a.toFixed(2)}</td></tr>`).join("");
   const det=o.det.map(([k,v])=>`<tr><td>${k}:</td><td>${v}</td></tr>`).join("");
   const pay=[b.bank?`Bank transfer: ${esc(b.bank)}`:"",b.ewallet?`E-wallet: ${esc(b.ewallet)}`:""].filter(Boolean).join("<br>");
-  return `<div class="fmwrap"><div class="top"><img src="icons/icon-192.png" alt="MIY Golf"><div class="r"><div class="k">${o.title}</div><b>${esc(b.name||"MIY GOLF")}</b>${b.reg?`<div>${esc(b.reg)}</div>`:""}${b.addr?`<div>${esc(b.addr)}</div>`:""}${b.phone?`<div>${esc(b.phone)}</div>`:""}</div></div>
+  return `<div class="fmwrap"><div class="top"><img src="icons/icon-192.png" alt="MIY Golf"><div class="r"><div class="k">${o.title}</div><b>${esc(b.name||"MIY GOLF")}</b>${b.reg?`<div>${esc(b.reg)}</div>`:""}${addrHtml(b.addr)}${b.phone?`<div>${esc(b.phone)}</div>`:""}</div></div>
    <div class="two"><div><h5>${o.toLabel}</h5><div>${esc(c.name||"")}</div>${c.phone?`<div>${esc(c.phone)}</div>`:""}</div><div><h5>Details:</h5><table class="dt">${det}</table></div></div>
    <div class="ttl">${o.heading}</div>
    <table class="ln"><tr><th>No</th><th>Description</th><th class="a">Unit</th><th class="a">Price</th><th class="a">Discount</th><th class="a">Amount</th></tr>${line}</table>
@@ -881,7 +883,7 @@ $("iForm").addEventListener("submit",e=>{e.preventDefault();
 $("iDel").onclick=()=>{if(!confirm("Delete this price item? This cannot be undone."))return;S.cat=S.cat.filter(x=>x.id!==ed.i);close("iSheet");save()};
 $("addItem").onclick=()=>openItem(null);
 $("catList").addEventListener("click",e=>{const r=e.target.closest("[data-item]");if(r)openItem(S.cat.find(x=>x.id===r.dataset.item))});
-$("bizForm").addEventListener("submit",e=>{e.preventDefault();S.biz={...S.biz,name:$("bzName").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),reg:$("bzReg").value.trim(),addr:$("bzAddr").value.trim(),bank:$("bzBank").value.trim(),ewallet:$("bzEwallet").value.trim(),warn:+$("bzWarn").value||0,senior:+$("bzSenior").value||0};save();toast("Details saved")});
+$("bizForm").addEventListener("submit",e=>{e.preventDefault();S.biz={...S.biz,name:$("bzName").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),reg:$("bzReg").value.trim(),addr:$("bzAddr").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).join("\n"),bank:$("bzBank").value.trim(),ewallet:$("bzEwallet").value.trim(),warn:+$("bzWarn").value||0,senior:+$("bzSenior").value||0};save();toast("Details saved")});
 
 /* statement actions */
 $("printBtn").onclick=()=>printDoc(statementHtml(monthData(curKey())),"Statement-"+curKey());
