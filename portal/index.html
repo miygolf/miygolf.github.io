@@ -533,7 +533,63 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>close(b.datas
 document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s)close(s.id)}));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".sheet.open").forEach(s=>close(s.id))});
 function armed(btn,label){if(btn._arm&&Date.now()-btn._arm<3000){btn._arm=0;btn.textContent=label;return true}btn._arm=Date.now();btn.textContent="Tap again to delete";setTimeout(()=>{btn.textContent=label},3000);return false}
-function printDoc(html){$("printArea").innerHTML=`<div class="doc">${html}</div>`;window.print()}
+/* iPhone/iPad home-screen apps cannot print: make a real PDF and open the share sheet instead */
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function loadH2c(){return window.html2canvas?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement("script");e.src="vendor/html2canvas.min.js";e.onload=ok;e.onerror=()=>no(new Error("load"));document.head.appendChild(e)})}
+/* minimal PDF: one JPEG per A4 page */
+function pdfFromJpegs(pages){
+  const W=595.28,H=841.89,enc=new TextEncoder(),parts=[],off=[];let len=0;
+  const put=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(n,body)=>{off[n]=len;put(`${n} 0 obj\n`);body();put("\nendobj\n")};
+  put("%PDF-1.4\n");
+  const kids=pages.map((_,i)=>3+i*3);
+  obj(1,()=>put("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2,()=>put(`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${pages.length} >>`));
+  pages.forEach((p,i)=>{const n=3+i*3,h=W*p.h/p.w;
+    obj(n,()=>put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${n+2} 0 R >> >> /Contents ${n+1} 0 R >>`));
+    const c=`q ${W} 0 0 ${h.toFixed(2)} 0 ${(H-h).toFixed(2)} cm /Im0 Do Q`;
+    obj(n+1,()=>put(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`));
+    obj(n+2,()=>{put(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`);put(p.bytes);put("\nendstream")})});
+  const total=3+pages.length*3,xr=len;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for(let i=1;i<total;i++)put(String(off[i]).padStart(10,"0")+" 00000 n \n");
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts,{type:"application/pdf"});
+}
+async function makePdf(html){
+  await loadH2c();
+  const host=document.createElement("div");host.className="doc";host.style.cssText="position:fixed;left:-10000px;top:0;width:760px;padding:36px 40px;box-sizing:border-box;box-shadow:none;border-radius:0";host.innerHTML=html;document.body.appendChild(host);
+  try{
+    await Promise.all([...host.querySelectorAll("img")].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));
+    const cv=await html2canvas(host,{scale:2,backgroundColor:"#ffffff",useCORS:true});
+    const ph=Math.floor(cv.width*841.89/595.28),pages=[];
+    for(let y=0;y<cv.height||!pages.length;y+=ph){
+      const h=Math.min(ph,cv.height-y),pc=document.createElement("canvas");pc.width=cv.width;pc.height=h;
+      const g=pc.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,pc.width,h);g.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      const b64=pc.toDataURL("image/jpeg",.92).split(",")[1],bin=atob(b64),bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      pages.push({w:pc.width,h,bytes});
+    }
+    return pdfFromJpegs(pages);
+  }finally{host.remove()}
+}
+function pdfBar(file,url){
+  let bar=$("pdfBar");if(!bar){bar=document.createElement("div");bar.id="pdfBar";bar.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#0d3b2c;color:#fff;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center";document.body.appendChild(bar)}
+  bar.innerHTML=`<span style="flex:1;font-size:14px">${esc(file.name)} ready</span><button class="btn" id="pdfShare">Share / save</button><button class="btn alt sm" id="pdfX">Close</button>`;
+  $("pdfShare").onclick=()=>navigator.share({files:[file],title:file.name}).catch(e=>{if(e&&e.name!=="AbortError")window.open(url,"_blank")});
+  $("pdfX").onclick=()=>bar.remove();
+}
+async function printDoc(html,name){
+  if(!isIOS){$("printArea").innerHTML=`<div class="doc">${html}</div>`;window.print();return}
+  toast("Making PDF…");
+  try{
+    const blob=await makePdf(html),file=new File([blob],(name||"MIY-document").replace(/[^\w.-]+/g,"-")+".pdf",{type:"application/pdf"}),url=URL.createObjectURL(blob);
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:file.name});return}catch(e){if(e&&e.name==="AbortError")return}
+      pdfBar(file,url)}   /* the share sheet needs a fresh tap after a slow PDF: show a Share button */
+    else window.open(url,"_blank");
+  }catch(e){toast("Could not make the PDF")}
+}
 
 /* lesson form */
 const singles=()=>S.cat.filter(it=>+it.size===1);
@@ -726,7 +782,7 @@ function showReceipt(x){
   $("vTitle").textContent="Receipt "+(x.no||"");$("vForm").innerHTML="";$("vDoc").innerHTML=receiptHtml(x);
   const c=stu(x.ref.studentId)||{};
   $("vActs").innerHTML=`<button class="btn alt" id="vPrint">Print / save PDF</button><button class="btn wa" id="vWa">WhatsApp</button><button class="btn alt sm" data-close2>Close</button>`;
-  $("vPrint").onclick=()=>printDoc(receiptHtml(x));
+  $("vPrint").onclick=()=>printDoc(receiptHtml(x),x.no||"Receipt");
   $("vWa").onclick=()=>wa(c.phone,`Hi ${(c.name||"").split(" ")[0]}, thank you! Received ${rm2(x.amt)} on ${dot(x.date)} for ${x.what}. Receipt no. ${x.no||"-"}.${x.kind==="Package"&&dueOf(x.ref)>0?` Balance: ${rm2(dueOf(x.ref))}.`:""}\n— ${S.biz.name}`);
   $("vActs").querySelector("[data-close2]").onclick=()=>close("vSheet");
   open("vSheet");
@@ -769,7 +825,7 @@ function showInvoice(kind,ref,editable){
   }
   $("vDoc").innerHTML=invoiceHtml(kind,ref);
   $("vActs").innerHTML=`<button class="btn alt" id="vPrint">Print / save PDF</button><button class="btn wa" id="vWa">WhatsApp</button><button class="btn alt sm" data-close2>Close</button>`;
-  $("vPrint").onclick=()=>printDoc(invoiceHtml(kind,ref));
+  $("vPrint").onclick=()=>printDoc(invoiceHtml(kind,ref),ref.inv||"Invoice");
   $("vWa").onclick=()=>wa(c.phone,`Hi ${(c.name||"").split(" ")[0]}, here is invoice ${ref.inv} for ${x.what}. ${x.due>0?"Amount due: "+rm2(x.due):"Amount: "+rm2(x.total)+" (paid)"}.${ref.due?" Due "+dot(ref.due)+".":""}${b.bank?"\\nBank: "+b.bank:""}\\n— ${b.name}`);
   $("vActs").querySelector("[data-close2]").onclick=()=>close("vSheet");
   const lastPay=editable&&(invPack(ref).pays||[]).slice(-1)[0];
@@ -807,7 +863,7 @@ function openSlip(){
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}$("vDoc").innerHTML=slipHtml()};
   $("vForm").querySelectorAll("input,select").forEach(i=>i.addEventListener("input",upd));
   $("vActs").innerHTML=`<button class="btn" id="vPrint">Print / save PDF</button><button class="btn alt sm" data-close2>Close</button>`;
-  $("vPrint").onclick=()=>printDoc(slipHtml());$("vActs").querySelector("[data-close2]").onclick=()=>close("vSheet");
+  $("vPrint").onclick=()=>printDoc(slipHtml(),"Payslip-"+curKey());$("vActs").querySelector("[data-close2]").onclick=()=>close("vSheet");
   upd();open("vSheet");
 }
 
@@ -828,7 +884,7 @@ $("catList").addEventListener("click",e=>{const r=e.target.closest("[data-item]"
 $("bizForm").addEventListener("submit",e=>{e.preventDefault();S.biz={...S.biz,name:$("bzName").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),reg:$("bzReg").value.trim(),addr:$("bzAddr").value.trim(),bank:$("bzBank").value.trim(),ewallet:$("bzEwallet").value.trim(),warn:+$("bzWarn").value||0,senior:+$("bzSenior").value||0};save();toast("Details saved")});
 
 /* statement actions */
-$("printBtn").onclick=()=>printDoc(statementHtml(monthData(curKey())));
+$("printBtn").onclick=()=>printDoc(statementHtml(monthData(curKey())),"Statement-"+curKey());
 $("slipBtn").onclick=openSlip;
 $("waBtn").onclick=()=>{const m=monthData(curKey());const t=`MIY Golf — ${MONTHS[ym[1]]} ${ym[0]}\nMoney received: ${rm(m.inTotal)} (packages ${rm(m.inPack)}, single/trial ${rm(m.inSingle)})\nLessons coached: ${m.ls.length} (package ${m.lPack}, single ${m.lSingle}, trial ${m.lTrial})\nPackages sold: ${m.sold.length} (${rm(m.soldVal)})\nNew students: ${m.newS.length}\nConverted: ${m.conv.length}${m.conv.length?" — "+m.conv.map(x=>x.c.name).join(", "):""}\nStill owed: ${rm(totalOwed())}`;
   wa("",t)};
