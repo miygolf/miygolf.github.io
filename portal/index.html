@@ -171,6 +171,7 @@ textarea{height:auto;min-height:70px;padding:10px}
         <div><label for="bzReg">SSM no.</label><input id="bzReg"></div>
         <div class="full"><label for="bzAddr">Address</label><input id="bzAddr"></div>
         <div class="full"><label for="bzBank">Bank details (on receipts)</label><input id="bzBank" placeholder="e.g. Maybank 1234 5678 9012 · MIY GOLF TRADING"></div>
+        <div class="full"><label for="bzEwallet">E-wallet details (on invoices)</label><input id="bzEwallet" placeholder="e.g. TNG / DuitNow 012-345 6789 · MIY GOLF"></div>
         <div><label for="bzWarn">Warn when a package ends within (days)</label><input id="bzWarn" type="number" min="0" step="1" inputmode="numeric"></div>
         <div><label for="bzSenior">Senior discount (%)</label><input id="bzSenior" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
       </div>
@@ -207,7 +208,7 @@ textarea{height:auto;min-height:70px;padding:10px}
     <div class="full perl"><label for="lItem">Lesson type</label><select id="lItem"></select></div>
     <div class="perl"><label for="lFee">Fee (RM)</label><input type="number" id="lFee" step="0.01" min="0" inputmode="decimal"></div>
     <div class="perl"><label for="lPaidOn">Paid on (blank = unpaid)</label><input type="date" id="lPaidOn"></div>
-    <div class="full perl"><label for="lMethod">Paid by method</label><select id="lMethod"><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>Card</option><option>Other</option></select></div>
+    <div class="full perl"><label for="lMethod">Paid by method</label><select id="lMethod"><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>E-wallet</option><option>Card</option><option>Other</option></select></div>
     <div class="full perl"><label class="ck"><input type="checkbox" id="lTrial"> Trial lesson (first lesson to try out)</label></div>
     <div class="full pkl"><label for="lUnits">Sessions used from package (2 for a 2-hour lesson)</label><input type="number" id="lUnits" min="0.5" step="0.5" inputmode="decimal"></div>
     <div><label for="lMins">Minutes</label><input type="number" id="lMins" min="15" step="15" inputmode="numeric"></div>
@@ -254,7 +255,7 @@ textarea{height:auto;min-height:70px;padding:10px}
   <div id="pFirstPay"><h3>Payment now</h3><div class="g3">
     <div><label for="pPayAmt">Amount (RM)</label><input type="number" id="pPayAmt" step="0.01" min="0" inputmode="decimal"></div>
     <div><label for="pPayDate">Date</label><input type="date" id="pPayDate"></div>
-    <div><label for="pPayMethod">Method</label><select id="pPayMethod"><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>Card</option><option>Other</option></select></div>
+    <div><label for="pPayMethod">Method</label><select id="pPayMethod"><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>E-wallet</option><option>Card</option><option>Other</option></select></div>
   </div><p class="meta">Leave the amount at 0 if they haven't paid yet. You can add part payments later.</p></div>
   <div class="g"><div class="full"><label for="pNotes">Notes</label><input id="pNotes"></div></div>
   <p class="meta" id="pHint"></p>
@@ -494,7 +495,7 @@ function renderPrices(){
   const sorted=S.cat.slice().sort((a,b)=>(a.size-b.size)||a.name.localeCompare(b.name));
   $("catList").innerHTML=sorted.map(it=>{const st=!it.on?"Off":it.until&&it.until<today()?`Promo ended ${dot(it.until)}`:it.until?`Promo until ${dot(it.until)}`:"";
     return `<div class="cat${itemOn(it)?"":" off"}" data-item="${esc(it.id)}"><div><div class="who">${esc(it.name)}</div><div class="meta">${it.size>1?`${it.size} lessons · ${rm(r2(it.price/it.size))} each`:"Single lesson"}${it.months?` · valid ${it.months} months`:""}${st?" · "+st:""}${it.note?" · "+esc(it.note):""}</div></div><div class="amt"><b>${rm(it.price)}</b></div></div>`}).join("")||`<div class="empty">No prices yet.</div>`;
-  const b=S.biz;$("bzName").value=b.name||"";$("bzPerson").value=b.person||"";$("bzPhone").value=b.phone||"";$("bzReg").value=b.reg||"";$("bzAddr").value=b.addr||"";$("bzBank").value=b.bank||"";$("bzWarn").value=b.warn??14;$("bzSenior").value=b.senior??0;
+  const b=S.biz;$("bzName").value=b.name||"";$("bzPerson").value=b.person||"";$("bzPhone").value=b.phone||"";$("bzReg").value=b.reg||"";$("bzAddr").value=b.addr||"";$("bzBank").value=b.bank||"";$("bzEwallet").value=b.ewallet||"";$("bzWarn").value=b.warn??14;$("bzSenior").value=b.senior??0;
   $("bkInfo").textContent=S.backupAt?"last "+dot(iso(new Date(S.backupAt))):"none yet";
 }
 
@@ -615,7 +616,7 @@ $("cDel").onclick=()=>{const id=ed.c;if(S.lessons.some(l=>l.studentId===id)||S.p
   if(!confirm("Delete this student? This cannot be undone."))return;S.students=S.students.filter(x=>x.id!==id);close("cSheet");save()};
 
 /* package sale */
-const METHODS=["Bank transfer","Cash","DuitNow / QR","Card","Other"];
+const METHODS=["Bank transfer","Cash","DuitNow / QR","E-wallet","Card","Other"];
 function openPack(p,sid,senOverride){
   ed.p=p?p.id:null;ed.pStudent=p?p.studentId:sid;const c=stu(ed.pStudent);
   $("pTitle").textContent=p?"Package":"Sell package";$("pFor").textContent=c?c.name:"";$("pDel").classList.toggle("hide",!p);$("pFirstPay").classList.toggle("hide",!!p);
@@ -696,11 +697,13 @@ function invInfo(kind,ref){
 }
 function invoiceHtml(kind,ref){
   const c=stu(ref.studentId)||{},b=S.biz,x=invInfo(kind,ref);
+  const tag=x.due<=0?["PAID","#15803d"]:x.paid>0?["PART PAID","#b45309"]:["UNPAID","#b91c1c"];
   return `${bizHead("INVOICE",esc(ref.inv||""))}
+   <div style="margin:0 0 8px"><span style="display:inline-block;border:1.5px solid ${tag[1]};color:${tag[1]};border-radius:6px;padding:2px 10px;font:700 12px Inter;letter-spacing:.06em">${tag[0]}</span></div>
    <table style="margin-bottom:10px"><tr><td style="border:0;padding-left:0"><small>BILL TO</small><br><b>${esc(c.name||"")}</b>${c.phone?`<br>${esc(c.phone)}`:""}</td><td class="a" style="border:0"><small>DATE</small><br><b>${dot(today())}</b></td></tr></table>
    <table><tr><th>Description</th><th class="a">RM</th></tr><tr><td>${esc(x.what)}</td><td class="a">${x.total.toFixed(2)}</td></tr>${x.paid?`<tr><td>Paid so far</td><td class="a">-${x.paid.toFixed(2)}</td></tr>`:""}</table>
    <div class="net"><span>Amount due</span><span>${rm2(x.due)}</span></div>
-   <div style="font-size:12px;margin-top:10px"><b>Payment details</b><br>${b.bank?esc(b.bank):"Ask us for the bank details."}</div>
+   <div style="font-size:12px;margin-top:10px"><b>How to pay</b><br>Bank transfer: ${b.bank?esc(b.bank):"ask us for the bank details"}<br>E-wallet: ${b.ewallet?esc(b.ewallet):"ask us for the e-wallet details"}</div>
    <div class="ft">Thank you for training with ${esc(b.name||"MIY Golf")}. This invoice was generated by computer.</div>`;
 }
 function showInvoice(kind,ref){
@@ -762,7 +765,7 @@ $("iForm").addEventListener("submit",e=>{e.preventDefault();
 $("iDel").onclick=()=>{if(!confirm("Delete this price item? This cannot be undone."))return;S.cat=S.cat.filter(x=>x.id!==ed.i);close("iSheet");save()};
 $("addItem").onclick=()=>openItem(null);
 $("catList").addEventListener("click",e=>{const r=e.target.closest("[data-item]");if(r)openItem(S.cat.find(x=>x.id===r.dataset.item))});
-$("bizForm").addEventListener("submit",e=>{e.preventDefault();S.biz={...S.biz,name:$("bzName").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),reg:$("bzReg").value.trim(),addr:$("bzAddr").value.trim(),bank:$("bzBank").value.trim(),warn:+$("bzWarn").value||0,senior:+$("bzSenior").value||0};save();toast("Details saved")});
+$("bizForm").addEventListener("submit",e=>{e.preventDefault();S.biz={...S.biz,name:$("bzName").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),reg:$("bzReg").value.trim(),addr:$("bzAddr").value.trim(),bank:$("bzBank").value.trim(),ewallet:$("bzEwallet").value.trim(),warn:+$("bzWarn").value||0,senior:+$("bzSenior").value||0};save();toast("Details saved")});
 
 /* statement actions */
 $("printBtn").onclick=()=>printDoc(statementHtml(monthData(curKey())));
