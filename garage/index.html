@@ -160,6 +160,7 @@ function homeView(v){
   const spend = k => logs.filter(l => l.kind === k && l.date.startsWith(month)).reduce((s,l) => s + (+l.cost || 0), 0);
   const rem = reminders(v);
   return `<div class="card"><h2>Odometer${v.plate ? " · " + esc(v.plate) : ""}</h2><div class="big">${km(odoNow(v))}</div>
+    <div><span class="tag">⛽ Fuel: ${esc(fuelOf(v))}</span>${logs.find(l => l.oil?.grade) ? `<span class="tag">🛢️ Engine oil: ${esc(logs.find(l => l.oil?.grade).oil.grade)}</span>` : ""}</div>
     <button class="btn line" data-act="addOdo">Update odometer</button></div>
   <div class="card"><h2>Parts to change</h2>${rem.length ? rem.map(r => `<div style="margin-bottom:12px"><div class="row"><b>${esc(r.item)}</b>
       <span class="tag ${r.state}" style="margin:0">${r.state === "bad" ? "Overdue" : r.state === "warn" ? "Due soon" : "OK"}</span></div>
