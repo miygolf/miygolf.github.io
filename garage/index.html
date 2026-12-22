@@ -69,7 +69,7 @@ const ITEMS = ["Engine oil","Oil filter","Air filter","Cabin filter","Spark plug
 const OIL_TYPES = ["Fully synthetic","Semi synthetic","Mineral"];
 const OIL_BRANDS = ["Petronas Syntium","Petronas Sprinta","Shell Helix","Shell Advance","Castrol","Motul","Mobil","Liqui Moly","Toyota","Perodua","Proton","Honda","Yamalube"];
 const GRADES = ["0W-16","0W-20","5W-30","5W-40","10W-30","10W-40","15W-40","20W-50"];
-const FUELS = ["RON95","RON97","RON100","Diesel"];
+const FUELS = { car:["RON95","RON97","RON100","Diesel"], moto:["RON95","RON97","RON100"] };
 /* Starting values [km, months] per part; 0 = not used. The user can change them on every service. */
 const INTERVALS = {
   car:{"Engine oil":[10000,6],"Oil filter":[10000,6],"Air filter":[20000,12],"Cabin filter":[20000,12],"Spark plug":[40000,24],"Brake pads":[40000,24],"Brake fluid":[40000,24],"Coolant":[40000,24],"Gear oil":[40000,24],"Transmission oil":[40000,24],"CVT belt":[80000,48],"Tyres":[40000,36],"Battery":[0,18],"Wipers":[0,12],"Alignment / balancing":[10000,6]},
@@ -223,14 +223,20 @@ function open(title, body, submit, del){
   $("#dlg").showModal(); $("#dlg").scrollTop = 0;
 }
 
+/* the grade set on the vehicle, else what it last filled */
+const fuelOf = v => v.fuel || logsOf(v.id).find(l => l.kind === "fuel")?.fuel || "RON95";
+/* last price paid for a grade, on any vehicle */
+const priceOf = grade => { const f = db.logs.filter(l => l.kind === "fuel" && l.fuel === grade).sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))[0]; return f ? (f.cost / f.litres).toFixed(2) : ""; };
+
 function vehicleForm(v){
   open(v ? "Edit vehicle" : "Add vehicle", `
     <label>Type<select name="type"><option value="car">Car</option><option value="moto" ${v?.type === "moto" ? "selected" : ""}>Motorcycle</option></select></label>
     ${field("Name (e.g. Myvi, Y15ZR)","name",v?.name ?? "","required maxlength=40")}
+    <label>Fuel grade used<select name="fuel">${options(FUELS[v?.type === "moto" ? "moto" : "car"], v ? fuelOf(v) : "RON95")}</select></label>
     ${field("Plate number","plate",v?.plate ?? "","maxlength=15 autocapitalize=characters")}
     ${field("Odometer when you start (km)","startOdo",v?.startOdo ?? "","type=number inputmode=numeric min=0 step=1 required")}`,
     f => {
-      const data = { type:f.type, name:f.name.trim() || "Vehicle", plate:f.plate.trim().toUpperCase(), startOdo:+f.startOdo };
+      const data = { type:f.type, fuel:f.fuel, name:f.name.trim() || "Vehicle", plate:f.plate.trim().toUpperCase(), startOdo:+f.startOdo };
       if (v) Object.assign(v, data);
       else { const n = { id:uid(), ...data }; db.vehicles.push(n); db.current = n.id; navigator.storage?.persist?.(); }
     },
@@ -238,6 +244,9 @@ function vehicleForm(v){
       if (!confirm(`Delete ${v.name} and all its records?`)) return false;
       db.vehicles = db.vehicles.filter(x => x.id !== v.id); db.logs = db.logs.filter(l => l.vid !== v.id); db.current = null;
     }));
+  /* motorcycle and car have different grade lists */
+  const el = $("#form").elements;
+  el.type.onchange = () => { el.fuel.innerHTML = options(FUELS[el.type.value], el.fuel.value); };
 }
 
 /* Warn when a reading does not fit between earlier and later dates (usually a typo). */
@@ -263,11 +272,11 @@ function odoForm(v, l){
 }
 
 function fuelForm(v, l){
-  const prev = logsOf(v.id).find(x => x.kind === "fuel");
+  const grades = FUELS[v.type] ?? FUELS.car, grade = l?.fuel ?? fuelOf(v);
   open(l ? "Edit fuel" : "Add fuel", `${base(v,l)}
-    <label>Fuel type<select name="fuel">${options(FUELS, l?.fuel ?? prev?.fuel ?? "RON95")}</select></label>
+    <label>Fuel grade<select name="fuel">${options(grades.includes(grade) ? grades : [...grades, grade], grade)}</select></label>
     <div class="two">${field("Total paid (RM)","cost",l?.cost ?? "","type=number inputmode=decimal min=0 step=0.01 required")}
-    ${field("Price per litre (RM)","price",l ? (l.cost / l.litres).toFixed(2) : prev ? (prev.cost / prev.litres).toFixed(2) : "","type=number inputmode=decimal min=0 step=0.001")}</div>
+    ${field("Price per litre (RM)","price",l ? (l.cost / l.litres).toFixed(2) : priceOf(grade),"type=number inputmode=decimal min=0 step=0.001")}</div>
     ${field("Litres","litres",l?.litres ?? "","type=number inputmode=decimal min=0.01 step=0.01 required")}
     ${field("Station","station",l?.station ?? "","list=stations maxlength=40")}${datalist("stations",["Petronas","Shell","Petron","BHPetrol","Caltex",...db.logs.map(x => x.station)])}
     <label class="tick"><input type="checkbox" name="full" ${l ? (l.full ? "checked" : "") : "checked"}> Filled to full tank</label>
@@ -277,6 +286,7 @@ function fuelForm(v, l){
   const el = $("#form").elements;
   const calc = ev => { if ((ev.target === el.cost || ev.target === el.price) && +el.cost.value > 0 && +el.price.value > 0) el.litres.value = (el.cost.value / el.price.value).toFixed(2); };
   el.cost.oninput = el.price.oninput = calc;
+  el.fuel.onchange = () => { el.price.value = priceOf(el.fuel.value); calc({ target:el.price }); };
 }
 
 function serviceForm(v, l){
