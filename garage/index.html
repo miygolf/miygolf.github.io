@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>My Garage</title>
+<meta name="theme-color" content="#14233b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Garage">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#f3f4f7;--card:#fff;--ink:#14233b;--mute:#667085;--line:#e3e6ec;--accent:#e8702a;--bad:#c0362c;--warn:#a86400;--ok:#1d7a4c}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+header{background:var(--ink);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+header h1{font-size:19px}
+#chips{display:flex;gap:8px;overflow-x:auto;margin-top:10px}
+.chip{border:1px solid #ffffff44;background:none;color:#fff;border-radius:99px;padding:7px 14px;font:inherit;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);font-weight:600}
+main{max-width:640px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin-bottom:8px}
+.big{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.grid .card{margin:0}
+.num{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute);font-size:13px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:2px 9px;background:#eef0f4;margin:4px 4px 0 0}
+.tag.bad{background:#fde8e6;color:var(--bad)} .tag.warn{background:#fdf1da;color:var(--warn)} .tag.ok{background:#e2f4ea;color:var(--ok)}
+.entry{cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit;display:block}
+.btn{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:600;background:var(--ink);color:#fff;width:100%;margin-top:8px}
+.btn.accent{background:var(--accent)} .btn.line{background:none;border:1px solid var(--line);color:var(--ink)} .btn.danger{background:none;color:var(--bad)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;font:inherit;font-size:12px;color:var(--mute);padding:10px 0 12px}
+nav button span{display:block;font-size:20px}
+nav button.on{color:var(--accent);font-weight:700}
+dialog{border:0;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:640px;max-height:92vh;margin:auto auto 0;color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h3{margin-bottom:6px}
+label{display:block;font-size:13px;color:var(--mute);margin-top:10px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:3px;min-height:44px;-webkit-appearance:none;appearance:none}
+select{-webkit-appearance:auto;appearance:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.checks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.checks label{margin:0;border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--ink);display:flex;gap:6px;align-items:center}
+.checks input,.tick input{width:auto;min-height:0;margin:0;-webkit-appearance:checkbox;appearance:auto}
+.tick{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:0 12px 12px;margin-top:12px}
+legend{font-weight:600;font-size:13px;padding:0 6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>My Garage</h1><div id="chips"></div></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"><form id="form" method="dialog"></form></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script>
+"use strict";
+const KEY = "myGarage.v1";
+const ITEMS = ["Engine oil","Oil filter","Air filter","Cabin filter","Spark plug","Brake pads","Brake fluid","Coolant","Gear oil","Transmission oil","CVT belt","Chain & sprocket","Tyres","Battery","Wipers","Alignment / balancing","Other"];
+const OIL_TYPES = ["Fully synthetic","Semi synthetic","Mineral"];
+const OIL_BRANDS = ["Petronas Syntium","Petronas Sprinta","Shell Helix","Shell Advance","Castrol","Motul","Mobil","Liqui Moly","Toyota","Perodua","Proton","Honda","Yamalube"];
+const GRADES = ["0W-16","0W-20","5W-30","5W-40","10W-30","10W-40","15W-40","20W-50"];
+const FUELS = ["RON95","RON97","RON100","Diesel"];
+/* starting values only, user can change them on every service */
+const OIL_INTERVAL = { car:{km:10000,months:6}, moto:{km:3000,months:3} };
+
+let db = load(), tab = "home";
+
+function load(){
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (valid(d)) return d; } catch(e){}
+  return { vehicles:[], logs:[], current:null, backedUp:null };
+}
+function valid(d){ return !!d && Array.isArray(d.vehicles) && Array.isArray(d.logs)
+  && d.vehicles.every(v => v && v.id && typeof v.name === "string")
+  && d.logs.every(l => l && l.id && l.vid && ["service","fuel","odo"].includes(l.kind) && typeof l.date === "string" && isFinite(l.odo)); }
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch(e){ alert("Could not save. The phone storage may be full."); }
+}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const ymd = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+const today = () => ymd(new Date());
+const fmtDate = s => s ? new Date(s + "T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "";
+const km = n => Math.round(n).toLocaleString("en-MY") + " km";
+const rm = n => "RM " + (+n || 0).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2});
+const addMonths = (s,m) => { const d = new Date(s + "T00:00"), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+m); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return ymd(d); };
+
+const vehicle = () => db.vehicles.find(v => v.id === db.current) || db.vehicles[0];
+const logsOf = vid => db.logs.filter(l => l.vid === vid).sort((a,b) => b.date.localeCompare(a.date) || b.odo - a.odo);
+const odoNow = v => Math.max(+v.startOdo || 0, ...logsOf(v.id).map(l => +l.odo));
+
+/* Full tank to full tank: distance / litres added since the previous full fill. */
+function economy(vid){
+  const fills = db.logs.filter(l => l.vid === vid && l.kind === "fuel").sort((a,b) => a.odo - b.odo || a.date.localeCompare(b.date));
+  const per = {}; let start = null, litres = 0, cost = 0, dist = 0, totL = 0, totC = 0;
+  for (const f of fills){
+    if (f.missed) start = null;
+    if (start !== null){ litres += +f.litres; cost += +f.cost; }
+    if (f.full){
+      const d = f.odo - start;
+      if (start !== null && d > 0 && litres > 0){ per[f.id] = d / litres; dist += d; totL += litres; totC += cost; }
+      start = f.odo; litres = 0; cost = 0;
+    }
+  }
+  return { per, kmpl: totL ? dist/totL : null, l100: dist ? totL/dist*100 : null, rmkm: dist ? totC/dist : null };
+}
+
+/* For each service item, the newest record holding it sets the next due. */
+function reminders(v){
+  const seen = new Set(), out = new Map(), now = odoNow(v);
+  for (const l of logsOf(v.id).filter(l => l.kind === "service")){
+    for (const item of l.items || []){
+      if (seen.has(item)) continue;
+      seen.add(item);
+      if (!l.nextKm && !l.nextDate) continue;
+      if (!out.has(l.id)) out.set(l.id, { log:l, items:[] });
+      out.get(l.id).items.push(item);
+    }
+  }
+  return [...out.values()].map(r => {
+    const kmLeft = r.log.nextKm ? r.log.nextKm - now : null;
+    const days = r.log.nextDate ? Math.round((new Date(r.log.nextDate + "T00:00") - new Date(today() + "T00:00")) / 864e5) : null;
+    const state = (kmLeft !== null && kmLeft <= 0) || (days !== null && days < 0) ? "bad"
+      : (kmLeft !== null && kmLeft <= (v.type === "moto" ? 300 : 500)) || (days !== null && days <= 14) ? "warn" : "ok";
+    return { ...r, kmLeft, days, state };
+  }).sort((a,b) => ({bad:0,warn:1,ok:2})[a.state] - ({bad:0,warn:1,ok:2})[b.state]);
+}
+
+function render(){
+  const v = vehicle();
+  if (v) db.current = v.id;
+  $("#chips").innerHTML = db.vehicles.map(x => `<button class="chip ${x.id === db.current ? "on" : ""}" data-v="${esc(x.id)}">${x.type === "moto" ? "🏍️" : "🚗"} ${esc(x.name)}</button>`).join("")
+    + `<button class="chip" data-act="addVehicle">＋ Add</button>`;
+  $("#nav").innerHTML = [["home","🏠","Home"],["service","🔧","Service"],["fuel","⛽","Fuel"],["more","⚙️","More"]]
+    .map(([k,i,t]) => `<button class="${tab === k ? "on" : ""}" data-tab="${k}"><span>${i}</span>${t}</button>`).join("");
+  $("#main").innerHTML = tab === "more" ? moreView(v) : !v ? emptyView() : ({home:homeView,service:serviceView,fuel:fuelView})[tab](v);
+}
+
+const emptyView = () => `<div class="card"><h2>Start here</h2><p>Add your car or motorcycle. Everything is saved on this phone and works without internet.</p>
+  <button class="btn accent" data-act="addVehicle">Add vehicle</button></div>`;
+
+function homeView(v){
+  const logs = logsOf(v.id), e = economy(v.id), month = today().slice(0,7);
+  const spend = k => logs.filter(l => l.kind === k && l.date.startsWith(month)).reduce((s,l) => s + (+l.cost || 0), 0);
+  const rem = reminders(v);
+  return `<div class="card"><h2>Odometer${v.plate ? " · " + esc(v.plate) : ""}</h2><div class="big">${km(odoNow(v))}</div>
+    <button class="btn line" data-act="addOdo">Update odometer</button></div>
+  <div class="card"><h2>Next service</h2>${rem.length ? rem.map(r => `<div style="margin-bottom:10px"><b>${r.items.map(esc).join(", ")}</b><br>
+      <span class="tag ${r.state}">${r.state === "bad" ? "Overdue" : r.state === "warn" ? "Due soon" : "OK"}</span>
+      ${r.kmLeft !== null ? `<span class="tag">${r.kmLeft >= 0 ? km(r.kmLeft) + " left" : km(-r.kmLeft) + " over"} (at ${km(r.log.nextKm)})</span>` : ""}
+      ${r.days !== null ? `<span class="tag">by ${fmtDate(r.log.nextDate)}</span>` : ""}</div>`).join("")
+    : `<p class="mute">Add a service with a next due km or date to see reminders.</p>`}</div>
+  <div class="grid">
+    <div class="card"><h2>Fuel economy</h2><div class="num">${e.kmpl ? e.kmpl.toFixed(1) + " km/L" : "–"}</div><div class="mute">${e.l100 ? e.l100.toFixed(1) + " L/100 km" : "Needs 2 full tanks"}</div></div>
+    <div class="card"><h2>Fuel cost</h2><div class="num">${e.rmkm ? (e.rmkm*100).toFixed(1) + " sen" : "–"}</div><div class="mute">per km</div></div>
+    <div class="card"><h2>Fuel this month</h2><div class="num">${rm(spend("fuel"))}</div></div>
+    <div class="card"><h2>Service this month</h2><div class="num">${rm(spend("service"))}</div></div>
+  </div>
+  <button class="btn accent" data-act="addFuel">⛽ Add fuel</button><button class="btn" data-act="addService">🔧 Add service</button>`;
+}
+
+function serviceView(v){
+  const list = logsOf(v.id).filter(l => l.kind === "service");
+  return `<button class="btn accent" data-act="addService" style="margin:0 0 12px">＋ Add service</button>` + (list.length ? list.map(l => `
+    <button class="card entry" data-edit="${esc(l.id)}">
+      <div class="row"><b>${fmtDate(l.date)}</b><b>${rm(l.cost)}</b></div>
+      <div class="mute">${km(l.odo)}${l.workshop ? " · " + esc(l.workshop) : ""}</div>
+      <div>${(l.items || []).map(i => `<span class="tag">${esc(i)}</span>`).join("")}</div>
+      ${l.oil ? `<div style="margin-top:8px">🛢️ ${esc([l.oil.brand, l.oil.model, l.oil.grade].filter(Boolean).join(" ") || "Engine oil")}<div class="mute">${esc([l.oil.type, l.oil.litres ? l.oil.litres + " L" : ""].filter(Boolean).join(" · "))}</div></div>` : ""}
+      ${l.filter ? `<div class="mute">Oil filter: ${esc(l.filter)}</div>` : ""}
+      ${l.notes ? `<div class="mute">${esc(l.notes)}</div>` : ""}
+    </button>`).join("") : `<div class="card mute">No service records yet.</div>`);
+}
+
+function fuelView(v){
+  const list = logsOf(v.id).filter(l => l.kind === "fuel"), e = economy(v.id);
+  return `<button class="btn accent" data-act="addFuel" style="margin:0 0 12px">＋ Add fuel</button>` + (list.length ? list.map(l => `
+    <button class="card entry" data-edit="${esc(l.id)}">
+      <div class="row"><b>${fmtDate(l.date)}</b><b>${rm(l.cost)}</b></div>
+      <div class="mute">${km(l.odo)} · ${(+l.litres).toFixed(2)} L ${esc(l.fuel)} · ${l.litres > 0 ? rm(l.cost / l.litres) + "/L" : ""}${l.station ? " · " + esc(l.station) : ""}</div>
+      ${e.per[l.id] ? `<span class="tag ok">${e.per[l.id].toFixed(1)} km/L</span>` : ""}
+      ${l.full ? "" : `<span class="tag">Partial fill</span>`}${l.missed ? `<span class="tag warn">Missed a fill before this</span>` : ""}
+    </button>`).join("") : `<div class="card mute">No fuel records yet.</div>`);
+}
+
+function moreView(v){
+  return (v ? `<div class="card"><h2>${esc(v.name)}</h2><button class="btn line" data-act="editVehicle">Edit or delete vehicle</button></div>
+    <div class="card"><h2>Odometer history</h2>${logsOf(v.id).map(l => `<div class="row" ${l.kind === "odo" ? `data-edit="${esc(l.id)}" style="cursor:pointer;padding:6px 0"` : `style="padding:6px 0"`}>
+      <span>${fmtDate(l.date)} <span class="mute">${l.kind === "odo" ? "reading ✎" : l.kind}</span></span><b>${km(l.odo)}</b></div>`).join("") || `<p class="mute">Nothing yet.</p>`}</div>` : "")
+  + `<div class="card"><h2>Backup</h2><p class="mute">Your records are only on this phone. Save a backup file sometimes. Last backup: ${db.backedUp ? fmtDate(db.backedUp) : "never"}.</p>
+    <button class="btn" data-act="backup">Save backup file</button>
+    <button class="btn line" data-act="restore">Restore from backup</button>
+    <button class="btn line" data-act="csv">Export to Excel (CSV)</button></div>
+  <div class="card"><h2>Install</h2><p class="mute">iPhone: open in Safari, tap Share, then Add to Home Screen.<br>Android: open in Chrome, tap ⋮, then Install app.</p></div>`;
+}
+
+/* ---------- forms ---------- */
+const field = (label, name, value, attrs = "") => `<label>${label}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
+const options = (list, sel) => list.map(o => `<option ${o === sel ? "selected" : ""}>${esc(o)}</option>`).join("");
+const datalist = (id, list) => `<datalist id="${id}">${[...new Set(list.filter(Boolean))].map(o => `<option value="${esc(o)}">`).join("")}</datalist>`;
+let onSubmit = null, onDelete = null;
+
+function open(title, body, submit, del){
+  onSubmit = submit; onDelete = del || null;
+  $("#form").oninput = null;
+  $("#form").innerHTML = `<h3>${title}</h3>${body}<button class="btn accent" value="save">Save</button>
+    ${del ? `<button type="button" class="btn danger" data-act="del">Delete</button>` : ""}
+    <button type="button" class="btn line" data-act="close">Cancel</button>`;
+  $("#dlg").showModal(); $("#dlg").scrollTop = 0;
+}
+
+function vehicleForm(v){
+  open(v ? "Edit vehicle" : "Add vehicle", `
+    <label>Type<select name="type"><option value="car">Car</option><option value="moto" ${v?.type === "moto" ? "selected" : ""}>Motorcycle</option></select></label>
+    ${field("Name (e.g. Myvi, Y15ZR)","name",v?.name ?? "","required maxlength=40")}
+    ${field("Plate number","plate",v?.plate ?? "","maxlength=15 autocapitalize=characters")}
+    ${field("Odometer when you start (km)","startOdo",v?.startOdo ?? "","type=number inputmode=numeric min=0 step=1 required")}`,
+    f => {
+      const data = { type:f.type, name:f.name.trim() || "Vehicle", plate:f.plate.trim().toUpperCase(), startOdo:+f.startOdo };
+      if (v) Object.assign(v, data);
+      else { const n = { id:uid(), ...data }; db.vehicles.push(n); db.current = n.id; navigator.storage?.persist?.(); }
+    },
+    v && (() => {
+      if (!confirm(`Delete ${v.name} and all its records?`)) return false;
+      db.vehicles = db.vehicles.filter(x => x.id !== v.id); db.logs = db.logs.filter(l => l.vid !== v.id); db.current = null;
+    }));
+}
+
+/* Warn when a reading does not fit between earlier and later dates (usually a typo). */
+function odoOk(vid, id, date, odo){
+  const others = db.logs.filter(l => l.vid === vid && l.id !== id);
+  const low = Math.max(0, ...others.filter(l => l.date < date).map(l => +l.odo));
+  const high = Math.min(Infinity, ...others.filter(l => l.date > date).map(l => +l.odo));
+  if (odo < low) return confirm(`${km(odo)} is lower than an earlier record (${km(low)}). Save anyway?`);
+  if (odo > high) return confirm(`${km(odo)} is higher than a later record (${km(high)}). Save anyway?`);
+  return true;
+}
+function commit(v, log, data){
+  if (!odoOk(v.id, log?.id, data.date, data.odo)) return false;
+  if (log) Object.assign(log, data);
+  else db.logs.push({ id:uid(), vid:v.id, ...data });
+}
+const remover = log => log && (() => { if (!confirm("Delete this record?")) return false; db.logs = db.logs.filter(l => l.id !== log.id); });
+const base = (v, l) => `<div class="two">${field("Date","date",l?.date ?? today(),"type=date required")}
+  ${field("Odometer (km)","odo",l?.odo ?? "",`type=number inputmode=numeric min=0 step=1 required placeholder="${odoNow(v)}"`)}</div>`;
+
+function odoForm(v, l){
+  open("Odometer reading", base(v,l), f => commit(v, l, { kind:"odo", date:f.date, odo:+f.odo }), remover(l));
+}
+
+function fuelForm(v, l){
+  const prev = logsOf(v.id).find(x => x.kind === "fuel");
+  open(l ? "Edit fuel" : "Add fuel", `${base(v,l)}
+    <label>Fuel type<select name="fuel">${options(FUELS, l?.fuel ?? prev?.fuel ?? "RON95")}</select></label>
+    <div class="two">${field("Total paid (RM)","cost",l?.cost ?? "","type=number inputmode=decimal min=0 step=0.01 required")}
+    ${field("Price per litre (RM)","price",l ? (l.cost / l.litres).toFixed(2) : prev ? (prev.cost / prev.litres).toFixed(2) : "","type=number inputmode=decimal min=0 step=0.001")}</div>
+    ${field("Litres","litres",l?.litres ?? "","type=number inputmode=decimal min=0.01 step=0.01 required")}
+    ${field("Station","station",l?.station ?? "","list=stations maxlength=40")}${datalist("stations",["Petronas","Shell","Petron","BHPetrol","Caltex",...db.logs.map(x => x.station)])}
+    <label class="tick"><input type="checkbox" name="full" ${l ? (l.full ? "checked" : "") : "checked"}> Filled to full tank</label>
+    <label class="tick"><input type="checkbox" name="missed" ${l?.missed ? "checked" : ""}> I forgot to record a fill before this one</label>`,
+    f => commit(v, l, { kind:"fuel", date:f.date, odo:+f.odo, fuel:f.fuel, cost:+f.cost, litres:+f.litres, station:f.station.trim(), full:!!f.full, missed:!!f.missed }),
+    remover(l));
+  const el = $("#form").elements;
+  const calc = ev => { if ((ev.target === el.cost || ev.target === el.price) && +el.cost.value > 0 && +el.price.value > 0) el.litres.value = (el.cost.value / el.price.value).toFixed(2); };
+  el.cost.oninput = el.price.oninput = calc;
+}
+
+function serviceForm(v, l){
+  const had = l?.items ?? ["Engine oil"];
+  const last = logsOf(v.id).find(x => x.oil), oil = l ? (l.oil ?? {}) : (last?.oil ?? {});
+  const iv = OIL_INTERVAL[v.type] ?? OIL_INTERVAL.car;
+  const past = k => db.logs.map(x => x.oil?.[k]);
+  open(l ? "Edit service" : "Add service", `${base(v,l)}
+    <label>What was done</label><div class="checks">${ITEMS.map(i => `<label><input type="checkbox" name="item" value="${esc(i)}" ${had.includes(i) ? "checked" : ""}>${esc(i)}</label>`).join("")}</div>
+    <fieldset id="oilBox"><legend>Engine oil</legend>
+      ${field("Brand","brand",oil.brand ?? "","list=brands maxlength=40")}${datalist("brands",[...past("brand"),...OIL_BRANDS])}
+      ${field("Product name","model",oil.model ?? "","list=models maxlength=60")}${datalist("models",past("model"))}
+      <label>Oil type<select name="otype">${options(["",...OIL_TYPES], oil.type ?? "")}</select></label>
+      <div class="two">${field("Grade","grade",oil.grade ?? "","list=grades maxlength=12")}${datalist("grades",GRADES)}
+      ${field("Litres","olitres",oil.litres ?? "","type=number inputmode=decimal min=0 step=0.1")}</div>
+    </fieldset>
+    ${field("Oil filter brand / part no.","filter",l?.filter ?? "","maxlength=60")}
+    ${field("Workshop","workshop",l?.workshop ?? "","list=shops maxlength=60")}${datalist("shops",db.logs.map(x => x.workshop))}
+    ${field("Total cost (RM)","cost",l?.cost ?? "","type=number inputmode=decimal min=0 step=0.01")}
+    <fieldset><legend>Next service</legend><div class="two">
+      ${field("Due at (km)","nextKm",l?.nextKm || "","type=number inputmode=numeric min=0 step=1")}
+      ${field("Or by date","nextDate",l?.nextDate ?? "","type=date")}</div>
+      <p class="mute" id="hint" style="margin-top:6px">Filled in as ${km(iv.km)} / ${iv.months} months for engine oil. Change it to match your oil and manual.</p>
+    </fieldset>
+    <label>Notes<textarea name="notes" rows="2" maxlength="500">${esc(l?.notes ?? "")}</textarea></label>`,
+    (f, items) => {
+      if (!items.length){ alert("Tick at least one item."); return false; }
+      const hasOil = items.includes("Engine oil");
+      return commit(v, l, { kind:"service", date:f.date, odo:+f.odo, items,
+        oil: hasOil ? { brand:f.brand.trim(), model:f.model.trim(), type:f.otype, grade:f.grade.trim(), litres:+f.olitres || null } : null,
+        filter:f.filter.trim(), workshop:f.workshop.trim(), cost:+f.cost || 0, nextKm:+f.nextKm || null, nextDate:f.nextDate, notes:f.notes.trim() });
+    }, remover(l));
+  const el = $("#form").elements;
+  /* auto-fill next due on new records until the user types their own */
+  let typed = !!l;
+  const refresh = () => {
+    const hasOil = [...$("#form").querySelectorAll("[name=item]:checked")].some(x => x.value === "Engine oil");
+    $("#oilBox").hidden = !hasOil; $("#hint").hidden = !hasOil || !!l;
+    if (typed) return;
+    el.nextKm.value = hasOil && el.odo.value ? +el.odo.value + iv.km : "";
+    el.nextDate.value = hasOil && el.date.value ? addMonths(el.date.value, iv.months) : "";
+  };
+  el.nextKm.oninput = el.nextDate.oninput = () => typed = true;
+  $("#form").oninput = ev => { if (ev.target !== el.nextKm && ev.target !== el.nextDate) refresh(); };
+  refresh();
+}
+
+/* ---------- backup ---------- */
+async function share(name, text, type){
+  const file = new File([text], name, { type });
+  if (navigator.canShare?.({ files:[file] })){
+    try { await navigator.share({ files:[file] }); return true; }
+    catch(e){ if (e.name === "AbortError") return false; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000); return true;
+}
+async function backup(){
+  const date = today();
+  if (await share(`my-garage-backup-${date}.json`, JSON.stringify({ ...db, backedUp:date }, null, 1), "application/json")){ db.backedUp = date; save(); render(); }
+}
+function csv(){
+  const head = ["Vehicle","Plate","Record","Date","Odometer km","Cost RM","Fuel","Litres","Full tank","Station","Items","Oil brand","Oil product","Oil type","Oil grade","Oil litres","Oil filter","Workshop","Next km","Next date","Notes"];
+  /* a leading =+-@ would run as a formula in Excel */
+  const cell = x => { let s = String(x ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
+  const rows = db.vehicles.flatMap(v => logsOf(v.id).map(l => [v.name,v.plate,l.kind,l.date,l.odo,l.cost,l.fuel,l.litres,l.kind === "fuel" ? (l.full ? "yes" : "no") : "",l.station,(l.items || []).join("; "),l.oil?.brand,l.oil?.model,l.oil?.type,l.oil?.grade,l.oil?.litres,l.filter,l.workshop,l.nextKm,l.nextDate,l.notes]));
+  share(`my-garage-${today()}.csv`, "\ufeff" + [head,...rows].map(r => r.map(cell).join(",")).join("\r\n"), "text/csv");
+}
+$("#file").onchange = async ev => {
+  const file = ev.target.files[0]; ev.target.value = "";
+  if (!file) return;
+  let d; try { d = JSON.parse(await file.text()); } catch(e){}
+  if (!valid(d)){ alert("That file is not a My Garage backup."); return; }
+  if (!confirm(`Replace what is on this phone with the backup (${d.vehicles.length} vehicles, ${d.logs.length} records)?`)) return;
+  db = d; save(); render();
+};
+
+/* ---------- events ---------- */
+document.addEventListener("click", ev => {
+  const t = ev.target.closest("[data-act],[data-tab],[data-v],[data-edit]");
+  if (!t) return;
+  const v = vehicle();
+  if (t.dataset.tab){ tab = t.dataset.tab; render(); scrollTo(0,0); }
+  else if (t.dataset.v){ db.current = t.dataset.v; save(); render(); }
+  else if (t.dataset.edit){
+    const l = db.logs.find(x => x.id === t.dataset.edit);
+    if (l) ({fuel:fuelForm,service:serviceForm,odo:odoForm})[l.kind](v, l);
+  } else ({
+    addVehicle: () => vehicleForm(), editVehicle: () => vehicleForm(v),
+    addOdo: () => odoForm(v), addFuel: () => fuelForm(v), addService: () => serviceForm(v),
+    close: () => $("#dlg").close(),
+    del: () => { if (onDelete() === false) return; save(); $("#dlg").close(); render(); },
+    backup, csv, restore: () => $("#file").click()
+  })[t.dataset.act]?.();
+});
+$("#form").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const data = new FormData(ev.target);
+  if (onSubmit(Object.fromEntries(data), data.getAll("item")) === false) return;
+  save(); $("#dlg").close(); render();
+});
+
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
