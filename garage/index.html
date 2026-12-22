@@ -70,9 +70,11 @@ const OIL_TYPES = ["Fully synthetic","Semi synthetic","Mineral"];
 const OIL_BRANDS = ["Petronas Syntium","Petronas Sprinta","Shell Helix","Shell Advance","Castrol","Motul","Mobil","Liqui Moly","Toyota","Perodua","Proton","Honda","Yamalube"];
 const GRADES = ["0W-16","0W-20","5W-30","5W-40","10W-30","10W-40","15W-40","20W-50"];
 const FUELS = ["RON95","RON97","RON100","Diesel"];
-/* starting values only, user can change them on every service */
-const OIL_INTERVAL = { car:{km:10000,months:6}, moto:{km:3000,months:3} };
-
+/* Starting values [km, months] per part; 0 = not used. The user can change them on every service. */
+const INTERVALS = {
+  car:{"Engine oil":[10000,6],"Oil filter":[10000,6],"Air filter":[20000,12],"Cabin filter":[20000,12],"Spark plug":[40000,24],"Brake pads":[40000,24],"Brake fluid":[40000,24],"Coolant":[40000,24],"Gear oil":[40000,24],"Transmission oil":[40000,24],"CVT belt":[80000,48],"Tyres":[40000,36],"Battery":[0,18],"Wipers":[0,12],"Alignment / balancing":[10000,6]},
+  moto:{"Engine oil":[3000,3],"Oil filter":[6000,6],"Air filter":[12000,12],"Spark plug":[8000,12],"Brake pads":[15000,12],"Brake fluid":[20000,24],"Coolant":[20000,24],"Gear oil":[9000,12],"Transmission oil":[9000,12],"CVT belt":[24000,24],"Chain & sprocket":[20000,24],"Tyres":[15000,24],"Battery":[0,18]}
+};
 let db = load(), tab = "home";
 
 function load(){
@@ -117,25 +119,24 @@ function economy(vid){
   return { per, kmpl: totL ? dist/totL : null, l100: dist ? totL/dist*100 : null, rmkm: dist ? totC/dist : null };
 }
 
-/* For each service item, the newest record holding it sets the next due. */
+/* Each part's newest service record sets when that part is next due. */
 function reminders(v){
-  const seen = new Set(), out = new Map(), now = odoNow(v);
+  const seen = new Set(), out = [], now = odoNow(v), rank = {bad:0,warn:1,ok:2};
   for (const l of logsOf(v.id).filter(l => l.kind === "service")){
     for (const item of l.items || []){
       if (seen.has(item)) continue;
       seen.add(item);
-      if (!l.nextKm && !l.nextDate) continue;
-      if (!out.has(l.id)) out.set(l.id, { log:l, items:[] });
-      out.get(l.id).items.push(item);
+      const p = l.parts?.[item];
+      if (!p || (!p.nextKm && !p.nextDate)) continue;
+      const kmLeft = p.nextKm ? p.nextKm - now : null;
+      const days = p.nextDate ? Math.round((new Date(p.nextDate + "T00:00") - new Date(today() + "T00:00")) / 864e5) : null;
+      const state = (kmLeft !== null && kmLeft <= 0) || (days !== null && days < 0) ? "bad"
+        : (kmLeft !== null && kmLeft <= (v.type === "moto" ? 300 : 500)) || (days !== null && days <= 14) ? "warn" : "ok";
+      out.push({ item, log:l, part:p, kmLeft, days, state });
     }
   }
-  return [...out.values()].map(r => {
-    const kmLeft = r.log.nextKm ? r.log.nextKm - now : null;
-    const days = r.log.nextDate ? Math.round((new Date(r.log.nextDate + "T00:00") - new Date(today() + "T00:00")) / 864e5) : null;
-    const state = (kmLeft !== null && kmLeft <= 0) || (days !== null && days < 0) ? "bad"
-      : (kmLeft !== null && kmLeft <= (v.type === "moto" ? 300 : 500)) || (days !== null && days <= 14) ? "warn" : "ok";
-    return { ...r, kmLeft, days, state };
-  }).sort((a,b) => ({bad:0,warn:1,ok:2})[a.state] - ({bad:0,warn:1,ok:2})[b.state]);
+  const soonest = r => Math.min(r.days ?? Infinity, r.kmLeft === null ? Infinity : r.kmLeft / 40);
+  return out.sort((a,b) => rank[a.state] - rank[b.state] || soonest(a) - soonest(b));
 }
 
 function render(){
@@ -157,11 +158,12 @@ function homeView(v){
   const rem = reminders(v);
   return `<div class="card"><h2>Odometer${v.plate ? " · " + esc(v.plate) : ""}</h2><div class="big">${km(odoNow(v))}</div>
     <button class="btn line" data-act="addOdo">Update odometer</button></div>
-  <div class="card"><h2>Next service</h2>${rem.length ? rem.map(r => `<div style="margin-bottom:10px"><b>${r.items.map(esc).join(", ")}</b><br>
-      <span class="tag ${r.state}">${r.state === "bad" ? "Overdue" : r.state === "warn" ? "Due soon" : "OK"}</span>
-      ${r.kmLeft !== null ? `<span class="tag">${r.kmLeft >= 0 ? km(r.kmLeft) + " left" : km(-r.kmLeft) + " over"} (at ${km(r.log.nextKm)})</span>` : ""}
-      ${r.days !== null ? `<span class="tag">by ${fmtDate(r.log.nextDate)}</span>` : ""}</div>`).join("")
-    : `<p class="mute">Add a service with a next due km or date to see reminders.</p>`}</div>
+  <div class="card"><h2>Parts to change</h2>${rem.length ? rem.map(r => `<div style="margin-bottom:12px"><div class="row"><b>${esc(r.item)}</b>
+      <span class="tag ${r.state}" style="margin:0">${r.state === "bad" ? "Overdue" : r.state === "warn" ? "Due soon" : "OK"}</span></div>
+      <div class="mute">Changed ${fmtDate(r.log.date)} at ${km(r.log.odo)}${r.part.brand ? " · " + esc(r.part.brand) : ""}</div>
+      ${r.kmLeft !== null ? `<span class="tag">${r.kmLeft >= 0 ? km(r.kmLeft) + " left" : km(-r.kmLeft) + " over"} (at ${km(r.part.nextKm)})</span>` : ""}
+      ${r.days !== null ? `<span class="tag">by ${fmtDate(r.part.nextDate)}</span>` : ""}</div>`).join("")
+    : `<p class="mute">Add a service to see when each part is due. You can enter old services too.</p>`}</div>
   <div class="grid">
     <div class="card"><h2>Fuel economy</h2><div class="num">${e.kmpl ? e.kmpl.toFixed(1) + " km/L" : "–"}</div><div class="mute">${e.l100 ? e.l100.toFixed(1) + " L/100 km" : "Needs 2 full tanks"}</div></div>
     <div class="card"><h2>Fuel cost</h2><div class="num">${e.rmkm ? (e.rmkm*100).toFixed(1) + " sen" : "–"}</div><div class="mute">per km</div></div>
@@ -179,7 +181,7 @@ function serviceView(v){
       <div class="mute">${km(l.odo)}${l.workshop ? " · " + esc(l.workshop) : ""}</div>
       <div>${(l.items || []).map(i => `<span class="tag">${esc(i)}</span>`).join("")}</div>
       ${l.oil ? `<div style="margin-top:8px">🛢️ ${esc([l.oil.brand, l.oil.model, l.oil.grade].filter(Boolean).join(" ") || "Engine oil")}<div class="mute">${esc([l.oil.type, l.oil.litres ? l.oil.litres + " L" : ""].filter(Boolean).join(" · "))}</div></div>` : ""}
-      ${l.filter ? `<div class="mute">Oil filter: ${esc(l.filter)}</div>` : ""}
+      ${(l.items || []).filter(i => l.parts?.[i]?.brand).map(i => `<div class="mute">${esc(i)}: ${esc(l.parts[i].brand)}</div>`).join("")}
       ${l.notes ? `<div class="mute">${esc(l.notes)}</div>` : ""}
     </button>`).join("") : `<div class="card mute">No service records yet.</div>`);
 }
@@ -280,7 +282,6 @@ function fuelForm(v, l){
 function serviceForm(v, l){
   const had = l?.items ?? ["Engine oil"];
   const last = logsOf(v.id).find(x => x.oil), oil = l ? (l.oil ?? {}) : (last?.oil ?? {});
-  const iv = OIL_INTERVAL[v.type] ?? OIL_INTERVAL.car;
   const past = k => db.logs.map(x => x.oil?.[k]);
   open(l ? "Edit service" : "Add service", `${base(v,l)}
     <label>What was done</label><div class="checks">${ITEMS.map(i => `<label><input type="checkbox" name="item" value="${esc(i)}" ${had.includes(i) ? "checked" : ""}>${esc(i)}</label>`).join("")}</div>
@@ -291,34 +292,37 @@ function serviceForm(v, l){
       <div class="two">${field("Grade","grade",oil.grade ?? "","list=grades maxlength=12")}${datalist("grades",GRADES)}
       ${field("Litres","olitres",oil.litres ?? "","type=number inputmode=decimal min=0 step=0.1")}</div>
     </fieldset>
-    ${field("Oil filter brand / part no.","filter",l?.filter ?? "","maxlength=60")}
     ${field("Workshop","workshop",l?.workshop ?? "","list=shops maxlength=60")}${datalist("shops",db.logs.map(x => x.workshop))}
     ${field("Total cost (RM)","cost",l?.cost ?? "","type=number inputmode=decimal min=0 step=0.01")}
-    <fieldset><legend>Next service</legend><div class="two">
-      ${field("Due at (km)","nextKm",l?.nextKm || "","type=number inputmode=numeric min=0 step=1")}
-      ${field("Or by date","nextDate",l?.nextDate ?? "","type=date")}</div>
-      <p class="mute" id="hint" style="margin-top:6px">Filled in as ${km(iv.km)} / ${iv.months} months for engine oil. Change it to match your oil and manual.</p>
-    </fieldset>
+    ${ITEMS.map((item,i) => { const p = l?.parts?.[item] ?? {}; return `<fieldset data-part="${i}"><legend>${esc(item)}: next change</legend>
+      ${item === "Engine oil" ? "" : field("Brand / part no.","brand"+i,p.brand ?? "","maxlength=60")}
+      <div class="two">${field("Due at (km)","km"+i,p.nextKm || "","type=number inputmode=numeric min=0 step=1")}
+      ${field("Or by date","date"+i,p.nextDate ?? "","type=date")}</div></fieldset>`; }).join("")}
+    <p class="mute" style="margin-top:6px">Due km and date are filled with common intervals. Change them to match your manual and the part you used.</p>
     <label>Notes<textarea name="notes" rows="2" maxlength="500">${esc(l?.notes ?? "")}</textarea></label>`,
     (f, items) => {
       if (!items.length){ alert("Tick at least one item."); return false; }
       const hasOil = items.includes("Engine oil");
-      return commit(v, l, { kind:"service", date:f.date, odo:+f.odo, items,
+      const parts = Object.fromEntries(items.map(item => { const i = ITEMS.indexOf(item);
+        return [item, { brand:(f["brand"+i] ?? "").trim(), nextKm:+f["km"+i] || null, nextDate:f["date"+i] ?? "" }]; }));
+      return commit(v, l, { kind:"service", date:f.date, odo:+f.odo, items, parts,
         oil: hasOil ? { brand:f.brand.trim(), model:f.model.trim(), type:f.otype, grade:f.grade.trim(), litres:+f.olitres || null } : null,
-        filter:f.filter.trim(), workshop:f.workshop.trim(), cost:+f.cost || 0, nextKm:+f.nextKm || null, nextDate:f.nextDate, notes:f.notes.trim() });
+        workshop:f.workshop.trim(), cost:+f.cost || 0, notes:f.notes.trim() });
     }, remover(l));
-  const el = $("#form").elements;
-  /* auto-fill next due on new records until the user types their own */
-  let typed = !!l;
+  const form = $("#form"), el = form.elements;
+  /* fill next due from the odometer and date until the user types their own; saved parts are left alone */
+  const typed = new Set((l?.items ?? []).flatMap(item => ["km"+ITEMS.indexOf(item), "date"+ITEMS.indexOf(item)]));
   const refresh = () => {
-    const hasOil = [...$("#form").querySelectorAll("[name=item]:checked")].some(x => x.value === "Engine oil");
-    $("#oilBox").hidden = !hasOil; $("#hint").hidden = !hasOil || !!l;
-    if (typed) return;
-    el.nextKm.value = hasOil && el.odo.value ? +el.odo.value + iv.km : "";
-    el.nextDate.value = hasOil && el.date.value ? addMonths(el.date.value, iv.months) : "";
+    const on = new Set([...form.querySelectorAll("[name=item]:checked")].map(x => x.value));
+    $("#oilBox").hidden = !on.has("Engine oil");
+    ITEMS.forEach((item,i) => {
+      form.querySelector(`[data-part="${i}"]`).hidden = !on.has(item);
+      const [dkm, months] = (INTERVALS[v.type] ?? INTERVALS.car)[item] ?? [0,0];
+      if (!typed.has("km"+i)) el["km"+i].value = dkm && el.odo.value ? +el.odo.value + dkm : "";
+      if (!typed.has("date"+i)) el["date"+i].value = months && el.date.value ? addMonths(el.date.value, months) : "";
+    });
   };
-  el.nextKm.oninput = el.nextDate.oninput = () => typed = true;
-  $("#form").oninput = ev => { if (ev.target !== el.nextKm && ev.target !== el.nextDate) refresh(); };
+  form.oninput = ev => { if (/^(km|date)\d+$/.test(ev.target.name)) typed.add(ev.target.name); else refresh(); };
   refresh();
 }
 
@@ -337,10 +341,10 @@ async function backup(){
   if (await share(`my-garage-backup-${date}.json`, JSON.stringify({ ...db, backedUp:date }, null, 1), "application/json")){ db.backedUp = date; save(); render(); }
 }
 function csv(){
-  const head = ["Vehicle","Plate","Record","Date","Odometer km","Cost RM","Fuel","Litres","Full tank","Station","Items","Oil brand","Oil product","Oil type","Oil grade","Oil litres","Oil filter","Workshop","Next km","Next date","Notes"];
+  const head = ["Vehicle","Plate","Record","Date","Odometer km","Cost RM","Fuel","Litres","Full tank","Station","Items","Oil brand","Oil product","Oil type","Oil grade","Oil litres","Workshop","Part details","Notes"];
   /* a leading =+-@ would run as a formula in Excel */
   const cell = x => { let s = String(x ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
-  const rows = db.vehicles.flatMap(v => logsOf(v.id).map(l => [v.name,v.plate,l.kind,l.date,l.odo,l.cost,l.fuel,l.litres,l.kind === "fuel" ? (l.full ? "yes" : "no") : "",l.station,(l.items || []).join("; "),l.oil?.brand,l.oil?.model,l.oil?.type,l.oil?.grade,l.oil?.litres,l.filter,l.workshop,l.nextKm,l.nextDate,l.notes]));
+  const rows = db.vehicles.flatMap(v => logsOf(v.id).map(l => [v.name,v.plate,l.kind,l.date,l.odo,l.cost,l.fuel,l.litres,l.kind === "fuel" ? (l.full ? "yes" : "no") : "",l.station,(l.items || []).join("; "),l.oil?.brand,l.oil?.model,l.oil?.type,l.oil?.grade,l.oil?.litres,l.workshop,(l.items || []).map(i => { const p = l.parts?.[i] ?? {}; return [i, p.brand, p.nextKm ? "next " + p.nextKm + " km" : "", p.nextDate ? "by " + p.nextDate : ""].filter(Boolean).join(" "); }).join("; "),l.notes]));
   share(`my-garage-${today()}.csv`, "\ufeff" + [head,...rows].map(r => r.map(cell).join(",")).join("\r\n"), "text/csv");
 }
 $("#file").onchange = async ev => {
