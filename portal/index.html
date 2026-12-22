@@ -98,6 +98,13 @@ textarea{height:auto;min-height:70px;padding:10px}
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none}
 .toast.show{opacity:1}
 .hide{display:none!important}
+.appbar{display:flex;align-items:center;gap:10px;margin:14px max(4vw,16px) 0;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.appbar img{width:44px;height:44px;border-radius:10px;background:#fff;flex:none}
+.appbar div{flex:1}.appbar b{display:block;line-height:1.3}
+.appbar .chip{height:44px;border-radius:12px;background:var(--green);color:#fff;border-color:var(--green)}
+.appbar .x{width:44px;height:44px;margin:0 -8px 0 -6px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer}
+.steps{margin:8px 0 0;padding-left:20px;font-size:14px}.steps li{margin:4px 0}
+.upbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:8;height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--flag);color:#1d1a08;font:600 14px Inter,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap;cursor:pointer}
 /* printable papers: statement, receipt, payslip */
 .doc{background:#fff;color:#14201a;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:13px;border-top:6px solid #0d3b2c;padding:18px;overflow-x:auto}
 #stDoc{margin:14px max(4vw,16px) 0}
@@ -155,6 +162,7 @@ textarea{height:auto;min-height:70px;padding:10px}
   </header>
 
   <section id="vHome">
+    <div class="appbar hide" id="appBar"><img src="icons/icon-192.png" alt=""><div><b>Get the app</b><span class="meta">Opens full screen and works offline</span></div><button class="chip" id="appBarGo" type="button">Install</button><button class="x" id="appBarX" type="button" aria-label="Hide">×</button></div>
     <div id="alerts"></div>
     <div id="upcoming"></div>
     <div class="bar" id="filters"></div>
@@ -192,6 +200,12 @@ textarea{height:auto;min-height:70px;padding:10px}
       </div>
       <div class="acts"><button class="btn" type="submit">Save details</button></div>
     </form>
+    <div class="box" id="appBox" style="padding:0 14px 14px"><h2 style="margin:0 -14px 10px">App on this device<span id="appState"></span></h2>
+      <p class="meta" style="margin:0" id="appInfo"></p>
+      <ol class="steps hide" id="appSteps"></ol>
+      <p class="meta hide" style="margin:8px 0 0" id="appData"><b>Before you install on iPhone or iPad:</b> the app starts empty, because it keeps its own data apart from Safari. Sign in to sync below first, then sign in again inside the app. Or save a backup file here and restore it in the app.</p>
+      <div class="acts hide" id="appActs"><button class="btn" type="button" id="appInstall">Install app</button></div>
+    </div>
     <div class="box" id="syBox" style="padding:0 14px 14px"><h2 style="margin:0 -14px 10px">Sign in &amp; sync<span id="syState"></span></h2>
       <div id="syOut"><p class="meta" style="margin:0">Sign in with the same email and password on every phone, tablet or computer you use. Everything here is uploaded and kept the same on all of them. Your NGShot / Outsource login works.</p>
         <div class="g" style="margin-top:8px"><div class="full"><label for="syEmail">Email</label><input id="syEmail" type="email" inputmode="email" autocomplete="username"></div><div class="full"><label for="syPass">Password</label><input id="syPass" type="password" autocomplete="current-password"></div></div>
@@ -306,6 +320,7 @@ textarea{height:auto;min-height:70px;padding:10px}
 
 <div id="printArea"></div>
 <div class="toast" id="toast" role="status"></div>
+<button class="upbar hide" id="upBar" type="button">Update ready · tap to reload</button>
 
 <script>
 {
@@ -996,6 +1011,35 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedSync(
 setInterval(()=>{if(!document.hidden&&SY.ses)syNow()},45000);
 
 load();syLoad();if(MIGRATED){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}render();syShow();if(SY.ses)syNow();
+
+/* ---- install as an app, offline copy, updates ---- */
+const BAR_KEY="miyPortalAppBar",installed=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+let instEv=null,justInstalled=false;
+function appShow(){const inApp=installed(),done=inApp||justInstalled;let hid=false;try{hid=!!localStorage.getItem(BAR_KEY)}catch(e){}
+  $("appState").textContent=inApp?"installed":"";
+  $("appInfo").textContent=inApp?"You are using the app. It opens without internet; changes sync when you are back online."
+    :justInstalled?"Installed. Open MIY Portal from your home screen or app list."
+    :"Put MIY Portal on your home screen. It opens full screen like any other app and works without internet.";
+  const steps=done||instEv?[]:isIOS?["Tap <b>Share</b> (the square with an arrow). In newer Safari it is inside the <b>•••</b> menu.","Choose <b>Add to Home Screen</b>, then tap <b>Add</b>."]
+    :["Open this page in <b>Chrome</b> or <b>Edge</b>.","Open the browser menu <b>⋮</b> and choose <b>Install app</b> or <b>Add to Home screen</b>."];
+  $("appSteps").innerHTML=steps.map(x=>`<li>${x}</li>`).join("");$("appSteps").classList.toggle("hide",!steps.length);
+  $("appData").classList.toggle("hide",done||!isIOS);
+  $("appActs").classList.toggle("hide",done||!instEv);
+  $("appBar").classList.toggle("hide",done||hid||!(instEv||isIOS));
+  $("appBarGo").textContent=instEv?"Install":"Show how"}
+async function appInstall(){const ev=instEv;if(!ev)return;instEv=null;ev.prompt();await ev.userChoice.catch(()=>{});appShow()}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;appShow()});
+addEventListener("appinstalled",()=>{instEv=null;justInstalled=true;appShow();toast("App installed")});
+$("appInstall").onclick=appInstall;
+$("appBarGo").onclick=()=>{if(instEv){appInstall();return}tab="Prices";render();setTimeout(()=>$("appBox").scrollIntoView({behavior:"smooth"}),50)};
+$("appBarX").onclick=()=>{try{localStorage.setItem(BAR_KEY,"1")}catch(e){}$("appBar").classList.add("hide");toast("You can install later from the Prices tab")};
+appShow();
+if(installed()&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});   /* ask the phone not to clear our data */
+if("serviceWorker" in navigator){const sw=navigator.serviceWorker,had=!!sw.controller;
+  sw.register("sw.js").then(reg=>document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})})).catch(()=>{});
+  /* never reload by itself: a lesson may be half typed */
+  sw.addEventListener("controllerchange",()=>{if(had)$("upBar").classList.remove("hide")});
+  $("upBar").onclick=()=>location.reload()}
 window.__portal={get S(){return S},monthData};
 }
 </script>
