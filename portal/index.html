@@ -196,6 +196,7 @@ textarea{height:auto;min-height:70px;padding:10px}
         <div class="full"><label for="bzBank">Bank details (on receipts)</label><input id="bzBank" placeholder="e.g. Maybank 1234 5678 9012 · MIY GOLF TRADING"></div>
         <div class="full"><label for="bzEwallet">E-wallet details (on invoices)</label><input id="bzEwallet" placeholder="e.g. TNG / DuitNow 012-345 6789 · MIY GOLF"></div>
         <div><label for="bzWarn">Warn when a package ends within (days)</label><input id="bzWarn" type="number" min="0" step="1" inputmode="numeric"></div>
+        <div><label for="bzShare">Usable share of coached (%)</label><input id="bzShare" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
         <div><label for="bzSenior">Senior discount (%)</label><input id="bzSenior" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
       </div>
       <div class="acts"><button class="btn" type="submit">Save details</button></div>
@@ -338,7 +339,7 @@ const DEF_CAT=[
   {id:"junior5",name:"Junior 5 Lessons",size:5,price:750,on:true},
   {id:"junior10",name:"Junior 10 Lessons",size:10,price:1430,on:true}
 ];
-const DEF_BIZ={name:"MIY GOLF TRADING",person:"",phone:"",reg:"",addr:"",bank:"",warn:14,senior:5};
+const DEF_BIZ={share:70,name:"MIY GOLF TRADING",person:"",phone:"",reg:"",addr:"",bank:"",warn:14,senior:5};
 const DEF_SLIP={name:"",position:"Golf Coach",basis:"earned",epfAuto:true,epfRate:11,tin:"",epfNo:"",bank:""};
 let S={students:[],packs:[],lessons:[],invs:[],cat:DEF_CAT,biz:DEF_BIZ,slip:DEF_SLIP,ded:{},seq:{},savedAt:0,backupAt:0};
 let tab="Home",filter="All",sFilter="Active",ed={l:null,c:null,p:null,pStudent:null,i:null};
@@ -407,6 +408,8 @@ const startOf=sid=>{const c=stu(sid);const xs=[c&&c.since,(firstLesson(sid)||{})
 const allPays=()=>[...S.packs.flatMap(p=>(p.pays||[]).map(x=>({...x,kind:"Package",ref:p,who:sName(p.studentId),what:`${p.name} (${p.size} lessons)`}))),
   ...S.lessons.filter(l=>!l.packId&&l.paidOn&&+l.fee&&counts(l)).map(l=>({id:l.id,date:l.paidOn,amt:+l.fee,method:l.method,no:l.rcp,kind:l.trial?"Trial":"Single",ref:l,who:sName(l.studentId),what:`${l.itemName||"Lesson"} on ${dot(l.date)}`+(l.trial?" (trial)":"")}))];
 
+/* the coach's share of coached-and-paid money that counts as usable, in % (setting, default 70) */
+const shareOf=()=>{const v=Number(S.biz.share);return S.biz.share===""||!(v>=0&&v<=100)?70:v};
 /* month numbers: money in = payments received that month by date paid */
 function monthData(k){
   const pays=allPays().filter(x=>inYM(x.date,k)).sort((a,b)=>a.date.localeCompare(b.date));
@@ -424,11 +427,13 @@ function monthData(k){
     lPack:ls.filter(l=>l.packId).length,lSingle:ls.filter(l=>!l.packId&&!l.trial).length,lTrial:ls.filter(l=>!l.packId&&l.trial).length,
     lNoShow:ls.filter(l=>l.status==="noshow").length,
     earned:ls.reduce((a,l)=>a+lessonVal(l),0),
-    uSingle:r2(ls.filter(l=>!l.packId&&l.paidOn).reduce((a,l)=>a+(+l.fee||0),0)),
-    uPack:r2(S.packs.reduce((a,p)=>a+packUsable(p,monthEnd(k))-packUsable(p,prevEnd(k)),0)),
+    share:shareOf(),
+    cSingle:r2(ls.filter(l=>!l.packId&&l.paidOn).reduce((a,l)=>a+(+l.fee||0),0)),
+    cPack:r2(S.packs.reduce((a,p)=>a+packUsable(p,monthEnd(k))-packUsable(p,prevEnd(k)),0)),
+    get uSingle(){return r2(this.cSingle*this.share/100)},get uPack(){return r2(this.cPack*this.share/100)},
     prepaid:(()=>{const d=monthEnd(k)<today()?monthEnd(k):today();return r2(S.packs.reduce((a,p)=>a+Math.max(packPaid(p,d)-packValUsed(p,d),0),0))})(),
     hrsPack:sumU(ls.filter(l=>l.packId)),
-    soldVal:sold.reduce((a,p)=>a+(+p.price||0),0),get usable(){return r2(this.uSingle+this.uPack)}};
+    soldVal:sold.reduce((a,p)=>a+(+p.price||0),0),get usable(){return r2(this.uSingle+this.uPack)},get coachedPaid(){return r2(this.cSingle+this.cPack)}};
 }
 
 /* ---- render ---- */
@@ -436,7 +441,7 @@ function render(){
   $("mname").textContent=MONTHS[ym[1]]+" "+ym[0];
   const m=monthData(curKey());
   $("hIn").textContent=rm(m.usable);$("hPre").textContent=rm(m.prepaid);$("hConv").textContent=m.conv.length;
-  $("hSplit").textContent=m.usable?`${rm(m.uSingle)} single lessons + ${rm(m.uPack)} from packages`:"Paid lessons coached this month";
+  $("hSplit").textContent=!m.coachedPaid?"Paid lessons coached this month":m.share<100?`${m.share}% of ${rm(m.coachedPaid)} coached & paid`:`${rm(m.uSingle)} single lessons + ${rm(m.uPack)} from packages`;
   $("sL").textContent=m.ls.length;$("sN").textContent=m.newS.length;$("sO").textContent=rm(totalOwed());
   for(const t of ["Home","Students","Statement","Prices"])$("v"+t).classList.toggle("hide",tab!==t);
   $("mHead").classList.toggle("hide",tab==="Prices");
@@ -506,7 +511,7 @@ function statementHtml(m){
   const tr=(a,v,cls="")=>`<tr class="${cls}"><td>${a}</td><td class="a">${v}</td></tr>`;
   return `${bizHead("MONTHLY STATEMENT",title)}
   <h4>Usable this month</h4><table>
-  ${tr("Single &amp; trial lessons coached and paid",rm2(m.uSingle))}${tr(`Package sessions coached (${m.hrsPack} sessions, paid part only)`,rm2(m.uPack))}${tr("Usable this month",rm2(m.usable),"tt")}
+  ${tr("Single &amp; trial lessons coached and paid",rm2(m.cSingle))}${tr(`Package sessions coached (${m.hrsPack} sessions, paid part only)`,rm2(m.cPack))}${m.share<100?tr("Coached and paid",rm2(m.coachedPaid)):""}${tr(m.share<100?`Usable this month (${m.share}%)`:"Usable this month",rm2(m.usable),"tt")}
   ${tr("Prepaid, not coached yet (end of month)",rm2(m.prepaid))}</table>
   <h4>Summary</h4><table>
   ${tr("Money received from packages",rm2(m.inPack))}${tr("Money received from single &amp; trial lessons",rm2(m.inSingle))}${tr("Total money received",rm2(m.inTotal),"tt")}
@@ -528,7 +533,7 @@ function renderPrices(){
   const sorted=S.cat.slice().sort((a,b)=>(a.size-b.size)||a.name.localeCompare(b.name));
   $("catList").innerHTML=sorted.map(it=>{const st=!it.on?"Off":it.until&&it.until<today()?`Promo ended ${dot(it.until)}`:it.until?`Promo until ${dot(it.until)}`:"";
     return `<div class="cat${itemOn(it)?"":" off"}" data-item="${esc(it.id)}"><div><div class="who">${esc(it.name)}</div><div class="meta">${it.size>1?`${it.size} lessons · ${rm(r2(it.price/it.size))} each`:"Single lesson"}${it.months?` · valid ${it.months} months`:""}${st?" · "+st:""}${it.note?" · "+esc(it.note):""}</div></div><div class="amt"><b>${rm(it.price)}</b></div></div>`}).join("")||`<div class="empty">No prices yet.</div>`;
-  const b=S.biz;$("bzName").value=b.name||"";$("bzPerson").value=b.person||"";$("bzPhone").value=b.phone||"";$("bzReg").value=b.reg||"";$("bzAddr").value=b.addr||"";$("bzBank").value=b.bank||"";$("bzEwallet").value=b.ewallet||"";$("bzWarn").value=b.warn??14;$("bzSenior").value=b.senior??0;
+  const b=S.biz;$("bzName").value=b.name||"";$("bzPerson").value=b.person||"";$("bzPhone").value=b.phone||"";$("bzReg").value=b.reg||"";$("bzAddr").value=b.addr||"";$("bzBank").value=b.bank||"";$("bzEwallet").value=b.ewallet||"";$("bzWarn").value=b.warn??14;$("bzSenior").value=b.senior??0;$("bzShare").value=shareOf();
   $("bkInfo").textContent=S.backupAt?"last "+dot(iso(new Date(S.backupAt))):"none yet";
 }
 
@@ -860,7 +865,7 @@ function slipHtml(){const x=slipData(),sl=S.slip,m=x.m;
   return `${bizHead("PAYSLIP",`${MONTHS[ym[1]]} ${ym[0]}`)}
    <table style="margin-bottom:8px"><tr><td>Employee</td><td><b>${esc(sl.name||S.biz.person||"")}</b></td></tr><tr><td>Position</td><td>${esc(sl.position)}</td></tr>${sl.tin?`<tr><td>Tax no.</td><td>${esc(sl.tin)}</td></tr>`:""}${sl.epfNo?`<tr><td>EPF no.</td><td>${esc(sl.epfNo)}</td></tr>`:""}${sl.bank?`<tr><td>Bank</td><td>${esc(sl.bank)}</td></tr>`:""}</table>
    <h4>Earnings</h4><table>${sl.basis==="received"?`<tr><td>Package payments received</td><td class="a">${r2(m.inPack).toFixed(2)}</td></tr><tr><td>Single &amp; trial lesson payments</td><td class="a">${r2(m.inSingle).toFixed(2)}</td></tr>`
-     :`<tr><td>Package sessions coached (${m.hrsPack})</td><td class="a">${m.uPack.toFixed(2)}</td></tr><tr><td>Single &amp; trial lessons coached and paid</td><td class="a">${m.uSingle.toFixed(2)}</td></tr>`}
+     :`<tr><td>Package sessions coached (${m.hrsPack})${m.share<100?` · ${m.share}% share`:""}</td><td class="a">${m.uPack.toFixed(2)}</td></tr><tr><td>Single &amp; trial lessons coached and paid${m.share<100?` · ${m.share}% share`:""}</td><td class="a">${m.uSingle.toFixed(2)}</td></tr>`}
      <tr class="tt"><td>Gross pay</td><td class="a">${x.gross.toFixed(2)}</td></tr></table>
    <h4>Deductions</h4><table>${x.items.map(([n,v])=>`<tr><td>${n}</td><td class="a">${r2(v).toFixed(2)}</td></tr>`).join("")}<tr class="tt"><td>Total deductions</td><td class="a">${x.ded.toFixed(2)}</td></tr></table>
    <div class="net"><span>Net pay</span><span>${rm2(x.net)}</span></div>
@@ -898,7 +903,7 @@ $("iForm").addEventListener("submit",e=>{e.preventDefault();
 $("iDel").onclick=()=>{if(!confirm("Delete this price item? This cannot be undone."))return;S.cat=S.cat.filter(x=>x.id!==ed.i);close("iSheet");save()};
 $("addItem").onclick=()=>openItem(null);
 $("catList").addEventListener("click",e=>{const r=e.target.closest("[data-item]");if(r)openItem(S.cat.find(x=>x.id===r.dataset.item))});
-$("bizForm").addEventListener("submit",e=>{e.preventDefault();S.biz={...S.biz,name:$("bzName").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),reg:$("bzReg").value.trim(),addr:$("bzAddr").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).join("\n"),bank:$("bzBank").value.trim(),ewallet:$("bzEwallet").value.trim(),warn:+$("bzWarn").value||0,senior:+$("bzSenior").value||0};save();toast("Details saved")});
+$("bizForm").addEventListener("submit",e=>{e.preventDefault();S.biz={...S.biz,name:$("bzName").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),reg:$("bzReg").value.trim(),addr:$("bzAddr").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).join("\n"),bank:$("bzBank").value.trim(),ewallet:$("bzEwallet").value.trim(),warn:+$("bzWarn").value||0,senior:+$("bzSenior").value||0,share:$("bzShare").value===""?70:Math.min(100,Math.max(0,+$("bzShare").value||0))};save();toast("Details saved")});
 
 /* statement actions */
 $("printBtn").onclick=()=>printDoc(statementHtml(monthData(curKey())),"Statement-"+curKey());
