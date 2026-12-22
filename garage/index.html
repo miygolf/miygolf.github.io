@@ -68,7 +68,10 @@ const KEY = "myGarage.v1";
 const ITEMS = ["Engine oil","Oil filter","Air filter","Cabin filter","Spark plug","Brake pads","Brake fluid","Coolant","Gear oil","Transmission oil","CVT belt","Chain & sprocket","Tyres","Battery","Wipers","Alignment / balancing","Other"];
 const OIL_TYPES = ["Fully synthetic","Semi synthetic","Mineral"];
 const OIL_BRANDS = ["Petronas Syntium","Petronas Sprinta","Shell Helix","Shell Advance","Castrol","Motul","Mobil","Liqui Moly","Toyota","Perodua","Proton","Honda","Yamalube"];
-const GRADES = ["0W-16","0W-20","5W-30","5W-40","10W-30","10W-40","15W-40","20W-50"];
+const GRADES = {
+  car:["0W-16","0W-20","0W-30","0W-40","5W-30","5W-40","5W-50","10W-30","10W-40","10W-50","10W-60","15W-40","15W-50","20W-50"],
+  moto:["5W-40","10W-30","10W-40","10W-50","10W-60","15W-40","15W-50","20W-40","20W-50"]
+};
 const FUELS = { car:["RON95","RON97","RON100","Diesel"], moto:["RON95","RON97","RON100"] };
 /* Starting values [km, months] per part; 0 = not used. The user can change them on every service. */
 const INTERVALS = {
@@ -293,14 +296,18 @@ function serviceForm(v, l){
   const had = l?.items ?? ["Engine oil"];
   const last = logsOf(v.id).find(x => x.oil), oil = l ? (l.oil ?? {}) : (last?.oil ?? {});
   const past = k => db.logs.map(x => x.oil?.[k]);
+  /* a grade typed before stays in the list */
+  const OTHER = "Other…", base_ = GRADES[v.type] ?? GRADES.car;
+  const gradeList = [...base_, ...new Set([oil.grade, ...logsOf(v.id).map(x => x.oil?.grade)].filter(g => g && !base_.includes(g)))];
   open(l ? "Edit service" : "Add service", `${base(v,l)}
     <label>What was done</label><div class="checks">${ITEMS.map(i => `<label><input type="checkbox" name="item" value="${esc(i)}" ${had.includes(i) ? "checked" : ""}>${esc(i)}</label>`).join("")}</div>
     <fieldset id="oilBox"><legend>Engine oil</legend>
       ${field("Brand","brand",oil.brand ?? "","list=brands maxlength=40")}${datalist("brands",[...past("brand"),...OIL_BRANDS])}
       ${field("Product name","model",oil.model ?? "","list=models maxlength=60")}${datalist("models",past("model"))}
       <label>Oil type<select name="otype">${options(["",...OIL_TYPES], oil.type ?? "")}</select></label>
-      <div class="two">${field("Grade","grade",oil.grade ?? "","list=grades maxlength=12")}${datalist("grades",GRADES)}
+      <div class="two"><label>Grade<select name="grade">${["", ...gradeList, OTHER].map(g => `<option ${g === (oil.grade ?? "") ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
       ${field("Litres","olitres",oil.litres ?? "","type=number inputmode=decimal min=0 step=0.1")}</div>
+      <div id="gradeOther" hidden>${field("Type the grade","grade2","","maxlength=12")}</div>
     </fieldset>
     ${field("Workshop","workshop",l?.workshop ?? "","list=shops maxlength=60")}${datalist("shops",db.logs.map(x => x.workshop))}
     ${field("Total cost (RM)","cost",l?.cost ?? "","type=number inputmode=decimal min=0 step=0.01")}
@@ -316,7 +323,7 @@ function serviceForm(v, l){
       const parts = Object.fromEntries(items.map(item => { const i = ITEMS.indexOf(item);
         return [item, { brand:(f["brand"+i] ?? "").trim(), nextKm:+f["km"+i] || null, nextDate:f["date"+i] ?? "" }]; }));
       return commit(v, l, { kind:"service", date:f.date, odo:+f.odo, items, parts,
-        oil: hasOil ? { brand:f.brand.trim(), model:f.model.trim(), type:f.otype, grade:f.grade.trim(), litres:+f.olitres || null } : null,
+        oil: hasOil ? { brand:f.brand.trim(), model:f.model.trim(), type:f.otype, grade:f.grade === OTHER ? f.grade2.trim().toUpperCase() : f.grade, litres:+f.olitres || null } : null,
         workshop:f.workshop.trim(), cost:+f.cost || 0, notes:f.notes.trim() });
     }, remover(l));
   const form = $("#form"), el = form.elements;
@@ -325,6 +332,7 @@ function serviceForm(v, l){
   const refresh = () => {
     const on = new Set([...form.querySelectorAll("[name=item]:checked")].map(x => x.value));
     $("#oilBox").hidden = !on.has("Engine oil");
+    $("#gradeOther").hidden = el.grade.value !== OTHER;
     ITEMS.forEach((item,i) => {
       form.querySelector(`[data-part="${i}"]`).hidden = !on.has(item);
       const [dkm, months] = (INTERVALS[v.type] ?? INTERVALS.car)[item] ?? [0,0];
