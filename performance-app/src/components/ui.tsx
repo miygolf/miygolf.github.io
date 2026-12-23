@@ -49,7 +49,7 @@ export function StatTile({ label, value, unit, hint }: { label: string; value: s
 
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'good' | 'warn' }) {
   const t = { neutral: 'bg-white/[0.08] text-silver-200', good: 'bg-good/15 text-good', warn: 'bg-warn/15 text-warn' }[tone]
-  return <span className={cx('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold', t)}>{children}</span>
+  return <span className={cx('inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold', t)}>{children}</span>
 }
 
 export function EmptyState({ icon, title, body, action }: { icon: ReactNode; title: string; body: string; action?: ReactNode }) {

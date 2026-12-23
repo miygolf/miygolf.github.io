@@ -1,0 +1,365 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Crosshair, Flag, Layers, LocateFixed, Minus, Plus } from 'lucide-react'
+import type { CourseHole, LatLng, Shot, Units } from '../lib/types'
+import { bearing, distance, greenCenter } from '../lib/geo'
+import { fit, fromScreen, metresPerPixel, tilesFor, toScreen, turn, unworld, world, type Pt, type View } from '../lib/view'
+import { fromMetres } from '../lib/units'
+import { cx } from './ui'
+
+export type MapLayer = 'satellite' | 'book'
+export type PlaceMode = 'front' | 'middle' | 'back' | null
+
+const SAT = (z: number, x: number, y: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
+const LAYER_KEY = 'ng.mapLayer'
+const RINGS = [100, 150, 200]
+
+const BOOK = { bunker: '#efe3c0', water: '#6fb1dd', fairway: '#7fbf74', tee: '#a5d79a', green: '#b9e8a6' }
+
+interface Props {
+  hole: CourseHole | undefined
+  units: Units
+  /** Live position, or null. */
+  player: { lat: number; lng: number; accuracy: number } | null
+  /** Where distances start: the player when on the hole, else the tee. */
+  from: LatLng | null
+  target: LatLng | null
+  onTarget: (p: LatLng | null) => void
+  shots: Shot[]
+  placeMode: PlaceMode
+  onPlace: (p: LatLng) => void
+  center?: LatLng
+  className?: string
+  /** Space the page's own overlays take, so the hole is fitted beside them. */
+  pad?: { top: number; right: number; bottom: number; left: number }
+  children?: ReactNode
+}
+
+const PAD = { top: 28, right: 28, bottom: 28, left: 28 }
+
+/**
+ * The hole, always playing up the screen, on satellite imagery or as a drawn yardage book (which
+ * needs no signal). Tap to measure, drag the target to fine-tune, pinch or drag to look around.
+ */
+export default function CaddieMap({ hole, units, player, from, target, onTarget, shots, placeMode, onPlace, center, className, pad = PAD, children }: Props) {
+  const box = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [view, setView] = useState<View | null>(null)
+  const [moved, setMoved] = useState(false)
+  const [layer, setLayer] = useState<MapLayer>(() => (localStorage.getItem(LAYER_KEY) === 'book' ? 'book' : 'satellite'))
+  const [noTiles, setNoTiles] = useState(false)
+
+  useLayoutEffect(() => {
+    const el = box.current!
+    const read = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    read()
+    return () => ro.disconnect()
+  }, [])
+
+  const green = greenCenter(hole?.green)
+  const line = hole?.line
+  const start = line?.[0]
+  const end = green ?? line?.[line.length - 1] ?? null
+  const up = start && end && distance(start, end) > 5 ? bearing(start, end) : 0
+
+  const holeView = useMemo(() => {
+    if (!size.w || !size.h) return null
+    const pts = [...(line ?? []), ...(hole?.green?.polygon ?? []), ...(green ? [green] : [])]
+    if (pts.length > 1) return fit(pts, up, size.w, size.h, pad)
+    const only = pts[0] ?? center ?? player
+    return only ? { center: { lat: only.lat, lng: only.lng }, zoom: pts.length ? 17.5 : 16, up: 0 } : null
+    // The player is only a last resort for a course with no map at all.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.w, size.h, hole, up, pad.top, pad.right, pad.bottom, pad.left, center, !player])
+
+  // A new hole starts at the whole-hole view.
+  useEffect(() => setMoved(false), [hole])
+  const v = (moved && view) || holeView
+  const look = (next: View) => {
+    setMoved(true)
+    setView({ ...next, zoom: Math.min(20.5, Math.max(13, next.zoom)) })
+  }
+  const zoomBy = (d: number) => v && look({ ...v, zoom: v.zoom + d })
+  const greenView = () => {
+    const pts = hole?.green?.polygon ?? (green ? [green] : [])
+    if (!pts.length) return
+    look(pts.length > 2 ? fit(pts, up, size.w, size.h, { top: 90, right: 60, bottom: 110, left: 100 }, 20.3) : { center: pts[0], zoom: 19.5, up })
+  }
+
+  // --- Fingers: one drags the map (or the target), two pinch. A short press is a tap.
+  const g = useRef({ pts: new Map<number, Pt>(), start: null as Pt | null, view: null as View | null, dist: 0, mid: null as Pt | null, dragging: false, onTarget: false, multi: false })
+  const local = (e: PointerEvent): Pt => {
+    const r = box.current!.getBoundingClientRect()
+    return { x: e.clientX - r.left, y: e.clientY - r.top }
+  }
+  const grab = () => {
+    const s = g.current
+    const ps = [...s.pts.values()]
+    s.view = v
+    s.start = ps[0] ?? null
+    if (ps.length >= 2) {
+      s.dist = Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y)
+      s.mid = { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 }
+    }
+  }
+  const down = (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest('button, a, [data-panel]')) return
+    const s = g.current
+    box.current!.setPointerCapture(e.pointerId)
+    s.pts.set(e.pointerId, local(e))
+    if (s.pts.size === 1) {
+      s.dragging = false
+      s.multi = false
+      const t = target && v && toScreen(v, size.w, size.h)(target)
+      const p = local(e)
+      s.onTarget = !placeMode && !!t && Math.hypot(t.x - p.x, t.y - p.y) < 30
+    } else {
+      s.multi = true
+      s.onTarget = false
+    }
+    grab()
+  }
+  const move = (e: PointerEvent) => {
+    const s = g.current
+    if (!s.pts.has(e.pointerId) || !s.view || !s.start) return
+    s.pts.set(e.pointerId, local(e))
+    const ps = [...s.pts.values()]
+    if (ps.length >= 2) {
+      const d = Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y)
+      const mid = { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 }
+      const zoom = Math.min(20.5, Math.max(13, s.view.zoom + Math.log2(Math.max(20, d) / Math.max(20, s.dist))))
+      // Keep the ground between the fingers under them.
+      const held = fromScreen(s.view, size.w, size.h, s.mid!)
+      const off = turn({ x: mid.x - size.w / 2, y: mid.y - size.h / 2 }, s.view.up)
+      const c = world(held, zoom)
+      look({ ...s.view, zoom, center: unworld({ x: c.x - off.x, y: c.y - off.y }, zoom) })
+      return
+    }
+    const p = ps[0]
+    if (!s.dragging && Math.hypot(p.x - s.start.x, p.y - s.start.y) < 8) return
+    s.dragging = true
+    if (s.onTarget) return onTarget(fromScreen(s.view, size.w, size.h, p))
+    const off = turn({ x: p.x - s.start.x, y: p.y - s.start.y }, s.view.up)
+    const c = world(s.view.center, s.view.zoom)
+    look({ ...s.view, center: unworld({ x: c.x - off.x, y: c.y - off.y }, s.view.zoom) })
+  }
+  const release = (e: PointerEvent, cancelled = false) => {
+    const s = g.current
+    if (!s.pts.delete(e.pointerId)) return
+    if (s.pts.size) return grab()
+    if (cancelled || s.dragging || s.multi || !v) return
+    const p = fromScreen(v, size.w, size.h, local(e))
+    if (placeMode) onPlace(p)
+    else onTarget(s.onTarget ? null : p)
+  }
+
+  useEffect(() => {
+    // React's wheel listener is passive, so the page would scroll too.
+    const el = box.current!
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return // plain scrolling keeps moving the page
+      e.preventDefault()
+      setMoved(true)
+      setView(cur => {
+        const b = cur ?? holeView
+        return b && { ...b, zoom: Math.min(20.5, Math.max(13, b.zoom - e.deltaY / 300)) }
+      })
+    }
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  }, [holeView])
+
+  const at = v ? toScreen(v, size.w, size.h) : null
+  const tiles = v && layer === 'satellite' ? tilesFor(v, size.w, size.h) : null
+  const mpp = v ? metresPerPixel(v) : 1
+  const path = (ps: LatLng[], close = false) => ps.map((p, i) => `${i ? 'L' : 'M'}${at!(p).x.toFixed(1)},${at!(p).y.toFixed(1)}`).join('') + (close ? 'Z' : '')
+  const num = (m: number) => String(Math.round(fromMetres(m, units)))
+  const book = layer === 'book'
+  const toMetre = units === 'yards' ? 0.9144 : 1
+
+  const seg = (a: LatLng, b: LatLng) => {
+    const m = distance(a, b)
+    const p = at!(a)
+    const q = at!(b)
+    return { m, x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, long: Math.hypot(p.x - q.x, p.y - q.y) > 46 }
+  }
+  const legs = at && target ? [from && seg(from, target), end && seg(target, end)].filter(x => !!x) : []
+
+  return (
+    <div
+      ref={box}
+      className={cx('chrome-dark relative isolate touch-none select-none overflow-hidden', book ? 'bg-[#3d7a45]' : 'bg-[#16201a]', placeMode && 'ring-4 ring-inset ring-warn', className)}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={e => release(e)}
+      onPointerCancel={e => release(e, true)}
+      role="application"
+      aria-label="Map of the hole. Tap to measure a distance."
+      data-testid="caddie-map"
+    >
+      {tiles && (
+        <div className="absolute left-1/2 top-1/2 size-0" style={{ transform: `rotate(${-v!.up}deg) scale(${tiles.scale})` }} aria-hidden>
+          {tiles.tiles.map(t => (
+            <img
+              key={t.key}
+              src={SAT(t.z, t.x, t.y)}
+              alt=""
+              draggable={false}
+              className="absolute max-w-none"
+              style={{ left: t.left, top: t.top, width: 256.6, height: 256.6 }}
+              onLoad={() => setNoTiles(false)}
+              onError={e => {
+                e.currentTarget.style.visibility = 'hidden'
+                setNoTiles(true)
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {at && (
+        <svg className="pointer-events-none absolute inset-0" width={size.w} height={size.h} aria-hidden>
+          {(hole?.features ?? [])
+            .slice()
+            .sort((a, b) => ORDER[a.kind] - ORDER[b.kind])
+            .map((f, i) =>
+              book ? (
+                <path key={i} d={path(f.poly, true)} fill={BOOK[f.kind]} stroke="#1d3d22" strokeOpacity={0.35} strokeWidth={1} />
+              ) : f.kind === 'bunker' || f.kind === 'water' ? (
+                <path key={i} d={path(f.poly, true)} fill={f.kind === 'water' ? '#4aa3e0' : '#ffe9ad'} fillOpacity={0.18} stroke={f.kind === 'water' ? '#8fd0ff' : '#ffe9ad'} strokeOpacity={0.9} strokeWidth={1.2} />
+              ) : null,
+            )}
+          {hole?.green?.polygon && <path d={path(hole.green.polygon, true)} fill={book ? BOOK.green : '#7ee2b8'} fillOpacity={book ? 1 : 0.22} stroke={book ? '#1d3d22' : '#eafff5'} strokeWidth={1.6} />}
+          {line && line.length > 1 && <path d={path(line)} fill="none" stroke="#fff" strokeOpacity={target ? 0.35 : 0.75} strokeWidth={1.6} strokeDasharray="5 6" />}
+
+          {end &&
+            !placeMode &&
+            RINGS.map(r => {
+              const c = at(end)
+              const px = (r * toMetre) / mpp
+              if (px < 34) return null
+              // Only the part of the ring in front of the green.
+              const a = turn({ x: 0, y: px }, 24)
+              const b = turn({ x: 0, y: px }, -24)
+              return (
+                <g key={r}>
+                  <path d={`M${c.x + a.x},${c.y + a.y}A${px},${px} 0 0 0 ${c.x + b.x},${c.y + b.y}`} fill="none" stroke="#fff" strokeOpacity={0.4} strokeWidth={1} />
+                  <text x={c.x + b.x + 4} y={c.y + b.y + 4} fontSize={10} fontWeight={600} fill="#fff" fillOpacity={0.85} stroke="#000" strokeOpacity={0.35} strokeWidth={2.5} paintOrder="stroke">
+                    {r}
+                  </text>
+                </g>
+              )
+            })}
+
+          {shots.length > 1 && <path d={path(shots)} fill="none" stroke="#f5c76b" strokeWidth={2} />}
+          {shots.map((s, i) => {
+            const p = at(s)
+            return (
+              <g key={s.id}>
+                <circle cx={p.x} cy={p.y} r={10} fill="#f5c76b" stroke="#0a0a0b" strokeWidth={2} />
+                <text x={p.x} y={p.y + 3.8} fontSize={11} fontWeight={700} textAnchor="middle" fill="#0a0a0b">
+                  {i + 1}
+                </text>
+              </g>
+            )
+          })}
+
+          {[hole?.green?.front, hole?.green?.back].map((p, i) => p && <circle key={i} cx={at(p).x} cy={at(p).y} r={4} fill="#c7c9ce" stroke="#0a0a0b" strokeWidth={1.5} />)}
+          {end && <FlagMark p={at(end)} />}
+
+          {player && (
+            <>
+              <circle cx={at(player).x} cy={at(player).y} r={Math.max(9, player.accuracy / mpp)} fill="#4c8dff" fillOpacity={0.16} stroke="#8ab4ff" strokeOpacity={0.6} />
+              <circle cx={at(player).x} cy={at(player).y} r={7.5} fill="#3b82f6" stroke="#fff" strokeWidth={2.5} />
+            </>
+          )}
+
+          {target && (
+            <>
+              {from && <path d={path([from, target])} fill="none" stroke="#fff" strokeWidth={2.2} />}
+              {end && <path d={path([target, end])} fill="none" stroke="#fff" strokeWidth={2.2} strokeDasharray="2 5" strokeLinecap="round" />}
+              <circle cx={at(target).x} cy={at(target).y} r={17} fill="#0a0a0b" fillOpacity={0.35} stroke="#fff" strokeWidth={2.2} />
+              <circle cx={at(target).x} cy={at(target).y} r={2.6} fill="#fff" />
+              {legs.map(
+                (l, i) =>
+                  l.long && (
+                    <g key={i} transform={`translate(${l.x},${l.y})`}>
+                      <rect x={-22} y={-13} width={44} height={26} rx={13} fill="#0a0a0b" fillOpacity={0.85} />
+                      <text y={5.5} textAnchor="middle" fontSize={15} fontWeight={700} fill="#fff" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {num(l.m)}
+                      </text>
+                    </g>
+                  ),
+              )}
+            </>
+          )}
+        </svg>
+      )}
+
+      {/* Map buttons */}
+      <div className="absolute right-2 top-2 flex flex-col gap-1.5">
+        <MapButton
+          label={book ? 'Show satellite' : 'Show drawn map'}
+          onClick={() => {
+            const n = book ? 'satellite' : 'book'
+            setLayer(n)
+            localStorage.setItem(LAYER_KEY, n)
+          }}
+        >
+          <Layers className="size-5" />
+        </MapButton>
+        {green && (
+          <MapButton label="Zoom to the green" onClick={greenView}>
+            <Flag className="size-5" />
+          </MapButton>
+        )}
+        {player && (
+          <MapButton label="Show my position" onClick={() => v && look({ ...v, center: player, zoom: Math.max(v.zoom, 18) })}>
+            <LocateFixed className="size-5" />
+          </MapButton>
+        )}
+        <MapButton label="Zoom in" onClick={() => zoomBy(0.7)}>
+          <Plus className="size-5" />
+        </MapButton>
+        <MapButton label="Zoom out" onClick={() => zoomBy(-0.7)}>
+          <Minus className="size-5" />
+        </MapButton>
+        {moved && (
+          <MapButton label="Whole hole" onClick={() => setMoved(false)}>
+            <Crosshair className="size-5" />
+          </MapButton>
+        )}
+      </div>
+
+      {children}
+
+      {noTiles && !book && (
+        <button type="button" onClick={() => setLayer('book')} className="absolute left-1/2 top-14 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-950/85 px-3 py-1.5 text-xs font-semibold text-white">
+          No signal for photos. Use the drawn map
+        </button>
+      )}
+      <div className="pointer-events-none absolute bottom-0 right-0 max-w-[70%] truncate bg-black/45 px-1.5 text-[9px] leading-4 text-white/80">{book ? '© OpenStreetMap contributors' : 'Imagery © Esri, Maxar · © OpenStreetMap'}</div>
+    </div>
+  )
+}
+
+const ORDER = { fairway: 0, water: 1, tee: 2, bunker: 3 }
+
+function FlagMark({ p }: { p: Pt }) {
+  return (
+    <g transform={`translate(${p.x},${p.y})`}>
+      <ellipse rx={3.5} ry={2} fill="#0a0a0b" fillOpacity={0.7} />
+      <path d="M0,0V-24" stroke="#fff" strokeWidth={2} />
+      <path d="M0,-24L14,-19L0,-14Z" fill="#ff5a4e" stroke="#fff" strokeWidth={0.8} />
+    </g>
+  )
+}
+
+function MapButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="grid size-11 place-items-center rounded-xl bg-ink-950/80 text-white backdrop-blur active:bg-ink-700">
+      {children}
+    </button>
+  )
+}

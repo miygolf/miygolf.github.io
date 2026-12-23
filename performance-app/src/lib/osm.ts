@@ -1,6 +1,6 @@
 import { uid } from './db'
-import { centroid, distance, pointInPolygon } from './geo'
-import type { Course, CourseHole, CourseLoop, LatLng } from './types'
+import { centroid, distance, distanceToLine, pointInPolygon } from './geo'
+import type { Course, CourseHole, CourseLoop, FeatureKind, HoleFeature, LatLng } from './types'
 
 /**
  * Real course data from OpenStreetMap (© OpenStreetMap contributors, ODbL).
@@ -74,7 +74,26 @@ export async function coursesByName(q: string, signal?: AbortSignal): Promise<Co
     .map(r => ({ type: r.osm_type as 'way' | 'relation', id: r.osm_id, name: r.name || r.display_name.split(',')[0], center: { lat: +r.lat, lng: +r.lon } }))
 }
 
-const ll = (g: { lat: number; lon: number }): LatLng => ({ lat: g.lat, lng: g.lon })
+const r6 = (n: number) => Math.round(n * 1e6) / 1e6 // about 10 cm: plenty, and keeps the saved course small
+const ll = (g: { lat: number; lon: number }): LatLng => ({ lat: r6(g.lat), lng: r6(g.lon) })
+
+/** Courses saved before this number have no bunkers, water, fairways or tees yet. */
+export const COURSE_DETAIL = 2
+
+const kindOf = (t: Record<string, string> | undefined): FeatureKind | null =>
+  t?.golf === 'bunker' ? 'bunker' : t?.golf === 'fairway' ? 'fairway' : t?.golf === 'tee' ? 'tee' : t?.golf === 'water_hazard' || t?.golf === 'lateral_water_hazard' || t?.natural === 'water' ? 'water' : null
+
+/** How close to the hole's line something must be to belong to the hole (metres). */
+const NEAR: Record<FeatureKind, number> = { bunker: 45, water: 50, fairway: 12, tee: 25 }
+
+function featuresFor(line: LatLng[], all: HoleFeature[]): HoleFeature[] {
+  const green = line[line.length - 1]
+  return all.filter(f => {
+    if (f.kind === 'tee' && distance(centroid(f.poly), green) < 60) return false // next hole's tee, beside this green
+    if (line.some((p, i) => i < line.length - (f.kind === 'tee' ? 1 : 0) && pointInPolygon(p, f.poly))) return true
+    return f.poly.some(p => distanceToLine(p, line) <= NEAR[f.kind])
+  })
+}
 
 /** Builds a course from its OpenStreetMap holes and greens. */
 export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
@@ -84,6 +103,10 @@ export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
       const polygon = e.geometry!.map(ll)
       return { polygon, center: centroid(polygon) }
     })
+  const shapes: HoleFeature[] = features.flatMap(e => {
+    const kind = kindOf(e.tags)
+    return kind && e.geometry && e.geometry.length >= 3 ? [{ kind, poly: e.geometry.map(ll) }] : []
+  })
   // Skip holes of a neighbouring course that fall inside our search box.
   const b = course.bounds
   const pad = 0.0005
@@ -104,6 +127,7 @@ export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
       if (near && near.d <= 40) green = near.g
     }
     const hcp = parseInt(h.tags?.handicap ?? '', 10)
+    const near = featuresFor(line, shapes)
     const loop = h.tags?.['golf:course:name']?.trim() || 'Main'
     const hole: CourseHole = {
       ref,
@@ -111,6 +135,7 @@ export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
       ...(Number.isFinite(hcp) ? { handicap: hcp } : {}),
       line,
       ...(green ? { green: { polygon: green.polygon } } : {}),
+      ...(near.length ? { features: near } : {}),
     }
     const list = byLoop.get(loop) ?? []
     if (!list.some(x => x.ref === ref)) list.push(hole)
@@ -128,6 +153,7 @@ export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
     osm: { type: course.type as 'way' | 'relation', id: course.id },
     ...(c ? { center: ll(c) } : {}),
     loops,
+    detail: COURSE_DETAIL,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -140,8 +166,36 @@ export async function loadOsmCourse(ref: { type: 'way' | 'relation'; id: number 
   const m = 0.002
   const b = course.bounds
   const bbox = `${b.minlat - m},${b.minlon - m},${b.maxlat + m},${b.maxlon + m}`
-  const features = await overpass(`[out:json][timeout:25];way["golf"~"^(hole|green)$"](${bbox});out tags geom;`, signal)
+  const features = await overpass(`[out:json][timeout:25];(way["golf"~"^(hole|green|bunker|fairway|tee|water_hazard|lateral_water_hazard)$"](${bbox});way["natural"="water"](${bbox}););out tags geom;`, signal)
   return buildCourse(course, features)
+}
+
+/**
+ * Downloads the course again and merges it into the saved one: the new map shapes come in, while
+ * everything the player set (own green points, pars, stroke indexes, tees) stays as it is.
+ */
+export async function refreshOsmCourse(c: Course, signal?: AbortSignal): Promise<Course> {
+  if (!c.osm) return c
+  return mergeCourse(c, await loadOsmCourse(c.osm, signal))
+}
+
+export function mergeCourse(c: Course, fresh: Course): Course {
+  const loops = c.loops.length
+    ? c.loops.map(l => {
+        const f = fresh.loops.find(x => x.name === l.name)
+        if (!f) return l
+        const holes = l.holes.map(h => {
+          const n = f.holes.find(x => x.ref === h.ref)
+          if (!n) return h
+          const own = h.green && (h.green.front || h.green.middle || h.green.back) ? { front: h.green.front, middle: h.green.middle, back: h.green.back } : null
+          const poly = n.green?.polygon ?? h.green?.polygon
+          const green = poly || own ? { ...(own ?? {}), ...(poly ? { polygon: poly } : {}) } : undefined
+          return { ...n, par: h.par || n.par, handicap: h.handicap ?? n.handicap, line: n.line ?? h.line, green, features: n.features }
+        })
+        return { ...l, holes: [...holes, ...f.holes.filter(x => !l.holes.some(h => h.ref === x.ref))].sort((a, b) => a.ref - b.ref) }
+      })
+    : fresh.loops
+  return { ...c, loops: [...loops, ...fresh.loops.filter(f => !loops.some(l => l.name === f.name))], detail: COURSE_DETAIL }
 }
 
 export const courseHoleCount = (c: Course) => c.loops.reduce((s, l) => s + l.holes.length, 0)

@@ -128,6 +128,24 @@ export function clubStats(shots: MeasuredShot[]): Map<string, ClubStat> {
   return out
 }
 
+/** The distance used for a club: typed in, else the typical tracked one (from 3 good shots). */
+export const clubDistance = (c: Club, stats: Map<string, ClubStat>) => {
+  const t = stats.get(c.id)
+  return c.distance ?? (t && t.count >= 3 ? t.median : null)
+}
+
+/** Clubs in the bag from longest to shortest, with the step down to the next one (metres). */
+export function gapping(bag: Club[], stats: Map<string, ClubStat>) {
+  const list = bag
+    .filter(c => c.inBag && c.type !== 'putter')
+    .flatMap(c => {
+      const d = clubDistance(c, stats)
+      return d == null ? [] : [{ club: c, d }]
+    })
+    .sort((a, b) => b.d - a.d)
+  return list.map((x, i) => ({ ...x, gap: i < list.length - 1 ? x.d - list[i + 1].d : null }))
+}
+
 /**
  * Suggests the shortest club in the bag whose distance reaches the target.
  * Uses only the player's own distances (typed in, or tracked); returns null when there are none.
@@ -135,10 +153,7 @@ export function clubStats(shots: MeasuredShot[]): Map<string, ClubStat> {
 export function suggestClub(bag: Club[], stats: Map<string, ClubStat>, metres: number) {
   const known = bag
     .filter(c => c.inBag && c.type !== 'putter')
-    .map(c => {
-      const tracked = stats.get(c.id)
-      return { club: c, d: c.distance ?? (tracked && tracked.count >= 3 ? tracked.median : null) }
-    })
+    .map(c => ({ club: c, d: clubDistance(c, stats) }))
     .filter((x): x is { club: Club; d: number } => x.d != null)
     .sort((a, b) => a.d - b.d)
   if (!known.length) return null

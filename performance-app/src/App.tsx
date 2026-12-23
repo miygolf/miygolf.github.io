@@ -1,50 +1,47 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom'
 import AppShell from './components/AppShell'
+import { Spinner } from './components/ui'
 import Home from './pages/Home'
-import Scorecard from './pages/Scorecard'
-import RoundDetail from './pages/RoundDetail'
-import Profile from './pages/Profile'
-import More from './pages/More'
 import NotFound from './pages/NotFound'
-import Coaching, { CoachProgress, CoachReport, CoachStudent, MyProgress } from './pages/Coaching'
-import Bookings from './pages/Bookings'
-import Availability from './pages/Availability'
-import Report from './pages/Report'
-import Performance from './pages/Performance'
-import Bag from './pages/Bag'
-import Shots from './pages/Shots'
-import Gps from './pages/Gps'
-import RoundNew from './pages/RoundNew'
-import RoundPlay from './pages/RoundPlay'
-import { CourseDetail, CourseNew, Courses } from './pages/Courses'
+import Oops from './pages/Oops'
+
+type Page = { default: React.ComponentType }
+/** Each screen is its own file, fetched when first opened. The service worker keeps all of them for offline use. */
+const page = (path: string, load: () => Promise<Page>): RouteObject => ({ path, errorElement: <Oops />, lazy: async () => ({ Component: (await load()).default }) })
+const pick = <K extends string>(load: Promise<Record<K, React.ComponentType>>, name: K): Promise<Page> => load.then(m => ({ default: m[name] }))
+const coaching = () => import('./pages/Coaching')
+const courses = () => import('./pages/Courses')
 
 const router = createBrowserRouter(
   [
     {
       element: <AppShell />,
+      errorElement: <Oops />,
+      hydrateFallbackElement: <Spinner />,
       children: [
-        { index: true, element: <Home /> },
-        { path: 'gps', element: <Gps /> },
-        { path: 'scorecard', element: <Scorecard /> },
-        { path: 'round/new', element: <RoundNew /> },
-        { path: 'rounds/:id', element: <RoundDetail /> },
-        { path: 'rounds/:id/play', element: <RoundPlay /> },
-        { path: 'courses', element: <Courses /> },
-        { path: 'courses/new', element: <CourseNew /> },
-        { path: 'courses/:id', element: <CourseDetail /> },
-        { path: 'shots', element: <Shots /> },
-        { path: 'bag', element: <Bag /> },
-        { path: 'performance', element: <Performance /> },
-        { path: 'report', element: <Report /> },
-        { path: 'coaching', element: <Coaching /> },
-        { path: 'coaching/students/:id', element: <CoachStudent /> },
-        { path: 'coaching/students/:id/report', element: <CoachReport /> },
-        { path: 'coaching/students/:id/progress', element: <CoachProgress /> },
-        { path: 'coaching/progress', element: <MyProgress /> },
-        { path: 'coaching/bookings', element: <Bookings /> },
-        { path: 'coaching/availability', element: <Availability /> },
-        { path: 'profile', element: <Profile /> },
-        { path: 'more', element: <More /> },
+        { index: true, element: <Home />, errorElement: <Oops /> },
+        page('gps', () => import('./pages/Gps')),
+        page('scorecard', () => import('./pages/Scorecard')),
+        page('round/new', () => import('./pages/RoundNew')),
+        page('rounds/:id', () => import('./pages/RoundDetail')),
+        page('rounds/:id/play', () => import('./pages/RoundPlay')),
+        page('courses', () => pick(courses(), 'Courses')),
+        page('courses/new', () => pick(courses(), 'CourseNew')),
+        page('courses/:id', () => pick(courses(), 'CourseDetail')),
+        page('shots', () => import('./pages/Shots')),
+        page('bag', () => import('./pages/Bag')),
+        page('performance', () => import('./pages/Performance')),
+        page('handicap', () => import('./pages/Handicap')),
+        page('report', () => import('./pages/Report')),
+        page('coaching', () => import('./pages/Coaching')),
+        page('coaching/students/:id', () => pick(coaching(), 'CoachStudent')),
+        page('coaching/students/:id/report', () => pick(coaching(), 'CoachReport')),
+        page('coaching/students/:id/progress', () => pick(coaching(), 'CoachProgress')),
+        page('coaching/progress', () => pick(coaching(), 'MyProgress')),
+        page('coaching/bookings', () => import('./pages/Bookings')),
+        page('coaching/availability', () => import('./pages/Availability')),
+        page('profile', () => import('./pages/Profile')),
+        page('more', () => import('./pages/More')),
         { path: '*', element: <NotFound /> },
       ],
     },

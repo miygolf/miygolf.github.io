@@ -1,0 +1,1 @@
+var e=.9144,t=(t,n)=>n===`yards`?t/e:t,n=(t,n)=>n===`yards`?t*e:t,r=e=>e===`yards`?`yd`:`m`,i=(e,n)=>e==null?`—`:`${Math.round(t(e,n))} ${r(n)}`;export{r as i,t as n,n as r,i as t};

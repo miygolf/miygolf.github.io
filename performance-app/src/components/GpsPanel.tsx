@@ -3,6 +3,7 @@ import type { GeoFix, GeoStatus } from '../hooks/useGeolocation'
 import { greenDistances, hasGreen } from '../lib/geo'
 import { fromMetres, unitShort } from '../lib/units'
 import type { GreenGeo, Units } from '../lib/types'
+import { isIOS } from '../lib/platform'
 import { Button, cx } from './ui'
 
 /** Explains the GPS state and how to fix it. Returns null when GPS is working. */
@@ -33,14 +34,14 @@ export function GpsStatus({ status, stale, fix, onStart }: { status: GeoStatus; 
     case 'idle':
       return box(<LocateFixed className="size-5" />, 'Turn on GPS', 'Distances use your phone’s location. It is only used on this phone while the app is open.', startBtn('Turn on GPS'))
     case 'asking':
-      return box(<LocateFixed className="size-5 animate-pulse" />, 'Finding your position…', 'If Chrome asks, tap Allow. Outdoors with a clear sky works best.')
+      return box(<LocateFixed className="size-5 animate-pulse" />, 'Finding your position…', 'If your phone asks, tap Allow. Outdoors with a clear sky works best.')
     case 'denied':
-      return box(<LocateOff className="size-5" />, 'Location is blocked', 'In Chrome tap the icon next to the address (or ⋮ → Settings → Site settings → Location) and allow this site. Then try again.', startBtn('Try again'))
+      return box(<LocateOff className="size-5" />, 'Location is blocked', isIOS ? 'On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App. Then try again.' : 'In Chrome tap the icon next to the address (or ⋮ → Settings → Site settings → Location) and allow this site. Then try again.', startBtn('Try again'))
     case 'timeout':
     case 'unavailable':
       return box(<AlertTriangle className="size-5" />, 'No GPS signal yet', 'Make sure Location is on in your phone settings and move to open sky.', startBtn('Try again'))
     case 'unsupported':
-      return box(<LocateOff className="size-5" />, 'GPS not available', 'This browser cannot share your location. Use Chrome on your phone.')
+      return box(<LocateOff className="size-5" />, 'GPS not available', 'This browser cannot share your location. Use Chrome or Safari on your phone.')
     case 'insecure':
       return box(<LocateOff className="size-5" />, 'GPS needs a secure link', 'Open the app from its https:// address to use GPS.')
     default:

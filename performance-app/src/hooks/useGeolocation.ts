@@ -21,6 +21,7 @@ export function useGeolocation() {
   )
   const [fix, setFix] = useState<GeoFix | null>(null)
   const watch = useRef<number | null>(null)
+  const paused = useRef(false)
 
   const stop = useCallback(() => {
     if (watch.current != null) navigator.geolocation.clearWatch(watch.current)
@@ -67,6 +68,23 @@ export function useGeolocation() {
       cancelled = true
       stop()
     }
+  }, [start, stop])
+
+  // Battery: let GPS rest while the app is in the background, and get a fresh position on return.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'hidden') {
+        if (watch.current != null) {
+          stop()
+          paused.current = true
+        }
+      } else if (paused.current) {
+        paused.current = false
+        start()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
   }, [start, stop])
 
   // A fix older than 30 s is no longer "live".

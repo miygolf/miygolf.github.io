@@ -4,6 +4,8 @@ import { ArrowDownRight, ArrowUpRight, FileText, LineChart, Minus, Sparkles } fr
 import { useProfile, useRounds } from '../hooks/useData'
 import { analyse, courseOptions, DEFAULT_FILTER, improvement, SG_MIN_HOLES, type HolesKey, type PerfFilter, type RangeKey, type RoundPoint } from '../lib/analytics'
 import { fmt } from '../lib/stats'
+import { leaks, nextGoal, records } from '../lib/insights'
+import GoalCard from '../components/GoalCard'
 import { fromMetres, unitShort } from '../lib/units'
 import { loadSampleRounds } from '../lib/sample'
 import TrendChart, { type TrendPoint } from '../components/TrendChart'
@@ -76,6 +78,13 @@ export default function Performance() {
   const course = courses.some(c => c.key === filter.course) ? filter.course : 'all'
   const [bench] = useSgBench()
   const a = useMemo(() => (rounds ? analyse(rounds, { ...filter, course }, bench) : null), [rounds, filter, course, bench])
+
+  const goal = useMemo(() => (rounds ? nextGoal(rounds) : null), [rounds])
+  const best = useMemo(() => (rounds ? records(rounds) : []), [rounds])
+  const lk = useMemo(() => {
+    const ids = new Set(a?.points.map(x => x.id))
+    return leaks((rounds ?? []).filter(r => ids.has(r.id)).flatMap(r => r.holes))
+  }, [rounds, a])
 
   if (!rounds || !a) return <Spinner />
 
@@ -221,6 +230,12 @@ export default function Performance() {
             {p && <p className="mt-2 text-xs text-silver-500">Arrows compare these {n} rounds with the {p.rounds} before them.</p>}
           </Section>
 
+          {goal && (
+            <Section title="Next goal">
+              <GoalCard goal={goal} full />
+            </Section>
+          )}
+
           <Section title="History">
             <div className="grid gap-3 lg:grid-cols-2">
               <TrendChart
@@ -297,6 +312,34 @@ export default function Performance() {
             </div>
           </Section>
 
+          <Section title="Short game and tee shots">
+            <div className="grid gap-3 lg:grid-cols-2">
+              <Card>
+                <h3 className="font-semibold text-white">Scrambling</h3>
+                <p className="mt-0.5 text-xs text-silver-500">Par or better after missing the green.</p>
+                {lk.scramble.of ? (
+                  <p className="mt-3 text-sm text-silver-300">
+                    <b className="tabular text-[28px] font-semibold leading-none text-white">{Math.round((lk.scramble.saved / lk.scramble.of) * 100)}%</b> · {lk.scramble.saved} of {lk.scramble.of} saved
+                  </p>
+                ) : (
+                  <p className="mt-3 text-sm text-silver-400">Needs score and putts on holes where you missed the green.</p>
+                )}
+              </Card>
+              <Card>
+                <h3 className="font-semibold text-white">Where tee shots go</h3>
+                <p className="mb-3 mt-0.5 text-xs text-silver-500">Par 4s and 5s with the fairway filled in{lk.fairway.of ? `: ${lk.fairway.of}` : ''}.</p>
+                {lk.fairway.of ? (
+                  <Bars
+                    label="Where tee shots go"
+                    rows={(['left', 'hit', 'right', 'short'] as const).map(k => ({ label: { left: 'Left', hit: 'Fairway', right: 'Right', short: 'Short' }[k], value: (lk.fairway[k] / lk.fairway.of) * 100, text: `${Math.round((lk.fairway[k] / lk.fairway.of) * 100)}% · ${lk.fairway[k]}` }))}
+                  />
+                ) : (
+                  <p className="text-sm text-silver-400">Tap Left, Hit or Right while scoring to fill this in.</p>
+                )}
+              </Card>
+            </div>
+          </Section>
+
           <Section title="Driving distance">
             <Card>
               {a.driving.stat ? (
@@ -332,6 +375,27 @@ export default function Performance() {
             </Card>
           </Section>
         </>
+      )}
+
+      {best.length > 0 && (
+        <Section title="Personal bests">
+          <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-900">
+            {best.map(b => (
+              <li key={b.label}>
+                <Link to={`/rounds/${b.roundId}`} className="flex items-center gap-3 px-4 py-3 active:bg-white/[0.03]">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium text-white">{b.label}</span>
+                    <span className="block truncate text-xs text-silver-400">
+                      {day(b.at)} · {b.where}
+                    </span>
+                  </span>
+                  <span className="tabular shrink-0 text-lg font-semibold text-white">{b.value}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-silver-500">From all finished rounds, whatever the filter above.</p>
+        </Section>
       )}
     </>
   )
