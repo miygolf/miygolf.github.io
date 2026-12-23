@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* MIY Golf Coach Portal v4 — one-file app, data kept on this phone (with backup file).
+/* MIY Golf Coach Portal v5 — one-file app, data kept on this phone (with backup file).
    Mix of the new portal with the best of the old coach-portal (bookings that hold a package session,
    part payments with method, credit adjustments, lesson reports, student profile) and Outsource
    (receipt numbers, payslip). Same look as Outsource: fairway green, white cards, flag yellow. */
@@ -641,7 +641,10 @@ const creditsOf=sid=>lessonsOf(sid).filter(l=>l.keepPay&&!counts(l)&&!l.packId&&
 const shareOf=()=>{const v=Number(S.biz.share);return S.biz.share===""||!(v>=0&&v<=100)?70:v};
 /* month numbers: money in = payments received that month by date paid */
 function monthData(k){return withIx(()=>monthRaw(k))}
+/* a single lesson becomes usable in the month when it is both coached and paid, like a package: a late payment never changes a finished month */
+const usableOn=l=>l.paidOn>l.date?l.paidOn:l.date;
 function monthRaw(k){
+  const ready=S.lessons.filter(l=>!l.packId&&l.paidOn&&coached(l)&&!l.void&&inYM(usableOn(l),k)),fees=xs=>r2(xs.reduce((a,l)=>a+(+l.fee||0),0));
   const pays=allPays().filter(x=>inYM(x.date,k)).sort((a,b)=>a.date.localeCompare(b.date));
   const ls=S.lessons.filter(l=>inYM(l.date,k)&&coached(l)&&!l.void); /* voided lessons do not count */
   const sold=S.packs.filter(p=>inYM(p.date,k)&&!p.void);
@@ -658,7 +661,7 @@ function monthRaw(k){
     lNoShow:ls.filter(l=>l.status==="noshow").length,
     earned:ls.reduce((a,l)=>a+lessonVal(l),0),
     share:shareOf(),
-    cSingle:r2(ls.filter(l=>!l.packId&&l.paidOn).reduce((a,l)=>a+(+l.fee||0),0)),
+    cSingle:fees(ready),cLate:fees(ready.filter(l=>!inYM(l.date,k))),   /* cLate: the part coached in an earlier month */
     cPack:r2(S.packs.reduce((a,p)=>a+packUsable(p,monthEnd(k))-packUsable(p,prevEnd(k)),0)),
     get uSingle(){return r2(this.cSingle*this.share/100)},get uPack(){return r2(this.cPack*this.share/100)},
     prepaid:(()=>{const d=monthEnd(k)<today()?monthEnd(k):today();return r2(S.packs.reduce((a,p)=>a+Math.max(packPaid(p,d)-packValUsed(p,d),0),0))})(),
@@ -921,7 +924,7 @@ function projected(k,m){
 }
 function headMoney(m){
   const goal=+S.biz.goal||0;
-  return `<div class="big"><div><small>Usable ${curKey()===today().slice(0,7)?"this month":"in "+MONTHS[ym[1]]}</small><span class="num mv" id="hIn">${rm(m.usable)}</span><small id="hSplit" style="margin-top:6px" class="mv">${!m.coachedPaid?"Paid lessons coached this month":m.share<100?`${m.share}% of ${rm(m.coachedPaid)} coached &amp; paid`:`${rm(m.uSingle)} single lessons + ${rm(m.uPack)} from packages`}</small></div>
+  return `<div class="big"><div><small>Usable ${curKey()===today().slice(0,7)?"this month":"in "+MONTHS[ym[1]]}</small><span class="num mv" id="hIn">${rm(m.usable)}</span><small id="hSplit" style="margin-top:6px" class="mv">${!m.coachedPaid?"Lessons coached and paid":m.share<100?`${m.share}% of ${rm(m.coachedPaid)} coached &amp; paid`:`${rm(m.uSingle)} single lessons + ${rm(m.uPack)} from packages`}</small></div>
     <div class="hl"><small style="opacity:.8">Prepaid, not coached</small><span class="num mv" id="hPre">${rm(m.prepaid)}</span></div></div>
     ${goal?`<div class="goal" role="img" aria-label="${Math.round(m.usable/goal*100)}% of the target"><i style="width:${Math.min(m.usable/goal*100,100).toFixed(1)}%"></i></div><p class="hsub">${m.usable>=goal?"Target reached":`<span class="mv">${rm(r2(goal-m.usable))}</span> to go`} · target <span class="mv">${rm(goal)}</span></p>`:""}
     <div class="stats"><div><b>${m.ls.length}</b><span>Lessons coached</span></div><div><b>${m.conv.length}</b><span>Converted</span></div><div><b>${m.newS.length}</b><span>New students</span></div><div><b class="mv">${rm(totalOwed())}</b><span>Owed today</span></div></div>`;
@@ -939,7 +942,7 @@ function moneyOverview(m){
   const k=curKey(),pj=projected(k,m),ex=sumAmt(expOf(k)),pay=(a,b,cls="")=>`<div class="kv ${cls}"><span>${a}</span><b class="mv">${b}</b></div>`;
   const vn={};m.ls.forEach(l=>{const v=l.venue||"No venue";vn[v]=(vn[v]||0)+1});const vs=Object.entries(vn).sort((a,b)=>b[1]-a[1]),top=vs.length?vs[0][1]:1;
   return `<div class="cols"><div><section class="box"><h2>Last 12 months</h2><div class="bar" style="padding:12px 14px 0"><button type="button" class="chip ${chM==="in"?"on":""}" aria-pressed="${chM==="in"}" data-cm="in">Money received</button><button type="button" class="chip ${chM==="us"?"on":""}" aria-pressed="${chM==="us"}" data-cm="us">Usable</button></div><div class="rd" id="chRead" aria-live="polite"></div><div class="ch" id="chBox"></div><div class="key"><span><i style="background:var(--c1)"></i>Packages</span><span><i style="background:var(--c2)"></i>Single &amp; trial</span></div><details class="tbl"><summary>Show as a table</summary><div id="chTbl"></div></details></section></div>
-   <div><section class="box"><h2>${MONTHS[ym[1]]}</h2>${pay("Money received",rm(m.inTotal))}${pay("Usable",rm(m.usable))}${ex?pay("Expenses","− "+rm(ex))+pay("Usable after expenses",rm(r2(m.usable-ex)),"t"):""}${pj?pay(`Usable if all ${pj.n} booked lessons go ahead`,rm(pj.total)):""}${pay("Packages sold",`${m.sold.length} (${rm(m.soldVal)})`)}</section>
+   <div><section class="box"><h2>${MONTHS[ym[1]]}</h2>${pay("Money received",rm(m.inTotal))}${pay("Usable",rm(m.usable))}${m.cLate?pay("…from earlier single lessons, paid late",rm(r2(m.cLate*m.share/100))):""}${ex?pay("Expenses","− "+rm(ex))+pay("Usable after expenses",rm(r2(m.usable-ex)),"t"):""}${pj?pay(`Usable if all ${pj.n} booked lessons go ahead`,rm(pj.total)):""}${pay("Packages sold",`${m.sold.length} (${rm(m.soldVal)})`)}</section>
    ${vs.length?`<section class="box" style="padding-bottom:8px"><h2>Lessons by venue<span>${m.ls.length}</span></h2>${vs.map(([v,n])=>`<div class="hb"><div><span>${esc(v)}</span><b>${n}</b></div><u style="width:${(n/top*100).toFixed(1)}%"></u></div>`).join("")}</section>`:""}
    <div class="bs" style="margin:14px var(--gx) 0"><button type="button" class="b" id="yrBtn">Yearly summary ${ym[0]}</button></div></div></div>`;
 }
@@ -992,7 +995,7 @@ function statementHtml(m){
   const tr=(a,v,cls="")=>`<tr class="${cls}"><td>${a}</td><td class="a">${v}</td></tr>`;
   return `${bizHead("MONTHLY STATEMENT",title)}
   <h4>Usable this month</h4><table>
-  ${tr("Single &amp; trial lessons coached and paid",rm2(m.cSingle))}${tr(`Package sessions coached (${m.hrsPack} sessions, paid part only)`,rm2(m.cPack))}${m.share<100?tr("Coached and paid",rm2(m.coachedPaid)):""}${tr(m.share<100?`Usable this month (${m.share}%)`:"Usable this month",rm2(m.usable),"tt")}
+  ${tr("Single &amp; trial lessons coached and paid",rm2(m.cSingle))}${m.cLate?tr("…of which coached in an earlier month, paid now",rm2(m.cLate)):""}${tr(`Package sessions coached (${m.hrsPack} sessions, paid part only)`,rm2(m.cPack))}${m.share<100?tr("Coached and paid",rm2(m.coachedPaid)):""}${tr(m.share<100?`Usable this month (${m.share}%)`:"Usable this month",rm2(m.usable),"tt")}
   ${tr("Prepaid, not coached yet (end of month)",rm2(m.prepaid))}</table>
   <h4>Summary</h4><table>
   ${tr("Money received from packages",rm2(m.inPack))}${tr("Money received from single &amp; trial lessons",rm2(m.inSingle))}${tr("Total money received",rm2(m.inTotal),"tt")}
@@ -1616,7 +1619,7 @@ function yearHtml(y){
   const by={};(S.exps||[]).filter(x=>x.date.slice(0,4)===String(y)).forEach(x=>by[x.cat||"Other"]=(by[x.cat||"Other"]||0)+(+x.amt||0));
   return `${bizHead("YEARLY SUMMARY",y)}<h4>Month by month (RM)</h4><table><tr><th>Month</th><th class="a">Lessons</th><th class="a">Packages</th><th class="a">Single</th><th class="a">Received</th><th class="a">Usable</th><th class="a">Expenses</th></tr>${rows.map(r=>`<tr><td>${r.n.slice(0,3)}</td><td class="a">${r.l||"-"}</td><td class="a">${f(r.p)}</td><td class="a">${f(r.s)}</td><td class="a">${f(r.t)}</td><td class="a">${f(r.u)}</td><td class="a">${f(r.e)}</td></tr>`).join("")}<tr class="tt"><td>Total</td><td class="a">${T("l")}</td><td class="a">${f(T("p"))}</td><td class="a">${f(T("s"))}</td><td class="a">${f(T("t"))}</td><td class="a">${f(T("u"))}</td><td class="a">${f(T("e"))}</td></tr></table>
   ${Object.keys(by).length?`<h4>Expenses by type</h4><table>${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<tr><td>${esc(c)}</td><td class="a">${f(v)}</td></tr>`).join("")}</table>`:""}
-  <p style="font-size:11px;color:#4b5a52">Received = payments by the date they were paid. Usable = ${shareOf()}% of lessons coached and paid for.</p><div class="ft">Generated ${dot(today())} · MIY Golf coach portal</div>`;
+  <p style="font-size:11px;color:#4b5a52">Received = payments by the date they were paid. Usable = ${shareOf()}% of lessons coached and paid for, in the month when both were done.</p><div class="ft">Generated ${dot(today())} · MIY Golf coach portal</div>`;
 }
 
 /* ---- search ---- */
