@@ -183,6 +183,7 @@ const stamp = Date.now();
   await visitor.getByRole('button', { name: 'Create account' }).click();
   await visitor.waitForURL('**/student/book?**');
   check('sign-up carries on with that time', new URL(visitor.url()).searchParams.get('at') === at, visitor.url());
+  await visitor.getByRole('button', { name: 'Confirm booking' }).waitFor();
   const confirm = await visitor.innerText('main');
   check('booking page shows it ready to confirm', /Private Lesson/.test(confirm) && /Aiman Rashid/.test(confirm));
   await visitor.screenshot({ path: '/tmp/website-book.png', fullPage: true });
