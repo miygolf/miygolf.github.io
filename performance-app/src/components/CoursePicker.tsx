@@ -26,8 +26,8 @@ export function CourseRow({ c, onPick, to }: { c: Course; onPick?: (c: Course) =
       <span className="min-w-0 flex-1 text-left">
         <span className="block truncate font-semibold text-white">{c.name}</span>
         <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-silver-400">
-          {holes} holes{c.loops.length > 1 ? ` · ${c.loops.map(l => l.name).join(' / ')}` : ''}
-          {greens ? <Badge tone="good">{greens} greens mapped</Badge> : <Badge>No green data</Badge>}
+          {holes ? `${holes} holes` : 'Holes not on the map yet'}{c.loops.length > 1 ? ` · ${c.loops.map(l => l.name).join(' / ')}` : ''}
+          {greens ? <Badge tone="good">{greens} {greens === 1 ? 'green' : 'greens'} mapped</Badge> : holes > 0 && <Badge>No green data</Badge>}
         </span>
       </span>
       <ChevronRight className="size-4 text-silver-500" aria-hidden />

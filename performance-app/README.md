@@ -80,6 +80,8 @@ No SQL is needed: the new fields are stored inside the round and the course.
 - **Nothing is left out silently:** the finish sheet, the round and the Handicap page name the holes without a score.
 - **GPS:** a lost signal keeps the last position, marked as old. Worse than ±100 m shows no yardage.
 - **Par** missing on the map is asked on the hole and saved to the course (`HoleScore.guess`).
+- **Courses with only an outline on the map** (1.1.1) can be played: `fillHoles` adds numbered holes with no par, and the
+  scorecard and GPS page fill in the pars and greens.
 - **Sync** never deletes a refused round unless the cloud shows it belongs to someone else.
 
 ## Set up Supabase (accounts + cloud sync)

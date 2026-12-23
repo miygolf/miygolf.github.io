@@ -70,18 +70,23 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
   // Well past the tee, show only the part still to play. In steps, so the map does not creep with every step walked.
   const whole = start && end ? distance(start, end) : 0
   const togo = close && player && end ? distance(player, end) : null
-  const zone = togo != null && whole > 60 && togo < whole * 0.75 && togo > 15 ? Math.ceil(togo / 60) : null
+  // With no line on the map there is no tee: the player and the green are the whole picture.
+  const zone = togo != null && togo > 15 && (whole > 60 ? togo < whole * 0.75 : !line && togo < 700) ? Math.ceil(togo / 60) : null
+
+  // Nothing mapped: start where the player stands (in steps of about 100 m), if that is at this course.
+  const here = !line && !green && player && (!center || distance(player, center) < 3000) ? `${player.lat.toFixed(3)},${player.lng.toFixed(3)}` : null
 
   const holeView = useMemo(() => {
     if (!size.w || !size.h) return null
     if (zone != null && player && end) return fit([player, end, ...(hole?.green?.polygon ?? [])], bearing(player, end), size.w, size.h, pad, 19.5)
     const pts = [...(line ?? []), ...(hole?.green?.polygon ?? []), ...(green ? [green] : [])]
     if (pts.length > 1) return fit(pts, up, size.w, size.h, pad)
+    if (here && player) return { center: { lat: player.lat, lng: player.lng }, zoom: 17, up: 0 }
     const only = pts[0] ?? center ?? player
     return only ? { center: { lat: only.lat, lng: only.lng }, zoom: pts.length ? 17.5 : 16, up: 0 } : null
     // The player is only a last resort for a course with no map at all.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size.w, size.h, hole, up, zone, pad.top, pad.right, pad.bottom, pad.left, center, !player])
+  }, [size.w, size.h, hole, up, zone, pad.top, pad.right, pad.bottom, pad.left, center, !player, here])
 
   // A new hole starts at the whole-hole view.
   useEffect(() => setMoved(false), [hole])

@@ -114,21 +114,16 @@ export default function RoundNew() {
             options={[{ value: '9', label: '9 holes' }, { value: '18', label: '18 holes' }]}
           />
         </Field>
-        {course && (
-          plans.length ? (
-            <Field label="Which holes">
-              <select className={inputCls} value={planIdx} onChange={e => setPlanIdx(Number(e.target.value))}>
-                {plans.map((p, i) => <option key={p.label} value={i}>{p.label}</option>)}
-              </select>
-            </Field>
-          ) : (
-            <Notice tone="error">
-              {total === 0 ? 'This course has no holes on the map yet. Use a Quick round, or create your own course.' : `This course has only ${total} holes mapped — not enough for ${holes} holes.`}
-            </Notice>
-          )
+        {course && (total > 0 || plans.length > 1) && (
+          <Field label="Which holes">
+            <select className={inputCls} value={planIdx} onChange={e => setPlanIdx(Number(e.target.value))}>
+              {plans.map((p, i) => <option key={p.label} value={i}>{p.label}</option>)}
+            </select>
+          </Field>
         )}
-        {course && plans.length > 0 && mappedGreens(course) === 0 && <Notice>No green locations for this course yet. Scoring works; for GPS distances add greens on the GPS screen.</Notice>}
-        {noPar > 0 && <Notice>The map has no par for {noPar === 1 ? 'one of these holes' : `${noPar} of these holes`}. The scorecard asks you for it as you play, and keeps it for next time.</Notice>}
+        {course && total === 0 && <Notice>The map has no holes for this course yet, but you can play here. The scorecard asks the par of each hole and keeps it for next time. For distances, add each green on the GPS page.</Notice>}
+        {course && total > 0 && mappedGreens(course) === 0 && <Notice>No green locations for this course yet. Scoring works; for GPS distances add greens on the GPS screen.</Notice>}
+        {total > 0 && noPar > 0 && <Notice>The map has no par for {noPar === 1 ? 'one of these holes' : `${noPar} of these holes`}. The scorecard asks you for it as you play, and keeps it for next time.</Notice>}
         <Field label="Date">
           <input className={inputCls} type="date" value={date} max={today()} onChange={e => setDate(e.target.value || today())} />
         </Field>
@@ -144,7 +139,7 @@ export default function RoundNew() {
         </Field>
         <LevelNotice game={game} mine={text} players={partners} />
         {err && <Notice tone="error">{err}</Notice>}
-        <Button variant="primary" className="w-full" disabled={busy || (!!course && !plans.length)} onClick={start}>
+        <Button variant="primary" className="w-full" disabled={busy} onClick={start}>
           <Flag className="size-4" aria-hidden /> Start round
         </Button>
       </Card>
