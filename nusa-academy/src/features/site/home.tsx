@@ -7,11 +7,11 @@ import { addDays, dayLabel } from "@/features/booking/time";
 import { minutesLabel } from "@/features/programmes/constants";
 import { academyName } from "@/lib/academy";
 import { BRAND } from "@/lib/brand";
-import { SITE_URL } from "@/lib/env";
 import { freeTimes, mainProgramme, weekAhead, type Site, type SiteProgramme } from "./data";
 import { Faq, faqItems } from "./faq";
 import { Flight } from "./flight";
 import { hoursText, waLink } from "./format";
+import { siteUrl } from "./url";
 import { CoachGrid, Hours, JsonLd, LessonRow, PackageCard, Section, WRAP, textLink } from "./parts";
 import { TeeSheet, type SheetDay } from "./tee-sheet";
 import { bookHref, groupTimes, longDay, sampleDay } from "./times";
@@ -260,15 +260,16 @@ function HowToBook({ site }: { site: Site }) {
 
 // ---------------------------------------------------------------- search engines
 async function academyData(site: Site) {
+  const base = await siteUrl();
   const name = await academyName();
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "SportsOrganization",
-        "@id": `${SITE_URL}/#academy`,
-        name, url: SITE_URL, sport: "Golf",
-        logo: `${SITE_URL}${BRAND.iconDir}/icon-512.png`,
+        "@id": `${base}/#academy`,
+        name, url: base, sport: "Golf",
+        logo: `${base}${BRAND.iconDir}/icon-512.png`,
         ...(site.settings.email ? { email: site.settings.email } : {}),
         ...(site.settings.social.length ? { sameAs: site.settings.social.map((s) => s.url) } : {}),
       },

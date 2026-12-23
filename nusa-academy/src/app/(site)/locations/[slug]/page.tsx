@@ -4,7 +4,7 @@ import { getSite, mainProgramme, type SiteLocation } from "@/features/site/data"
 import { priceText, waLink } from "@/features/site/format";
 import { siteMetadata } from "@/features/site/metadata";
 import { CoachGrid, Hours, JsonLd, LessonRow, PageTitle, Section, WRAP, textLink } from "@/features/site/parts";
-import { SITE_URL } from "@/lib/env";
+import { siteUrl } from "@/features/site/url";
 import { academyName } from "@/lib/academy";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -31,7 +31,7 @@ export default async function Page({ params }: Props) {
   const main = lessons.find((p) => p.id === mainProgramme(site)?.id) ?? lessons[0];
   return (
     <>
-      <JsonLd data={placeData(l, await academyName())} />
+      <JsonLd data={placeData(l, await academyName(), await siteUrl())} />
       <PageTitle title={l.name} intro={l.description ?? undefined}>
         {main && (
           <ButtonLink href={coaches.length ? `/times?lesson=${main.slug}&location=${l.slug}` : `/book?location=${l.id}`} variant="silver" size="lg" className="mt-7">
@@ -75,10 +75,10 @@ export default async function Page({ params }: Props) {
 }
 
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-function placeData(l: SiteLocation, academy: string) {
+function placeData(l: SiteLocation, academy: string, base: string) {
   return {
-    "@context": "https://schema.org", "@type": "SportsActivityLocation", name: `${academy}, ${l.name}`, url: `${SITE_URL}/locations/${l.slug}`,
-    parentOrganization: { "@id": `${SITE_URL}/#academy` },
+    "@context": "https://schema.org", "@type": "SportsActivityLocation", name: `${academy}, ${l.name}`, url: `${base}/locations/${l.slug}`,
+    parentOrganization: { "@id": `${base}/#academy` },
     address: { "@type": "PostalAddress", streetAddress: l.line1, addressLocality: l.city, addressRegion: l.state, ...(l.postcode ? { postalCode: l.postcode } : {}), addressCountry: "MY" },
     ...(l.phone ? { telephone: l.phone } : {}),
     ...(l.lat !== null && l.lng !== null ? { geo: { "@type": "GeoCoordinates", latitude: l.lat, longitude: l.lng } } : {}),

@@ -2,9 +2,9 @@ import "server-only";
 import type { Metadata } from "next";
 import { academyName } from "@/lib/academy";
 import { BRAND } from "@/lib/brand";
-import { SITE_URL } from "@/lib/env";
 import { getSite } from "./data";
 import { placeNames } from "./frame";
+import { siteUrl } from "./url";
 
 /** Title, description, link preview and "may be listed by search engines" for a public page. */
 export async function siteMetadata({ path, title, description }: { path: string; title?: string; description?: string }): Promise<Metadata> {
@@ -14,7 +14,7 @@ export async function siteMetadata({ path, title, description }: { path: string;
   const homeTitle = `${name}: golf lessons${where ? ` in ${where}` : ""}`;
   const text = description ?? `Golf coaching${where ? ` in ${where}` : ""} with a plan you can follow. See free lesson times, coaches and prices, and book online.`;
   return {
-    metadataBase: new URL(SITE_URL),
+    metadataBase: new URL(await siteUrl()),
     title: title ?? { absolute: homeTitle },
     description: text.length > 180 ? `${text.slice(0, 177).trimEnd()}…` : text,
     alternates: { canonical: path },

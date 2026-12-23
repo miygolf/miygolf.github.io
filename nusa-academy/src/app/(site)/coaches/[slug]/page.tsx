@@ -9,7 +9,7 @@ import { rm } from "@/features/site/format";
 import { siteMetadata } from "@/features/site/metadata";
 import { CoachPhoto, JsonLd, WRAP, textLink } from "@/features/site/parts";
 import { bookHref, groupTimes, longDay } from "@/features/site/times";
-import { SITE_URL } from "@/lib/env";
+import { siteUrl } from "@/features/site/url";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -40,6 +40,7 @@ export default async function Page({ params }: Props) {
   const f = await find(params);
   if (!f) notFound();
   const { site, coach } = f;
+  const url = await siteUrl();
   const lessons = lessonsOf(site, coach);
   const main = lessons.find((p) => p.category === "private") ?? lessons[0];
   const places = coach.locationIds.map((id) => site.locations.find((l) => l.id === id)!);
@@ -47,8 +48,8 @@ export default async function Page({ params }: Props) {
     <>
       <JsonLd
         data={{
-          "@context": "https://schema.org", "@type": "Person", name: coach.name, jobTitle: coach.title ?? "Golf coach", url: `${SITE_URL}/coaches/${coach.slug}`,
-          ...(coach.photo ? { image: `${SITE_URL}${coach.photo}` } : {}), worksFor: { "@id": `${SITE_URL}/#academy` },
+          "@context": "https://schema.org", "@type": "Person", name: coach.name, jobTitle: coach.title ?? "Golf coach", url: `${url}/coaches/${coach.slug}`,
+          ...(coach.photo ? { image: `${url}${coach.photo}` } : {}), worksFor: { "@id": `${url}/#academy` },
         }}
       />
       <div className="bg-ink pb-12 pt-6 text-white sm:pb-16 sm:pt-10">

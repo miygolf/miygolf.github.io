@@ -312,9 +312,9 @@ records, so there is no second place to keep up to date.
 2. **Website** (Super Admin, or a manager with *Manage settings*): switch on each coach who agrees to
    be shown (all start **off**), add photos, add WhatsApp, email and social names. Programmes,
    packages and locations start **on**: switch off whatever visitors should not see.
-3. `NEXT_PUBLIC_SITE_URL` must be the public address (`https://nusagolf.com`): Google, link previews
-   and the sitemap use it.
-4. Google: add the site in Search Console and submit `https://nusagolf.com/sitemap.xml`.
+3. Google, link previews and the sitemap use the site's own address (`NEXT_PUBLIC_SITE_URL`, or the
+   one Vercel gives). `nusagolf.com` forwards to `www.nusagolf.com`; the pages then name the `www.` one.
+4. Google: add the site in Search Console and submit `https://www.nusagolf.com/sitemap.xml`.
 
 The whole website can be switched off on the same page (back to the sign-in page, not listed).
 
