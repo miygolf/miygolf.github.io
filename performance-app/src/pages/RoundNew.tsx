@@ -5,8 +5,10 @@ import { ChevronLeft, Flag, Zap } from 'lucide-react'
 import CoursePicker from '../components/CoursePicker'
 import { Button, Card, Field, Notice, PageHeader, SectionTitle, Segmented, inputCls } from '../components/ui'
 import { db } from '../lib/db'
-import { planOptions, startRound } from '../lib/rounds'
+import { DEFAULT_PARS, findCourseHole, planOptions, startRound } from '../lib/rounds'
 import { courseHoleCount, mappedGreens } from '../lib/osm'
+import type { GameId, Round } from '../lib/types'
+import { GamePicker, PartnerEditor, PlayingHandicap, TeePicker, parseHcp, readPartners, showHcp, suggestHcp, useIndex, type PartnerDraft } from '../components/RoundSetup'
 
 const today = () => {
   const d = new Date()
@@ -24,15 +26,34 @@ export default function RoundNew() {
   const [date, setDate] = useState(today())
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
+  const [tee, setTee] = useState<Round['tee']>()
+  const [game, setGame] = useState<GameId>('stroke')
+  const [partners, setPartners] = useState<PartnerDraft[]>([])
+  const [hcpText, setHcpText] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const { index, from } = useIndex()
 
   const plans = useMemo(() => (course ? planOptions(course, holes) : []), [course, holes])
   const total = course ? courseHoleCount(course) : 0
 
+  const plan = plans[planIdx]
+  const count = plan?.holesCount ?? holes
+  const par = plan && course ? plan.parts.reduce((n, p) => n + Array.from({ length: p.to - p.from + 1 }, (_, i) => findCourseHole(course, p.loop, p.from + i)?.par || DEFAULT_PARS[(p.from + i - 1) % 18]).reduce((a, b) => a + b, 0), 0) : DEFAULT_PARS.slice(0, count).reduce((a, b) => a + b, 0)
+  const suggested = suggestHcp(index, tee, par, count)
+  const text = hcpText ?? showHcp(suggested)
+
   const start = async () => {
+    const mine = parseHcp(text)
+    if (mine === undefined) return setErr('Your course handicap must be a whole number (use + for a plus handicap).')
+    const flight = readPartners(partners)
+    if (flight.error) return setErr(flight.error)
+    if (game === 'match' && flight.list.length !== 1) return setErr('Match play is for two players: add exactly one other player.')
+    if (game === 'skins' && !flight.list.length) return setErr('Skins needs at least one other player.')
+    setErr(null)
     setBusy(true)
     const playedAt = new Date(`${date}T${new Date().toTimeString().slice(0, 8)}`).toISOString()
-    const plan = plans[planIdx]
-    const r = await startRound(course && plan ? { course, plan, holesCount: plan.holesCount, playedAt } : { holesCount: holes, name, playedAt })
+    const extra = { tee, playing: mine, game, partners: flight.list }
+    const r = await startRound(course && plan ? { course, plan, holesCount: plan.holesCount, playedAt, ...extra } : { holesCount: holes, name, playedAt, ...extra })
     nav(`/rounds/${r.id}/play`, { replace: true })
   }
 
@@ -96,6 +117,17 @@ export default function RoundNew() {
         <Field label="Date">
           <input className={inputCls} type="date" value={date} max={today()} onChange={e => setDate(e.target.value || today())} />
         </Field>
+        <Field label="Tee" group>
+          <TeePicker course={course} value={tee} onChange={setTee} />
+        </Field>
+        <PlayingHandicap text={text} onText={setHcpText} suggested={suggested} from={from} />
+        <Field label="Game" group>
+          <GamePicker value={game} onChange={setGame} players={partners.length + 1} />
+        </Field>
+        <Field label="Playing with" group hint={partners.length ? 'Hcp = course handicap, the strokes they get today.' : undefined}>
+          <PartnerEditor value={partners} onChange={setPartners} />
+        </Field>
+        {err && <Notice tone="error">{err}</Notice>}
         <Button variant="primary" className="w-full" disabled={busy || (!!course && !plans.length)} onClick={start}>
           <Flag className="size-4" aria-hidden /> Start round
         </Button>

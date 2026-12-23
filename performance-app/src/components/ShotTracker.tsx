@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, Plus, Undo2 } from 'lucide-react'
-import { distance } from '../lib/geo'
+import { distance, lieAt, lineLength } from '../lib/geo'
 import { fromMetres, toMetres, unitShort } from '../lib/units'
 import { benchVs, fmtSg, fromGreenUnit, greenUnit, holeSg, LIES, lieName, toGreenUnit, trackPutts, trackStrokes } from '../lib/sg'
-import type { HoleScore, LatLng, Lie, TrackedShot, Units } from '../lib/types'
+import type { CourseHole, HoleScore, LatLng, Lie, TrackedShot, Units } from '../lib/types'
 import { Button, cx, inputCls } from './ui'
 import { useSgBench } from '../hooks/useSgBench'
 
 const SHORT = { ott: 'Tee shot', app: 'Approach', arg: 'Short game', putt: 'Putt' } as const
-
-const lineLength = (line?: LatLng[]) => (line && line.length > 1 ? line.slice(1).reduce((n, p, i) => n + distance(line[i], p), 0) : null)
 
 /**
  * Shot-by-shot entry for one hole: where each shot was played from and how far from the hole.
@@ -20,6 +18,7 @@ export default function ShotTracker({
   units,
   green,
   line,
+  course,
   onChange,
 }: {
   hole: HoleScore
@@ -28,20 +27,25 @@ export default function ShotTracker({
   green: LatLng | null
   /** Tee-to-green line from the course map. */
   line?: LatLng[]
+  /** The mapped hole, to tell what a GPS mark was lying in. */
+  course?: CourseHole
   onChange: (patch: (h: HoleScore) => Partial<HoleScore>) => void
 }) {
   const track = hole.track ?? []
   const n = track.length
   const [open, setOpen] = useState(n > 0)
   const prevLie = track[n - 1]?.lie
-  const defaultLie: Lie = n === 0 ? 'T' : prevLie === 'G' ? 'G' : 'F'
+  // A GPS mark inside a mapped bunker, fairway or green tells the lie; otherwise start from the usual one.
+  const gpsMark = hole.shots?.[n]
+  const seen = gpsMark && n > 0 ? lieAt(gpsMark, course?.green, course?.features) : null
+  const defaultLie: Lie = n === 0 ? 'T' : prevLie === 'G' ? 'G' : seen && seen !== 'T' ? seen : 'F'
   const [lie, setLie] = useState<Lie>(defaultLie)
   const [text, setText] = useState('')
   const [pen, setPen] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
   // A distance we really know for the next shot: its GPS mark to the green middle, or the mapped hole length for the tee shot.
-  const mark = hole.shots?.[n]
+  const mark = gpsMark
   const known: { m: number; from: string } | null =
     mark && green
       ? { m: distance(mark, green), from: `Filled in from your GPS mark ${n + 1} to the green middle.` }

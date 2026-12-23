@@ -1,17 +1,25 @@
 import { NineTable } from '../components/ScoreTable'
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, Pencil, Trash2 } from 'lucide-react'
+import { ChevronLeft, Pencil, Settings2, Share2, Trash2 } from 'lucide-react'
 import { db, deleteRound } from '../lib/db'
 import { distance } from '../lib/geo'
 import { formatDistance } from '../lib/units'
-import { useProfile } from '../hooks/useData'
+import { useProfile, useRounds } from '../hooks/useData'
+import { roundInsights } from '../lib/insights'
+import { gameName, lines, system36 } from '../lib/games'
+import InsightList from '../components/Insights'
+import Leaderboard from '../components/Leaderboard'
+import RoundEdit from '../components/RoundEdit'
+import RoundNotes from '../components/RoundNotes'
+import ShareSheet from '../components/ShareSheet'
 import { useBag } from '../hooks/useBag'
 import { fmt, roundTotals } from '../lib/stats'
 import { benchNote, fmtSg, holeSg, roundSg } from '../lib/sg'
 import { useSgBench } from '../hooks/useSgBench'
 import SgBars, { SgBenchSwitch, SgScale } from '../components/SgBars'
+import { withStrokeIndex } from '../lib/rounds'
 import { shortDate } from '../components/RoundList'
 import type { Round } from '../lib/types'
 import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, SectionTitle, Spinner, StatTile } from '../components/ui'
@@ -25,8 +33,14 @@ const back = (
 export default function RoundDetail() {
   const { id = '' } = useParams()
   const nav = useNavigate()
-  const round = useLiveQuery(() => db.rounds.get(id).then(r => r ?? null), [id])
-  const { units } = useProfile()
+  const round = useLiveQuery(async () => {
+    const r = await db.rounds.get(id)
+    return r ? withStrokeIndex(r, r.courseId ? await db.courses.get(r.courseId) : undefined) : null
+  }, [id])
+  const { units, fullName } = useProfile()
+  const rounds = useRounds()
+  const insights = useMemo(() => (round && rounds ? roundInsights(round, rounds) : []), [round, rounds])
+  const [sheet, setSheet] = useState<'share' | 'edit' | null>(null)
   const bag = useBag()
   const { hash } = useLocation()
   const loaded = !!round
@@ -44,6 +58,13 @@ export default function RoundDetail() {
     )
 
   const t = roundTotals(round)
+  const me = lines(round)[0]
+  const s36 = system36(round.holes)
+  const flight = !!round.partners?.length || (round.game ?? 'stroke') !== 'stroke'
+  const extras: [string, string, string][] = []
+  if (t.holesPlayed && round.playing != null) extras.push(['Net', String(me.net), `Course handicap ${round.playing < 0 ? '+' + -round.playing : round.playing}`], ['Stableford', String(me.points), 'Points'])
+  if (s36) extras.push(['System 36', String(s36.net), `Net, handicap ${s36.handicap}`])
+  if (round.tee) extras.push(['Tee', round.tee.name, `${round.tee.rating.toFixed(1)} / ${round.tee.slope}`])
   const del = async () => {
     if (!confirm(`Delete this round at ${round.courseName}? This can't be undone.`)) return
     await deleteRound(round.id)
@@ -59,12 +80,49 @@ export default function RoundDetail() {
         <StatTile label="Fairways" value={t.fairways.of ? `${t.fairways.hit}/${t.fairways.of}` : '—'} />
         <StatTile label="GIR" value={t.gir.of ? `${t.gir.hit}/${t.gir.of}` : '—'} />
       </div>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <Button variant="primary" disabled={!t.holesPlayed} onClick={() => setSheet('share')}><Share2 className="size-4" aria-hidden /> Share</Button>
+        <Button disabled={!!round.sample} onClick={() => setSheet('edit')}><Settings2 className="size-4" aria-hidden /> Details</Button>
+      </div>
+
+      {insights.length > 0 && (
+        <>
+          <SectionTitle>What stood out</SectionTitle>
+          <Card><InsightList items={insights} /></Card>
+        </>
+      )}
+
+      {flight && (
+        <>
+          <SectionTitle>{gameName(round.game)}</SectionTitle>
+          <Card><Leaderboard round={round} me={fullName.split(/\s+/)[0] || 'You'} /></Card>
+        </>
+      )}
+
       <SectionTitle>Scorecard</SectionTitle>
       <Card className="space-y-4">
         <NineTable holes={round.holes.slice(0, 9)} label="Out" />
         {round.holesCount === 18 && <NineTable holes={round.holes.slice(9, 18)} label="In" />}
         <p className="text-xs text-silver-500">○ birdie or better · □ bogey · ▣ double bogey or worse · FW ● hit, ← left, → right</p>
       </Card>
+      {extras.length > 0 && (
+        <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.07]">
+          {extras.map(([k, v, h]) => (
+            <div key={k} className="bg-ink-900 px-4 py-3">
+              <dt className="text-[13px] text-silver-400">{k}</dt>
+              <dd className="tabular mt-0.5 truncate text-xl font-semibold text-white">{v}</dd>
+              <dd className="text-xs text-silver-500">{h}</dd>
+            </div>
+          ))}
+          {extras.length % 2 === 1 && <div className="bg-ink-900" aria-hidden />}
+        </dl>
+      )}
+      {!round.sample && (
+        <>
+          <SectionTitle>Notes</SectionTitle>
+          <RoundNotes key={round.id} round={round} />
+        </>
+      )}
       {round.holes.some(h => h.track?.length) && <RoundSgCard round={round} />}
       {round.holes.some(h => h.shots?.length) && (
         <>
@@ -99,6 +157,8 @@ export default function RoundDetail() {
           <Trash2 className="size-4" aria-hidden /> Delete round
         </Button>
       </div>
+      {sheet === 'share' && <ShareSheet round={round} player={fullName} onClose={() => setSheet(null)} />}
+      {sheet === 'edit' && <RoundEdit round={round} onClose={() => setSheet(null)} />}
     </>
   )
 }

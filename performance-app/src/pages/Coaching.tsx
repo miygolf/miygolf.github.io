@@ -25,6 +25,8 @@ import SgBars, { SgBenchSwitch, SgScale } from '../components/SgBars'
 import { benchNote, fmtSg, roundSg, SG_CATS, type Bench } from '../lib/sg'
 import { useSgBench } from '../hooks/useSgBench'
 import { NineTable } from '../components/ScoreTable'
+import InsightList from '../components/Insights'
+import { roundInsights } from '../lib/insights'
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, inputCls, NewBadge, Notice, PageHeader, SectionTitle, Spinner } from '../components/ui'
 
 const back = (to: string, label: string) => (
@@ -1325,6 +1327,13 @@ export function CoachStudent() {
                         {r.holes.length > 9 && (
                           <div className="mt-3">
                             <NineTable holes={r.holes.slice(9)} label="In" />
+                          </div>
+                        )}
+                        <InsightList className="mt-4" items={roundInsights(r, student.rounds)} />
+                        {r.notes && (
+                          <div className="mt-4 rounded-xl bg-ink-800 px-3.5 py-3">
+                            <div className="text-xs font-medium text-silver-400">The player's notes</div>
+                            <p className="mt-0.5 whitespace-pre-wrap text-sm text-silver-200">{r.notes}</p>
                           </div>
                         )}
                         {p.sgHoles > 0 && <RoundSgLine round={r} bench={bench} />}

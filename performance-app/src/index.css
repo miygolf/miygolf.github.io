@@ -11,7 +11,8 @@
  *   ink-800/700/600 = raised / pressed / strong surfaces
  *   white = strongest text and primary button   silver-100…600 = text, strongest to faintest
  * :root holds the light values. `.chrome-dark` puts back the dark values for the
- * top bar, side rail, tab bar and the Home welcome card.
+ * top bar, side rail, tab bar, the Home welcome card and the map. On <html> it is the
+ * whole app's dark look (Settings → Appearance, see lib/theme.ts).
  */
 @theme {
   --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -95,22 +96,17 @@
 @keyframes boot { from { opacity: .55; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .boot img { animation: none; } }
 
-/* Map markers */
-.miy-dot { display: block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
-.miy-dot-me { background: #3b82f6; }
-.miy-dot-flag { background: #0a0a0b; }
-.miy-dot-fb { width: 12px; height: 12px; background: #c7c9ce; }
-.miy-shot { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #f5c76b; color: #0a0a0b; font: 700 11px/1 system-ui, sans-serif; border: 2px solid #0a0a0b; }
-.leaflet-container { background: #16161a; font-family: inherit; }
-.leaflet-control-attribution { font-size: 9px; background: rgba(10,10,11,.7) !important; color: #a9acb3; }
-.leaflet-control-attribution a { color: #c7c9ce; }
-.leaflet-bar a { background: #16161a; color: #f1f1f3; border-color: #2a2b31; }
+/* Bottom sheet */
+dialog.sheet::backdrop { background: rgb(0 0 0 / .5); }
+dialog.sheet[open] { animation: sheet .22s cubic-bezier(.2, .8, .2, 1); }
+@keyframes sheet { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog.sheet[open] { animation: none; } }
 
 /* Printing a report (Print / Save as PDF): plain black on white, no app chrome. */
 @media print {
   @page { margin: 14mm; }
   html, body { background: #fff !important; color: #111 !important; }
-  aside, header, nav, .no-print, .leaflet-container { display: none !important; }
+  aside, header, nav, .no-print { display: none !important; }
   main { padding: 0 !important; max-width: none !important; }
   .report, .report * { color: #111 !important; background: transparent !important; border-color: #d4d4d8 !important; box-shadow: none !important; }
   .report section, .report table, .report .avoid-break { break-inside: avoid; }

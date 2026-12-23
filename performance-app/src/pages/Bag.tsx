@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Plus, Trash2 } from 'lucide-react'
 import { useProfile } from '../hooks/useData'
 import { useBag, useClubData } from '../hooks/useBag'
-import { TYPE_LABEL, TYPE_ORDER } from '../lib/clubs'
+import { gapping, TYPE_LABEL, TYPE_ORDER } from '../lib/clubs'
 import { updateBag, uid } from '../lib/db'
 import { fromMetres, toMetres, unitShort } from '../lib/units'
 import type { Club, ClubType } from '../lib/types'
@@ -37,6 +37,10 @@ function DistanceInput({ club }: { club: Club }) {
   )
 }
 
+/** Metres: about 20 and 6 yards. */
+const WIDE = 18.3
+const TIGHT = 5.5
+
 export default function Bag() {
   const bag = useBag()
   const { units } = useProfile()
@@ -57,6 +61,7 @@ export default function Bag() {
     setErr(null)
   }
 
+  const gaps = data ? gapping(bag, data.stats) : []
   const visible = showAll ? bag : inBag
   return (
     <>
@@ -115,6 +120,31 @@ export default function Bag() {
           </div>
         )
       })}
+
+      {gaps.length >= 2 && (
+        <>
+          <SectionTitle>Gaps between clubs</SectionTitle>
+          <Card>
+            <ul className="space-y-2">
+              {gaps.map(g => {
+                const wide = g.gap != null && g.gap > WIDE && g.club.type !== 'driver'
+                const tight = g.gap != null && g.gap < TIGHT
+                return (
+                  <li key={g.club.id} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 text-sm">
+                    <span className="truncate text-silver-200">{g.club.name}</span>
+                    <span className="h-2 overflow-hidden rounded-full bg-white/[0.06]"><span className="block h-2 rounded-full bg-silver-300" style={{ width: `${(g.d / gaps[0].d) * 100}%` }} /></span>
+                    <span className="tabular w-28 text-right">
+                      <b className="text-white">{Math.round(fromMetres(g.d, units))}</b>
+                      {g.gap != null && <span className={cx('ml-2 text-xs', wide || tight ? 'font-semibold text-warn' : 'text-silver-500')}>{wide ? 'wide ' : tight ? 'tight ' : 'gap '}{Math.round(fromMetres(g.gap, units))}</span>}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="mt-3 border-t border-white/[0.06] pt-3 text-xs text-silver-500">In {units}. Wide = more than {Math.round(fromMetres(WIDE, units))} to the next club, tight = less than {Math.round(fromMetres(TIGHT, units))}. The driver is left out of “wide”.</p>
+          </Card>
+        </>
+      )}
 
       <Button variant="ghost" className="mt-4 w-full" onClick={() => setShowAll(s => !s)}>
         {showAll ? 'Show only my clubs' : 'Add or remove clubs'}

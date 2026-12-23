@@ -110,3 +110,84 @@ export function greenCenter(green: GreenGeo | undefined): LatLng | null {
 }
 
 export const hasGreen = (g: GreenGeo | undefined) => !!greenCenter(g)
+
+/** Compass bearing in degrees (0 = north, 90 = east) from one point to another. */
+export function bearing(from: LatLng, to: LatLng) {
+  const p = project(from)(to)
+  return ((Math.atan2(p.x, p.y) * 180) / Math.PI + 360) % 360
+}
+
+export const lineLength = (line?: LatLng[]) => (line && line.length > 1 ? line.slice(1).reduce((n, p, i) => n + distance(line[i], p), 0) : null)
+
+/** Shortest distance in metres from a point to a line of points. */
+export function distanceToLine(p: LatLng, line: LatLng[]) {
+  if (line.length === 1) return distance(p, line[0])
+  const pts = line.map(project(p))
+  let best = Infinity
+  for (let i = 1; i < pts.length; i++) best = Math.min(best, nearestOnSegment(pts[i - 1], pts[i]).d)
+  return best
+}
+
+/** Nearest point of a segment to the origin, how far along it lies (0–1) and on which side the origin is. */
+function nearestOnSegment(a: { x: number; y: number }, b: { x: number; y: number }) {
+  const ex = b.x - a.x
+  const ey = b.y - a.y
+  const len2 = ex * ex + ey * ey
+  const t = len2 ? Math.max(0, Math.min(1, -(a.x * ex + a.y * ey) / len2)) : 0
+  return { d: Math.hypot(a.x + t * ex, a.y + t * ey), t }
+}
+
+export interface Hazard {
+  kind: 'bunker' | 'water'
+  /** Straight-line distance to its nearest edge, in metres. */
+  reach: number
+  /** Straight-line distance to its far edge: what it takes to carry it. */
+  carry: number
+  side: 'left' | 'right' | 'across'
+}
+
+/**
+ * Bunkers and water still ahead of the player, nearest first. Only real mapped outlines are used.
+ * "Side" is seen from the player looking at the green.
+ */
+export function hazardsAhead(from: LatLng, green: LatLng | null, features: { kind: string; poly: LatLng[] }[] | undefined, line?: LatLng[]): Hazard[] {
+  const target = green ?? line?.[line.length - 1]
+  if (!target || !features) return []
+  const pr = project(from)
+  const g = pr(target)
+  const len = Math.hypot(g.x, g.y)
+  if (len < 5) return []
+  const out: Hazard[] = []
+  for (const f of features) {
+    if ((f.kind !== 'bunker' && f.kind !== 'water') || f.poly.length < 3) continue
+    const pts = f.poly.map(pr)
+    let reach = Infinity
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) reach = Math.min(reach, nearestOnSegment(pts[j], pts[i]).d)
+    if (pointInPolygon(from, f.poly)) reach = 0
+    const carry = Math.max(...pts.map(p => Math.hypot(p.x, p.y)))
+    // Ahead of the player (in front, not behind) and not past the green.
+    const along = pts.map(p => (p.x * g.x + p.y * g.y) / len)
+    if (Math.max(...along) < 5 || reach > len + 25) continue
+    const off = pts.map(p => (p.x * g.y - p.y * g.x) / len) // + = right of the line to the green
+    const min = Math.min(...off)
+    const max = Math.max(...off)
+    out.push({ kind: f.kind, reach, carry, side: min < -4 && max > 4 ? 'across' : min + max > 0 ? 'right' : 'left' })
+  }
+  return out.sort((a, b) => a.reach - b.reach)
+}
+
+/** What a point is lying in, when the course map shows it: null when it can't tell. */
+export function lieAt(p: LatLng, green: GreenGeo | undefined, features: { kind: string; poly: LatLng[] }[] | undefined): 'G' | 'S' | 'F' | 'T' | null {
+  if (green?.polygon && green.polygon.length >= 3 && pointInPolygon(p, green.polygon)) return 'G'
+  for (const [kind, lie] of [['bunker', 'S'], ['tee', 'T'], ['fairway', 'F']] as const) if (features?.some(f => f.kind === kind && f.poly.length >= 3 && pointInPolygon(p, f.poly))) return lie
+  return null
+}
+
+/** Index of the hole whose line is clearly closest to the player, or null when it isn't clear. */
+export function nearestHole(p: LatLng, holes: { line?: LatLng[] }[], within = 35): number | null {
+  const ds = holes.map((h, i) => ({ i, d: h.line && h.line.length > 1 ? distanceToLine(p, h.line) : Infinity })).sort((a, b) => a.d - b.d)
+  if (!ds.length || ds[0].d > within) return null
+  // Next to another fairway: stay quiet instead of guessing.
+  if (ds[1] && ds[1].d - ds[0].d < 15) return null
+  return ds[0].i
+}

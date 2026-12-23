@@ -28,6 +28,7 @@ player is signed in and online.
 | 10 | Lesson bookings: open times, requests, confirm / decline, cancel | **Done** |
 | 11 | Package credits on bookings, payments record | **Done** |
 | 12 | Google Calendar: busy times are never offered to students | **Done** |
+| 13 | Version 1.0 for players: hole maps, games with a flight, handicap, insights, share pictures, dark look | **Done** |
 
 ## Run it on your computer
 
@@ -50,7 +51,24 @@ Other commands:
 | `npm run build` | Production build into `dist/` (for Vercel) |
 | `npm run build:pages` | Build into `../performance/` for the GitHub Pages preview |
 | `npm run typecheck` | Type-check only |
+| `npm run test:player` | Rules behind the player's screens: handicap, games, map, wind, backup |
+| `npm run test:player:e2e` | The player's screens in a real browser, offline included (needs Playwright) |
 | `npm run icons` | Re-make the PNG icons from `brand/logo.svg` |
+
+## What version 1.0 added for players
+
+No SQL is needed: the new fields are stored inside the round and the course.
+
+- **Hole map** (`components/CaddieMap.tsx`): satellite picture with the hole playing up the screen, green, bunkers
+  and water from OpenStreetMap. Tap anywhere to measure. Courses saved earlier need *Update course map* once.
+- **Wind** is set by the player (there is no weather service). *Plays like* is a rule of thumb.
+- **Games:** stroke, Stableford, match, skins, for up to 4 players on one phone, with handicap strokes by stroke index.
+  System 36 is shown for full 18-hole rounds. Partner names and scores are part of the round, so they sync with it
+  and a linked coach can read them. The same goes for the round notes.
+- **Handicap** (`lib/handicap.ts`): follows the World Handicap System sums, without caps and playing-conditions
+  adjustments. It is not an official index. Rounds without a course rating use par and slope 113 and say so.
+- **Share:** story, post and a see-through picture for videos, drawn on the phone (`lib/sharecard.ts`).
+- **Backup** can be restored, and rounds exported as CSV.
 
 ## Set up Supabase (accounts + cloud sync)
 

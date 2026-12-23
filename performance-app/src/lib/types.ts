@@ -69,6 +69,10 @@ export interface HoleScore {
   shots?: Shot[]
   /** Shot by shot, for strokes gained. Counts once its strokes match the hole's score. */
   track?: TrackedShot[]
+  /** Stroke index (1 = hardest), copied from the course when the round starts. */
+  si?: number
+  /** Penalty strokes taken on this hole (already included in `strokes`). */
+  pen?: number
 }
 
 /** Green location. Only ever from real data: OpenStreetMap or the player's own GPS / map taps. */
@@ -79,6 +83,14 @@ export interface GreenGeo {
   back?: LatLng
 }
 
+export type FeatureKind = 'bunker' | 'water' | 'fairway' | 'tee'
+
+/** A bunker, water, fairway or tee outline from OpenStreetMap. */
+export interface HoleFeature {
+  kind: FeatureKind
+  poly: LatLng[]
+}
+
 export interface CourseHole {
   ref: number
   par: number
@@ -86,6 +98,16 @@ export interface CourseHole {
   /** Tee-to-green line from OpenStreetMap. */
   line?: LatLng[]
   green?: GreenGeo
+  /** Bunkers, water, fairways and tees near this hole. */
+  features?: HoleFeature[]
+}
+
+/** A set of tees with the numbers printed on the course's scorecard (18-hole rating). */
+export interface CourseTee {
+  id: string
+  name: string
+  rating: number
+  slope: number
 }
 
 /** A set of holes played in order — "Main" for most courses, or e.g. "Hills" / "Lakes" for 27-hole clubs. */
@@ -101,8 +123,24 @@ export interface Course {
   osm?: { type: 'way' | 'relation'; id: number }
   center?: LatLng
   loops: CourseLoop[]
+  /** Tees the player added from the scorecard, for the handicap index. */
+  tees?: CourseTee[]
+  /** 2 = downloaded with bunkers, water, fairways and tees. */
+  detail?: number
   deleted?: boolean
   updatedAt: string
+}
+
+export type GameId = 'stroke' | 'stableford' | 'match' | 'skins'
+
+/** Someone playing in the same flight. Kept inside the round; they need no account. */
+export interface Partner {
+  id: string
+  name: string
+  /** Course handicap: strokes they get on this course. */
+  hcp: number | null
+  /** One entry per hole of the round. */
+  strokes: (number | null)[]
 }
 
 export interface Round {
@@ -114,6 +152,13 @@ export interface Round {
   playedAt: string
   status: 'in_progress' | 'complete'
   holes: HoleScore[]
+  /** Tee played, with its 18-hole rating and slope. */
+  tee?: { name: string; rating: number; slope: number }
+  /** The player's own course handicap for this round (strokes received). */
+  playing?: number | null
+  game?: GameId
+  partners?: Partner[]
+  notes?: string
   /** True for rounds added by "Load sample rounds" — never synced. */
   sample?: boolean
   deleted?: boolean

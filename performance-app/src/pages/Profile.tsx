@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Cloud, Download, KeyRound, LogOut, Mail, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { Cloud, Download, FileSpreadsheet, KeyRound, LogOut, Mail, RefreshCw, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { useProfile, usePendingCount } from '../hooks/useData'
 import { useOnline } from '../hooks/useOnline'
 import { useInstall } from '../hooks/useInstall'
@@ -12,6 +12,9 @@ import { clearSampleRounds, loadSampleRounds } from '../lib/sample'
 import type { Role, Units } from '../lib/types'
 import { formatHandicap } from '../lib/stats'
 import { Button, Card, Field, Notice, PageHeader, SectionTitle, Segmented, inputCls } from '../components/ui'
+import { localDay, makeBackup, readBackup, restoreBackup, roundsCsv, saveFile } from '../lib/backup'
+import { loadTheme, saveTheme, type Theme } from '../lib/theme'
+import { isIOS } from '../lib/platform'
 import NotificationsCard from '../components/NotificationsCard'
 
 export default function Profile() {
@@ -20,6 +23,8 @@ export default function Profile() {
       <PageHeader title="Profile & Settings" />
       <PlayerForm />
       <UnitsCard />
+      <SectionTitle>Appearance</SectionTitle>
+      <ThemeCard />
       <SectionTitle>Account</SectionTitle>
       <AccountCard />
       {cloudConfigured && (
@@ -348,6 +353,21 @@ function SyncCard() {
   )
 }
 
+function ThemeCard() {
+  const [t, setT] = useState(loadTheme)
+  return (
+    <Card>
+      <Segmented<Theme>
+        label="Appearance"
+        value={t}
+        onChange={v => (saveTheme(v), setT(v))}
+        options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'auto', label: 'Auto' }]}
+      />
+      <p className="mt-2 text-xs text-silver-500">Light is easiest to read in the sun. Auto follows your phone.</p>
+    </Card>
+  )
+}
+
 function AppCard() {
   const install = useInstall()
   return (
@@ -359,22 +379,37 @@ function AppCard() {
             <Download className="size-4" aria-hidden /> Install NGShot
           </Button>
         ) : (
-          <p className="text-sm text-silver-400">To install: open the Chrome menu (⋮) and tap <b className="text-silver-200">Add to Home screen</b> or <b className="text-silver-200">Install app</b>.</p>
+          isIOS ? <p className="text-sm text-silver-400">To install: in Safari, tap the <b className="text-silver-200">Share</b> button, then <b className="text-silver-200">Add to Home Screen</b>.</p> : <p className="text-sm text-silver-400">To install: open the Chrome menu (⋮) and tap <b className="text-silver-200">Add to Home screen</b> or <b className="text-silver-200">Install app</b>.</p>
         )
       )}
-      <Row label="Version" value={`${__APP_VERSION__} · Phase 8`} />
+      <Row label="Version" value={__APP_VERSION__} />
     </Card>
   )
 }
 
 function DataCard() {
   const hasSample = useLiveQuery(async () => (await db.rounds.toArray()).some(r => r.sample && !r.deleted), []) ?? false
-  const exportData = async () => {
-    const data = { app: 'NGShot', exportedAt: new Date().toISOString(), profile: await db.profile.get('me'), rounds: (await db.rounds.toArray()).filter(r => !r.deleted), courses: (await db.courses.toArray()).filter(c => !c.deleted) }
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: `miy-golf-backup-${new Date().toISOString().slice(0, 10)}.json` })
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  const file = useRef<HTMLInputElement>(null)
+  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const today = localDay(new Date().toISOString())
+  const report = (how: 'shared' | 'saved' | 'cancelled') => how === 'saved' && setMsg({ tone: 'success', text: 'Saved to your downloads.' })
+  const exportData = async () => report(await saveFile(new Blob([await makeBackup()], { type: 'application/json' }), `ngshot-backup-${today}.json`, 'NGShot backup'))
+  const exportCsv = async () => {
+    const rounds = (await db.rounds.toArray()).filter(r => !r.deleted && !r.sample)
+    if (!rounds.length) return setMsg({ tone: 'error', text: 'There are no rounds to export yet.' })
+    report(await saveFile(new Blob([roundsCsv(rounds)], { type: 'text/csv' }), `ngshot-rounds-${today}.csv`, 'NGShot rounds'))
+  }
+  const restore = async (f: File) => {
+    setMsg(null)
+    try {
+      const b = readBackup(await f.text())
+      const when = b.exportedAt ? ` from ${new Date(b.exportedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''
+      if (!confirm(`This backup${when} has ${b.rounds.length} rounds and ${b.courses.length} courses. Add them to this phone? Nothing here is removed, and newer copies are kept.`)) return
+      const r = await restoreBackup(b)
+      setMsg({ tone: 'success', text: (r.rounds + r.courses ? `Added ${r.rounds} rounds and ${r.courses} courses.` : 'Everything in that backup is already here.') + (b.skipped ? ` ${b.skipped} damaged entries were left out.` : '') })
+    } catch (e) {
+      setMsg({ tone: 'error', text: e instanceof Error ? e.message : 'That file could not be read.' })
+    }
   }
   const erase = async () => {
     if (!confirm('Erase all rounds and settings on this device? Anything not synced to your account will be lost.')) return
@@ -385,8 +420,27 @@ function DataCard() {
   return (
     <Card className="space-y-2.5">
       <Button className="w-full" onClick={exportData}>
-        <Download className="size-4" aria-hidden /> Download a backup (JSON)
+        <Download className="size-4" aria-hidden /> Save a backup
       </Button>
+      <Button className="w-full" onClick={() => file.current?.click()}>
+        <RotateCcw className="size-4" aria-hidden /> Restore a backup
+      </Button>
+      <input
+        ref={file}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        aria-label="Backup file"
+        onChange={e => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) void restore(f)
+        }}
+      />
+      <Button className="w-full" onClick={exportCsv}>
+        <FileSpreadsheet className="size-4" aria-hidden /> Rounds for Excel (CSV)
+      </Button>
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       {hasSample ? (
         <Button className="w-full" onClick={() => clearSampleRounds()}>
           <Trash2 className="size-4" aria-hidden /> Remove sample rounds

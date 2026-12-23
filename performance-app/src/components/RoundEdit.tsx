@@ -1,0 +1,65 @@
+import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, mutateRound } from '../lib/db'
+import { localDay } from '../lib/backup'
+import type { GameId, Round } from '../lib/types'
+import Sheet from './Sheet'
+import { GamePicker, PartnerEditor, PlayingHandicap, TeePicker, draftOf, parseHcp, readPartners, showHcp, suggestHcp, useIndex } from './RoundSetup'
+import { Button, Field, Notice, inputCls } from './ui'
+
+/** Change what was set when the round started: date, name, tee, handicap, game and players. Scores are kept. */
+export default function RoundEdit({ round, onClose }: { round: Round; onClose: () => void }) {
+  const course = useLiveQuery(async () => (round.courseId ? await db.courses.get(round.courseId) : undefined), [round.courseId])
+  const [name, setName] = useState(round.courseName)
+  const [date, setDate] = useState(localDay(round.playedAt))
+  const [tee, setTee] = useState(round.tee)
+  const [hcp, setHcp] = useState(showHcp(round.playing))
+  const [game, setGame] = useState<GameId>(round.game ?? 'stroke')
+  const [players, setPlayers] = useState((round.partners ?? []).map(draftOf))
+  const [err, setErr] = useState<string | null>(null)
+  const { index, from } = useIndex()
+  const suggested = suggestHcp(index, tee, round.holes.reduce((s, h) => s + h.par, 0), round.holesCount)
+
+  const save = async () => {
+    const mine = parseHcp(hcp)
+    if (mine === undefined) return setErr('Your course handicap must be a whole number (use + for a plus handicap).')
+    const flight = readPartners(players)
+    if (flight.error) return setErr(flight.error)
+    if (name.trim().length < 2) return setErr('Give the round a name.')
+    const gone = (round.partners ?? []).filter(p => p.strokes.some(s => s != null) && !flight.list.some(x => x.id === p.id))
+    if (gone.length && !confirm(`Remove ${gone.map(p => p.name).join(' and ')} and their scores from this round?`)) return
+    await mutateRound(round.id, r => {
+      const [y, m, d] = date.split('-').map(Number)
+      const at = new Date(r.playedAt)
+      if (date && localDay(r.playedAt) !== date) at.setFullYear(y, m - 1, d)
+      const next: Round = {
+        ...r,
+        courseName: name.trim().slice(0, 80),
+        playedAt: at.toISOString(),
+        playing: mine,
+        game,
+        partners: flight.list.map(p => ({ ...p, strokes: r.partners?.find(x => x.id === p.id)?.strokes ?? r.holes.map(() => null) })),
+      }
+      if (tee) next.tee = tee
+      else delete next.tee
+      if (!next.partners!.length) delete next.partners
+      return next
+    })
+    onClose()
+  }
+
+  return (
+    <Sheet title="Round details" onClose={onClose}>
+      <div className="space-y-4">
+        <Field label="Course or name"><input className={inputCls} value={name} maxLength={80} onChange={e => setName(e.target.value)} /></Field>
+        <Field label="Date"><input type="date" className={inputCls} value={date} max={localDay(new Date().toISOString())} onChange={e => e.target.value && setDate(e.target.value)} /></Field>
+        <Field label="Tee" group><TeePicker course={course} value={tee} onChange={setTee} /></Field>
+        <PlayingHandicap text={hcp} onText={setHcp} suggested={suggested} from={from} />
+        <Field label="Game" group><GamePicker value={game} onChange={setGame} players={players.length + 1} /></Field>
+        <Field label="Playing with" group><PartnerEditor value={players} onChange={setPlayers} /></Field>
+        {err && <Notice tone="error">{err}</Notice>}
+        <Button variant="primary" className="w-full" onClick={save}>Save</Button>
+      </div>
+    </Sheet>
+  )
+}

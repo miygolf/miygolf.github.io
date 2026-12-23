@@ -1,9 +1,14 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ClipboardList, Download, Flag, MapPin, Play, Sparkles } from 'lucide-react'
 import { useProfile, useRounds } from '../hooks/useData'
 import { useInstall } from '../hooks/useInstall'
 import { playerStats } from '../lib/stats'
 import { loadSampleRounds } from '../lib/sample'
+import { nextGoal, roundInsights } from '../lib/insights'
+import { useIndex } from '../components/RoundSetup'
+import GoalCard from '../components/GoalCard'
+import InsightList from '../components/Insights'
 import RoundList from '../components/RoundList'
 import StatsGrid from '../components/StatsGrid'
 import Updates from '../components/Updates'
@@ -20,6 +25,12 @@ export default function Home() {
   const install = useInstall()
   const first = profile.fullName.split(/\s+/)[0]
   const inPlay = rounds?.find(r => r.status === 'in_progress')
+  const { worked } = useIndex()
+  const goal = useMemo(() => (rounds ? nextGoal(rounds) : null), [rounds])
+  // The latest finished round, for a week after it was played.
+  const last = rounds?.find(r => r.status === 'complete' && !r.sample)
+  const fresh = !!last && Date.now() - Date.parse(last.playedAt) < 7 * 86400_000
+  const stood = useMemo(() => (last && fresh && rounds ? roundInsights(last, rounds).slice(0, 2) : []), [last, fresh, rounds])
 
   return (
     <>
@@ -80,8 +91,21 @@ export default function Home() {
 
       <Updates />
 
+      {stood.length > 0 && !inPlay && (
+        <>
+          <SectionTitle action={<Link to={`/rounds/${last!.id}`} className="text-xs font-semibold text-silver-300">Open round</Link>}>Last round</SectionTitle>
+          <Card><InsightList items={stood} /></Card>
+        </>
+      )}
+
+      {goal && (
+        <div className="mt-3">
+          <Link to="/performance" className="block"><GoalCard goal={goal} /></Link>
+        </div>
+      )}
+
       <SectionTitle action={<Link to="/performance" className="text-xs font-semibold text-silver-300">Details</Link>}>Your statistics</SectionTitle>
-      {rounds ? <StatsGrid stats={playerStats(rounds)} handicap={profile.handicap} /> : <Spinner />}
+      {rounds ? <StatsGrid stats={playerStats(rounds)} handicap={profile.handicap ?? worked?.index} handicapHint={profile.handicap == null && worked?.index != null ? 'Worked out here' : undefined} /> : <Spinner />}
 
       <SectionTitle action={rounds && rounds.length > 3 ? <Link to="/scorecard" className="text-xs font-semibold text-silver-300">See all</Link> : undefined}>Recent rounds</SectionTitle>
       {!rounds ? (

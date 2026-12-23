@@ -1,5 +1,5 @@
 import { db, putRound, uid } from './db'
-import type { Course, CourseHole, HoleScore, Round } from './types'
+import type { Course, CourseHole, GameId, HoleScore, Partner, Round } from './types'
 
 /** Standard par-72 layout used for a quick round with no course. */
 export const DEFAULT_PARS = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 4, 3, 5, 4, 4, 3, 4, 5]
@@ -38,7 +38,7 @@ export function findCourseHole(course: Course | undefined, loop: string | undefi
   return l?.holes.find(h => h.ref === ref)
 }
 
-export async function startRound(opts: { course?: Course; plan?: Plan; holesCount: 9 | 18; name?: string; playedAt?: string }): Promise<Round> {
+export async function startRound(opts: { course?: Course; plan?: Plan; holesCount: 9 | 18; name?: string; playedAt?: string; tee?: Round['tee']; playing?: number | null; game?: GameId; partners?: Omit<Partner, 'strokes'>[] }): Promise<Round> {
   const holes: HoleScore[] = []
   if (opts.course && opts.plan) {
     for (const part of opts.plan.parts) {
@@ -53,6 +53,7 @@ export async function startRound(opts: { course?: Course; plan?: Plan; holesCoun
           gir: null,
           loop: part.loop,
           ref,
+          ...(ch?.handicap ? { si: ch.handicap } : {}),
           shots: [],
         })
       }
@@ -69,6 +70,10 @@ export async function startRound(opts: { course?: Course; plan?: Plan; holesCoun
     playedAt: opts.playedAt ?? new Date().toISOString(),
     status: 'in_progress',
     holes,
+    ...(opts.tee ? { tee: opts.tee } : {}),
+    ...(opts.playing != null ? { playing: opts.playing } : {}),
+    ...(opts.game && opts.game !== 'stroke' ? { game: opts.game } : {}),
+    ...(opts.partners?.length ? { partners: opts.partners.map(p => ({ ...p, strokes: holes.map(() => null) })) } : {}),
     updatedAt: new Date().toISOString(),
   }
   return putRound(round)
@@ -83,4 +88,10 @@ export async function activeRound() {
 export const nextHoleIndex = (r: Round) => {
   const i = r.holes.findIndex(h => h.strokes == null)
   return i === -1 ? r.holes.length - 1 : i
+}
+
+/** Rounds started before stroke indexes were saved in the round: take them from the course. */
+export function withStrokeIndex(r: Round, course: Course | undefined): Round {
+  if (!course || r.holes.every(h => h.si)) return r
+  return { ...r, holes: r.holes.map(h => (h.si ? h : { ...h, si: findCourseHole(course, h.loop, h.ref)?.handicap })) }
 }

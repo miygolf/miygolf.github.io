@@ -11,7 +11,7 @@ import { Badge, Button, Notice, SectionTitle, Spinner, inputCls } from './ui'
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((res, rej) => {
     if (!('geolocation' in navigator)) return rej(new Error('This phone does not support GPS in the browser.'))
-    navigator.geolocation.getCurrentPosition(res, e => rej(new Error(e.code === e.PERMISSION_DENIED ? 'Location is blocked. Allow location for this site in Chrome settings, or search by name.' : 'Could not get your location. Try again outside, or search by name.')), { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 })
+    navigator.geolocation.getCurrentPosition(res, e => rej(new Error(e.code === e.PERMISSION_DENIED ? 'Location is blocked. Allow location for this site in your phone settings, or search by name.' : 'Could not get your location. Try again outside, or search by name.')), { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 })
   })
 }
 
