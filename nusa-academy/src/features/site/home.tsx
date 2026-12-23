@@ -10,7 +10,7 @@ import { BRAND } from "@/lib/brand";
 import { freeTimes, mainProgramme, weekAhead, type Site, type SiteProgramme } from "./data";
 import { Faq, faqItems } from "./faq";
 import { Flight } from "./flight";
-import { hoursText, waLink } from "./format";
+import { hasPrices, hoursText, waLink } from "./format";
 import { siteUrl } from "./url";
 import { CoachGrid, Hours, JsonLd, LessonRow, PackageCard, Section, WRAP, textLink } from "./parts";
 import { TeeSheet, type SheetDay } from "./tee-sheet";
@@ -85,7 +85,7 @@ export async function HomePage({ site }: { site: Site }) {
       </Section>
 
       {site.programmes.length > 0 && (
-        <Section className="bg-white" title="Lessons and prices" action={<Link href="/lessons" className={textLink}>All lessons and packages</Link>}>
+        <Section className="bg-white" title={hasPrices(site) ? "Lessons and prices" : "Lessons"} action={<Link href="/lessons" className={textLink}>{packages.length > 0 ? "All lessons and packages" : "All lessons"}</Link>}>
           <ul>
             {site.programmes.slice(0, 6).map((p) => (
               <LessonRow key={p.id} p={p} href={`/lessons#${p.slug}`} />

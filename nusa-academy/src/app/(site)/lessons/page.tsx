@@ -3,19 +3,27 @@ import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { AUDIENCE_LABEL, minutesLabel } from "@/features/programmes/constants";
 import { getSite, type Site, type SiteProgramme } from "@/features/site/data";
-import { groupSize, priceText, rm } from "@/features/site/format";
+import { groupSize, hasPrices, priceText, rm } from "@/features/site/format";
 import { siteMetadata } from "@/features/site/metadata";
 import { PackageCard, PageTitle, Section, WRAP, textLink } from "@/features/site/parts";
 import { STAGE_LIST } from "@/lib/brand";
 
-export const generateMetadata = () => siteMetadata({ path: "/lessons", title: "Golf lessons and prices", description: "Every golf lesson and package with its length, group size, places and price. Book online." });
+export async function generateMetadata() {
+  const site = await getSite();
+  const prices = Boolean(site && hasPrices(site));
+  return siteMetadata({
+    path: "/lessons",
+    title: prices ? "Golf lessons and prices" : "Golf lessons",
+    description: `Every golf lesson${site?.packages.length ? " and package" : ""} with its length, group size${prices ? ", places and price" : " and places"}. Book online.`,
+  });
+}
 
 export default async function Page() {
   const site = await getSite();
   if (!site || site.programmes.length === 0) notFound();
   return (
     <>
-      <PageTitle title="Lessons and prices" intro="Book one lesson at a time, or save with a package." />
+      <PageTitle title={hasPrices(site) ? "Lessons and prices" : "Lessons"} intro={site.packages.length > 0 ? "Book one lesson at a time, or buy a package." : "Choose a lesson, then book it in your account."} />
       <div className={`${WRAP} py-6 sm:py-10`}>
         {site.programmes.map((p) => (
           <Lesson key={p.id} site={site} p={p} />

@@ -1,4 +1,4 @@
-import type { PriceRange, SiteLocation, SiteProgramme } from "./data";
+import type { PriceRange, Site, SiteLocation, SiteProgramme } from "./data";
 
 /** "RM 250", "RM 199.50": whole ringgit without the ".00". */
 export function rm(n: number): string {
@@ -34,6 +34,23 @@ export function openingHours(l: Pick<SiteLocation, "hours">): { days: string; ho
     hours: r.hours || "Closed",
     closed: !r.hours,
   }));
+}
+
+/** Whether any price is on the website now: words like "Lessons and prices" are used only then. */
+export const hasPrices = (site: Site) => site.programmes.some((p) => p.price) || site.packages.some((k) => k.price);
+
+/**
+ * An address as lines, whatever staff typed in the street lines: the postcode,
+ * city and state come from their own fields, so repeats of them (and stray
+ * commas) are left out of the street.
+ */
+export function addressLines(l: { line1: string; line2: string | null; postcode: string | null; city: string; state: string }): string[] {
+  const place = [l.postcode, l.city].filter(Boolean).join(" ");
+  const repeats = new Set([place, l.postcode, l.city, l.state, "Malaysia"].map((x) => (x ?? "").trim().toLowerCase()));
+  const street = [l.line1, l.line2].map((line) =>
+    (line ?? "").split(",").map((x) => x.trim().replace(/\s+/g, " ")).filter((x) => x && !repeats.has(x.toLowerCase())).join(", "),
+  );
+  return [...street, place, l.state !== l.city ? l.state : ""].filter(Boolean);
 }
 
 /** "24 hours", "1 hour", "3 days" for the policy texts. */

@@ -5,14 +5,14 @@ import { ButtonLink } from "@/components/ui/button";
 import { academyName } from "@/lib/academy";
 import { getAccess } from "@/lib/auth/access";
 import type { Site } from "./data";
-import { waLink } from "./format";
+import { hasPrices, waLink } from "./format";
 import { WRAP } from "./parts";
 import { DesktopNav, PhoneMenu, type NavLink } from "./site-nav";
 
 /** Pages with nothing to show yet stay out of the menu (and out of the sitemap). */
 export function siteLinks(site: Site): NavLink[] {
   return [
-    site.programmes.length > 0 && { href: "/lessons", label: "Lessons & prices" },
+    site.programmes.length > 0 && { href: "/lessons", label: hasPrices(site) ? "Lessons & prices" : "Lessons" },
     site.coaches.length > 0 && { href: "/coaches", label: "Coaches" },
     site.locations.length > 0 && { href: "/locations", label: "Locations" },
     site.coaches.length > 0 && site.programmes.length > 0 && { href: "/times", label: "Free times" },
