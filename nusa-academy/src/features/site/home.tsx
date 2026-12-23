@@ -2,90 +2,107 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { JOURNEY_STAGES } from "@/components/brand/stages";
-import { ButtonLink } from "@/components/ui/button";
+import { buttonClass, ButtonLink } from "@/components/ui/button";
 import { addDays, dayLabel } from "@/features/booking/time";
 import { minutesLabel } from "@/features/programmes/constants";
 import { academyName } from "@/lib/academy";
 import { BRAND } from "@/lib/brand";
+import { cn } from "@/lib/utils";
 import { freeTimes, mainProgramme, weekAhead, type Site, type SiteProgramme } from "./data";
 import { Faq, faqItems } from "./faq";
 import { Flight } from "./flight";
-import { hasPrices, hoursText, waLink } from "./format";
+import { groupSize, hasPrices, hasTimes, isBundle, lessonDays, listText, priceText, waLink } from "./format";
+import { placeNames } from "./frame";
 import { siteUrl } from "./url";
-import { CoachGrid, Hours, JsonLd, LessonRow, PackageCard, Section, WRAP, textLink } from "./parts";
+import { AskButton, CoachGrid, JsonLd, LessonRow, PackageCard, Section, WRAP, textLink } from "./parts";
+import { Range } from "./range";
 import { TeeSheet, type SheetDay } from "./tee-sheet";
 import { bookHref, groupTimes, longDay, sampleDay } from "./times";
 import drillShot from "../../../public/site/app-drill.webp";
 import noteShot from "../../../public/site/app-note.webp";
-import milestoneShot from "../../../public/site/app-milestones.webp";
 
 const STAGE_DETAILS: Record<string, string> = {
-  nurture: "Your coach listens first: where your game is today, what you want from it, and how you like to learn.",
-  understand: "You look at your swing and your whole game together, until you know why the ball does what it does.",
-  strengthen: "Drills chosen for you and practice you log between lessons, until the change holds.",
-  achieve: "You take it to the course. Each milestone goes on your record, and you set the next one.",
+  nurture: "Your coach finds out where your game is and what you want from it.",
+  understand: "You learn why the ball does what it does.",
+  strengthen: "Drills and practice between lessons, until the change holds.",
+  achieve: "You take it to the course, then set the next goal.",
 };
+
+/** "One-to-one and group coaching for adults and juniors", from the lessons on the website. */
+function whoFor(site: Site) {
+  const lessons = site.programmes.filter((p) => !isBundle(p));
+  const single = lessons.some((p) => groupSize(p) === "One to one");
+  const group = lessons.some((p) => groupSize(p) !== "One to one");
+  const kind = single && group ? "One-to-one and group coaching" : group ? "Group coaching" : single ? "One-to-one coaching" : "Golf coaching";
+  const adults = lessons.some((p) => p.audience !== "junior");
+  const juniors = lessons.some((p) => p.audience !== "adult");
+  return `${kind}${adults && juniors ? " for adults and juniors" : juniors ? " for juniors" : adults ? " for adults" : ""}`;
+}
 
 export async function HomePage({ site }: { site: Site }) {
   const programme = mainProgramme(site);
-  const canShowTimes = programme !== null && site.coaches.length > 0;
+  const canShowTimes = programme !== null && hasTimes(site);
   const juniors = site.programmes.some((p) => p.audience !== "adult");
   const packages = site.packages.slice(0, 3);
   const { whatsapp } = site.settings;
+  const where = placeNames(site, 4);
+  const from = programme?.price ? priceText(programme.price) : null;
   return (
     <>
       <JsonLd data={await academyData(site)} />
-      <div className="bg-ink text-white">
-        <div className={`${WRAP} grid items-center gap-x-14 gap-y-10 pb-16 pt-8 lg:min-h-[38rem] lg:grid-cols-[1.15fr_1fr] lg:pb-20 lg:pt-10`}>
+      <div className="relative bg-ink text-white">
+        {/* Phones: the picture sits under the words, with the free times laid over its lower edge. Wide screens: it fills the right side. */}
+        <div className={`${WRAP} relative z-10 pt-7 lg:grid lg:min-h-[36rem] lg:grid-cols-[1.05fr_1fr] lg:items-center lg:pb-28 lg:pt-6`}>
           <div>
-            <h1 className="text-[clamp(2.75rem,6.2vw,5.1rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-balance">Golf coaching with a plan you can follow.</h1>
-            <p className="mt-6 max-w-lg text-lg leading-relaxed text-pretty text-silver sm:text-xl">
-              Choose a coach, a place and a free time. After each lesson, your coach&apos;s notes and drills are waiting in your account.
+            <h1 className={cn("font-semibold leading-[1] tracking-[-0.04em] text-balance", where.length > 34 ? "text-[clamp(2.35rem,4.6vw,4rem)]" : "text-[clamp(2.6rem,5.6vw,4.7rem)]")}>
+              Golf lessons{where && ` in ${where}`}
+            </h1>
+            <p className="mt-5 max-w-lg text-lg leading-snug text-pretty text-silver sm:text-xl">
+              {whoFor(site)}, from your first swing. Your coach&apos;s notes and drills stay in your account, so you know what to practise.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-              <ButtonLink href={canShowTimes ? "/times" : "/book"} variant="silver" size="lg">
-                {canShowTimes ? "See all free times" : "Book a lesson"}
-              </ButtonLink>
+            {from && programme && (
+              <p className="mt-4 text-lg font-medium">
+                {programme.name} {from}<span className="font-normal text-silver"> for {minutesLabel(programme.minutes)}</span>
+              </p>
+            )}
+            <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
+              {canShowTimes ? (
+                <ButtonLink href="/times" variant="silver" size="lg">See free times</ButtonLink>
+              ) : site.programmes.length > 0 ? (
+                <ButtonLink href="/lessons" variant={whatsapp ? "ghost" : "silver"} size="lg" className={whatsapp ? OUTLINE : undefined}>Choose a lesson</ButtonLink>
+              ) : null}
               {whatsapp && (
-                <a href={waLink(whatsapp, "Hi, I have a question about golf lessons.")} className="font-medium underline decoration-silver/50 underline-offset-4 hover:decoration-white">
-                  Ask us on WhatsApp
+                <a href={waLink(whatsapp, "Hi, I have a question about golf lessons.")} className={cn(canShowTimes ? buttonClass("ghost", "lg", OUTLINE) : buttonClass("silver", "lg"), !canShowTimes && "order-first")}>
+                  Ask on WhatsApp
                 </a>
               )}
             </div>
           </div>
-          <div className="min-w-0 rounded-2xl bg-white text-ink">
-            {canShowTimes ? (
-              <Suspense fallback={<SheetFallback programme={programme} />}>
-                <HomeTimes site={site} programme={programme} />
-              </Suspense>
-            ) : (
-              <HowToBook site={site} />
-            )}
-          </div>
         </div>
-
-        <div className={`${WRAP} pb-20 pt-4 sm:pb-28 lg:pt-10`}>
-          <h2 className="max-w-2xl text-[1.9rem] font-semibold leading-[1.1] tracking-[-0.025em] text-balance sm:text-4xl">The {BRAND.journey}, from first swing to first goal</h2>
-          <p className="mt-3 max-w-2xl text-[1.05rem] leading-relaxed text-pretty text-silver">Every golfer moves through the same four stages, at their own pace. You and your coach always know which one you are in.</p>
-          <div className="mt-6 lg:mt-2">
-            <Flight stages={JOURNEY_STAGES} details={STAGE_DETAILS} />
-          </div>
+        <div className="relative mt-8 h-64 overflow-hidden sm:h-80 lg:absolute lg:inset-y-0 lg:right-0 lg:mt-0 lg:h-auto lg:w-[56%]">
+          {site.homePhoto ? (
+            <Image src={site.homePhoto} alt="" fill priority sizes="(min-width: 1024px) 56vw, 100vw" className="object-cover" />
+          ) : (
+            <Range className="absolute inset-0 h-full w-full" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-b from-ink via-transparent via-25% to-transparent lg:bg-gradient-to-r lg:via-30%" />
         </div>
       </div>
 
-      <Section
-        title="Leave the range knowing what to work on"
-        intro={`Your coach writes up each lesson in your ${BRAND.short} account. These are screens from the app, with an example student.`}
-      >
-        <div className="grid items-start gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-[1.15fr_1fr_1fr]">
-          <AppShot src={noteShot} alt="A lesson note: objectives, what the coach saw, technical feedback, and what to practise before the next lesson" title="Notes you can reread" text="What your coach saw, the one thing to change, and what to practise before next time." />
-          <AppShot src={drillShot} alt="A putting drill from the coach with its target and practice log" title="Drills with a target" text="Your coach picks them. You log your practice, and your coach sees it before the next lesson." />
-          <AppShot src={milestoneShot} alt="The four journey stages with milestones reached and still open" title="Milestones you can count" text="Clear goals with a date, ticked off one by one." />
+      {canShowTimes && (
+        <div className="bg-white">
+          <div className={`${WRAP} relative z-10`}>
+            <div className="-mt-14 rounded-2xl border border-silver-light bg-white shadow-[0_18px_40px_-16px_rgb(10_10_11/0.35)] lg:-mt-20">
+              <Suspense fallback={<SheetFallback programme={programme} />}>
+                <HomeTimes site={site} programme={programme} />
+              </Suspense>
+            </div>
+          </div>
         </div>
-      </Section>
+      )}
 
       {site.programmes.length > 0 && (
-        <Section className="bg-white" title={hasPrices(site) ? "Lessons and prices" : "Lessons"} action={<Link href="/lessons" className={textLink}>{packages.length > 0 ? "All lessons and packages" : "All lessons"}</Link>}>
+        <Section className="bg-white" title={hasPrices(site) ? "Lessons and prices" : "Lessons"} action={<Link href="/lessons" className={textLink}>{packages.length > 0 ? "All lessons and packages" : "Compare the lessons"}</Link>}>
           <ul>
             {site.programmes.slice(0, 6).map((p) => (
               <LessonRow key={p.id} p={p} href={`/lessons#${p.slug}`} />
@@ -94,7 +111,7 @@ export async function HomePage({ site }: { site: Site }) {
           {packages.length > 0 && (
             <>
               <h3 className="mt-14 text-2xl font-semibold tracking-tight">Packages</h3>
-              <ul className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              <ul tabIndex={0} aria-label="Packages" className="-mx-5 mt-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 lg:grid-cols-3 [&>li]:w-[82%] [&>li]:shrink-0 [&>li]:snap-start sm:[&>li]:w-auto">
                 {packages.map((k) => (
                   <PackageCard key={k.id} k={k} />
                 ))}
@@ -111,7 +128,7 @@ export async function HomePage({ site }: { site: Site }) {
       )}
 
       {juniors && (
-        <div className="bg-ink py-16 text-white sm:py-24">
+        <div className="bg-turf py-14 text-white sm:py-20">
           <div className={`${WRAP} grid gap-x-16 gap-y-8 lg:grid-cols-2`}>
             <div>
               <h2 className="max-w-md text-[1.9rem] font-semibold leading-[1.1] tracking-[-0.025em] text-balance sm:text-4xl">For parents of junior golfers</h2>
@@ -119,26 +136,45 @@ export async function HomePage({ site }: { site: Site }) {
                 Create a parent account
               </ButtonLink>
             </div>
-            <ul className="divide-y divide-steel text-[1.05rem] leading-relaxed text-silver [&>li:first-child]:pt-0 [&>li]:py-5 [&_strong]:font-semibold [&_strong]:text-white">
+            <ul className="divide-y divide-white/20 text-[1.05rem] leading-relaxed text-[#d5e5d8] [&>li:first-child]:pt-0 [&>li]:py-5 [&_strong]:font-semibold [&_strong]:text-white">
               <li><strong>One account for the family.</strong> Book, pay and see every child&apos;s lessons in one place.</li>
-              <li><strong>You see what the coach sees.</strong> Lesson notes, drills and milestones come to you as well.</li>
+              <li><strong>You see what the coach writes.</strong> Lesson notes, drills and milestones come to you as well.</li>
               <li><strong>No filming without your yes.</strong> Swing videos of a junior need your separate consent, and you can withdraw it at any time.</li>
             </ul>
           </div>
         </div>
       )}
 
+      <Section
+        className="overflow-hidden"
+        title="Leave the range knowing what to work on"
+        intro={`Your coach can write up a lesson and set drills in your ${BRAND.short} account. These are screens from the app, with example entries.`}
+      >
+        <div tabIndex={0} role="group" aria-label="Screens from the app" className="-mx-5 flex snap-x snap-mandatory scroll-px-5 items-start gap-4 overflow-x-auto px-5 pb-8 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:grid md:grid-cols-2 md:gap-x-10 md:overflow-visible md:px-0 lg:max-w-4xl">
+          <AppShot src={noteShot} alt="A lesson note: objectives, what the coach saw, technical feedback, and what to practise before the next lesson" title="Notes you can reread" text="What your coach saw, and what to practise before next time." />
+          <AppShot src={drillShot} alt="A putting drill from the coach with its target and practice log" title="Drills with a target" text="You log your practice, and your coach sees it." />
+        </div>
+      </Section>
+
+      <div className="bg-ink pb-14 pt-14 text-white sm:pb-20 sm:pt-20">
+        <div className={WRAP}>
+          <h2 className="max-w-2xl text-[1.9rem] font-semibold leading-[1.1] tracking-[-0.025em] text-balance sm:text-4xl">The {BRAND.journey}, from first swing to first goal</h2>
+          <div className="mt-4 lg:mt-0">
+            <Flight stages={JOURNEY_STAGES} details={STAGE_DETAILS} />
+          </div>
+        </div>
+      </div>
+
       {site.locations.length > 0 && (
         <Section className="bg-white" title={site.locations.length === 1 ? "Where we coach" : `${site.locations.length} places to learn`}>
-          <ul className="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
             {site.locations.map((l) => (
-              <li key={l.id} className="border-t border-silver-light pt-5">
-                <h3 className="text-xl font-semibold tracking-tight">
-                  <Link href={`/locations/${l.slug}`} className="underline decoration-transparent decoration-1 underline-offset-4 hover:decoration-silver">{l.name}</Link>
-                </h3>
-                <p className="mb-4 mt-1 text-slate">{l.city === l.state || l.state.includes(l.city) ? l.city : `${l.city}, ${l.state}`}</p>
-                <Hours l={l} />
-                <a href={l.mapUrl} rel="noopener" className={`${textLink} mt-4 inline-block`}>Open in Google Maps</a>
+              <li key={l.id} className="border-t border-silver-light">
+                <Link href={`/locations/${l.slug}`} className="group block py-5">
+                  <h3 className="text-xl font-semibold tracking-tight underline decoration-transparent decoration-1 underline-offset-4 group-hover:decoration-silver">{l.name}</h3>
+                  <p className="mt-1 text-slate">{l.city === l.state || l.state.includes(l.city) ? l.city : `${l.city}, ${l.state}`}</p>
+                  {l.hours.length > 0 && <p className="mt-1">Lessons {lessonDays(l)}</p>}
+                </Link>
               </li>
             ))}
           </ul>
@@ -147,19 +183,17 @@ export async function HomePage({ site }: { site: Site }) {
 
       <Section title="Before you book">
         <Faq site={site} />
-        {whatsapp && (
-          <p className="mt-6 text-[1.05rem] text-slate">
-            Something else? <a className={`${textLink} text-ink`} href={waLink(whatsapp, "Hi, I have a question about golf lessons.")}>Ask us on WhatsApp</a>.
-          </p>
-        )}
+        <AskButton site={site} className="mt-8" />
       </Section>
     </>
   );
 }
 
+const OUTLINE = "border border-silver/60 text-white hover:border-white hover:bg-white/10";
+
 function AppShot({ src, alt, title, text }: { src: typeof noteShot; alt: string; title: string; text: string }) {
   return (
-    <figure>
+    <figure className="w-[82%] shrink-0 snap-start sm:w-[24rem] md:w-auto">
       <Image src={src} alt={alt} sizes="(min-width: 1024px) 26rem, (min-width: 768px) 45vw, 92vw" className="h-auto w-full rounded-2xl shadow-[0_1px_2px_rgb(10_10_11/0.06),0_18px_40px_-12px_rgb(10_10_11/0.18)]" />
       <figcaption className="mt-5">
         <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
@@ -172,16 +206,16 @@ function AppShot({ src, alt, title, text }: { src: typeof noteShot; alt: string;
 // ---------------------------------------------------------------- tee sheet
 function SheetHead({ programme }: { programme: SiteProgramme }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-mist px-5 py-4">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-mist px-5 py-4">
       <h2 className="text-lg font-semibold tracking-tight">Free this week</h2>
-      <p className="min-w-0 truncate text-sm text-slate">{programme.name}, {minutesLabel(programme.minutes)}</p>
+      <p className="text-sm text-slate">{programme.name}, {minutesLabel(programme.minutes)}{programme.price && `, ${priceText(programme.price)}`}</p>
     </div>
   );
 }
 
 function SheetFallback({ programme }: { programme: SiteProgramme }) {
   return (
-    <div className="min-h-[30.6rem]" aria-busy="true">
+    <div className="min-h-[27rem] lg:min-h-[19rem]" aria-busy="true">
       <SheetHead programme={programme} />
       <p className="px-5 py-6 text-slate">Looking up free times…</p>
     </div>
@@ -198,8 +232,8 @@ async function HomeTimes({ site, programme }: { site: Site; programme: SiteProgr
       <div>
         <SheetHead programme={programme} />
         <div className="px-5 py-6">
-          <p className="text-[1.05rem]">{times === null ? "Free times can't be shown right now." : "Every lesson in the next seven days is taken."}</p>
-          <p className="mt-2 text-slate">{times === null ? "You can still book in your account." : "Later weeks and other lessons may be free."}</p>
+          <p className="text-[1.05rem]">{times === null ? "Free times can't be shown right now." : "No free times in the next seven days."}</p>
+          <p className="mt-2 text-slate">{times === null ? "You can still book in your account." : "Later weeks, or another lesson, may have some."}</p>
           <ButtonLink href={times === null ? "/book" : `${moreHref}&date=${addDays(week.to, 1)}`} className="mt-5">
             {times === null ? "Book a lesson" : "Look at next week"}
           </ButtonLink>
@@ -210,7 +244,7 @@ async function HomeTimes({ site, programme }: { site: Site; programme: SiteProgr
   const days: SheetDay[] = Array.from({ length: 7 }, (_, i) => {
     const ymd = addDays(week.from, i);
     const all = slots.filter((s) => s.ymd === ymd);
-    const rows = sampleDay(all, 4);
+    const rows = sampleDay(all, 6);
     return {
       ymd,
       label: i === 0 ? "Today" : dayLabel(ymd, { month: undefined }).replace(",", ""),
@@ -234,30 +268,6 @@ async function HomeTimes({ site, programme }: { site: Site; programme: SiteProgr
   );
 }
 
-/** Shown instead of the tee sheet while no coach is on the website. */
-function HowToBook({ site }: { site: Site }) {
-  return (
-    <div className="p-6 sm:p-8">
-      <h2 className="text-lg font-semibold tracking-tight">Booking takes three steps</h2>
-      <ol className="mt-5 space-y-5">
-        {[
-          ["Create your account", "Free, for yourself or for your children."],
-          ["Choose a lesson and a free time", `From ${hoursText(site.settings.leadHours)} to ${site.settings.advanceDays} days ahead.`],
-          ["Turn up and play", "Your lesson is in your calendar, with a reminder before it starts."],
-        ].map(([t, d], i) => (
-          <li key={t} className="flex gap-4">
-            <span className="w-5 shrink-0 text-lg font-semibold tabular-nums">{i + 1}</span>
-            <span>
-              <span className="block font-medium">{t}</span>
-              <span className="block text-slate">{d}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------- search engines
 async function academyData(site: Site) {
   const base = await siteUrl();
@@ -269,6 +279,7 @@ async function academyData(site: Site) {
         "@type": "SportsOrganization",
         "@id": `${base}/#academy`,
         name, url: base, sport: "Golf",
+        ...(site.locations.length ? { areaServed: [...new Set(site.locations.map((l) => l.city))].map((c) => ({ "@type": "City", name: c })) } : {}),
         logo: `${base}${BRAND.iconDir}/icon-512.png`,
         ...(site.settings.email ? { email: site.settings.email } : {}),
         ...(site.settings.social.length ? { sameAs: site.settings.social.map((s) => s.url) } : {}),

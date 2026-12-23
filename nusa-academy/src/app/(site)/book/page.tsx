@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
-import { timeRange, ymdOf } from "@/features/booking/time";
+import { ymdOf } from "@/features/booking/time";
 import { freeTimes, getSite } from "@/features/site/data";
-import { rm } from "@/features/site/format";
-import { PageTitle, WRAP, textLink } from "@/features/site/parts";
-import { bookHref, groupTimes, longDay } from "@/features/site/times";
+import { hasTimes, listText, rm } from "@/features/site/format";
+import { AskButton, PageTitle, WRAP, textLink } from "@/features/site/parts";
+import { bookHref, clockRange, groupTimes, longDay } from "@/features/site/times";
 import { getAccess } from "@/lib/auth/access";
 
-export const metadata: Metadata = { title: "Book a lesson", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Book a lesson", description: "Choose a golf lesson and a time, then create a free account to book it.", robots: { index: false, follow: false } };
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (sp: SP, k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
@@ -77,14 +77,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     );
   }
 
-  // Nothing chosen yet: choosing a time comes first.
-  if (!q && !buying && site.coaches.length > 0 && site.programmes.length > 0) redirect("/times");
+  // Nothing chosen yet: choosing comes first, the account after.
+  if (!q && !buying && hasTimes(site)) redirect("/times");
+  if (!q && !buying && site.programmes.length > 0) redirect("/lessons");
 
   const next = encodeURIComponent(buying ? "/book?package=1" : `/book${q ? `?${q}` : ""}`);
   const end = at && programme ? new Date(Date.parse(at) + programme.minutes * 60000).toISOString() : undefined;
   const price = programme ? ((programme.max === 1 && coach ? coach.prices[programme.id] : undefined) ?? programme.normalPrice) : null;
   const rows: [string, string][] = [
-    ...(at && end ? [["When", `${longDay(ymdOf(at, place?.timezone))}, ${timeRange(at, end, place?.timezone)}`] as [string, string]] : []),
+    ...(at && end ? [["When", `${longDay(ymdOf(at, place?.timezone))}, ${clockRange(at, end, place?.timezone)}`] as [string, string]] : []),
     ...(programme ? [["Lesson", programme.name] as [string, string]] : []),
     ...(coach ? [["Coach", coach.name] as [string, string]] : []),
     ...(place ? [["Where", place.name] as [string, string]] : []),
@@ -92,7 +93,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   ];
   return (
     <>
-      <PageTitle title={buying ? "Sign in to buy a package" : at ? "Nearly there" : "Book a lesson"} intro={at ? "Create an account or sign in, and you carry on with this lesson." : "Create a free account or sign in to carry on."} />
+      <PageTitle title={buying ? "Sign in to buy a package" : at ? "Nearly there" : "Book a lesson"} intro={q ? "Create a free account or sign in, and you carry on from here." : "Create a free account or sign in to carry on."} />
       <div className={`${WRAP} py-10 sm:py-14`}>
         <div className="max-w-xl">
           {rows.length > 0 && (
@@ -109,6 +110,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
             <ButtonLink href={`/signup?next=${next}`} size="lg">Create an account</ButtonLink>
             <ButtonLink href={`/login?next=${next}`} size="lg" variant="secondary">Sign in</ButtonLink>
           </div>
+          {!buying && !at && <p className="mt-6 text-slate">Next you choose {listText([!place && "a place", !programme && "a lesson", "a coach", "a free time"].filter((x) => typeof x === "string"))}. You see the price before you confirm.</p>}
+          {!at && <AskButton site={site} about={programme?.name ?? (place ? `lessons at ${place.name}` : undefined)} label="Not ready? Ask on WhatsApp" className="mt-6" />}
           {at && (
             <p className="mt-6 text-slate">
               The time is not held yet, so someone else can still take it.{" "}

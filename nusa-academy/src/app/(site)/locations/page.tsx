@@ -7,7 +7,7 @@ import { Hours, PageTitle, WRAP, textLink } from "@/features/site/parts";
 
 export async function generateMetadata() {
   const site = await getSite();
-  return siteMetadata({ path: "/locations", title: "Locations", description: site ? `Where we coach golf: ${site.locations.map((l) => l.name).join(", ")}. Addresses, opening hours and maps.` : undefined });
+  return siteMetadata({ path: "/locations", title: "Locations", description: site ? `Where we coach golf: ${site.locations.map((l) => l.name).join(", ")}. Addresses, lesson days and maps.` : undefined });
 }
 
 export default async function Page() {
@@ -26,11 +26,16 @@ export default async function Page() {
               <address className="mt-2 text-[1.05rem] not-italic text-slate">{l.address.join(", ")}</address>
               {l.description && <p className="mt-3 max-w-prose text-pretty">{l.description}</p>}
               <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-                <Link href={`/locations/${l.slug}`} className={textLink}>Coaches and lessons here</Link>
+                <Link href={`/locations/${l.slug}`} className={textLink}>{site.coaches.some((c) => c.locationIds.includes(l.id)) ? "Coaches and lessons here" : "Lessons here"}</Link>
                 <a href={l.mapUrl} rel="noopener" className={textLink}>Open in Google Maps</a>
               </p>
             </div>
-            <Hours l={l} />
+            {l.hours.length > 0 && (
+              <div>
+                <h3 className="mb-2 font-semibold">Lesson hours</h3>
+                <Hours l={l} />
+              </div>
+            )}
           </li>
         ))}
       </ul>

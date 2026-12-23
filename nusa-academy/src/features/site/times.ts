@@ -1,7 +1,8 @@
 import { dayLabel, timeOf, ymdOf } from "@/features/booking/time";
+import { clock } from "./format";
 import type { FreeTime, Site, SiteCoach, SiteLocation } from "./data";
 
-export type Slot = { at: string; ymd: string; time: string; coach: SiteCoach; places: SiteLocation[]; instant: boolean; left: number | null };
+export type Slot = { at: string; ymd: string; time: string; part: "Morning" | "Afternoon" | "Evening"; coach: SiteCoach; places: SiteLocation[]; instant: boolean; left: number | null };
 
 /** One line per coach and start time. A coach free at two places at that time gets one line with both. */
 export function groupTimes(site: Site, times: FreeTime[]): Slot[] {
@@ -14,8 +15,9 @@ export function groupTimes(site: Site, times: FreeTime[]): Slot[] {
     if (!coach || !place) continue;
     const key = `${t.at}|${t.coachId}`;
     const s = out.get(key);
+    const hm = timeOf(t.at, place.timezone);
     if (s) s.places.push(place);
-    else out.set(key, { at: t.at, ymd: ymdOf(t.at, place.timezone), time: timeOf(t.at, place.timezone), coach, places: [place], instant: t.instant, left: t.left });
+    else out.set(key, { at: t.at, ymd: ymdOf(t.at, place.timezone), time: clock(hm), part: hm < "12:00" ? "Morning" : hm < "18:00" ? "Afternoon" : "Evening", coach, places: [place], instant: t.instant, left: t.left });
   }
   return [...out.values()];
 }
@@ -43,3 +45,6 @@ export function sampleDay(slots: Slot[], n: number): Slot[] {
 }
 
 export const longDay = (ymd: string) => dayLabel(ymd, { weekday: "long", month: "long" });
+
+/** "8 am to 9 am", in the place's own time. */
+export const clockRange = (from: string, to: string, tz?: string) => `${clock(timeOf(from, tz))} to ${clock(timeOf(to, tz))}`;

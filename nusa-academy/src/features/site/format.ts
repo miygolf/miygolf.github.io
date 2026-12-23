@@ -1,3 +1,4 @@
+import { minutesLabel } from "@/features/programmes/constants";
 import type { PriceRange, Site, SiteLocation, SiteProgramme } from "./data";
 
 /** "RM 250", "RM 199.50": whole ringgit without the ".00". */
@@ -7,7 +8,27 @@ export function rm(n: number): string {
 
 export const priceText = (p: PriceRange) => (p ? (p.from === p.to ? rm(p.from) : `from ${rm(p.from)}`) : null);
 
-export const groupSize = (p: Pick<SiteProgramme, "max">) => (p.max === 1 ? "One to one" : `Up to ${p.max} golfers`);
+/** Staff sometimes set up a bundle ("Package of 5 Lesson") as a lesson type: it is listed last and never called a single lesson. */
+export const isBundle = (p: { name: string }) => /\b(package|pakej|bundle)\b/i.test(p.name);
+
+/** A group lesson whose size was left at 1: the size is not known, so none is stated. */
+export const groupWithoutSize = (p: { name: string; category: string; max: number }) =>
+  p.max === 1 && (p.category === "group" || p.category === "semi_private" || /\b(group|clinic|class)\b/i.test(p.name));
+
+export const groupSize = (p: Pick<SiteProgramme, "max" | "name" | "category">) => (groupWithoutSize(p) ? "Group" : p.max === 1 ? "One to one" : `Up to ${p.max} golfers`);
+
+/** "1 h", or "1 h per lesson" for a bundle. */
+export const lengthText = (p: Pick<SiteProgramme, "minutes" | "name">) => `${minutesLabel(p.minutes)}${isBundle(p) ? " per lesson" : ""}`;
+
+/** Free times are on the website: a coach is shown, and there is a lesson to book. */
+export const hasTimes = (site: Site) => site.coaches.length > 0 && site.programmes.some((p) => bookable(site, p));
+
+/** The lesson can be booked online somewhere: a place without lesson hours never has a free time. */
+export const bookable = (site: Pick<Site, "locations">, p: Pick<SiteProgramme, "locationIds">) => site.locations.some((l) => l.hours.length > 0 && p.locationIds.includes(l.id));
+
+/** "a, b and c" */
+export const listText = (x: string[], word = "and") => (x.length < 2 ? (x[0] ?? "") : `${x.slice(0, -1).join(", ")} ${word} ${x.at(-1)}`);
+
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -51,6 +72,19 @@ export function addressLines(l: { line1: string; line2: string | null; postcode:
     (line ?? "").split(",").map((x) => x.trim().replace(/\s+/g, " ")).filter((x) => x && !repeats.has(x.toLowerCase())).join(", "),
   );
   return [...street, place, l.state !== l.city ? l.state : ""].filter(Boolean);
+}
+
+/** The days with lessons, for a list of places: "Tue–Thu, Sat–Sun". */
+export function lessonDays(l: Pick<SiteLocation, "hours">): string {
+  const open = new Set(l.hours.map((h) => h.weekday));
+  const runs: number[][] = [];
+  for (const d of ORDER) {
+    if (!open.has(d)) continue;
+    const last = runs.at(-1);
+    if (last && ORDER.indexOf(d) === ORDER.indexOf(last.at(-1)!) + 1) last.push(d);
+    else runs.push([d]);
+  }
+  return open.size === 7 ? "every day" : runs.map((r) => (r.length === 1 ? DAYS[r[0]!] : `${DAYS[r[0]!]}–${DAYS[r.at(-1)!]}`)).join(", ");
 }
 
 /** "24 hours", "1 hour", "3 days" for the policy texts. */

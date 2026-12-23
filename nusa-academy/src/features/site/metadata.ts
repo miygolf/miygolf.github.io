@@ -2,17 +2,20 @@ import "server-only";
 import type { Metadata } from "next";
 import { academyName } from "@/lib/academy";
 import { BRAND } from "@/lib/brand";
-import { getSite } from "./data";
+import { getSiteOrNull } from "./data";
+import { hasPrices, hasTimes, listText } from "./format";
 import { placeNames } from "./frame";
 import { siteUrl } from "./url";
 
 /** Title, description, link preview and "may be listed by search engines" for a public page. */
 export async function siteMetadata({ path, title, description }: { path: string; title?: string; description?: string }): Promise<Metadata> {
-  const [site, name] = await Promise.all([getSite(), academyName()]);
+  const [site, name] = await Promise.all([getSiteOrNull(), academyName()]);
   if (!site) return {};
   const where = placeNames(site);
   const homeTitle = `${name}: golf lessons${where ? ` in ${where}` : ""}`;
-  const text = description ?? `Golf coaching${where ? ` in ${where}` : ""} with a plan you can follow. See free lesson times, coaches and prices, and book online.`;
+  // Only what the website really shows today.
+  const see = listText([hasTimes(site) && "free lesson times", site.coaches.length > 0 && "coaches", hasPrices(site) && "prices"].filter((x) => typeof x === "string"));
+  const text = description ?? `Golf lessons${where ? ` in ${where}` : ""}, from your first swing. ${see ? `See ${see}, and book online.` : "See the lessons and places, and book online."}`;
   return {
     metadataBase: new URL(await siteUrl()),
     title: title ?? { absolute: homeTitle },

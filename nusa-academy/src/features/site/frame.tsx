@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { academyName } from "@/lib/academy";
 import { getAccess } from "@/lib/auth/access";
 import type { Site } from "./data";
-import { hasPrices, waLink } from "./format";
+import { hasPrices, hasTimes, listText, waLink } from "./format";
 import { WRAP } from "./parts";
 import { DesktopNav, PhoneMenu, type NavLink } from "./site-nav";
 
@@ -15,7 +15,7 @@ export function siteLinks(site: Site): NavLink[] {
     site.programmes.length > 0 && { href: "/lessons", label: hasPrices(site) ? "Lessons & prices" : "Lessons" },
     site.coaches.length > 0 && { href: "/coaches", label: "Coaches" },
     site.locations.length > 0 && { href: "/locations", label: "Locations" },
-    site.coaches.length > 0 && site.programmes.length > 0 && { href: "/times", label: "Free times" },
+    hasTimes(site) && { href: "/times", label: "Free times" },
   ].filter((x): x is NavLink => Boolean(x));
 }
 
@@ -31,8 +31,8 @@ export async function SiteFrame({ site, children }: { site: Site; children: Reac
       <a href="#content" className="sr-only z-30 rounded-lg bg-white px-4 py-2 font-medium focus:not-sr-only focus:absolute focus:left-3 focus:top-3">
         Skip to content
       </a>
-      <header className="relative z-20 bg-ink text-white">
-        <div className={`${WRAP} flex h-20 items-center justify-between gap-3 sm:gap-6`}>
+      <header className="sticky top-0 z-30 bg-ink text-white">
+        <div className={`${WRAP} flex h-16 items-center lg:h-20 justify-between gap-3 sm:gap-6`}>
           <Link href={access ? "/lessons" : "/"}>
             <Logo onDark />
             <span className="sr-only"> home</span>
@@ -45,7 +45,7 @@ export async function SiteFrame({ site, children }: { site: Site; children: Reac
             <ButtonLink href="/book" variant="silver" >
               <span>Book<span className="max-[389px]:sr-only"> a lesson</span></span>
             </ButtonLink>
-            <PhoneMenu links={[...links, { href: "/book", label: "Book a lesson" }, account]} />
+            <PhoneMenu links={[...links, account]} whatsapp={whatsapp ? waLink(whatsapp, "Hi, I have a question about golf lessons.") : null} />
           </div>
         </div>
       </header>
@@ -84,7 +84,7 @@ export async function SiteFrame({ site, children }: { site: Site; children: Reac
 }
 
 /** "Shah Alam, Kuala Lumpur and Putrajaya" */
-export function placeNames(site: Site): string {
+export function placeNames(site: Site, max = 99): string {
   const cities = [...new Set(site.locations.map((l) => l.city))];
-  return cities.length < 2 ? (cities[0] ?? "") : `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`;
+  return cities.length > max ? `${cities.slice(0, max - 1).join(", ")} and more` : listText(cities);
 }

@@ -31,10 +31,10 @@ export function Flight({ stages, details }: { stages: readonly Stage[]; details:
           ))}
         </svg>
       </div>
-      <ol className="mt-8 grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="mt-7 grid grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-4 lg:gap-x-8">
         {stages.map((s) => (
           <li key={s.key} className="lg:pr-4">
-            <h3 className="text-xl font-semibold tracking-tight text-white">{s.name}</h3>
+            <h3 className="text-lg font-semibold sm:text-xl tracking-tight text-white">{s.name}</h3>
             <p className="mt-2 text-[0.95rem] leading-relaxed text-silver">{details[s.key] ?? s.line}</p>
           </li>
         ))}

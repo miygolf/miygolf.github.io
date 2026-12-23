@@ -1,6 +1,8 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
+import { connection } from "next/server";
 import { addDays, todayYmd } from "@/features/booking/time";
 import { BRAND } from "@/lib/brand";
 import { refreshBusyTimes } from "@/lib/calendar/busy-sync";
@@ -8,7 +10,7 @@ import { DEMO_MODE } from "@/lib/demo";
 import { isSupabaseConfigured } from "@/lib/env";
 import { slugify } from "@/lib/forms";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { addressLines } from "./format";
+import { addressLines, isBundle } from "./format";
 import { SITE_TAG } from "./tag";
 
 /**
@@ -22,6 +24,7 @@ export type SiteLocation = {
   id: string; name: string; slug: string; description: string | null; timezone: string;
   address: string[]; city: string; state: string; postcode: string | null; line1: string;
   phone: string | null; whatsapp: string | null; mapUrl: string; lat: number | null; lng: number | null;
+  /** When lessons can be booked here (not the venue's own opening hours). Empty: no online booking yet. */
   hours: { weekday: number; opens: string; closes: string }[];
   facilities: { name: string; type: string }[];
 };
@@ -45,7 +48,7 @@ export type SiteSettings = {
   cancelHours: number; rescheduleHours: number; leadHours: number; advanceDays: number; lateFeePercent: number; lateUsesCredit: boolean; payWithinMinutes: number; payMethods: string[];
 };
 export type Site = {
-  settings: SiteSettings; locations: SiteLocation[]; programmes: SiteProgramme[]; packages: SitePackage[]; coaches: SiteCoach[];
+  settings: SiteSettings; faq: { q: string; a: string }[]; homePhoto: string | null; locations: SiteLocation[]; programmes: SiteProgramme[]; packages: SitePackage[]; coaches: SiteCoach[];
 };
 
 const range = (values: (number | null | undefined)[]): PriceRange => {
@@ -62,7 +65,7 @@ function must<T>(r: { data: T | null; error: { message: string } | null }): T {
 async function load(): Promise<Site | null> {
   const db = createAdminClient();
   if (!db) return null;
-  const [settingRows, locationRows, programmeRows, packageRows, coachRows, coachPriceRows, packagePriceRows, payRows] = await Promise.all([
+  const [settingRows, locationRows, programmeRows, packageRows, coachRows, coachPriceRows, packagePriceRows, payRows, contentRows] = await Promise.all([
     db.from("system_settings").select("key, value").or("key.like.website.%,key.like.booking.%,key.like.credits.%"),
     db.from("locations")
       .select("id, name, slug, description, address_line1, address_line2, postcode, city, state, latitude, longitude, phone, whatsapp, timezone, location_operating_hours(weekday, opens_at, closes_at), location_facilities(name, facility_type, is_active)")
@@ -80,6 +83,7 @@ async function load(): Promise<Site | null> {
     db.rpc("website_package_prices"),
     // Names only: account numbers are for signed-in people who are paying.
     db.from("payment_methods").select("name").eq("is_active", true).eq("is_online", false).neq("key", "other").order("sort_order"),
+    db.from("website_content").select("key, value"),
   ]);
 
   const settings = new Map((must(settingRows) as { key: string; value: unknown }[]).map((r) => [r.key, r.value]));
@@ -168,7 +172,15 @@ async function load(): Promise<Site | null> {
       };
     });
 
+  const main = pickMain(programmes, locations);
+  const rank = (p: SiteProgramme) => (p.id === main?.id ? 0 : isBundle(p) ? 2 : 1);
+  // Not `must`: the website also works before the academy has written anything.
+  const content = new Map((contentRows.data ?? []).map((r: { key: string; value: unknown }) => [r.key, r.value]));
+  const photo = content.get("home_photo");
+
   return {
+    faq: (Array.isArray(content.get("faq")) ? (content.get("faq") as { q: string; a: string }[]) : []),
+    homePhoto: typeof photo === "string" ? `/site-photo/${photo.split("/")[1]}` : null,
     settings: {
       whatsapp: str("website.whatsapp"),
       email: str("website.email"),
@@ -185,18 +197,32 @@ async function load(): Promise<Site | null> {
       payWithinMinutes: num("booking.pay_within_minutes", 120),
       payMethods: (must(payRows) as { name: string }[]).map((m) => m.name),
     },
-    locations, programmes, packages, coaches,
+    locations, packages, coaches,
+    // The lesson most people start with first, lessons that are really bundles last; else the academy's own order.
+    programmes: programmes.sort((a, b) => rank(a) - rank(b)),
   };
 }
 
-const cachedLoad = unstable_cache(load, ["site"], { revalidate: 300, tags: [SITE_TAG] });
+const cachedLoad = unstable_cache(load, ["site-2"], { revalidate: 300, tags: [SITE_TAG] });
 
-/** The website's content, or null when this deployment has no public website (then only the sign-in landing page shows). */
+/**
+ * The website's content, or null when this deployment has no public website (then only the sign-in
+ * landing page shows). Throws when the database cannot answer: visitors and Google then get an error
+ * page to retry, never "this page does not exist".
+ */
 export const getSite = cache(async (): Promise<Site | null> => {
   if (!BRAND.publicSite || DEMO_MODE || !isSupabaseConfigured) return null;
+  // Never prepared at build time: a build without the database would fix the wrong page in place.
+  await connection();
+  return cachedLoad();
+});
+
+/** The same for pages that must open in any case (home, privacy notice): null when the content cannot be read. */
+export const getSiteOrNull = cache(async (): Promise<Site | null> => {
   try {
-    return await cachedLoad();
+    return await getSite();
   } catch (e) {
+    unstable_rethrow(e);
     console.error("website content could not be read", e);
     return null;
   }
@@ -238,9 +264,13 @@ export async function freeTimes(site: Site, q: { programmeId: string; from: stri
   }
 }
 
-/** The lesson the home page shows times for: the first 1-to-1 lesson in the academy's own order, else the first lesson. */
-export const mainProgramme = (site: Site) =>
-  site.programmes.find((p) => p.category === "private" && p.locationIds.length > 0) ?? site.programmes.find((p) => p.locationIds.length > 0) ?? null;
+/** The lesson people start with: the first 1-to-1 lesson in the academy's own order that can be booked, else the first bookable one. */
+function pickMain(programmes: SiteProgramme[], locations: SiteLocation[]): SiteProgramme | null {
+  const open = new Set(locations.filter((l) => l.hours.length > 0).map((l) => l.id));
+  const can = programmes.filter((p) => !isBundle(p) && p.locationIds.some((id) => open.has(id)));
+  return can.find((p) => p.category === "private") ?? can[0] ?? null;
+}
+export const mainProgramme = (site: Site) => pickMain(site.programmes, site.locations);
 
 export const weekAhead = () => {
   const from = todayYmd();
