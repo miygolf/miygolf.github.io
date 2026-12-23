@@ -76,7 +76,7 @@ export async function drawCard(canvas: HTMLCanvasElement, r: Round, player: stri
   let y = post ? 120 : 210
   text('FEEL THE MOTION', M, y, 26, { color: mute, spacing: '9px' })
   y += post ? 82 : 100
-  text(r.courseName, M, y, 62, { w: 700, max: f.w - 2 * M, fit: 40 })
+  text(r.courseName, M, y, 62, { w: 700, max: f.w - 2 * M, fit: 34 })
   y += 52
   text([player, date].filter(Boolean).join('  ·  '), M, y, 34, { color: mute, w: 500, max: f.w - 2 * M })
 
