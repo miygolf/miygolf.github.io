@@ -27,7 +27,8 @@ export async function SettingsPage({ base }: StaffPageProps) {
     currentTermsRef(),
   ]);
   const r = retention as Retention | null;
-  const known = new Set(GROUPS.map((g) => g.prefix));
+  // The website has its own page.
+  const known = new Set([...GROUPS.map((g) => g.prefix), "website"]);
   const groups = [
     ...GROUPS,
     ...[...new Set(rows.map((r) => r.key.split(".")[0]!))].filter((p) => !known.has(p)).map((p) => ({ prefix: p, title: p, note: undefined })),

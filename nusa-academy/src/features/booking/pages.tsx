@@ -782,7 +782,7 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
         <h2 className="mb-3 font-semibold">Who is the lesson for?</h2>
         <div className={grid}>
           {students.map((s) => (
-            <Choice key={s.id} href={step({ student: s.id })} title={`${s.first_name} ${s.last_name}`.trim()} sub={s.is_junior ? "Junior" : undefined} />
+            <Choice key={s.id} href={step({ student: s.id, at: one(sp, "at") })} title={`${s.first_name} ${s.last_name}`.trim()} sub={s.is_junior ? "Junior" : undefined} />
           ))}
         </div>
       </>

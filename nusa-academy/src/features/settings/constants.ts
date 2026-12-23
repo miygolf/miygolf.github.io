@@ -54,7 +54,43 @@ export const LIMITS: Record<string, [number, number]> = {
 export const OPTIONAL_TEXT: Record<string, { max: number; placeholder: string }> = {
   "videos.app_name": { max: 30, placeholder: "e.g. CoachNow" },
   "videos.app_url": { max: 300, placeholder: "https://…" },
+  "website.whatsapp": { max: 30, placeholder: "e.g. 012-345 6789" },
+  "website.email": { max: 200, placeholder: "e.g. hello@example.com" },
+  "website.instagram": { max: 300, placeholder: "@name or link" },
+  "website.tiktok": { max: 300, placeholder: "@name or link" },
+  "website.facebook": { max: 300, placeholder: "Page name or link" },
 };
 
 /** The outside video app link: https only, no spaces or quotes (the database checks the same). */
 export const VIDEO_APP_URL = /^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]{2,5})?(\/[^\s"<>\\]*)?$/;
+
+const SOCIAL: Record<string, { label: string; site: string; at: string }> = {
+  "website.instagram": { label: "Instagram", site: "instagram.com", at: "" },
+  "website.tiktok": { label: "TikTok", site: "tiktok.com", at: "@" },
+  "website.facebook": { label: "Facebook", site: "facebook.com", at: "" },
+};
+
+/** Turns what people type (012-345 6789, @nusagolf) into the plain value the website links with; the database checks the result again. */
+export function websiteValue(key: string, typed: string): { value: string } | { error: string } {
+  if (key === "website.whatsapp") {
+    let n = typed.replace(/[\s()+.-]/g, "");
+    if (/^0[1-9]/.test(n)) n = `60${n.slice(1)}`;
+    return /^[1-9][0-9]{7,14}$/.test(n) ? { value: n } : { error: "WhatsApp: enter a phone number, for example 012-345 6789." };
+  }
+  if (key === "website.email") {
+    return /^[^@\s"<>]+@[^@\s"<>]+\.[^@\s"<>]+$/.test(typed) ? { value: typed } : { error: "Email: enter a full address, for example hello@example.com." };
+  }
+  const s = SOCIAL[key];
+  if (!s) return { value: typed };
+  const name = typed.replace(/^@/, "");
+  if (/^[A-Za-z0-9._-]{1,60}$/.test(name) && !name.includes(".com")) return { value: `https://www.${s.site}/${s.at}${name}` };
+  const url = typed.replace(/^http:\/\//i, "https://").replace(/^(?!https:\/\/)/i, "https://");
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    // Only the network named on the button: a visitor who taps "Instagram" must land there.
+    if ((host === s.site || host.endsWith(`.${s.site}`)) && /^https:\/\/[A-Za-z0-9.-]+(\/[^\s"<>\\]*)?$/.test(url)) return { value: url };
+  } catch {
+    // falls through to the message below
+  }
+  return { error: `${s.label}: enter your ${s.label} name (for example @nusagolf) or the full link.` };
+}

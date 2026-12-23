@@ -68,8 +68,11 @@ async function login(browser, email, opts = {}) {
 
 async function submitAndRead(page, form, buttonText) {
   const answered = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().startsWith(BASE), { timeout: 60000 });
-  await form.locator(`button[type=submit]:has-text("${buttonText}")`).click();
+  const button = form.locator(`button[type=submit]:has-text("${buttonText}")`);
+  await button.click();
   await answered;
+  // The answer has started to arrive; the message shows once the button is free again.
+  await button.and(page.locator(':not([disabled])')).waitFor({ timeout: 15000 }).catch(() => {});
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(500);
   const box = form.locator('[role=alert], [role=status]');

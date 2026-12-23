@@ -1,7 +1,8 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { SITE_TAG } from "@/features/site/tag";
 import { requirePermission } from "@/lib/auth/access";
 import { echo, failed, invalid, type ActionState } from "@/lib/errors";
 import { checked, slugify, staffBase, text } from "@/lib/forms";
@@ -9,7 +10,10 @@ import { createClient } from "@/lib/supabase/server";
 import { AUDIENCES, CATEGORIES, STAGES } from "./constants";
 
 const PERM = "programmes.manage";
-const refresh = () => revalidatePath("/", "layout");
+const refresh = () => {
+  updateTag(SITE_TAG);
+  revalidatePath("/", "layout");
+};
 const keys = <T extends readonly { key: string }[]>(list: T) => list.map((x) => x.key) as [string, ...string[]];
 
 const price = z.coerce.number({ error: "Price must be a number" }).min(0, "Price cannot be negative").max(100000, "Price is too high")

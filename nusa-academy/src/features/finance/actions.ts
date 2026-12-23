@@ -1,6 +1,7 @@
 "use server";
 import { kickOutbox } from "@/lib/notify/outbox";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { SITE_TAG } from "@/features/site/tag";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAccess, requirePermission } from "@/lib/auth/access";
@@ -10,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ATTENDANCE, PAY_RULE_TYPES } from "./constants";
 
 const refresh = () => {
+  updateTag(SITE_TAG);
   revalidatePath("/", "layout");
   kickOutbox();
 };

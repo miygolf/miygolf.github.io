@@ -499,7 +499,7 @@ update public.system_settings set value = '720' where key = 'booking.reschedule_
 select tests.login('a0000000-0000-0000-0000-000000000005');
 set local role authenticated;
 select tests.expect_fail($$select public.reschedule_booking((select id from public.bookings where status = 'confirmed'
-  and student_id = tests.student('a0000000-0000-0000-0000-000000000005') limit 1), tests.kl(1, '10:00'))$$,
+  and student_id = tests.student('a0000000-0000-0000-0000-000000000005') order by starts_at limit 1), tests.kl(1, '10:00'))$$,
   'RESCHEDULE_TOO_LATE', 'too late to reschedule inside the window');
 rollback;
 

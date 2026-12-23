@@ -257,7 +257,7 @@ select tests.login('a0000000-0000-0000-0000-000000000002');  -- manager has book
 set local role authenticated;
 insert into public.lesson_sessions (id, coach_id, location_id, programme_id, starts_at, ends_at)
 select 'd0000000-0000-0000-0000-000000000001', c.id, 'b0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001',
-       '2027-01-05 10:00+08', '2027-01-05 11:00+08'
+       '2047-01-05 10:00+08', '2047-01-05 11:00+08'
 from public.coaches c where c.profile_id = 'a0000000-0000-0000-0000-000000000003';
 do $$
 declare v_coach_a uuid := (select id from public.coaches where profile_id = 'a0000000-0000-0000-0000-000000000003');
@@ -266,17 +266,17 @@ declare v_coach_a uuid := (select id from public.coaches where profile_id = 'a00
 begin
   begin
     insert into public.lesson_sessions (coach_id, location_id, programme_id, starts_at, ends_at)
-    values (v_coach_a, 'b0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', '2027-01-05 10:30+08', '2027-01-05 11:30+08');
+    values (v_coach_a, 'b0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', '2047-01-05 10:30+08', '2047-01-05 11:30+08');
     perform tests.assert(false, 'overlapping session for the same coach must be refused');
   exception when exclusion_violation then null;
   end;
   -- Back-to-back is fine ([) ranges).
   insert into public.lesson_sessions (coach_id, location_id, programme_id, starts_at, ends_at)
-  values (v_coach_a, 'b0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', '2027-01-05 11:00+08', '2027-01-05 12:00+08');
+  values (v_coach_a, 'b0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', '2047-01-05 11:00+08', '2047-01-05 12:00+08');
   -- Another coach, same time: allowed (location capacity 2).
   insert into public.lesson_sessions (id, coach_id, location_id, programme_id, starts_at, ends_at, facility_id)
   values ('d0000000-0000-0000-0000-000000000002', v_coach_b, 'b0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000002',
-          '2027-01-05 10:00+08', '2027-01-05 11:00+08', 'b1000000-0000-0000-0000-000000000001');
+          '2047-01-05 10:00+08', '2047-01-05 11:00+08', 'b1000000-0000-0000-0000-000000000001');
   update public.lesson_sessions set capacity = 2 where id = 'd0000000-0000-0000-0000-000000000002';
   -- Coach not working at a location → refused.
   begin
@@ -289,7 +289,7 @@ begin
   insert into public.bookings (session_id, student_id, coach_id, location_id, programme_id, starts_at, ends_at, status, method)
   values ('d0000000-0000-0000-0000-000000000001', v_sam, v_coach_a, 'b0000000-0000-0000-0000-000000000001',
           'c0000000-0000-0000-0000-000000000001', now(), now() + interval '1 hour', 'confirmed', 'staff_created');
-  perform tests.assert((select starts_at from public.bookings limit 1) = '2027-01-05 10:00+08', 'booking time is copied from its session');
+  perform tests.assert((select starts_at from public.bookings limit 1) = '2047-01-05 10:00+08', 'booking time is copied from its session');
   begin
     insert into public.bookings (session_id, student_id, coach_id, location_id, programme_id, starts_at, ends_at, status, method)
     values ('d0000000-0000-0000-0000-000000000002', v_sam, v_coach_b, 'b0000000-0000-0000-0000-000000000001',

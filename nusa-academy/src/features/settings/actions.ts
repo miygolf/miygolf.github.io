@@ -1,10 +1,11 @@
 "use server";
 import { revalidatePath, updateTag } from "next/cache";
+import { SITE_TAG } from "@/features/site/tag";
 import { ACADEMY_NAME_TAG } from "@/lib/academy";
 import { requirePermission } from "@/lib/auth/access";
 import { echo, friendlyError, type ActionState } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
-import { LIMITS, LOCKED, OPTIONAL_TEXT, VIDEO_APP_URL } from "./constants";
+import { LIMITS, LOCKED, OPTIONAL_TEXT, VIDEO_APP_URL, websiteValue } from "./constants";
 
 /**
  * Saves one group of settings. Each value keeps its type (the database
@@ -42,7 +43,13 @@ export async function saveSettingsAction(_prev: ActionState, fd: FormData): Prom
         if (row.key === "videos.app_url" && t && !VIDEO_APP_URL.test(t)) {
           return { ok: false, error: "Video app link: enter a full https:// address, for example https://app.coachnow.io", values: echo(fd) };
         }
-        value = t;
+        if (row.key.startsWith("website.") && t) {
+          const r = websiteValue(row.key, t);
+          if ("error" in r) return { ok: false, error: r.error, values: echo(fd) };
+          value = r.value;
+        } else {
+          value = t;
+        }
       }
       if (JSON.stringify(value) !== JSON.stringify(row.value)) changes.push({ key: row.key, value });
     }
@@ -52,6 +59,7 @@ export async function saveSettingsAction(_prev: ActionState, fd: FormData): Prom
       if (error) return { ok: false, error: `${c.key}: ${friendlyError(error)}`, values: echo(fd) };
     }
     if (changes.some((c) => c.key === "academy.name")) updateTag(ACADEMY_NAME_TAG);
+    updateTag(SITE_TAG);
     revalidatePath("/", "layout");
     return { ok: true, message: `Saved ${changes.length} setting${changes.length === 1 ? "" : "s"}.` };
   } catch (e) {

@@ -190,7 +190,7 @@ files in Storage (videos, receipts).
       custom SMTP; optionally Email OTP expiration 86400 (invite links last 24 h).
 - [ ] Supabase → Authentication → Attack protection: leaked-password protection on (Pro plan).
 - [ ] Backups (step 8) green; Supabase Backups checked.
-- [ ] Privacy page filled in; `privacy.video_removal_days`, `data.retention_months`,
+- [ ] Website → contact filled in (the privacy notice names it); `privacy.video_removal_days`, `data.retention_months`,
       `data.audit_retention_months` agreed with the academy (Settings).
 - [ ] Phone check: sign in on Android and iPhone, install the app, turn on notifications,
       airplane mode shows the offline page.
@@ -300,6 +300,23 @@ Each academy (Nusa, Riise) is changed on its own:
 5. Test Forgot password and Messages → Send test email. Coaches add the new address
    to their Contacts and Gmail "Never send it to Spam" filter, so calendar invites
    do not land in Spam.
+
+## 13. The public website
+
+NUSA's address opens a public website for people who are not signed in; Riise keeps its simple
+sign-in page (`publicSite` in `src/lib/brand.ts`). Everything on it comes from the academy's own
+records, so there is no second place to keep up to date.
+
+1. The database needs migration `20261223000100_public_website.sql`. Until it has run, visitors keep
+   seeing the simple sign-in page; nothing else breaks.
+2. **Website** (Super Admin, or a manager with *Manage settings*): switch on each coach who agrees to
+   be shown (all start **off**), add photos, add WhatsApp, email and social names. Programmes,
+   packages and locations start **on**: switch off whatever visitors should not see.
+3. Google, link previews and the sitemap use the site's own address (`NEXT_PUBLIC_SITE_URL`, or the
+   one Vercel gives). `nusagolf.com` forwards to `www.nusagolf.com`; the pages then name the `www.` one.
+4. Google: add the site in Search Console and submit `https://www.nusagolf.com/sitemap.xml`.
+
+The whole website can be switched off on the same page (back to the sign-in page, not listed).
 
 ## Security notes
 

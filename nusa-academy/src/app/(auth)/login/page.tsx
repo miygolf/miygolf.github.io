@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <LoginForm next={next ?? "/"} linkError={error} />
       {!DEMO_MODE && <p className="mt-8 text-center text-sm text-slate">
         New to {BRAND.short}?{" "}
-        <Link href="/signup" className="font-medium text-ink underline underline-offset-4">
+        <Link href={next?.startsWith("/book") ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="font-medium text-ink underline underline-offset-4">
           Create an account
         </Link>
       </p>}

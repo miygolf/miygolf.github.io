@@ -36,6 +36,7 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Supabase
 **Phase 5 complete** (NUSA stage, lesson notes with coach-only notes, assessments, milestones, drill library and assignments, practice logs, video consent, resumable swing-video upload with signed playback).
 **Phase 6 complete** (notification bell and page, email & WhatsApp delivery with a daily reminder job, announcements, reports with CSV exports, golf profiles, add-to-calendar).
 **Phase 7 complete** (installable PWA with an offline page, phone notifications, data clean-up and erasure for PDPA, security headers and review, mobile and speed checks, encrypted daily database backups).
+**Public website** (NUSA only, signed out: home, lessons & prices, coaches, locations, free lesson times, booking hand-off through sign-up; staff choose what shows under **Website**).
 
 ## Project layout
 
@@ -46,9 +47,9 @@ supabase/setup_all.sql   all migrations in one file for a new project (generated
 supabase/seed.sql     development sample data — never production
 supabase/tests/       database + RLS test-suite (runs on plain PostgreSQL)
 src/proxy.ts          session refresh + signed-out redirect
-src/app/              routes: (auth), admin, manager, coach, student, parent, account
+src/app/              routes: (site) = public website, (auth), admin, manager, coach, student, parent, account
 src/components/       design system (ui), app shell, brand
-src/features/         business modules (users, access, audit, overview, journey, locations, programmes, coaches, students, settings, booking, finance)
+src/features/         business modules (users, access, audit, overview, journey, locations, programmes, coaches, students, settings, booking, finance, site = public website, website = its staff page)
 src/lib/              supabase clients, auth/access helpers, errors, utils
 tests/e2e/            browser end-to-end checks
 public/sw.js          service worker (offline page + phone notifications; no private data cached)
@@ -70,4 +71,6 @@ scripts/              setup-SQL builder, database backup and restore
 | `npm run test:e2e:phase5` | Phase 5 browser tests (fresh `supabase db reset` first; needs ffmpeg) |
 | `npm run test:e2e:phase6` | Phase 6 browser tests (fresh `supabase db reset` first; start the app with the mock delivery settings listed at the top of the test file) |
 | `npm run test:e2e:phase7` | Phase 7 checks on the **production build** (`node tests/e2e/phase7.e2e.cjs --prepare` first; see the top of the file) |
+| `npm run test:e2e:website` | public website and its staff page (demo data: `supabase/demo/reset.sql`, then `data.sql`) |
+| `node scripts/site-shots.cjs` | renew the website's app pictures and link-preview image in `public/site/` (demo data) |
 | `npm run db:setup-sql` | regenerate `supabase/setup_all.sql` after adding a migration |
