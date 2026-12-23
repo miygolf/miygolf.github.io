@@ -627,7 +627,7 @@ export async function MyBookingsPage({ access, portal, sp }: { access: Access; p
             icon={CalendarDays}
             title="No lessons booked"
             description={students.length ? "Pick a coach and a time that suits you." : portal === "parent" ? "Add a junior first, then book their lessons here." : "Your student profile is not active."}
-            action={students.length ? <ButtonLink href={bookHref}>Book a lesson</ButtonLink> : portal === "parent" ? <ButtonLink href="/parent/register-junior">Add a junior</ButtonLink> : undefined}
+            action={students.length ? <ButtonLink href={bookHref}>Book a lesson</ButtonLink> : portal === "parent" ? <ButtonLink href="/parent/register-junior">Add your child</ButtonLink> : undefined}
           />
         ) : (
           <ul className="divide-y divide-mist">
@@ -739,15 +739,19 @@ export async function BookFlowPage({ access, portal, sp }: { access: Access; por
     );
   }
   if (students.length === 0) {
+    // What was already chosen comes back after the child is added.
+    const keep = new URLSearchParams();
+    for (const k of ["location", "programme", "coach", "at"]) if (one(sp, k)) keep.set(k, one(sp, k)!);
+    const chosen = `/book${keep.size ? `?${keep}` : ""}`;
     return (
       <>
         {header}
         <Card>
           <EmptyState
             icon={UserRound}
-            title={portal === "parent" ? "No junior to book for" : "Your student profile is not active"}
-            description={portal === "parent" ? "Add a junior (or ask the academy to allow you to book for a linked student)." : "Please contact the academy."}
-            action={portal === "parent" ? <ButtonLink href="/parent/register-junior">Add a junior</ButtonLink> : undefined}
+            title={portal === "parent" ? "One more step: add your child" : "Your student profile is not active"}
+            description={portal === "parent" ? "Tell us who the lesson is for. Then you carry on with this booking." : "Please contact the academy."}
+            action={portal === "parent" ? <ButtonLink href={`/parent/register-junior?next=${encodeURIComponent(chosen)}`}>Add your child</ButtonLink> : undefined}
           />
         </Card>
       </>

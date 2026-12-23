@@ -5,9 +5,9 @@ import { ButtonLink } from "@/components/ui/button";
 import { addDays } from "@/features/booking/time";
 import { minutesLabel } from "@/features/programmes/constants";
 import { freeTimes, getSite, weekAhead, type Site, type SiteCoach, type SiteProgramme } from "@/features/site/data";
-import { rm } from "@/features/site/format";
+import { isBundle, lengthText, rm } from "@/features/site/format";
 import { siteMetadata } from "@/features/site/metadata";
-import { CoachPhoto, JsonLd, WRAP, textLink } from "@/features/site/parts";
+import { AskButton, CoachPhoto, JsonLd, WRAP, textLink } from "@/features/site/parts";
 import { bookHref, groupTimes, longDay } from "@/features/site/times";
 import { siteUrl } from "@/features/site/url";
 
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props) {
   return siteMetadata({
     path: `/coaches/${coach.slug}`,
     title: `${coach.name}, ${coach.title ?? "golf coach"}`,
-    description: coach.bio ?? `Golf lessons with ${coach.name}${coach.specialties.length ? `: ${coach.specialties.join(", ")}` : ""}. See prices and free times.`,
+    description: coach.bio ?? `Golf lessons with ${coach.name}${coach.specialties.length ? `: ${coach.specialties.join(", ")}` : ""}. See lessons and free times.`,
   });
 }
 
@@ -42,7 +42,7 @@ export default async function Page({ params }: Props) {
   const { site, coach } = f;
   const url = await siteUrl();
   const lessons = lessonsOf(site, coach);
-  const main = lessons.find((p) => p.category === "private") ?? lessons[0];
+  const main = lessons.find((p) => p.category === "private" && !isBundle(p)) ?? lessons[0];
   const places = coach.locationIds.map((id) => site.locations.find((l) => l.id === id)!);
   return (
     <>
@@ -53,15 +53,18 @@ export default async function Page({ params }: Props) {
         }}
       />
       <div className="bg-ink pb-12 pt-6 text-white sm:pb-16 sm:pt-10">
-        <div className={`${WRAP} grid items-end gap-x-12 gap-y-7 sm:grid-cols-[minmax(12rem,18rem)_1fr]`}>
-          <CoachPhoto coach={coach} eager className="max-w-[18rem] rounded-2xl" />
+        <div className={`${WRAP} grid items-end gap-x-12 gap-y-7 ${coach.photo ? "sm:grid-cols-[minmax(12rem,18rem)_1fr]" : ""}`}>
+          {coach.photo && <CoachPhoto coach={coach} eager className="max-w-[18rem] rounded-2xl" />}
           <div>
             <h1 className="text-[2.6rem] font-semibold leading-[1] tracking-[-0.035em] text-balance sm:text-6xl">{coach.name}</h1>
             {coach.title && <p className="mt-3 text-xl text-silver">{coach.title}</p>}
             {coach.specialties.length > 0 && <p className="mt-5 max-w-xl text-lg">{coach.specialties.join(", ")}</p>}
-            <ButtonLink href={main ? `/times?lesson=${main.slug}&coach=${coach.slug}` : "/book"} variant="silver" size="lg" className="mt-7">
+            <div className="mt-7 flex flex-wrap gap-3">
+            <ButtonLink href={main ? `/times?lesson=${main.slug}&coach=${coach.slug}` : "/book"} variant="silver" size="lg">
               See free times
             </ButtonLink>
+            <AskButton site={site} about={`lessons with ${coach.name}`} />
+            </div>
           </div>
         </div>
       </div>
@@ -86,7 +89,7 @@ export default async function Page({ params }: Props) {
                     <li key={p.id} className="flex items-baseline justify-between gap-4 border-t border-silver-light py-3.5">
                       <span>
                         <Link href={`/times?lesson=${p.slug}&coach=${coach.slug}`} className={textLink}>{p.name}</Link>
-                        <span className="block text-[0.95rem] text-slate">{minutesLabel(p.minutes)}</span>
+                        <span className="block text-[0.95rem] text-slate">{lengthText(p)}</span>
                       </span>
                       {price !== null && <span className="font-semibold tabular-nums">{rm(price)}</span>}
                     </li>
@@ -131,7 +134,7 @@ async function Next({ site, coach, programme }: { site: Site; coach: SiteCoach; 
       {days.map((d) => (
         <div key={d}>
           <h3 className="text-sm font-medium text-slate">{longDay(d)}</h3>
-          <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(4.4rem,1fr))] gap-2">
+          <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(5.4rem,1fr))] gap-2">
             {slots.filter((s) => s.ymd === d).slice(0, 8).map((s) => (
               <li key={s.at}>
                 <Link

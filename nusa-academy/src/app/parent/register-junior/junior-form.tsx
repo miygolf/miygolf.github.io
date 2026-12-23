@@ -7,13 +7,15 @@ import { Checkbox, Field, Input, Select } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { registerJunior } from "../actions";
 
-export function JuniorForm({ academy }: { academy: string }) {
+/** `next`: the lesson being booked when this form was opened; saving carries on with it. */
+export function JuniorForm({ academy, next }: { academy: string; next?: string | null }) {
   const [state, action] = useActionState(registerJunior, null);
   const fe = state?.fieldErrors ?? {};
   const v = state?.values ?? {};
   const today = new Date().toISOString().slice(0, 10);
   return (
     <form action={action} className="grid gap-4 sm:grid-cols-2" noValidate>
+      {next && <input type="hidden" name="next" value={next} />}
       <div className="sm:col-span-2">
         <FormMessage state={state} />
       </div>
@@ -52,7 +54,7 @@ export function JuniorForm({ academy }: { academy: string }) {
         <Checkbox name="video_consent" defaultChecked={v.video_consent === "on"} label="I consent to coaches recording swing videos of my child for coaching feedback (optional — you can withdraw it later)." />
       </div>
       <div className="flex gap-2 sm:col-span-2">
-        <SubmitButton pendingText="Registering…">Register junior</SubmitButton>
+        <SubmitButton pendingText="Registering…">{next ? "Save and carry on booking" : "Register junior"}</SubmitButton>
         <Link href="/parent" className={buttonClass("ghost")}>
           Cancel
         </Link>

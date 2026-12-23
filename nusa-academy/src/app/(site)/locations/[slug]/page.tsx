@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { getSite, mainProgramme, type SiteLocation } from "@/features/site/data";
-import { priceText, waLink } from "@/features/site/format";
+import { bookable, isBundle, lessonDays, listText, priceText, waLink } from "@/features/site/format";
 import { siteMetadata } from "@/features/site/metadata";
-import { CoachGrid, Hours, JsonLd, LessonRow, PageTitle, Section, WRAP, textLink } from "@/features/site/parts";
+import { AskButton, CoachGrid, Hours, JsonLd, LessonRow, PageTitle, Section, WRAP, textLink } from "@/features/site/parts";
 import { siteUrl } from "@/features/site/url";
 import { academyName } from "@/lib/academy";
 
@@ -19,7 +19,13 @@ async function find(params: Props["params"]) {
 export async function generateMetadata({ params }: Props) {
   const f = await find(params);
   if (!f) return {};
-  return siteMetadata({ path: `/locations/${f.place.slug}`, title: `Golf lessons at ${f.place.name}`, description: `${f.place.description ?? `Golf coaching at ${f.place.name}.`} ${f.place.address.join(", ")}. Opening hours, coaches and free lesson times.` });
+  const { site, place: l } = f;
+  const lessons = site.programmes.filter((p) => p.locationIds.includes(l.id) && !isBundle(p)).map((p) => p.name);
+  return siteMetadata({
+    path: `/locations/${l.slug}`,
+    title: `Golf lessons at ${l.name}`,
+    description: `${l.description ?? `Golf lessons at ${l.name}, ${l.city}.`}${lessons.length ? ` ${listText(lessons.slice(0, 4))}.` : ""}${l.hours.length ? ` Lessons ${lessonDays(l)}.` : ""} ${l.address.join(", ")}.`,
+  });
 }
 
 export default async function Page({ params }: Props) {
@@ -33,11 +39,16 @@ export default async function Page({ params }: Props) {
     <>
       <JsonLd data={placeData(l, await academyName(), await siteUrl())} />
       <PageTitle title={l.name} intro={l.description ?? undefined}>
-        {main && (
-          <ButtonLink href={coaches.length ? `/times?lesson=${main.slug}&location=${l.slug}` : `/book?location=${l.id}`} variant="silver" size="lg" className="mt-7">
-            {coaches.length ? "See free times here" : "Book here"}
-          </ButtonLink>
-        )}
+        {/* Without lesson hours nothing can be booked here online, so nothing says it can. */}
+        <div className="mt-6 flex flex-wrap gap-3 empty:hidden">
+          {main && l.hours.length > 0 && (
+            <ButtonLink href={coaches.length ? `/times?lesson=${main.slug}&location=${l.slug}` : `/book?location=${l.id}`} variant="silver" size="lg">
+              {coaches.length ? "See free times here" : "Book here"}
+            </ButtonLink>
+          )}
+          <AskButton site={site} about={`lessons at ${l.name}`} variant={l.hours.length > 0 ? "secondary" : "silver"} />
+        </div>
+        {l.hours.length === 0 && <p className="mt-5 max-w-xl text-lg text-silver">Lessons here are not open for online booking yet.</p>}
       </PageTitle>
       <div className={`${WRAP} grid gap-x-12 gap-y-10 py-12 sm:grid-cols-2 lg:grid-cols-3`}>
         <section>
@@ -53,7 +64,7 @@ export default async function Page({ params }: Props) {
         </section>
         {l.hours.length > 0 && (
           <section>
-            <h2 className="mb-3 text-xl font-semibold tracking-tight">Opening hours</h2>
+            <h2 className="mb-3 text-xl font-semibold tracking-tight">Lesson hours</h2>
             <Hours l={l} />
           </section>
         )}
@@ -67,14 +78,14 @@ export default async function Page({ params }: Props) {
       {coaches.length > 0 && <Section className="bg-white" title="Coaches here"><CoachGrid site={site} coaches={coaches} /></Section>}
       {lessons.length > 0 && (
         <Section title="Lessons here">
-          <ul>{lessons.map((p) => <LessonRow key={p.id} p={p} price={priceText(p.price)} href={coaches.length ? `/times?lesson=${p.slug}&location=${l.slug}` : `/lessons#${p.slug}`} />)}</ul>
+          <ul>{lessons.map((p) => <LessonRow key={p.id} p={p} price={priceText(p.price)} href={coaches.length && l.hours.length > 0 && bookable(site, p) ? `/times?lesson=${p.slug}&location=${l.slug}` : `/lessons#${p.slug}`} />)}</ul>
         </Section>
       )}
     </>
   );
 }
 
-const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** For search engines. No opening hours: ours are lesson hours, and the venue keeps its own. */
 function placeData(l: SiteLocation, academy: string, base: string) {
   return {
     "@context": "https://schema.org", "@type": "SportsActivityLocation", name: `${academy}, ${l.name}`, url: `${base}/locations/${l.slug}`,
@@ -83,6 +94,5 @@ function placeData(l: SiteLocation, academy: string, base: string) {
     ...(l.phone ? { telephone: l.phone } : {}),
     ...(l.lat !== null && l.lng !== null ? { geo: { "@type": "GeoCoordinates", latitude: l.lat, longitude: l.lng } } : {}),
     hasMap: l.mapUrl,
-    openingHoursSpecification: l.hours.map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: DAY[h.weekday], opens: h.opens, closes: h.closes })),
   };
 }

@@ -1,4 +1,4 @@
-import { hoursText } from "./format";
+import { hasTimes, hoursText, listText } from "./format";
 import type { Site } from "./data";
 
 /** Questions people ask before booking, answered from the academy's own settings. */
@@ -9,10 +9,14 @@ export function faqItems(site: Site): { q: string; a: string }[] {
     s.lateFeePercent > 0 && `a single lesson is charged ${s.lateFeePercent}%`,
     s.lateUsesCredit && "a package lesson uses one credit",
   ].filter(Boolean);
+  const c = hoursText(s.cancelHours);
+  const m = hoursText(s.rescheduleHours);
   const items = [
+    // The academy's own answers first: what a beginner asks before how booking works.
+    ...site.faq,
     {
       q: "How do I book a lesson?",
-      a: "Choose a free time on this website, then create an account or sign in to book it. Some coaches' lessons are confirmed at once. Others confirm each booking themselves, and you are told as soon as they answer.",
+      a: `${hasTimes(site) ? "Choose a free time on this website, then create an account or sign in to book it." : "Create an account, then choose a place, a lesson, a coach and a free time."} Some coaches' lessons are confirmed at once. Others confirm each booking themselves, and you are told as soon as they answer.`,
     },
     {
       q: "How far ahead can I book?",
@@ -20,11 +24,11 @@ export function faqItems(site: Site): { q: string; a: string }[] {
     },
     {
       q: "What if I need to cancel or move a lesson?",
-      a: `Cancel in your account at no cost up to ${hoursText(s.cancelHours)} before the lesson${s.rescheduleHours === s.cancelHours ? ", or move it to another free time" : `, or move it up to ${hoursText(s.rescheduleHours)} before`}.${late.length ? ` After that, ${late.join(" and ")}.` : ""}`,
+      a: `${s.cancelHours === s.rescheduleHours ? `You can cancel or move a lesson in your account at no cost until ${c} before it starts.` : `You can cancel in your account at no cost until ${c} before the lesson. To move it to another time, do it at least ${m} before.`}${late.length ? ` If you cancel later than ${c} before, ${late.join(" and ")}.` : ""}`,
     },
     pay.length > 0 && {
       q: "How do I pay?",
-      a: `By ${pay.length > 1 ? `${pay.slice(0, -1).join(", ")} or ${pay.at(-1)}` : pay[0]}. Your account shows what to pay and keeps your receipts.${s.payWithinMinutes > 0 ? ` A single lesson is held for ${s.payWithinMinutes % 60 === 0 ? hoursText(s.payWithinMinutes / 60) : `${s.payWithinMinutes} minutes`} while you pay.` : ""}`,
+      a: `By ${listText(pay, "or")}. Your account shows what to pay and keeps your receipts.${s.payWithinMinutes > 0 ? ` A single lesson is held for ${s.payWithinMinutes % 60 === 0 ? hoursText(s.payWithinMinutes / 60) : `${s.payWithinMinutes} minutes`} while you pay.` : ""}`,
     },
     {
       q: "Can my child join?",
@@ -45,7 +49,7 @@ export function Faq({ site }: { site: Site }) {
               <path d="M8 1v14M1 8h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
           </summary>
-          <p className="max-w-2xl pb-6 text-[1.05rem] leading-relaxed text-pretty text-slate">{f.a}</p>
+          <p className="max-w-2xl whitespace-pre-line pb-6 text-[1.05rem] leading-relaxed text-pretty text-slate">{f.a}</p>
         </details>
       ))}
     </div>

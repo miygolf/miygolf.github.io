@@ -27,22 +27,14 @@ const HIDE = "nextjs-portal, nav.fixed, [data-testid=tour] { display: none !impo
   const open = async (url) => {
     await page.goto(BASE + url, { waitUntil: "networkidle" });
     await page.addStyleTag({ content: `${HIDE} div[class*="radius-card"] { border-radius: 0 !important; box-shadow: none !important; border-color: transparent !important }` });
+    // The demo coach is not a real person: the pictures must not look signed by one.
+    await page.evaluate(() => {
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) if (/Aiman Rashid|Coach Aiman|Aiman/.test(w.currentNode.data)) w.currentNode.data = w.currentNode.data.replace(/(Coach )?Aiman( Rashid)?/g, "Your coach");
+    });
   };
   await open("/student/progress");
   await shot(card("Latest lesson notes").first(), "app-note");
-  // From the stage rail to the end of the open milestones: several cards in one picture.
-  await page.setViewportSize({ width: 390, height: 2600 });
-  await page.evaluate(() => {
-    scrollTo(0, 0);
-    // Without the cards' page around it, the heading would touch the picture's edge.
-    for (const h of document.querySelectorAll("h2, h3")) if (/^milestones/i.test(h.textContent)) h.style.paddingLeft = "20px";
-  });
-  await page.waitForTimeout(500);
-  const top = await card("Now in").first().boundingBox();
-  const end = await card("7 of 10 mid irons").first().boundingBox();
-  const png = path.join(TMP, "app-milestones.png");
-  await page.screenshot({ path: png, clip: { x: top.x, y: top.y, width: top.width, height: end.y + end.height - top.y } });
-  execFileSync("python3", ["-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], quality=86, method=6)", png, path.join(OUT, "app-milestones.webp")]);
   await open("/student/practice");
   await shot(card("Gate putting").first(), "app-drill");
 

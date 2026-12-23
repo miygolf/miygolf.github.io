@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthHashHandler } from "@/components/auth/auth-hash-handler";
-import { getSite } from "@/features/site/data";
+import { getSiteOrNull } from "@/features/site/data";
 import { SiteFrame } from "@/features/site/frame";
 import { HomePage } from "@/features/site/home";
 import { siteMetadata } from "@/features/site/metadata";
@@ -25,7 +25,7 @@ export default async function Home({ searchParams }: HomeProps) {
     if (access) redirect(defaultPortalPath(access));
   }
 
-  const site = await getSite();
+  const site = await getSiteOrNull();
   return (
     <>
       {isSupabaseConfigured && <AuthHashHandler />}

@@ -28,15 +28,15 @@ export function TeeSheet({ days, moreHref }: { days: SheetDay[]; moreHref: strin
           </button>
         ))}
       </div>
-      <div aria-live="polite" className="min-h-[19.5rem]">
+      <div aria-live="polite" className="min-h-[18.5rem] lg:min-h-[13.5rem]">
         <h3 className="px-5 pb-1 pt-4 text-sm font-medium text-slate">{day.long}</h3>
         {day.rows.length === 0 ? (
           <p className="px-5 py-3 text-[0.95rem]">Nothing free on this day. Try another one.</p>
         ) : (
-          <ul>
+          <ul className="lg:grid lg:grid-cols-2 lg:gap-x-6 lg:px-2">
             {day.rows.map((r) => (
-              <li key={r.key} className="border-b border-mist last:border-0">
-                <Link href={r.href} prefetch={false} className="group grid grid-cols-[4.6rem_1fr_auto] items-baseline gap-x-2 px-5 py-2.5 hover:bg-paper">
+              <li key={r.key} className="border-b border-mist last:border-0 max-lg:[&:nth-child(n+5)]:hidden">
+                <Link href={r.href} prefetch={false} className="group grid grid-cols-[6rem_1fr_auto] items-baseline gap-x-2 px-5 py-2.5 hover:bg-paper">
                   <span className="text-lg font-semibold tabular-nums tracking-tight">{r.time}</span>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{r.coach}</span>
@@ -50,7 +50,7 @@ export function TeeSheet({ days, moreHref }: { days: SheetDay[]; moreHref: strin
         )}
       </div>
       <Link href={`${moreHref}&date=${day.ymd}`} className="block rounded-b-2xl border-t border-mist px-5 py-3.5 text-sm font-medium hover:bg-paper">
-        {day.more > 0 ? `${day.more} more on this day, and other lessons` : "Other lessons, places and weeks"}
+        {day.more > 0 ? `All ${day.more + day.rows.length} times on this day, and other lessons` : "Other lessons, places and weeks"}
       </Link>
     </div>
   );

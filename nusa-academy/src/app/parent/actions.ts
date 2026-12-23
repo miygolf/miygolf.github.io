@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requirePortal } from "@/lib/auth/access";
+import { bookingPath } from "@/lib/auth/signup-next";
 import { echo, friendlyError, type ActionState } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,7 +35,7 @@ export async function registerJunior(_prev: ActionState, formData: FormData): Pr
   }
   const d = parsed.data;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("register_junior", {
+  const { data: id, error } = await supabase.rpc("register_junior", {
     p_first_name: d.first_name,
     p_last_name: d.last_name,
     p_date_of_birth: d.date_of_birth,
@@ -45,5 +46,11 @@ export async function registerJunior(_prev: ActionState, formData: FormData): Pr
   });
   if (error) return { ok: false, error: friendlyError(error), values: echo(formData) };
   revalidatePath("/parent");
+  const next = bookingPath(formData.get("next"));
+  if (next) {
+    const q = new URLSearchParams(next.split("?")[1]);
+    q.set("student", String(id));
+    redirect(`/parent/book?${q}`);
+  }
   redirect("/parent?added=1");
 }

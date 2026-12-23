@@ -22,7 +22,7 @@ export function DesktopNav({ links }: { links: NavLink[] }) {
 }
 
 /** Phone menu. A native <details>, so it also opens before the scripts have loaded; it closes after a tap on a link. */
-export function PhoneMenu({ links }: { links: NavLink[] }) {
+export function PhoneMenu({ links, whatsapp }: { links: NavLink[]; whatsapp: string | null }) {
   const path = usePathname();
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -53,6 +53,11 @@ export function PhoneMenu({ links }: { links: NavLink[] }) {
               </Link>
             </li>
           ))}
+          {whatsapp && (
+            <li>
+              <a href={whatsapp} className="block py-4 text-xl font-medium tracking-tight text-white">Ask on WhatsApp</a>
+            </li>
+          )}
         </ul>
       </nav>
     </details>

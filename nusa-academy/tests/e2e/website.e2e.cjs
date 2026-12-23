@@ -27,6 +27,7 @@ const stamp = Date.now();
   psql(`set session_replication_role = replica;
     update coaches set show_on_website = true, photo_path = null;
     update programmes set show_on_website = true; update packages set show_on_website = true; update locations set show_on_website = true;
+    delete from website_content;
     update system_settings set value = '""' where key in ('website.whatsapp','website.email','website.instagram','website.tiktok','website.facebook');
     update system_settings set value = 'true' where key in ('website.published','website.show_prices');`);
   const browser = await chromium.launch();
@@ -103,6 +104,31 @@ const stamp = Date.now();
   check('website: contact links', links.includes('https://www.instagram.com/nusagolf') && links.some((l) => l.startsWith('https://wa.me/60123456789')), links.filter((l) => !l.includes('localhost')).join(' '));
   await visitor.goto(`${BASE}/privacy`);
   check('privacy notice names a contact', (await visitor.innerText('article')).includes('hello@nusa.test'));
+
+  // Own answers and the home picture.
+  const answers = admin.locator('[data-testid=web-answers]');
+  await answers.getByLabel('Do I need my own clubs?').fill('No. <b>Borrow</b> ours.');
+  await answers.getByLabel('Answer', { exact: true }).first().fill('An answer without its question');
+  await answers.getByRole('button', { name: 'Save answers' }).click();
+  await answers.getByText('One answer has no question').waitFor();
+  check('staff: an answer without a question is refused, text kept', (await answers.getByLabel('Do I need my own clubs?').inputValue()).startsWith('No.'));
+  await answers.getByLabel('Your own question').first().fill('Is there parking?');
+  await answers.getByRole('button', { name: 'Save answers' }).click();
+  await answers.getByText('Saved. 2 answers on the website.').waitFor();
+  await admin.getByTestId('home-photo').setInputFiles({ name: 'range.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') });
+  await admin.locator('[data-testid=web-photo]').getByRole('button', { name: 'Remove the photo' }).waitFor();
+  await visitor.goto(BASE);
+  const asked = await visitor.locator('details summary').allInnerTexts();
+  check('website: own answers come first, as plain text; empty ones do not show', asked.some((t) => /own clubs/.test(t)) && asked.some((t) => /parking/.test(t)) && !asked.some((t) => /wear/.test(t))
+    && asked.findIndex((t) => /own clubs/.test(t)) < asked.findIndex((t) => /How do I book/.test(t)) && (await visitor.content()).includes('&lt;b&gt;Borrow'));
+  const home = visitor.locator('img[src*="site-photo"]');
+  check('website: home photo shows, cut to 1600x1200 or smaller', await home.evaluate(async (i) => { await i.decode(); return Math.abs(i.naturalWidth / i.naturalHeight - 4 / 3) < 0.01; }));
+  const file = psql(`select value #>> '{}' from website_content where key = 'home_photo'`).replace('home/', '');
+  check('website: only the photo in use is given out', (await fetch(`${BASE}/site-photo/${file}`)).status === 200 && (await fetch(`${BASE}/site-photo/00000000-0000-0000-0000-000000000000.jpg`)).status === 404);
+  await admin.locator('[data-testid=web-photo]').getByRole('button', { name: 'Remove the photo' }).click();
+  await admin.locator('[data-testid=web-photo]').getByRole('button', { name: 'Add a photo' }).waitFor();
+  await visitor.goto(BASE);
+  check('website: photo removed, file deleted, the drawing is back', (await home.count()) === 0 && psql(`select count(*) from storage.objects where bucket_id = 'website'`) === '0' && (await visitor.locator('svg .flight-line').count()) > 0);
 
   const student = await open();
   await signIn(student, 'student@demo.nusagolf.com');
@@ -184,9 +210,61 @@ const stamp = Date.now();
   await parent.click('button[type=submit]');
   await parent.waitForURL('**/parent/book?**');
   check('sign-in carries a parent on to their booking', new URL(parent.url()).searchParams.get('at') === at);
+
+  // A new parent has no child yet: adding one comes back to the lesson they chose.
+  const mum = await open();
+  await mum.goto(`${BASE}/signup?as=parent&next=${encodeURIComponent(next)}`);
+  await mum.fill('#full_name', 'Web Parent');
+  await mum.fill('#email', `web3-${stamp}@nusa.test`);
+  await mum.fill('#password', PASS);
+  if (await mum.locator('[name=is_adult]').count()) await mum.locator('[name=is_adult]').check();
+  await mum.locator('[name=pdpa_consent]').check();
+  await mum.getByRole('button', { name: 'Create account' }).click();
+  await mum.waitForURL('**/parent/book?**');
+  await mum.getByRole('link', { name: 'Add your child' }).click();
+  await mum.waitForURL('**/parent/register-junior?**');
+  await mum.fill('[name=first_name]', 'Web Kid');
+  await mum.fill('[name=date_of_birth]', '2016-05-04');
+  await mum.locator('[name=guardian_consent]').check();
+  await mum.getByRole('button', { name: 'Save and carry on booking' }).click();
+  await mum.waitForURL((u) => u.pathname === '/parent/book' && u.searchParams.has('student'));
+  await mum.getByRole('button', { name: 'Confirm booking' }).waitFor();
+  check('a parent who adds a child comes back to the lesson they chose', new URL(mum.url()).searchParams.get('at') === at && /Private Lesson/.test(await mum.innerText('main')), mum.url());
+  await mum.goto(`${BASE}/parent/register-junior?next=${encodeURIComponent('//elsewhere.example/book')}`);
+  check('adding a child ignores a "next" outside the app', (await mum.locator('input[name=next]').count()) === 0);
   const evil = await open();
   await evil.goto(`${BASE}/signup?next=${encodeURIComponent('https://elsewhere.example/')}`);
   check('sign-up ignores a "next" outside the app', (await evil.locator('input[name=next]').count()) === 0);
+
+  // ---------------------------------------------------------------- free times, day by day
+  await evil.goto(`${BASE}/times`);
+  const days = evil.getByRole('navigation', { name: 'Days' });
+  const freeDay = days.locator('a:not([aria-current]):not([aria-label*="nothing free"])').first();
+  const label = (await freeDay.getAttribute('aria-label'));
+  await freeDay.click();
+  await evil.getByRole('heading', { name: label }).waitFor();
+  check('times: one day at a time, in am and pm', (await days.locator('a').count()) === 7 && (await evil.locator('main a[href^="/book?"]').allInnerTexts()).every((t) => /^\d{1,2}(:\d\d)? (am|pm)/.test(t)));
+  await evil.getByLabel('Place').selectOption({ index: 1 });
+  await evil.waitForURL('**location=**');
+  check('times: choosing a place answers at once, same day', (await evil.getByRole('heading', { name: label }).count()) === 1);
+
+  // ---------------------------------------------------------------- nobody to book yet: nothing pretends otherwise
+  const hours = psql(`select coalesce(json_agg(h), '[]') from location_operating_hours h join locations l on l.id = h.location_id where l.slug = 'putrajaya'`);
+  psql(`set session_replication_role = replica; delete from location_operating_hours where location_id = (select id from locations where slug = 'putrajaya')`);
+  for (const n of ['Aiman Rashid', 'Bella Tan']) await flip(n, false);
+  await evil.goto(BASE);
+  const bare = await evil.innerText('body');
+  const desc = await evil.locator('meta[name=description]').getAttribute('content');
+  check('no coach: no promise of free times or coaches', !/free time|coaches/i.test(bare.replace(/a coach and a free time/g, '')) && !/free lesson times|coaches/.test(desc), desc);
+  check('no coach: the free times and coaches pages are gone', (await fetch(`${BASE}/times`)).status === 404 && (await fetch(`${BASE}/coaches`)).status === 404);
+  await evil.goto(`${BASE}/book`);
+  check('no coach: "Book a lesson" starts at the lessons', evil.url().endsWith('/lessons'));
+  await evil.goto(`${BASE}/locations/putrajaya`);
+  const closed = await evil.innerText('main');
+  check('a place without lesson hours does not offer booking', /not open for online booking yet/.test(closed) && (await evil.locator('main a[href^="/book"], main a[href^="/times"]').count()) === 0 && !/Closed/.test(closed));
+  check('and asks on WhatsApp instead, naming the place', /Putrajaya/.test(decodeURIComponent(await evil.locator('main a[href^="https://wa.me/"]').first().getAttribute('href'))));
+  psql(`set session_replication_role = replica; insert into location_operating_hours select * from json_populate_recordset(null::location_operating_hours, '${hours}')`);
+  for (const n of ['Aiman Rashid', 'Bella Tan']) await flip(n, true);
 
   // ---------------------------------------------------------------- off
   await admin.locator('[name="v_website.show_prices"]').uncheck();

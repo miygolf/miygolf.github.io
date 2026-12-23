@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
-import { getSite } from "@/features/site/data";
+import { getSiteOrNull } from "@/features/site/data";
 import { waLink } from "@/features/site/format";
 import { academyName } from "@/lib/academy";
 import { BRAND } from "@/lib/brand";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Privacy notice" };
  * details (company name, registration number, data protection contact) before launch.
  */
 export default async function PrivacyPage() {
-  const settings = (await getSite())?.settings;
+  const settings = (await getSiteOrNull())?.settings;
   return (
     <main className="mx-auto max-w-2xl px-5 py-10">
       <Link href="/">
