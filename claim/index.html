@@ -148,6 +148,7 @@ summary.lnk{cursor:pointer;color:var(--mute);font-size:14.5px;padding:12px 0;min
 .slip .stamp{display:inline-block;border:3px solid #16634a;color:#16634a;font:700 20px "Barlow Semi Condensed",Inter,sans-serif;padding:2px 12px;border-radius:8px;transform:rotate(-5deg)}
 .toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);background:#0b1511;color:#fff;border:1px solid rgba(255,255,255,.22);padding:6px 8px 6px 16px;border-radius:14px;font-size:14.5px;display:none;align-items:center;gap:10px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .toast.show{display:flex}.toast span{padding:6px 8px 6px 0}.toast button{flex:none;min-height:40px;border:0;border-radius:10px;padding:0 14px;background:var(--flag);color:#1d1a08;font-weight:600}
+.done{display:flex;align-items:center;gap:10px;background:var(--bg);border-left:4px solid var(--c1);border-radius:10px;padding:6px 8px 6px 12px;margin-bottom:10px;font-weight:600;font-size:14.5px}.done span{flex:1}
 .bar2{background:var(--flag);color:#1d1a08;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:14.5px;position:relative;z-index:6}
 .bar2.red{background:#b83227;color:#fff}.bar2 button{border:0;border-radius:10px;background:#1d1a08;color:#fff;min-height:40px;padding:0 14px;font-weight:600}
 </style>
@@ -169,6 +170,7 @@ summary.lnk{cursor:pointer;color:var(--mute);font-size:14.5px;padding:12px 0;min
 <div class="sheet" id="formSheet" role="dialog" aria-modal="true" aria-labelledby="fTitle">
   <form class="panel" id="form" autocomplete="off">
     <div class="ph"><h2 id="fTitle" tabindex="-1">New session</h2><button type="button" class="ib dk" data-close="formSheet" aria-label="Close">✕</button></div>
+    <div class="done hide" id="fDone" role="status"><span id="fDoneT"></span><button type="button" class="sm" id="fDoneU">Undo</button></div>
     <label for="fClient" id="fClientL">Student</label><input id="fClient" list="clients" required placeholder="Name, or type it all: Farid 5pm 2hr"><datalist id="clients"></datalist>
     <div class="chips" id="fWho" aria-label="Recent students"></div>
     <div class="meta" id="pkNote" role="status"></div>
@@ -201,6 +203,7 @@ summary.lnk{cursor:pointer;color:var(--mute);font-size:14.5px;padding:12px 0;min
   <div id="bnTop"></div>
   <div class="g" style="margin-top:10px"><div><label for="bnAmt">Amount received (RM)</label><input type="number" id="bnAmt" step="0.01" min="0" inputmode="decimal" required></div><div><label for="bnDate">Date</label><input type="date" id="bnDate" required></div><div class="full"><label for="bnNote">Note (optional)</label><input id="bnNote" placeholder="e.g. Maybank transfer"></div></div>
   <p id="bnDiff" role="status" style="margin:12px 0 0;font-weight:600"></p>
+  <div class="hide" id="bnShort" style="margin-top:8px"><div class="seg" role="group" aria-label="Why is it less"><button type="button" data-bl="1">The rest is coming later</button><button type="button" data-bl="0">Some sessions not paid</button></div></div>
   <details id="bnWhich"><summary class="lnk">Which sessions does it cover?</summary><div id="bnList"></div></details>
   <div class="foot"><button type="submit" class="btn">Save bank-in</button></div></form></div>
 <div class="sheet" id="impSheet" role="dialog" aria-modal="true" aria-labelledby="imT"><div class="panel"><div class="ph"><h2 id="imT" tabindex="-1">Check against bookings</h2><button type="button" class="ib dk" data-close="impSheet" aria-label="Close">✕</button></div>
@@ -224,6 +227,7 @@ summary.lnk{cursor:pointer;color:var(--mute);font-size:14.5px;padding:12px 0;min
       <div class="full"><label for="pfUsed">Lessons already used, not in this app</label><input type="number" id="pfUsed" min="0" step="1" inputmode="numeric" placeholder="0"></div>
       <div class="full"><label for="pfNotes">Notes</label><input id="pfNotes" placeholder="e.g. RM2,800 paid"></div>
     </div>
+    <label class="ck" id="wPfTo"><input type="checkbox" id="pfTo"> Closed or expired: do not count what is left</label>
     <p class="meta" id="pfPrev" role="status"></p>
     <div class="foot"><button type="button" class="btn del" id="pfDel">Delete</button><button type="submit" class="btn">Save</button></div>
   </form>
@@ -242,7 +246,7 @@ summary.lnk{cursor:pointer;color:var(--mute);font-size:14.5px;padding:12px 0;min
 </div>
 <div class="sheet" id="slipSheet" role="dialog" aria-modal="true" aria-labelledby="slTitle">
   <div class="panel">
-    <div class="ph"><h2 id="slTitle" tabindex="-1">Payslip</h2><button type="button" class="ib dk" data-close="slipSheet" aria-label="Close">✕</button></div>
+    <div class="ph"><h2 id="slTitle" tabindex="-1">Payslip</h2><button type="button" class="ib dk" data-slm="-1" aria-label="Previous month">‹</button><button type="button" class="ib dk" data-slm="1" aria-label="Next month">›</button><button type="button" class="ib dk" data-close="slipSheet" aria-label="Close">✕</button></div>
     <p class="meta" style="margin:0 0 8px">Commission comes from this month's sessions. Key in what the academy deducted, or leave blank.</p>
     <label class="ck" style="flex-wrap:wrap"><input type="checkbox" id="epfAuto"> EPF at <input type="number" id="epfRate" min="0" max="100" step="0.5" inputmode="decimal" aria-label="EPF percent" style="width:76px;height:44px;margin:0">% of gross</label>
     <div class="g">
@@ -251,6 +255,7 @@ summary.lnk{cursor:pointer;color:var(--mute);font-size:14.5px;padding:12px 0;min
       <div><label for="dEis">EIS</label><input type="number" id="dEis" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
       <div><label for="dPcb">PCB</label><input type="number" id="dPcb" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
     </div>
+    <p class="meta" style="margin:8px 0 0">A new EPF % counts from this month on. Earlier months keep theirs.</p><p id="slOwe" role="status" style="margin:8px 0 0;font-weight:600"></p>
     <div id="slipDoc"></div>
     <details><summary class="lnk">Edit name, position and payment details</summary>
       <div class="g">
@@ -262,7 +267,6 @@ summary.lnk{cursor:pointer;color:var(--mute);font-size:14.5px;padding:12px 0;min
         <div><label for="slMethod">Payment method</label><input id="slMethod"></div>
         <div><label for="slBank">Bank / account</label><input id="slBank" placeholder="optional"></div>
       </div>
-      <div class="bs"><button type="button" class="btn alt" id="slSave">Save details</button></div>
     </details>
     <div class="foot"><button type="button" class="btn alt" id="slCopy">Copy text</button><button type="button" class="btn" id="slPdf">Payslip PDF</button></div>
   </div>
@@ -270,6 +274,8 @@ summary.lnk{cursor:pointer;color:var(--mute);font-size:14.5px;padding:12px 0;min
 <div class="sheet" id="epfSheet" role="dialog" aria-modal="true" aria-labelledby="epTitle"><div class="panel"><div class="ph"><h2 id="epTitle" tabindex="-1">EPF</h2><button type="button" class="ib dk" data-close="epfSheet" aria-label="Close">✕</button></div><p class="meta" id="epNote" style="margin:0 0 8px"></p><div id="epBody"></div><div class="foot"><button type="button" class="btn alt" id="epCopy">Copy text</button></div></div></div>
 <div class="sheet" id="findSheet" role="dialog" aria-modal="true" aria-labelledby="fdT"><div class="panel" style="min-height:70dvh"><div class="ph"><h2 id="fdT" tabindex="-1">Find a session</h2><button type="button" class="ib dk" data-close="findSheet" aria-label="Close">✕</button></div><input id="fq" type="search" placeholder="Name, note, type or date (05.12)" aria-label="Search all sessions"><div id="fRes" style="margin-top:8px"></div></div></div>
 <div class="sheet" id="textSheet" role="dialog" aria-modal="true" aria-labelledby="tTitle"><div class="panel"><div class="ph"><h2 id="tTitle" tabindex="-1">Copy this text</h2><button type="button" class="ib dk" data-close="textSheet" aria-label="Close">✕</button></div><textarea id="textOut" readonly aria-label="Text to copy" style="min-height:50vh"></textarea></div></div>
+<div class="sheet" id="sentSheet" role="dialog" aria-modal="true" aria-labelledby="seT"><div class="panel"><div class="ph"><h2 id="seT" tabindex="-1">Did you send it?</h2></div><p id="seP" style="margin:0 0 12px"></p><div class="foot"><button type="button" class="btn alt" data-do="sentno">Not yet</button><button type="button" class="btn" data-do="sentyes">Yes, I sent it</button></div></div></div>
+<div class="sheet" id="stSheet" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="panel"><div class="ph"><h2 id="ssT" tabindex="-1">Status</h2><button type="button" class="ib dk" data-close="stSheet" aria-label="Close">✕</button></div><div id="ssB"></div></div></div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button type="button" id="toastB">Undo</button></div>
 
 <script>
@@ -292,7 +298,8 @@ const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
 const mOf=s=>String(s||"").slice(0,7),thisM=()=>mOf(today());
 const addM=(k,n)=>{const[y,m]=k.split("-").map(Number),d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
 const mName=k=>MONTHS[+k.slice(5)-1],mFull=k=>mName(k)+" "+k.slice(0,4);
-const dFmt=s=>{const d=parse(s);return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}`};
+/* the year is shown whenever it is not this one */
+const dFmt=s=>{const d=parse(s);return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}${s.slice(0,4)===today().slice(0,4)?"":" "+s.slice(0,4)}`};
 const dLong=s=>{const d=parse(s);return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)} ${d.getFullYear()}`};
 const dDot=s=>`${s.slice(8)}.${s.slice(5,7)}`,dotD=s=>dDot(s)+"."+s.slice(0,4);
 const fmtTime=t=>{if(!t)return"";const[h,m]=t.split(":").map(Number);const ap=h<12?"am":"pm",hh=h%12||12;return m?`${hh}:${pad(m)}${ap}`:`${hh}${ap}`};
@@ -310,33 +317,46 @@ const DEF_SETS=[
 let rows=[],packs=[],sets=DEF_SETS,ded={};
 /* keep this default exactly as it is: sync compares against it to know the phone has nothing of its own yet */
 let slip={coach:"Mohamad Iqbal Yusoff",position:"Golf Coach",academy:"Rise Golf Academy",method:"Bank Transfer",bank:""};
-/* newer records: per-student settings (by lower-case name), bank-ins and sent claims (by month) */
-let X={stu:{},bank:{},subs:{}};
+const SLIP0=slip;
+/* newer records: stu = settings by lower-case name; pay = one record per bank-in, "2026-12~id"; ok = a difference the coach accepted, by month;
+   subs = what was sent to the academy, by month; bank = how version 5.0 kept bank-ins, turned into pay records when seen */
+let X={stu:{},pay:{},ok:{},subs:{},bank:{}};
 const KEY="miyClaims",BK_KEY="miyClaimsBackupAt",SAFE_KEY="miyClaimsSafe";
 let saveBad=false;
 const allData=()=>({rows,sets,slip,ded,packs,x:X});
 function persist(){const t=JSON.stringify(allData());try{localStorage.setItem(KEY,t);saveBad=false}catch(e){try{localStorage.removeItem(SAFE_KEY);localStorage.setItem(KEY,t);saveBad=false}catch(e2){saveBad=true}}$("fullBar").classList.toggle("hide",!saveBad);return !saveBad}
 const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
-function adopt(v){rows=Array.isArray(v.rows)?v.rows:[];if(Array.isArray(v.sets)&&v.sets.length)sets=v.sets;if(v.slip)slip={...slip,...v.slip};ded=obj(v.ded);packs=Array.isArray(v.packs)?v.packs:[];const x=obj(v.x);X={stu:obj(x.stu),bank:obj(x.bank),subs:obj(x.subs)}}
+function adopt(v){rows=Array.isArray(v.rows)?v.rows:[];if(Array.isArray(v.sets)&&v.sets.length)sets=v.sets;if(v.slip)slip={...slip,...v.slip};ded=obj(v.ded);packs=Array.isArray(v.packs)?v.packs:[];const x=obj(v.x);X={stu:obj(x.stu),pay:obj(x.pay),ok:obj(x.ok),subs:obj(x.subs),bank:obj(x.bank)};upBank()}
 function lsLoad(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)adopt(v);return !!v}catch(e){return false}}
 const numN=v=>v===""||v==null||isNaN(v)?null:Number(v);
 const clean=r=>({date:r.date,time:r.time||"",client:String(r.client||"").trim(),type:r.type||"Private Range",hrs:numN(r.hrs),no:numN(r.no),fee:Number(r.fee)||0,extra:Number(r.extra)||0,status:r.status||"Pending",notes:r.notes||"",coaches:Number(r.coaches)||1,pax:numN(r.pax)});
-const cleanPack=p=>({id:String(p.id||nid("p")),client:String(p.client||"").trim(),size:Math.max(1,Number(p.size)||1),from:p.from||today(),used0:Math.max(0,Number(p.used0)||0),notes:p.notes||""});
+const cleanPack=p=>({id:String(p.id||nid("p")),client:String(p.client||"").trim(),size:Math.max(1,Number(p.size)||1),from:p.from||today(),used0:Math.max(0,Number(p.used0)||0),notes:p.notes||"",...(p.to?{to:p.to}:{})});
 /* every record has a key; sync, undo and "what changed" all work on these.
    New kinds of record live under cfg/<kind>:<id>. A phone still on the older app ignores those and never deletes them. */
-const XRE=/^cfg\/(stu|bank|subs):(.+)$/;
+const XRE=/^cfg\/(stu|bank|subs|pay|ok):(.+)$/;
 function syCur(){const r={};for(const x of rows)r["rows/"+x.id]=x;for(const x of packs)r["packs/"+x.id]=x;r["cfg/sets"]=sets;r["cfg/slip"]=slip;for(const k in ded)r["ded/"+k]=ded[k];
   for(const c in X)for(const k in X[c])r[`cfg/${c}:${k}`]=X[c][k];return r}
 function setK(key,v){const i=key.indexOf("/"),col=key.slice(0,i),id=key.slice(i+1),m=key.match(XRE);
   if(col==="rows"||col==="packs"){const a=col==="rows"?rows:packs,j=a.findIndex(x=>x.id===id);if(v===undefined){if(j>=0)a.splice(j,1)}else if(j>=0)a[j]=v;else a.push(v)}
   else if(col==="ded"){if(v===undefined)delete ded[id];else ded[id]=v}
   else if(m){if(v===undefined)delete X[m[1]][m[2]];else X[m[1]][m[2]]=v}
-  else if(v!==undefined&&id==="sets"&&Array.isArray(v)&&v.length)sets=v;else if(v!==undefined&&id==="slip")slip={...slip,...v}}
+  else if(v!==undefined&&id==="sets"&&Array.isArray(v)&&v.length)sets=v;else if(v!==undefined&&id==="slip")slip={...SLIP0,...v}}
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
 function save(){const ok=persist();render();schedSync();return ok}
 /* do something, save it, and offer Undo. Undo puts back only the records this action touched. */
-function act(msg,fn){const b={},c0=syCur();for(const k in c0)b[k]=canon(c0[k]);fn();const a=syCur(),ch=[];for(const k of new Set([...Object.keys(b),...Object.keys(a)]))if(b[k]!==(k in a?canon(a[k]):undefined))ch.push(k);
-  const ok=save();if(!ok)return;toast(msg,ch.length?()=>{for(const k of ch){const v=b[k]===undefined?undefined:JSON.parse(b[k]);if(k==="cfg/slip")slip=v;else setK(k,v)}save();refreshSheets();toast("Undone")}:null)}
+const plain=v=>!!v&&typeof v==="object"&&!Array.isArray(v),RANK={Pending:0,Claimed:1,Paid:2},FEEKEYS=["date","type","hrs","fee","extra","pax","coaches"];
+/* join two edits of one record. b = what both started from (may be missing), m = mine, t = theirs. A field only one side changed keeps that change. */
+function merge3(b,m,t,mineNewer){if(!plain(m)||!plain(t))return mineNewer?m:t;const B=plain(b)?b:null,out={},same=(x,y)=>canon(x)===canon(y);
+  /* the fee belongs to its hours, pax and coaches: never mix those from two edits */
+  const grp=B&&"fee"in m&&"fee"in t&&FEEKEYS.some(f=>!same(m[f],B[f]))&&FEEKEYS.some(f=>!same(t[f],B[f]))?(mineNewer?m:t):null;
+  for(const f of new Set([...Object.keys(t),...Object.keys(m)])){let v;if(grp&&FEEKEYS.includes(f))v=grp[f];else if(same(m[f],t[f]))v=t[f];
+    else if(B){const mc=!same(m[f],B[f]),tc=!same(t[f],B[f]);v=mc&&!tc?m[f]:tc&&!mc?t[f]:plain(m[f])&&plain(t[f])?merge3(B[f],m[f],t[f],mineNewer):mineNewer?m[f]:t[f]}
+    else if(f==="status")v=(RANK[m[f]]||0)>(RANK[t[f]]||0)?m[f]:t[f];else if(plain(m[f])&&plain(t[f]))v=merge3(null,m[f],t[f],mineNewer);else v=t[f]===undefined?m[f]:m[f]===undefined?t[f]:mineNewer?m[f]:t[f];
+    if(v!==undefined)out[f]=v}return out}
+function act(msg,fn){const b={},c0=syCur();for(const k in c0)b[k]=canon(c0[k]);fn();const a=syCur(),ch=[];for(const k of new Set([...Object.keys(b),...Object.keys(a)])){const v=k in a?canon(a[k]):undefined;if(b[k]!==v)ch.push([k,b[k],v])}
+  const ok=save();if(!ok)return false;const J=v=>v===undefined?undefined:JSON.parse(v);
+  /* undo takes back only what this action changed, even if the other phone has edited the same record since */
+  toast(msg,ch.length?()=>{for(const[k,was,now]of ch){const c=syCur()[k],v=was===undefined||now===undefined||c===undefined?J(was):canon(c)===now?J(was):merge3(J(now),J(was),c,false);if(k==="cfg/slip"&&v)slip=v;else setK(k,v)}save();refreshSheets();toast("Undone")}:null);return true}
 /* records are replaced, never edited in place, so Undo and sync see the change */
 const patch=(id,o)=>{const i=rows.findIndex(x=>x.id===id);if(i>=0)rows[i]={...rows[i],...o}};
 
@@ -358,7 +378,7 @@ const setFor=date=>sets.filter(s=>s.from<=date).sort((a,b)=>a.from.localeCompare
 const rateFor=(t,date)=>(setFor(date).rates[t])||[0,1,1];
 const defHrs=(t,date)=>{const x=rateFor(t,date);return x[2]??(x[1]||1)};
 const paxRule=d=>setFor(d||"9999").pax||{over:0,rm:0};
-const stuRate=(c,t,date)=>{const v=X.stu[nk(c)];return v&&+v.rate>0&&isOwn(t)&&rateFor(t,date)[1]?+v.rate:0};
+const stuRate=(c,t,date)=>{const v=always&&always.k===nk(c)?always:X.stu[nk(c)];return v&&+v.rate>0&&isOwn(t)&&rateFor(t,date)[1]?+v.rate:0};
 /* the fee, with the working shown the way the academy checks it: (150×2 + 2×20) ÷ 2 */
 function calc(o){const t=o.type,d=o.date||today(),[r0,per]=rateFor(t,d),own=stuRate(o.client,t,d),r=own||r0,h=Number(o.hrs)||defHrs(t,d);
   let fee=per?r*h:r,w=per?(h===1?`${r}`:`${r}×${h}hr`):`${r}`;const p=paxRule(d),x=isPaxType(t)&&p.rm?Math.max(0,(Number(o.pax)||0)-(+p.over||0)):0;
@@ -370,12 +390,19 @@ const payOf=k=>`${addM(k,1)}-${pad(Math.min(payDay(),28))}`;
 const epfRate=()=>Number(slip.epfRate??13)||0;
 const epfOf=g=>Math.round(g*epfRate())/100;
 const DED=[["epf","EPF Employee Contribution","dEpf"],["socso","SOCSO","dSocso"],["eis","EIS","dEis"],["pcb","PCB","dPcb"]];
-const dedOf=(k,gross)=>{const d={...(ded[k]||{})};if(slip.epfAuto)d.epf=epfOf(gross);return r2(DED.reduce((a,[n])=>a+(+d[n]||0),0))};
+/* the EPF % of one month. A month keeps the % it was paid with; "typed" means the amount was keyed in by hand. */
+const epfNow=()=>slip.epfAuto?epfRate():"typed",epfIn=k=>(ded[k]||{}).rate??epfNow();
+const dedAll=(k,gross)=>{const d={...(ded[k]||{})},e=epfIn(k);if(e!=="typed")d.epf=Math.round(gross*e)/100;return d};
+const dedOf=(k,gross)=>{const d=dedAll(k,gross);return r2(DED.reduce((a,[n])=>a+(+d[n]||0),0))};
+const keepRate=k=>{if((ded[k]||{}).rate==null)ded[k]={...(ded[k]||{}),rate:epfNow()}};
+const paysOf=k=>Object.keys(X.pay).filter(i=>i.startsWith(k+"~")).map(i=>({...X.pay[i],key:i})).sort((a,b)=>(a.date+a.key).localeCompare(b.date+b.key));
+/* version 5.0 kept a month's bank-ins in one record; two phones could overwrite each other */
+function upBank(){for(const k in X.bank){const B=obj(X.bank[k]),P=Array.isArray(B.pays)?B.pays:[];for(const p of P){const i=k+"~"+p.id;if(!X.pay[i]&&!(SY.meta["cfg/pay:"+i]||{}).x)X.pay[i]={date:p.date,amt:+p.amt||0,note:p.note||"",...(p.ids?{ids:p.ids}:{})}}delete X.bank[k];if(B.settled&&P.length){const M=money(k);X.ok[k]={amt:r2(M.want-M.got)}}}}
 /* one month's money. want = what should reach the bank for everything sent to the academy, after deductions.
    owe = still to come (below zero: they paid more). Without a recorded bank-in, sessions marked Claimed are what is owed. */
-function money(k){const m=inM(k),pend=sum(m,r=>st(r)==="Pending"),claimed=sum(m,r=>st(r)==="Claimed"),paid=sum(m,r=>st(r)==="Paid"),B=X.bank[k],pays=(B&&B.pays)||[],got=r2(pays.reduce((a,p)=>a+(+p.amt||0),0));
-  const want=r2(claimed+paid-dedOf(k,claimed+paid));let owe=pays.length?(B.settled?0:r2(want-got)):claimed;if(Math.abs(owe)<.05)owe=0;
-  return{m,n:lessons(m).length,all:sum(m),pend,claimed,paid,pays,got,want,owe,settled:!!(B&&B.settled),nPend:m.filter(r=>st(r)==="Pending").length,nClaimed:m.filter(r=>st(r)==="Claimed").length}}
+function money(k){const m=inM(k),pend=sum(m,r=>st(r)==="Pending"),claimed=sum(m,r=>st(r)==="Claimed"),paid=sum(m,r=>st(r)==="Paid"),pays=paysOf(k),got=r2(pays.reduce((a,p)=>a+(+p.amt||0),0)),acc=pays.length&&X.ok[k]?+X.ok[k].amt||0:0;
+  const cut=dedOf(k,claimed+paid),want=r2(claimed+paid-cut);let owe=pays.length?r2(want-got-acc):!claimed?0:paid?r2(claimed-(cut-dedOf(k,paid))):want;if(Math.abs(owe)<.05)owe=0;
+  return{m,n:lessons(m).length,all:sum(m),pend,claimed,paid,pays,got,want,owe,cut,nPend:m.filter(r=>st(r)==="Pending").length,nClaimed:m.filter(r=>st(r)==="Claimed").length}}
 /* what changed in a claim after it was sent */
 function drift(k){const S=X.subs[k];if(!S||!S.items)return[];const by=new Map(rows.map(r=>[r.id,r])),out=[];for(const id in S.items){const was=S.items[id],r=by.get(id);if(!r)out.push({id,was:was.a,now:0,name:was.n,gone:true});else if(mOf(r.date)!==k)out.push({id,was:was.a,now:0,name:r.client,moved:mOf(r.date)});else if(r2(total(r))!==r2(was.a))out.push({id,was:was.a,now:total(r),name:r.client+" "+dDot(r.date)})}return out}
 
@@ -390,17 +417,22 @@ function students(){const g=new Map();for(const r of sortRows(rows)){if(isAdj(r)
   for(const p of packs){const k=nk(p.client);if(k&&!g.has(k)&&!rows.some(r=>nk(r.client)===k))g.set(k,{k,rows:[],name:p.client,last:""})}return[...g.values()]}
 const matchName=n=>{const S=students(),e=S.find(s=>s.k===nk(n));if(e)return e.name;const c=S.map(s=>[alike(n,s.name),s]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]);return c.length&&(c.length===1||c[0][0]>c[1][0]+.5)?c[0][1].name:""};
 function samePairs(){const S=students(),no=new Set(slip.notSame||[]),out=[];for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const v=alike(S[i].name,S[j].name);if(v>0&&!no.has([S[i].k,S[j].k].sort().join("|")))out.push({v,a:S[i],b:S[j]})}return out.sort((x,y)=>y.v-x.v)}
+/* worth asking about: two words match, or one of the names has a package whose count would be wrong */
+const surePair=p=>p.v>=3||packs.some(x=>[p.a.k,p.b.k].includes(nk(x.client)));
 function renameTo(keys,name){const K=new Set(keys),to=nk(name);rows=rows.map(r=>K.has(nk(r.client))&&!isAdj(r)?{...r,client:name}:r);packs=packs.map(p=>K.has(nk(p.client))?{...p,client:name}:p);
   let v={...(X.stu[to]||{})};for(const k of K){if(k===to)continue;v={...(X.stu[k]||{}),...v};delete X.stu[k]}if(Object.keys(v).length)X.stu[to]=v}
-/* a package counts the student's sessions from its start date until that student's next package starts */
-function packCalc(){const byRow=new Map(),byPack=new Map(),g={};packs.forEach(p=>(g[nk(p.client)]??=[]).push(p));const rs=sortRows(rows).filter(r=>!isAdj(r));
-  Object.entries(g).forEach(([k,ps])=>{ps.sort((a,b)=>a.from.localeCompare(b.from));const mine=rs.filter(r=>nk(r.client)===k);
-    ps.forEach((p,i)=>{const end=ps[i+1]?ps[i+1].from:null,ss=mine.filter(r=>r.date>=p.from&&(!end||r.date<end)),u0=Number(p.used0)||0,size=Number(p.size)||0;
-      ss.forEach((r,j)=>byRow.set(r.id,{n:u0+j+1,size}));const used=u0+ss.length;byPack.set(p.id,{used,left:size-used,last:ss.length?ss[ss.length-1].date:null,ss,latest:i===ps.length-1})})});
-  return{byRow,byPack}}
+/* p.to = closed on that day: what was left in it is gone.
+   Packages are used up in order: a lesson goes to the oldest one that has started and still has room, then to the next. Trials never count. */
+const counts=r=>!isAdj(r)&&r.type!=="Trial";
+function packCalc(P=packs){const byRow=new Map(),byPack=new Map(),byStu=new Map(),g={};P.forEach(p=>(g[nk(p.client)]??=[]).push(p));const rs=sortRows(rows).filter(counts);
+  Object.entries(g).forEach(([k,ps])=>{ps.sort((a,b)=>a.from.localeCompare(b.from));const S=ps.map(p=>({p,size:+p.size||0,used:+p.used0||0,ss:[]}));
+    for(const r of rs){if(nk(r.client)!==k)continue;const c=S.filter(x=>r.date>=x.p.from&&(!x.p.to||r.date<=x.p.to));if(!c.length)continue;const x=c.find(x=>x.used<x.size)||c[c.length-1];x.used++;x.ss.push(r);byRow.set(r.id,{n:x.used,size:x.size,more:x!==S[S.length-1]})}
+    S.forEach(x=>byPack.set(x.p.id,{used:x.used,left:x.p.to?0:x.size-x.used,ss:x.ss}));const op=S.filter(x=>!x.p.to),room=op.filter(x=>x.used<x.size),cur=room[0]||op[op.length-1]||S[S.length-1];
+    /* left = every lesson still paid for, across all the student's packages; below zero: lessons taken without one */
+    byStu.set(k,{cur:cur.p,used:cur.used,size:cur.size,left:room.length?room.reduce((a,x)=>a+x.size-x.used,0):cur.p.to?0:cur.size-cur.used,next:room.slice(1).map(x=>x.p),last:S.flatMap(x=>x.ss).map(r=>r.date).sort().pop()||""})});
+  return{byRow,byPack,byStu}}
 const packsOf=c=>packs.filter(p=>nk(p.client)===nk(c)).sort((a,b)=>a.from.localeCompare(b.from));
-const curPack=c=>packsOf(c).pop();
-const ltTag=x=>{if(!x)return"";const l=x.size-x.n;return l>0?`<span class="lt">${x.n}/${x.size} · ${l} left</span>`:l===0?`<span class="lt z">${x.n}/${x.size} · last lesson</span>`:`<span class="lt x">${-l} over package</span>`};
+const ltTag=x=>{if(!x)return"";const l=x.size-x.n;return l>0?`<span class="lt">${x.n}/${x.size} · ${l} left</span>`:l===0?`<span class="lt${x.more?"":" z"}">${x.n}/${x.size} · ${x.more?"package done":"last lesson"}</span>`:`<span class="lt x">${-l} over package</span>`};
 const leftTxt=l=>l>0?l+" left":l===0?"Finished":(-l)+" over",leftCls=l=>l>1?"":l>=0?" z":" x";
 
 /* ============ checks before sending ============ */
@@ -437,7 +469,7 @@ let tab="claim",mk=thisM(),filter="",stuQ="",stuSort="recent",yr="",chPick="";
 const stack=[],dirty=new Set(),lastF={},GUARD=["formSheet","bankSheet","stuForm","pkFormSheet","ratesSheet"];let navWait=false;
 function shade(){const top=stack[stack.length-1];for(const e of [$("wrap"),$("nav"),$("add")])e.inert=!!top;document.querySelectorAll(".sheet").forEach(s=>{s.inert=s.id!==top;s.style.zIndex=9+Math.max(stack.indexOf(s.id),0)});document.body.style.overflow=top?"hidden":""}
 function openS(id){const s=$(id);$("toast").classList.remove("show");dirty.delete(id);if(!stack.includes(id)){lastF[id]=document.activeElement;stack.push(id)}s.classList.add("open");shade();const h=s.querySelector("h2");if(h&&!s.contains(document.activeElement))h.focus({preventScroll:true});s.querySelector(".panel").scrollTop=0;navSync()}
-function closeS(id){const i=stack.indexOf(id);if(i<0)return;stack.splice(i,1);dirty.delete(id);$(id).classList.remove("open");shade();const f=lastF[id];if(f&&f.isConnected)f.focus({preventScroll:true});navSync();if(lateDraw){lateDraw=false;render()}}
+function closeS(id){const i=stack.indexOf(id);if(i<0)return;stack.splice(i,1);dirty.delete(id);if(id==="sentSheet"){sent=null;localStorage.removeItem(ASK)}if(id==="formSheet"){always=null;localStorage.removeItem(DRAFT)}$(id).classList.remove("open");shade();const f=lastF[id];if(f&&f.isConnected)f.focus({preventScroll:true});navSync();if(lateDraw){lateDraw=false;render()}}
 const mayLeave=id=>!dirty.has(id)||confirm("Leave without saving? What you typed will be lost.");
 const leave=id=>{if(mayLeave(id))closeS(id)};
 const depth=()=>stack.length+(tab==="claim"?0:1);
@@ -469,11 +501,11 @@ function vClaim(){/* once a bank-in is recorded, what is still to come counts as
    <div class="tiles">${tile("Pending",M.pend)}${tile("Claimed",wait)}${tile("Paid",r2(M.claimed+M.paid-wait))}</div></header>`;
   h+=stepCard(M);if(mk===thisM()){const t=todos();if(t.length)h+=`<div class="card" id="todos">${t.join("")}</div>`}
   if(filter)h+=`<div class="pad" style="margin-top:12px"><button type="button" class="chip on" data-f="${esc(filter)}">Only ${filter==="Pending"?"to claim":filter.toLowerCase()} ✕</button></div>`;
-  if(!shown.length)return h+`<div class="card empty">${m.length?"Nothing here this month.":mk>thisM()?"This month has not started.":"No sessions yet.<br>Tap <b>+ Add session</b> after each lesson."}</div>`;
+  if(!shown.length)return h+`<div class="card empty">${m.length?filter==="Claimed"&&wait?`${rm(wait)} is still to come, but no single session is marked unpaid.`:"Nothing here this month.":mk>thisM()?"This month has not started.":"No sessions yet.<br>Tap <b>+ Add session</b> after each lesson."}</div>`;
   const PC=packCalc(),wk={};shown.forEach(r=>(wk[weekLabel(r.date)]??=[]).push(r));
   return h+Object.keys(wk).sort((a,b)=>b-a).map(w=>`<section class="card"><div class="wk"><h2>Week ${w}</h2><span class="meta">${lessons(wk[w]).length} · ${rm(sum(wk[w]))}</span></div>${wk[w].slice().reverse().map(r=>rowHtml(r,PC)).join("")}</section>`).join("")}
 function metaOf(r){if(isAdj(r))return[r.type===ADJ?"Adjustment":"Month total",r.notes].filter(Boolean).map(esc).join(" · ");return[fmtTime(r.time),r.hrs?r.hrs+"hr":"",r.type,r.no?"#"+r.no:"",Number(r.extra)?"+"+rm(r.extra)+" extra":"",r.pax?r.pax+" pax":"",r.coaches>1?"÷"+r.coaches+" coaches":"",r.notes].filter(Boolean).map(esc).join(" · ")}
-function rowHtml(r,PC,full){const d=parse(r.date),s=st(r);return `<div class="row"><button type="button" class="o" data-row="${esc(r.id)}" aria-label="Edit ${esc(r.client)}, ${dFmt(r.date)}"></button><div class="d"><b>${pad(d.getDate())}</b><i>${full?MONTHS[d.getMonth()].slice(0,3):DAYS[d.getDay()]}</i></div><div><div class="who">${esc(r.client)}</div><div class="meta">${PC?ltTag(PC.byRow.get(r.id)):""}${metaOf(r)}</div></div><div class="amt"><b>${s==="No claim"?"–":rm(total(r))}</b>${s==="No claim"?'<span class="pill No">No claim</span>':`<button type="button" class="pill ${esc(s)}" data-cycle="${esc(r.id)}" aria-label="${esc(r.client)} is ${esc(s)}. Tap to change">${esc(s)}</button>`}</div></div>`}
+function rowHtml(r,PC,full){const d=parse(r.date),s=st(r);return `<div class="row"><button type="button" class="o" data-row="${esc(r.id)}" aria-label="Edit ${esc(r.client)}, ${dFmt(r.date)}"></button><div class="d"><b>${pad(d.getDate())}</b><i>${full?MONTHS[d.getMonth()].slice(0,3):DAYS[d.getDay()]}</i></div><div><div class="who">${esc(r.client)}</div><div class="meta">${PC?ltTag(PC.byRow.get(r.id)):""}${metaOf(r)}</div></div><div class="amt"><b>${s==="No claim"?"–":rm(total(r))}</b>${s==="No claim"?'<span class="pill No">No claim</span>':`<button type="button" class="pill ${esc(s)}" data-cycle="${esc(r.id)}" aria-label="${esc(r.client)} is ${esc(s)}. Change">${esc(s)}</button>`}</div></div>`}
 
 /* the one next thing to do for the month on screen */
 function stepCard(M){const due=dueOf(mk),pay=payOf(mk),t=today(),days=Math.round((parse(due)-parse(t))/864e5),D=drift(mk);
@@ -481,30 +513,35 @@ function stepCard(M){const due=dueOf(mk),pay=payOf(mk),t=today(),days=Math.round
   const box=(c,h,p,b)=>`<section class="card step ${c}" id="step"><h2>${h}</h2><p>${p}</p>${b?`<div class="bs">${b}</div>`:""}${dr}</section>`;
   const B=(d,l,alt)=>`<button type="button" class="btn${alt?" alt":""}" data-do="${d}">${l}</button>`;
   if(!M.m.length)return mk===t.slice(0,7)?box("","Claim due "+dFmt(due),"Paid "+dFmt(pay)+". Add sessions as you coach, or bring them in from your bookings.",B("check","Check bookings",1)):"";
+  const chk=mk>=addM(thisM(),-1)?B("check","Check bookings",1):"";let out="";
   if(M.nPend){const early=days>3,h=days<0?`${pl(M.nPend,"session")} not claimed yet`:days===0?"Claim is due today":`Claim due ${dFmt(due)}`;
-    const p=`${days<0?"It was due "+dFmt(due)+". ":days>0?pl(days,"day")+" left. ":""}${pl(M.nPend,"session")} to send, ${rm(M.pend)}.`;return box(days<0?"late":"",h,p,(early?B("check","Check bookings",1)+B("submit","Submit claim"):B("submit","Submit claim")+B("check","Check bookings",1)))}
-  if(!M.pays.length&&M.claimed){const late=t>pay;return box(late?"late":"",late?`Did ${mName(mk)}'s money come in?`:`Claim sent, ${rm(M.claimed)}`,late?`${rm(M.claimed)} was due on ${dFmt(pay)}.`:`Payday is ${dFmt(pay)}.`,B("bank","Record bank-in",!late)+B("submit","See claim",1))}
-  if(M.pays.length&&M.owe>0)return box("late",`${rm(M.owe)} still to come`,`You received ${rm(M.got)} of ${rm(M.want)}.`,B("ask","Ask the academy")+B("bank","Record bank-in",1)+B("adjust","Close as adjustment",1));
-  if(M.pays.length&&M.owe<0)return box("",`${rm(-M.owe)} more than your claim`,`You received ${rm(M.got)}, the claim comes to ${rm(M.want)}. Is a session missing?`,B("check","Check bookings",1)+B("adjust","Add as adjustment",1)+B("settle","It's fine",1));
-  const lp=M.pays[M.pays.length-1];return box("ok","All paid",M.pays.length?`${rm(M.got)} received, last on ${dFmt(lp.date)}.`:`${rm(M.paid)} for ${mName(mk)}.`,B("slip","Payslip",1)+B("submit","See claim",1)+B("bank",M.pays.length?"Bank-ins":"Record bank-in",1))}
+    const p=`${days<0?"It was due "+dFmt(due)+". ":days>0?pl(days,"day")+" left. ":""}${pl(M.nPend,"session")} to send, ${rm(M.pend)}.`;out=box(days<0?"late":"",h,p,early?B("check","Check bookings",1)+B("submit","Submit claim"):B("submit","Submit claim")+B("check","Check bookings",1));
+    if(!M.pays.length&&(!M.claimed||t<addM(mk,1)+"-01"))return out}
+  /* the money side: also shown while a late lesson is waiting to be claimed */
+  const bx=(c,h,p,b)=>out?`${out}<section class="card step ${c}" id="step2"><h2>${h}</h2><p>${p}</p><div class="bs">${b}</div></section>`:box(c,h,p,b);
+  if(!M.pays.length&&M.claimed){const late=t>pay,now=t===pay,cut=M.owe<M.claimed?` ${rm(M.claimed)} before deductions.`:"";return bx(late?"late":"",late?`Did ${mName(mk)}'s money come in?`:now?`Payday: ${rm(M.owe)} due today`:`Claim sent, ${rm(M.owe)} to come`,(late?`${rm(M.owe)} was due on ${dFmt(pay)}.`:now?"Check your bank, then record it.":`Payday is ${dFmt(pay)}.`)+cut,B("bank","Record bank-in",!late&&!now)+(out?"":B("submit","See claim",1)+(late||now?"":chk)))}
+  if(M.owe>0)return bx("late",`${rm(M.owe)} still to come`,`You received ${rm(M.got)} of ${rm(M.want)}.`,B("ask","Ask the academy")+B("bank","Record bank-in",1)+B("adjust","Close as adjustment",1));
+  if(M.pays.length&&M.owe<0){const tw=M.pays.find((p,i)=>M.pays.some((q,j)=>j<i&&r2(q.amt)===r2(p.amt)&&Math.abs(parse(q.date)-parse(p.date))<=3*864e5));
+    return tw?bx("",`Is ${rm(tw.amt)} in twice?`,`The same amount was recorded two times, so you are ${rm(-M.owe)} over your claim. Remove one if it was a single payment.`,B("bank","See bank-ins")+B("settle","Both are right",1)):bx("",`${rm(-M.owe)} more than your claim`,`You received ${rm(M.got)}, the claim comes to ${rm(M.want)}. Is a session missing?`,B("check","Check bookings",1)+B("adjust","Add as adjustment",1)+B("settle","It's fine",1))}
+  const lp=M.pays[M.pays.length-1];return bx("ok",out?"Rest of the claim is paid":"All paid",M.pays.length?`${rm(M.got)} received, last on ${dFmt(lp.date)}.`:`${rm(M.paid)} for ${mName(mk)}.`,B("slip","Payslip",1)+(out?"":B("submit","See claim",1))+B("bank",M.pays.length?"Bank-ins":"Record bank-in",1)+(out||mk<thisM()?"":chk))}
 function todos(){const out=[],t=today(),li=(a,red,h)=>`<button type="button" class="todo" ${a}><i class="${red?"r":""}"></i><span>${h}</span></button>`;
   for(const k of [...new Set(rows.map(r=>mOf(r.date)))].filter(k=>k<thisM()).sort().reverse()){const M=money(k);
     if(M.nPend)out.push(li(`data-goto="${k}"`,1,`<b>${mName(k)}</b>: ${pl(M.nPend,"session")} never claimed, ${rm(M.pend)}`));
-    if(M.owe>0&&t>payOf(k))out.push(li(`data-goto="${k}"`,1,`<b>${mName(k)}</b>: ${rm(M.owe)} not paid yet`))}
-  const PC=packCalc(),low=packs.filter(p=>{const s=PC.byPack.get(p.id);return s.latest&&s.left<=1&&s.last&&s.last>=addD(t,-45)});
-  if(low.length===1)out.push(li(`data-stu="${esc(nk(low[0].client))}"`,0,`<b>${esc(low[0].client)}</b>: package ${PC.byPack.get(low[0].id).left===1?"has 1 lesson left":"is finished"}`));
+    if(M.owe>0){const p=payOf(k);out.push(li(`data-goto="${k}"`,t>p,`<b>${mName(k)}</b>: ${rm(M.owe)} ${t>p?"not paid yet":t===p?"due today. Did it come in?":"to come, payday "+dFmt(p)}`))}}
+  const PC=packCalc(),low=[...PC.byStu.values()].filter(s=>s.left<=1&&s.last>=addD(t,-45));
+  if(low.length===1)out.push(li(`data-stu="${esc(nk(low[0].cur.client))}"`,0,`<b>${esc(low[0].cur.client)}</b>: package ${low[0].left===1?"has 1 lesson left":"is finished"}`));
   else if(low.length)out.push(li('data-tab2="students"',0,`${low.length} packages finished or on the last lesson`));
   return out.slice(0,5)}
 
-function vStudents(){const PC=packCalc(),S=students(),q=nk(stuQ),pairs=q?[]:samePairs(),soon=addD(today(),-45);S.forEach(s=>{const p=curPack(s.name);s.p=p;s.left=p?PC.byPack.get(p.id).left:null});
+function vStudents(){const PC=packCalc(),S=students(),q=nk(stuQ),pairs=q?[]:samePairs(),sure=pairs.filter(surePair),soon=addD(today(),-45);S.forEach(s=>{s.p=PC.byStu.get(s.k);s.left=s.p?s.p.left:null});
   const L=S.filter(s=>!q||s.k.includes(q)).sort((a,b)=>stuSort==="az"?a.name.localeCompare(b.name):stuSort==="low"?((a.left==null)-(b.left==null)||a.left-b.left||b.last.localeCompare(a.last)):b.last.localeCompare(a.last)||a.name.localeCompare(b.name));
-  return `<header class="head">${topBar()}<h1 class="t">Students</h1><p style="margin:2px 0 0;font-size:14px;opacity:.9">${S.filter(s=>s.last>=soon).length} coached in the last 45 days · ${packs.length?pl(packs.filter(p=>{const x=PC.byPack.get(p.id);return x.latest&&x.left>0}).length,"open package"):"no packages yet"}</p></header>
-  <div class="pad" style="margin-top:14px"><input id="stQ" type="search" placeholder="Search students" aria-label="Search students" value="${esc(stuQ)}" style="background:var(--card);margin:0"><div class="chips">${[["recent","Recent"],["low","Lessons left"],["az","A–Z"]].map(([k,l])=>`<button type="button" class="chip${stuSort===k?" on":""}" data-ss="${k}" aria-pressed="${stuSort===k}">${l}</button>`).join("")}<button type="button" class="chip" data-do="pack">+ Package</button></div></div>
-  ${pairs.length&&!q?`<div class="card" style="margin-top:8px"><button type="button" class="todo" data-do="pairs"><i></i><span><b>Same person, different spelling?</b> ${pl(pairs.length,"pair")} to check, so lessons left count right</span></button></div>`:""}
-  <section class="card">${L.length?L.map(s=>{const x=s.p&&PC.byPack.get(s.p.id);return `<button type="button" class="st" data-stu="${esc(s.k)}"><span class="who">${esc(s.name)}</span><span class="left${x?leftCls(x.left):""}">${x?leftTxt(x.left):""}</span><span class="meta" style="grid-column:1/-1">${s.rows.length?`${pl(s.rows.length,"session")} · last ${dLong(s.last)}`:"No sessions yet"}${x?` · ${x.used} of ${s.p.size} used`:""}</span>${x?`<span class="pkbar"><i style="width:${Math.min(100,Math.round(x.used/s.p.size*100))}%"></i></span>`:""}</button>`}).join(""):`<div class="empty">${q?"No student with that name.":"Students show up here after their first session."}</div>`}</section>`}
+  return `<header class="head">${topBar()}<h1 class="t">Students</h1><p style="margin:2px 0 0;font-size:14px;opacity:.9">${S.filter(s=>s.last>=soon).length} coached in the last 45 days · ${packs.length?pl([...PC.byStu.values()].filter(x=>x.left>0).length,"open package"):"no packages yet"}</p></header>
+  <div class="pad" style="margin-top:14px"><input id="stQ" type="search" placeholder="Search students" aria-label="Search students" value="${esc(stuQ)}" style="background:var(--card);margin:0"><div class="chips">${[["recent","Recent"],["low","Lessons left"],["az","A–Z"]].map(([k,l])=>`<button type="button" class="chip${stuSort===k?" on":""}" data-ss="${k}" aria-pressed="${stuSort===k}">${l}</button>`).join("")}<button type="button" class="chip" data-do="pack">+ Package</button>${pairs.length&&!sure.length?`<button type="button" class="chip" data-do="pairs">Same person?</button>`:""}</div></div>
+  ${sure.length?`<div class="card" style="margin-top:8px"><button type="button" class="todo" data-do="pairs"><i></i><span><b>Same person, different spelling?</b> ${pl(sure.length,"pair")} to check, so lessons left count right</span></button></div>`:""}
+  <section class="card">${L.length?L.map(s=>{const x=s.p;return `<button type="button" class="st" data-stu="${esc(s.k)}"><span class="who">${esc(s.name)}</span><span class="left${x?leftCls(x.left):""}">${x?leftTxt(x.left):""}</span><span class="meta" style="grid-column:1/-1">${s.rows.length?`${pl(s.rows.length,"session")} · last ${dLong(s.last)}`:"No sessions yet"}${x?` · ${x.used} of ${x.size} used`:""}</span>${x?`<span class="pkbar"><i style="width:${Math.min(100,Math.round(x.used/x.size*100))}%"></i></span>`:""}</button>`}).join(""):`<div class="empty">${q?"No student with that name.":"Students show up here after their first session."}</div>`}</section>`}
 
 const years=()=>[...new Set([...rows.map(r=>r.date.slice(0,4)),today().slice(0,4)])].sort();
-function yearData(y){return MONTHS.map((n,i)=>{const k=`${y}-${pad(i+1)}`,M=money(k),open=Math.min(Math.max(0,M.all),r2(M.pend+Math.max(0,M.owe)));return{...M,k,n,cnt:M.n,open,done:r2(M.all-open)}})}
+function yearData(y){return MONTHS.map((n,i)=>{const k=`${y}-${pad(i+1)}`,M=money(k),open=Math.min(Math.max(0,M.all),r2(M.pend+(M.pays.length?Math.max(0,M.owe):M.claimed)));return{...M,k,n,cnt:M.n,open,done:r2(M.all-open)}})}
 function vMoney(){const y=yr||mk.slice(0,4),D=yearData(y),T=r2(D.reduce((a,x)=>a+x.all,0)),act0=D.filter(x=>x.all),owed=r2([...new Set(rows.map(r=>mOf(r.date)))].reduce((a,k)=>{const M=money(k);return a+(M.owe>0?M.owe:0)},0)),pend=r2(sum(rows,r=>st(r)==="Pending"));
   const yr0=rows.filter(r=>r.date.startsWith(y)),by={},ppl={};yr0.forEach(r=>{const t=isAdj(r)?"Adjustments and month totals":r.type;by[t]=(by[t]||0)+total(r);if(!isAdj(r)&&!isPaxType(r.type)){const k=nk(r.client),o=(ppl[k]??={a:0});o.a+=total(r);o.n=r.client}});
   const bars=(E)=>{const mx=Math.max(...E.map(e=>Math.abs(e[1])),1);return `<div class="bars">${E.map(([n,v])=>`<div><p><span class="who">${esc(n)}</span><b>${rm(v)}</b></p><div class="pkbar"><i style="width:${Math.max(0,Math.round(v/mx*100))}%"></i></div></div>`).join("")}</div>`};
@@ -513,7 +550,7 @@ function vMoney(){const y=yr||mk.slice(0,4),D=yearData(y),T=r2(D.reduce((a,x)=>a
   <section class="card in"><div class="kpi"><div><span>Academy owes you</span><b id="owed">${rm(owed)}</b></div><div><span>Not claimed yet</span><b>${rm(pend)}</b></div>${h?`<div><span>Hours coached</span><b>${h}</b></div><div><span>Per hour</span><b>${rm(Math.round(sum(real.filter(r=>r.hrs))/h))}</b></div>`:""}</div></section>
   ${T?`<section class="card in"><h2>Month by month</h2>${chart(D)}<div id="chT" class="meta" role="status">${chTxt(D)}</div>
    <table class="t" style="margin-top:6px"><thead><tr><th>Month</th><th>Sessions</th><th>Earned</th><th>Bank-in</th><th>Still open</th></tr></thead><tbody>${D.filter(x=>x.m.length).map(x=>`<tr><td><button type="button" data-goto="${x.k}">${x.n.slice(0,3)}</button></td><td>${x.cnt}</td><td>${f2(x.all).replace(/\.00$/,"")}</td><td class="${x.pays.length?"":"z"}">${x.pays.length?f2(x.got).replace(/\.00$/,""):"–"}</td><td class="${x.open?"":"z"}">${x.open?f2(x.open).replace(/\.00$/,""):"✓"}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td>${lessons(yr0).length}</td><td>${f2(T).replace(/\.00$/,"")}</td><td>${D.some(x=>x.pays.length)?f2(D.reduce((a,x)=>a+x.got,0)).replace(/\.00$/,""):"–"}</td><td>${f2(D.reduce((a,x)=>a+x.open,0)).replace(/\.00$/,"")}</td></tr></tbody></table></section>`:""}
-  <section class="card in"><h2>Papers</h2><div class="bs"><button type="button" class="btn alt" data-do="slip">Payslip, ${mName(mk).slice(0,3)}</button><button type="button" class="btn alt" data-do="epf">EPF ${y}</button><button type="button" class="btn alt" data-do="csvy">Excel file ${y}</button></div></section>
+  <section class="card in"><h2>Papers</h2><div class="bs"><button type="button" class="btn alt" data-do="slip">Payslip, ${mName(slFor()).slice(0,3)}</button><button type="button" class="btn alt" data-do="epf">EPF ${y}</button><button type="button" class="btn alt" data-do="csvy">Excel file ${y}</button></div></section>
   ${E1.length?`<section class="card in"><h2>By lesson type</h2>${bars(E1)}</section>`:""}${E2.length?`<section class="card in"><h2>Top students</h2>${bars(E2)}</section>`:""}`}
 function chart(D){const W=340,H=170,b=22,t=14,mx=Math.max(...D.map(x=>x.all),1),stp=[500,1000,2000,2500,5000,10000,20000,50000].find(s=>mx/s<=4)||mx/3,top=Math.ceil(mx/stp)*stp,Y=v=>t+(H-b-t)*(1-v/top),cw=(W-34)/12;let g="";
   for(let v=0;v<=top;v+=stp)g+=`<line x1="34" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="29" y="${Y(v)+4}" text-anchor="end">${v>=1000?v/1000+"k":v}</text>`;
@@ -532,119 +569,185 @@ function vMore(){const c=sets.slice().sort((a,b)=>a.from.localeCompare(b.from)).
   <details class="card" id="mBack"><summary>Backup</summary><div class="bd"><p class="meta" style="margin:0" id="bkInfo">${rows.length} records and ${pl(packs.length,"package")} on this phone. ${bk?`Last backup ${dLong(iso(bk))}.`:"No backup saved yet."}</p><div class="bs"><button type="button" class="btn" data-do="bksave">Save backup file</button><button type="button" class="btn alt" data-do="bkcopy">Copy as text</button></div>
     <h3 style="margin:16px 0 4px;font-size:17px">Restore</h3><p class="meta" style="margin:0">Replaces everything in this app with the file. A copy of what is here now is kept first.</p><input type="file" id="bkFile" accept=".json,application/json" class="hide"><div class="bs"><button type="button" class="btn alt" data-do="bkpick">Choose backup file</button></div>
     <h3 style="margin:16px 0 0;font-size:17px">Automatic copies</h3><p class="meta" style="margin:0">One for each day you use the app, kept on this phone only.</p>${safeList().map((c,i)=>`<div class="li"><span>${esc(c.why||dLong(c.d))}<small>${esc(c.why?dLong(c.d)+", ":"")}${c.n} records</small></span><button type="button" class="sm" data-safe="${i}">Go back to this</button></div>`).join("")||'<p class="meta">None yet.</p>'}</div></details>
-  <p class="meta pad" style="text-align:center;margin-top:18px">Riise Claim 5.0. Your records stay on this phone${SY.ses?" and in your own account":""}.</p>`}
+  <p class="meta pad" style="text-align:center;margin-top:18px">Riise Claim 5.1. Your records stay on this phone${SY.ses?" and in your own account":""}.</p>`}
 
 /* ============ session form ============ */
-let ed=null,feeTouched=false;
+let ed=null,feeTouched=false,own=new Set(),done="",always=null;/* own = fields the coach set by hand; done = the name text already dealt with; always = a fee to keep for this student once saved */
+const DRAFT="miyClaimsDraft";
 const fv=()=>({client:$("fClient").value.trim(),date:$("fDate").value,time:$("fTime").value,type:$("fType").value,hrs:$("fHrs").value,pax:$("fPax").value,coaches:isGroup($("fType").value)?+$("fCoach").value||1:1});
 const nextNo=date=>numbered(mOf(date)).reduce((a,r)=>Math.max(a,+r.no||0),0)+1;
 const datalist=()=>{$("clients").innerHTML=[...new Map(rows.filter(r=>!isAdj(r)).map(r=>[nk(r.client),r.client])).values()].sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}">`).join("")};
-function openForm(r,pre){ed=r?r.id:null;lastWho=r?nk(r.client):"";feeTouched=!!r;const adj=r&&isAdj(r)||pre&&pre.type===ADJ,d0=mk===thisM()?today():mk<thisM()?dueOf(mk).slice(0,8)+"01":mk+"-01";
+function openForm(r,pre,keepNote){ed=r?r.id:null;lastWho=r?nk(r.client):"";feeTouched=!!r;own=new Set();always=null;$("fDone").classList.toggle("hide",!keepNote);if(keepNote)$("fDoneT").textContent=keepNote;const adj=r&&isAdj(r)||pre&&pre.type===ADJ,d0=mk===thisM()?today():mk<thisM()?dueOf(mk).slice(0,8)+"01":mk+"-01";
   const v=r||{date:d0,time:"",client:"",type:"Private Range",hrs:defHrs("Private Range",d0),no:nextNo((pre&&pre.date)||d0),fee:"",extra:"",status:"Pending",notes:"",...pre};
   $("fTitle").textContent=adj?(r?"Edit adjustment":"New adjustment"):r?"Edit session":"New session";$("fDel").classList.toggle("hide",!r);$("fAgain").classList.toggle("hide",!!r||!!adj);
   $("fType").innerHTML=[...TYPES,...(adj?[ADJ]:[]),...(v.type&&!TYPES.includes(v.type)&&v.type!==ADJ?[v.type]:[])].map(t=>`<option>${esc(t)}</option>`).join("");
   $("fClient").value=v.client;$("fDate").value=v.date;$("fTime").value=v.time||"";$("fType").value=v.type;$("fHrs").value=v.hrs??"";$("fPax").value=v.pax??"";$("fCoach").value=String(v.coaches||1);$("fExtra").value=+v.extra?v.extra:"";$("fNo").value=v.no??"";$("fStatus").value=v.status;$("fNotes").value=v.notes||"";$("fNoc").checked=!!r&&noClaim(r);$("fFee").value=v.fee===""?"":r2(v.fee);$("fMore").open=!!(+v.extra);
   $("fFee").min=adj?"":"0";$("fClientL").textContent=adj?"What for":"Student";$("form").dataset.adj=adj?"1":"";
-  if(!r){const rec=students().filter(s=>s.rows.length).sort((a,b)=>b.last.localeCompare(a.last)).slice(0,10);$("fWho").innerHTML=rec.map(s=>`<button type="button" class="chip" data-w="${esc(s.name)}">${esc(s.name)}</button>`).join("")+`<button type="button" class="chip" data-g="Group – Adult">Adult group</button><button type="button" class="chip" data-g="Group – Junior">Junior group</button>`}
-  $("fWho").classList.toggle("hide",!!r||!!adj);datalist();if(!r&&!adj&&v.client)fromLast();formUI();if(!r&&v.fee==="")setFee();openS("formSheet")}
+  if(!r){const rec=students().filter(s=>s.rows.length).sort((a,b)=>b.last.localeCompare(a.last)).slice(0,5);$("fWho").innerHTML=rec.map(s=>`<button type="button" class="chip" data-w="${esc(s.name)}">${esc(s.name)}</button>`).join("")+`<button type="button" class="chip" data-g="Group – Adult">Adult group</button><button type="button" class="chip" data-g="Group – Junior">Junior group</button>`}
+  $("fWho").classList.toggle("hide",!!r||!!adj);$("fWho").classList.add("wrapc");datalist();if(!r&&!adj&&v.client)fromLast();done=$("fClient").value;formUI();if(!r&&v.fee==="")setFee();base0=r?clean({...r,id:undefined}):null;openS("formSheet")}
 function formUI(){const adj=!!$("form").dataset.adj,v=fv(),t=v.type,noc=$("fNoc").checked;for(const id of ["wTime","wHrs","wNoc"])$(id).classList.toggle("hide",adj);
   $("paxWrap").classList.toggle("hide",!isPaxType(t));$("coachWrap").classList.toggle("hide",!isGroup(t));$("fFee").disabled=noc;$("fFeeL").textContent=adj?"Amount (RM), minus if they paid less":"Your fee (RM)";
   $("fDays").classList.toggle("hide",!!ed);$("fDays").innerHTML=[["Today",0],["Yesterday",-1],["2 days ago",-2]].map(([l,n])=>{const d=addD(today(),n);return `<button type="button" class="chip${v.date===d?" on":""}" data-day="${d}">${l}</button>`}).join("");
   const c=calc(v),fee=numN($("fFee").value),ch=[];$("feeWork").textContent=adj||noc?"":[c.own?`${v.client}'s own fee`:"",c.work||(isPaxType(t)&&paxRule(v.date).rm?`RM${paxRule(v.date).rm} extra for each pax above ${paxRule(v.date).over}`:"")].filter(Boolean).join(" · ");
   if(!adj&&!noc){if(fee!==null&&fee!==c.fee)ch.push(`<button type="button" class="chip" data-uf="${c.fee}">Use usual fee ${rm(c.fee)}</button>`);
-    if(v.client&&isOwn(t)&&!c.own&&+v.hrs>0){const l=sortRows(rows.filter(r=>r.id!==ed&&nk(r.client)===nk(v.client)&&r.type===t&&!noClaim(r)&&r.hrs&&r.date<=v.date&&setFor(r.date)===setFor(v.date))).pop();const lf=l&&r2(l.fee/l.hrs*v.hrs);if(l&&lf!==c.fee&&lf!==fee)ch.push(`<button type="button" class="chip" data-uf="${lf}">Same as last time ${rm(lf)}</button>`);
-      if(fee&&fee!==c.fee&&rateFor(t,v.date)[1])ch.push(`<button type="button" class="chip" data-always="${r2(fee/v.hrs)}">Always ${rm(fee/v.hrs)}/hr for ${esc(v.client)}</button>`)}}
+    if(v.client&&isOwn(t)&&(!c.own||always)&&+v.hrs>0){const l=sortRows(rows.filter(r=>r.id!==ed&&nk(r.client)===nk(v.client)&&r.type===t&&!noClaim(r)&&r.hrs&&r.date<=v.date&&setFor(r.date)===setFor(v.date))).pop();const lf=l&&r2(l.fee/l.hrs*v.hrs);if(l&&lf!==c.fee&&lf!==fee)ch.push(`<button type="button" class="chip" data-uf="${lf}">Same as last time ${rm(lf)}</button>`);
+      if(always&&always.k===nk(v.client))ch.push(`<button type="button" class="chip on" data-noalways="1">Always ${rm(always.rate)}/hr for ${esc(v.client)} ✓</button>`);else if(fee&&fee!==c.fee&&rateFor(t,v.date)[1])ch.push(`<button type="button" class="chip" data-always="${r2(fee/v.hrs)}">Always ${rm(fee/v.hrs)}/hr for ${esc(v.client)}</button>`)}}
   $("feeChips").innerHTML=ch.join("");$("feeChips").classList.toggle("hide",!ch.length);
-  const p=v.client&&curPack(v.client),PC=p&&packCalc();let n="";if(p&&!adj){if(ed){const x=PC.byRow.get(ed);if(x)n=`Package lesson ${x.n} of ${x.size}, ${Math.max(0,x.size-x.n)} left after it`}else if(v.date>=p.from){const l=PC.byPack.get(p.id).left;n=l>0?`Package: ${l} left, ${l-1} after this one`:"Package is used up. Add a new one under Students."}}
+  const PC=v.client&&packsOf(v.client).length&&packCalc(),p=PC&&PC.byStu.get(nk(v.client));let n="";if(p&&!adj){if(ed){const x=PC.byRow.get(ed);if(x)n=`Package lesson ${x.n} of ${x.size}`}else if(t==="Trial")n="A trial does not use up the package";else if(v.date>=packsOf(v.client)[0].from)n=p.left>0?`Package: ${p.left} left, ${p.left-1} after this one`:"Package is used up. Add a new one under Students."}
   else if(!adj&&!ed&&v.client&&!isPaxType(t)&&!students().some(s=>s.k===nk(v.client))){const s=matchName(v.client);if(s){$("pkNote").innerHTML=`New name. Did you mean <button type="button" class="sm" data-w="${esc(s)}" style="min-height:36px">${esc(s)}</button>?`;return}}
   $("pkNote").textContent=n}
 function setFee(){if($("form").dataset.adj)return;if($("fNoc").checked)$("fFee").value=0;else $("fFee").value=calc(fv()).fee;feeTouched=false}
+/* fill the fee in again unless the coach typed one */
+const reFee=()=>{if(!feeTouched)setFee()};
 /* a known student: same type and length as last time */
 let lastWho="";
-function fromLast(){const k=nk($("fClient").value);if(k===lastWho)return;lastWho=k;const p=sortRows(rows).filter(r=>nk(r.client)===k&&!isAdj(r)).pop();if(p){if(TYPES.includes(p.type)&&p.type!=="Trial")$("fType").value=p.type;else if(p.type==="Trial")$("fType").value="Private Range";$("fHrs").value=$("fType").value===p.type&&p.hrs?p.hrs:defHrs($("fType").value,$("fDate").value||today());$("fPax").value=p.pax??"";$("fCoach").value=String(p.coaches||1)}}
+function fromLast(){const k=nk($("fClient").value);if(k===lastWho)return;lastWho=k;const p=sortRows(rows).filter(r=>nk(r.client)===k&&!isAdj(r)).pop();if(!p)return;const d=$("fDate").value||today();
+  if(!own.has("fType"))$("fType").value=TYPES.includes(p.type)&&p.type!=="Trial"?p.type:"Private Range";const t=$("fType").value;
+  if(!own.has("fHrs"))$("fHrs").value=t===p.type&&p.hrs?p.hrs:defHrs(t,d);
+  /* a group is a different size each time, so only a private lesson carries over */
+  if(!own.has("fPax"))$("fPax").value="";if(!own.has("fCoach"))$("fCoach").value="1"}
+/* the name box was changed: read it once, never again at Save */
+function whoDone(){if($("fClient").value===done)return;const t=typedLine();if(!t&&!ed)fromLast();done=$("fClient").value;if(!ed)reFee();formUI()}
 /* "Farid 5pm short game 2hr" typed into the name box fills the whole form */
-function typedLine(){const s=$("fClient").value;if(ed||$("form").dataset.adj||!/\d|\b(trial|short game|course|juniors?|adults?)\b/i.test(s)||students().some(x=>x.k===nk(s)))return false;const p=parseLine(s,{date:$("fDate").value});if(p&&!p.name&&isPaxType(p.type))p.name=p.type==="Group – Junior"?"Junior Group":p.type==="Corporate"?"Corporate":"Adult Group";if(!p||!p.name||(!p.time&&!p.type&&!p.hrs&&!p.dated&&!p.fee))return false;
-  $("fClient").value=matchName(p.name)||p.name;fromLast();if(p.type)$("fType").value=p.type;$("fHrs").value=p.hrs||(p.type?defHrs(p.type,p.date||today()):$("fHrs").value);if(p.time)$("fTime").value=p.time;if(p.dated)$("fDate").value=p.date;if(p.pax)$("fPax").value=p.pax;if(p.fee!=null){$("fFee").value=p.fee;feeTouched=true}return true}
+function typedLine(){const s=$("fClient").value;if(ed||$("form").dataset.adj||!/\d|\b(trial|short game|course|juniors?|adults?)\b/i.test(s)||students().some(x=>x.k===nk(s)))return false;const p=parseLine(s,{date:$("fDate").value});if(p&&!p.name&&isPaxType(p.type))p.name=p.type==="Group – Junior"?"Junior Group":p.type==="Corporate"?"Corporate":"Adult Group";if(!p||!p.name||(!p.time&&!p.type&&!p.hrs&&!p.dated&&!p.fee&&!p.pax))return false;
+  $("fClient").value=matchName(p.name)||p.name;if(p.type){$("fType").value=p.type;own.add("fType");if(!own.has("fHrs"))$("fHrs").value=defHrs(p.type,p.date||today())}if(p.hrs){$("fHrs").value=p.hrs;own.add("fHrs")}if(p.pax){$("fPax").value=p.pax;own.add("fPax");if(!isPaxType($("fType").value)){$("fType").value="Group – Adult";own.add("fType")}}fromLast();if(p.time)$("fTime").value=p.time;if(p.dated){$("fDate").value=p.date;$("fNo").value=nextNo(p.date)}if(p.fee!=null){$("fFee").value=p.fee;feeTouched=true}return true}
 $("fClient").addEventListener("input",()=>formUI());
-$("fClient").addEventListener("change",()=>{const t=typedLine();if(!t&&!ed)fromLast();if(!ed&&!feeTouched)setFee();formUI()});
-$("fType").addEventListener("change",()=>{const v=fv();if(!ed)$("fHrs").value=defHrs(v.type,v.date||today());setFee();formUI()});
-for(const id of ["fHrs","fPax","fCoach"])$(id).addEventListener("input",()=>{setFee();formUI()});
+$("fClient").addEventListener("change",whoDone);
+$("fType").addEventListener("change",()=>{own.add("fType");const v=fv();if(!ed&&!own.has("fHrs"))$("fHrs").value=defHrs(v.type,v.date||today());setFee();formUI()});
+for(const id of ["fHrs","fPax","fCoach"])$(id).addEventListener("input",()=>{own.add(id);setFee();formUI()});
 $("fDate").addEventListener("change",()=>{if(!ed&&$("fDate").value){$("fNo").value=nextNo($("fDate").value);if(!feeTouched)setFee()}formUI()});
 $("fFee").addEventListener("input",()=>{feeTouched=true;formUI()});
 $("fNoc").addEventListener("change",()=>{setFee();if($("fNoc").checked)$("fExtra").value="";formUI()});
 $("form").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(d.w){$("fClient").value=d.w;fromLast();setFee()}else if(d.g){$("fClient").value=d.g==="Group – Adult"?"Adult Group":"Junior Group";$("fType").value=d.g;$("fHrs").value=defHrs(d.g,$("fDate").value||today());setFee()}
+  if(d.w){$("fClient").value=d.w;fromLast();done=d.w;reFee()}else if(d.g){$("fClient").value=done=d.g==="Group – Adult"?"Adult Group":"Junior Group";lastWho=nk(done);$("fType").value=d.g;own.add("fType");if(!own.has("fHrs"))$("fHrs").value=defHrs(d.g,$("fDate").value||today());reFee()}
   else if(d.day){$("fDate").value=d.day;$("fNo").value=nextNo(d.day);if(!feeTouched)setFee()}else if(d.uf){$("fFee").value=d.uf;feeTouched=true}
-  else if(d.always){const k=nk($("fClient").value);X.stu[k]={...(X.stu[k]||{}),rate:+d.always};save();toast(`Saved: ${$("fClient").value.trim()} is ${rm(+d.always)} an hour`)}else return;dirty.add("formSheet");formUI()});
-function saveForm(again){if(!$("form").reportValidity())return;typedLine();const adj=!!$("form").dataset.adj,v=fv(),noc=!adj&&($("fNoc").checked),old=ed&&rows.find(x=>x.id===ed);
-  const r=clean({...v,hrs:adj?null:v.hrs,time:adj?"":v.time,pax:isPaxType(v.type)?v.pax:null,no:adj||noc?null:$("fNo").value,fee:noc?0:$("fFee").value,extra:noc?0:$("fExtra").value,status:noc?"Paid":(old&&noClaim(old)&&$("fStatus").value==="Paid")?"Pending":$("fStatus").value,notes:$("fNotes").value.trim()});
+  else if(d.always)always={k:nk($("fClient").value),rate:+d.always};else if(d.noalways)always=null;else return;dirty.add("formSheet");formUI();keepDraft()});
+let base0=null;/* the form as it was when it opened */
+function formRow(old){const adj=!!$("form").dataset.adj,v=fv(),noc=!adj&&($("fNoc").checked);
+  return clean({...v,hrs:adj?null:v.hrs,time:adj?"":v.time,pax:isPaxType(v.type)?v.pax:null,no:adj||noc?null:$("fNo").value,fee:noc?0:$("fFee").value,extra:noc?0:$("fExtra").value,status:noc?"Paid":(old&&noClaim(old)&&$("fStatus").value==="Paid")?"Pending":$("fStatus").value,notes:$("fNotes").value.trim()})}
+function saveForm(again){if(!$("form").reportValidity())return;whoDone();const adj=!!$("form").dataset.adj,old=ed&&rows.find(x=>x.id===ed);let r=formRow(old);
+  /* only what was changed here is written: the claim may have been sent, or the other phone may have edited it, meanwhile */
+  if(old&&base0){const{id,...cur}=old;r=clean(merge3(base0,r,cur,true))}
   if(!ed&&!adj&&rows.some(x=>x.date===r.date&&nk(x.client)===nk(r.client)&&(x.time||"")===r.time)&&!confirm(`${r.client} is already in on ${dFmt(r.date)}${r.time?" at "+fmtTime(r.time):""}. Add it again?`))return;
-  const id=ed||nid("l");closeS("formSheet");mk=mOf(r.date);if(filter&&st(r)!==filter)filter="";act(ed?"Saved":`${r.client} added, ${noClaim(r)?"no claim":rm(total(r))}`,()=>setK("rows/"+id,{...(old||{}),...r,id}));if(again)openForm(null,{date:r.date,no:nextNo(r.date)});refreshSheets()}
+  const id=ed||nid("l");const al=always&&always.k===nk(r.client)&&always,msg=ed?"Saved":`${r.client} added, ${noClaim(r)?"no claim":rm(total(r))}`;closeS("formSheet");
+  /* opened from another sheet (submit, student, search): stay on that sheet's month */
+  if(!stack.length)mk=mOf(r.date);if(filter&&st(r)!==filter)filter="";const ok=act(msg,()=>{setK("rows/"+id,{...(old||{}),...r,id});if(al)X.stu[al.k]={...(X.stu[al.k]||{}),rate:al.rate}});if(again&&ok)openForm(null,{date:r.date,no:nextNo(r.date)},`${r.client}${r.time?" "+fmtTime(r.time):""} saved, ${noClaim(r)?"no claim":rm(total(r))}`);refreshSheets()}
+/* the phone may close the app while the coach looks something up in WhatsApp: keep the half-filled form */
+const FF=["fClient","fDate","fTime","fType","fHrs","fPax","fCoach","fFee","fNotes","fExtra","fNo","fStatus"];
+function keepDraft(){if(!stack.includes("formSheet"))return;const v={};FF.forEach(i=>v[i]=$(i).value);try{localStorage.setItem(DRAFT,JSON.stringify({at:Date.now(),ed,adj:$("form").dataset.adj,noc:$("fNoc").checked,own:[...own],feeTouched,base:base0,v}))}catch(e){}}
+function openDraft(){let D;try{D=JSON.parse(localStorage.getItem(DRAFT)||"null")}catch(e){}localStorage.removeItem(DRAFT);if(!D||!D.v||Date.now()-D.at>432e5)return false;const r=D.ed?rows.find(x=>x.id===D.ed):null;if(D.ed&&!r)return false;
+  openForm(r,D.adj&&!r?{type:ADJ}:undefined);own=new Set(D.own);FF.forEach(i=>$(i).value=D.v[i]??"");$("fNoc").checked=!!D.noc;feeTouched=D.feeTouched;done=D.v.fClient;lastWho=nk(done);formUI();if(D.base)base0=D.base;dirty.add("formSheet");keepDraft();toast("Here is the session you were typing");return true}
+$("form").addEventListener("input",()=>keepDraft());$("form").addEventListener("change",()=>keepDraft());
 $("form").addEventListener("submit",e=>{e.preventDefault();saveForm()});$("fAgain").onclick=()=>saveForm(true);
+$("fDoneU").onclick=()=>{const f=undoFn;undoFn=null;$("fDone").classList.add("hide");if(f)f()};
 $("fDel").onclick=()=>{const id=ed,r=rows.find(x=>x.id===id);closeS("formSheet");act(`${r.client} ${dDot(r.date)} deleted`,()=>setK("rows/"+id,undefined));refreshSheets()};
 
 /* ============ submit ============ */
-let subAll=null;
-function openSub(){const M=money(mk);subAll=!(M.nPend&&(M.nClaimed||M.paid||X.subs[mk]));renderSub();openS("subSheet")}
-const subList=()=>{const m=inM(mk);return subAll?m:m.filter(r=>st(r)==="Pending")};
-function renderSub(){const M=money(mk),part=M.nPend&&M.nPend<M.m.filter(r=>!noClaim(r)).length,L=subList(),chk=M.nPend||M.nClaimed,C=chk?checks(L,mk):[],D=drift(mk);$("subT").textContent=(M.nPend?"Submit ":"")+mName(mk)+" claim";
+let subAll=null,sent=null;const ASK="miyClaimsAsk";/* sent = {k,ids,all,how}: went out to the academy, waiting for "yes, I sent it" */
+function openSub(){const M=money(mk);subAll=!(M.nPend&&(M.nClaimed||M.paid||X.subs[mk]));loadPdf().catch(()=>{});renderSub();openS("subSheet")}
+const subList=()=>{const m=inM(mk);return subAll?m:m.filter(r=>st(r)==="Pending")},subText=()=>{const M=money(mk);return claimText(mk,subList(),!subAll&&M.nPend<M.m.length)};
+/* the sessions of the last sending. Version 5.0 did not note which, so then only if it was all of them. */
+const lastLog=k=>((X.subs[k]||{}).log||[]).findLastIndex(l=>l.n>0);
+const lastSent=k=>{const i=lastLog(k);if(i<0)return[];const l=X.subs[k].log[i],C=inM(k).filter(r=>st(r)==="Claimed");return l.ids?C.filter(r=>l.ids.includes(r.id)):C.length===l.n?C:[]};
+function renderSub(){const M=money(mk),part=M.nPend&&M.nPend<M.m.filter(r=>!noClaim(r)).length,L=subList(),chk=M.nPend||M.nClaimed,C=chk?checks(L,mk):[],D=drift(mk),back=M.pays.length?[]:lastSent(mk);$("subT").textContent=(M.nPend?"Submit ":"")+mName(mk)+" claim";
   $("subB").innerHTML=(part?`<div class="seg" role="group" aria-label="Which sessions"><button type="button" data-sa="0" aria-pressed="${!subAll}">Only new (${M.nPend})</button><button type="button" data-sa="1" aria-pressed="${subAll}">Whole month (${M.m.length})</button></div>`:"")
    +(D.length?`<h3>Changed after you sent it</h3><div class="warnb">${D.map(x=>`<div class="li"><span>${esc(x.name)}<small>${x.gone?"Deleted":x.moved?"Moved to "+mName(x.moved):"Fee changed"}</small></span><span class="n">${rm(x.was)} → ${rm(x.now)}</span></div>`).join("")}</div><div class="bs"><button type="button" class="btn alt" data-do="fixcopy">Copy correction for the academy</button></div>`:"")
    +(C.length?`<h3>Look at these first</h3><div class="warnb">${C.slice(0,12).map(c=>`<button type="button" class="li" data-row="${esc(c.r.id)}"><span>${esc(c.r.client)}, ${dFmt(c.r.date)}<small style="color:inherit">${esc(c.t)}</small></span><b>Fix ›</b></button>`).join("")}${C.length>12?`<p class="meta">And ${C.length-12} more.</p>`:""}</div>`:!chk?"":`<p class="meta" style="margin:10px 0 0">✓ No doubles, clashes or missing details found.</p>`)
    +(!M.nClaimed&&!M.paid&&numbersOff(mk)?`<div class="li" style="margin-top:6px"><span>Claim numbers are not 1 to ${numbered(mk).length} in date order</span><button type="button" class="sm" data-do="renum">Renumber</button></div>`:"")
    +`<h3>What the academy gets</h3><div class="pre" id="subPre" tabindex="0">${esc(claimText(mk,L,!subAll&&part))}</div>
-   <div class="bs"><button type="button" class="btn alt" data-do="subpdf">PDF</button><button type="button" class="btn alt" data-do="subcsv">Excel file</button>${M.nPend?"":'<button type="button" class="btn alt" data-do="subcopy">Copy text</button><button type="button" class="btn" data-do="subwa">WhatsApp</button>'}</div>`
-   +(M.nPend?`<div class="foot" style="flex-wrap:wrap"><button type="button" class="btn alt" data-do="subcopy">Copy text, mark claimed</button><button type="button" class="btn" data-do="subwa">WhatsApp, mark claimed</button><button type="button" class="btn alt" data-do="submark" style="flex-basis:100%">Only mark ${M.nPend} as claimed</button></div>`:"")}
+   <div class="bs"><button type="button" class="btn alt" data-do="subcopy">Copy text</button><button type="button" class="btn alt" data-do="subpdf">PDF</button><button type="button" class="btn alt" data-do="subcsv">Excel file</button></div>`
+   +(M.nPend?`<p class="meta" style="margin:10px 0 0">Already sent it another way? <button type="button" class="sm" data-do="submark">Mark ${M.nPend} as claimed</button></p>`:back.length?`<p class="meta" style="margin:10px 0 0">Not sent after all? <button type="button" class="sm" data-do="unsend">Put ${back.length} back to not claimed</button></p>`:"")
+   +`<div class="foot"><button type="button" class="btn" data-do="subwa">Send on WhatsApp</button></div>`}
+const sentItem=r=>({a:r2(total(r)),n:r.client+" "+dDot(r.date)});
+/* nothing is marked claimed until the coach says it was really sent */
+function askSent(how){const all=subAll,L=subList(),ids=L.filter(r=>st(r)==="Pending").map(r=>r.id);if(!ids.length&&!drift(mk).length)return;sent={k:mk,ids,all,how,at:Date.now(),items:Object.fromEntries(L.filter(r=>!noClaim(r)).map(r=>[r.id,sentItem(r)]))};try{localStorage.setItem(ASK,JSON.stringify(sent))}catch(e){}showSent()}
+function showSent(){const p=rows.filter(r=>sent.ids.includes(r.id)&&st(r)==="Pending");$("seT").textContent=`Did you send the ${mName(sent.k)} claim?`;$("seP").textContent=(p.length?`"Yes" marks ${pl(p.length,"session")}, ${rm(sum(p))}, as claimed.`:"\"Yes\" notes that the academy has the new amounts.")+(sent.how==="wa"?" The text is copied too, in case WhatsApp opened without it.":"");openS("sentSheet")}
+const sentDone=()=>closeS("sentSheet");
 /* remember what was sent, so later changes show up */
-function markSent(msg){const p=inM(mk).filter(r=>st(r)==="Pending"),k=mk;if(!p.length)return;act(msg||`${pl(p.length,"session")} marked claimed`,()=>{p.forEach(r=>patch(r.id,{status:"Claimed"}));const S=X.subs[k]||{items:{},log:[]};const items={...S.items};p.forEach(r=>items[r.id]={a:r2(total(r)),n:r.client+" "+dDot(r.date)});X.subs[k]={items,log:[...(S.log||[]),{at:today(),n:p.length,amt:sum(p)}]}})}
+function markSent(k,ids,all,was){const p=inM(k).filter(r=>ids.includes(r.id)&&st(r)==="Pending"),S=X.subs[k]||{items:{},log:[]};if(!p.length&&!all)return;
+  act(p.length?`${pl(p.length,"session")} marked claimed`:"Noted as sent",()=>{p.forEach(r=>patch(r.id,{status:"Claimed"}));/* the amounts as they were in the text that went out */const items={...(all?{}:S.items),...(was||Object.fromEntries(p.map(r=>[r.id,sentItem(r)])))};X.subs[k]={items,log:[...(S.log||[]),{at:today(),n:p.length,amt:sum(p),ids:p.map(r=>r.id)}]}})}
+function unsend(){const k=mk,p=lastSent(k),at=lastLog(k);closeS("subSheet");act(`${pl(p.length,"session")} back to not claimed`,()=>{const S=X.subs[k],items={...(S&&S.items)};p.forEach(r=>{patch(r.id,{status:"Pending"});delete items[r.id]});if(S){const log=S.log.slice(0,at);if(log.length)X.subs[k]={items,log};else delete X.subs[k]}})}
 function fixText(){return `${bizT()} – Correction to ${mFull(mk)} claim\n\n${drift(mk).map(x=>`${x.name}: ${rm(x.was)} → ${x.gone||x.moved?"remove"+(x.moved?" (moved to "+mName(x.moved)+")":""):rm(x.now)}`).join("\n")}\n\nNew total: ${rm(money(mk).claimed+money(mk).paid)}`}
 
 /* ============ bank-in ============ */
-function openBank(){const M=money(mk),L=M.m.filter(r=>["Claimed","Pending"].includes(st(r)));$("bnT").textContent=mName(mk)+" bank-in";
-  $("bnTop").innerHTML=M.pays.map((p,i)=>`<div class="li"><span>${rm(p.amt)}<small>${dLong(p.date)}${p.note?" · "+esc(p.note):""}</small></span><button type="button" class="sm" data-bdel="${i}">Remove</button></div>`).join("");
-  $("bnList").innerHTML=L.length?L.map(r=>`<label class="ck"><input type="checkbox" data-bid="${esc(r.id)}" checked><span style="flex:1">${esc(r.client)}, ${dFmt(r.date)}</span><b>${rm(total(r))}</b></label>`).join(""):'<p class="meta">Every session this month is already marked paid.</p>';$("bnWhich").open=false;
+let bnLater=true;/* a short payment: the rest is coming later, or some sessions were not paid */
+function openBank(){const M=money(mk),cl=M.m.some(r=>["Claimed","Paid"].includes(st(r))),L=M.m.filter(r=>["Claimed","Pending"].includes(st(r)));$("bnT").textContent=mName(mk)+" bank-in";bnLater=true;
+  $("bnTop").innerHTML=M.pays.map(p=>`<div class="li"><span>${rm(p.amt)}<small>${dLong(p.date)}${p.note?" · "+esc(p.note):""}</small></span><button type="button" class="sm" data-bdel="${esc(p.key)}">Remove</button></div>`).join("");
+  $("bnList").innerHTML=L.length?L.map(r=>`<label class="ck"><input type="checkbox" data-bid="${esc(r.id)}"${st(r)==="Claimed"||!cl?" checked":""}><span style="flex:1">${esc(r.client)}, ${dFmt(r.date)}${st(r)==="Pending"&&cl?' <span class="meta">not claimed yet</span>':""}</span><b>${rm(total(r))}</b></label>`).join(""):'<p class="meta">Every session this month is already marked paid.</p>';$("bnWhich").open=false;
   $("bnDate").value=today()<payOf(mk)||today()<addD(payOf(mk),10)?today():payOf(mk);$("bnNote").value="";$("bnAmt").dataset.t="";bankUI();openS("bankSheet")}
 const bankTicks=()=>[...document.querySelectorAll("[data-bid]")].filter(c=>c.checked).map(c=>c.dataset.bid);
-function bankUI(){const M=money(mk),T=new Set(bankTicks()),g=sum(M.m,r=>st(r)==="Paid"||T.has(r.id)),d=dedOf(mk,g),want=r2(g-d-M.got),A=$("bnAmt");if(!A.dataset.t)A.value=want>0?want:"";
-  const x=r2((+A.value||0)-want);$("bnDiff").textContent=!A.value?"":Math.abs(x)<.05?`Matches your claim${d?`, after ${rm(d)} deductions`:""} ✓`:x<0?`${rm(-x)} less than ${rm(want)}. Untick any session they did not pay.`:`${rm(x)} more than ${rm(want)}.`;if(x<-.05)$("bnWhich").open=true}
+/* what should have come for the ticked sessions, less what is already in */
+function bankWant(){const M=money(mk),T=new Set(bankTicks()),d=dedOf(mk,sum(M.m,r=>st(r)==="Paid"||T.has(r.id)));return{d,want:r2(sum(M.m,r=>st(r)==="Paid"||T.has(r.id))-d-M.got-(M.pays.length&&X.ok[mk]?+X.ok[mk].amt||0:0))}}
+function bankUI(){const{d,want}=bankWant(),A=$("bnAmt");if(!A.dataset.t)A.value=want>0?want:"";const x=r2((+A.value||0)-want),short=!!A.value&&x<-.05;
+  $("bnDiff").textContent=!A.value?"":Math.abs(x)<.05?`Matches ${$("bnWhich").open?"the ticked sessions":"your claim"}${d?`, after ${rm(d)} deductions`:""} ✓`:x<0?`${rm(-x)} less than ${rm(want)}.${bnLater?"":" Untick the sessions they did not pay."}`:want>0?`${rm(x)} more than ${rm(want)}.`:"Nothing more is due this month.";
+  $("bnShort").classList.toggle("hide",!short&&bnLater);document.querySelectorAll("[data-bl]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.bl==="1")===bnLater)))}
+$("bnShort").addEventListener("click",e=>{const b=e.target.closest("[data-bl]");if(!b)return;bnLater=b.dataset.bl==="1";$("bnWhich").open=!bnLater;if(bnLater)document.querySelectorAll("[data-bid]").forEach(c=>{const r=rows.find(x=>x.id===c.dataset.bid);if(r&&st(r)==="Claimed")c.checked=true});dirty.add("bankSheet");bankUI()});
 $("bankForm").addEventListener("input",e=>{if(e.target.id==="bnAmt")e.target.dataset.t="1";bankUI()});
-$("bankForm").addEventListener("submit",e=>{e.preventDefault();const amt=r2($("bnAmt").value),T=bankTicks(),k=mk,p={id:nid("b"),date:$("bnDate").value,amt,note:$("bnNote").value.trim()};closeS("bankSheet");act(`${rm(amt)} recorded for ${mName(k)}`,()=>{T.forEach(id=>patch(id,{status:"Paid"}));const B=X.bank[k]||{pays:[]};X.bank[k]={pays:[...(B.pays||[]),p]}})});
-$("bnTop").addEventListener("click",e=>{const b=e.target.closest("[data-bdel]");if(!b)return;const k=mk,i=+b.dataset.bdel;closeS("bankSheet");act("Bank-in removed",()=>{const P=X.bank[k].pays.filter((_,j)=>j!==i);if(P.length)X.bank[k]={pays:P};else delete X.bank[k]})});
-function askText(){const M=money(mk),L=M.m.filter(r=>st(r)==="Claimed");return `Hi, about my ${mFull(mk)} claim. The claim comes to ${rm(M.want)} and I received ${M.pays.map(p=>`${rm(p.amt)} on ${dLong(p.date)}`).join(", ")}, so ${rm(M.owe)} is still to come.${L.length?`\n\nNot paid yet:\n${L.map(r=>`${dDot(r.date)} ${sessText(r)}`).join("\n")}`:""}\n\nCould you check for me? Thank you.`}
+/* sessions turn Paid only when the money covers them. A short payment leaves them Claimed and the rest is still owed. */
+$("bankForm").addEventListener("submit",e=>{e.preventDefault();const amt=r2($("bnAmt").value),k=mk,date=$("bnDate").value,twin=paysOf(k).find(p=>r2(p.amt)===amt&&Math.abs(parse(p.date)-parse(date))<=3*864e5);if(!(amt>0)){toast("Key in the amount you received");return}
+  if(twin&&!confirm(`${rm(amt)} on ${dLong(twin.date)} is already recorded. Is this another payment?`))return;
+  const T=bankTicks(),full=amt-bankWant().want>-.05,ids=full?T:[];closeS("bankSheet");act(`${rm(amt)} recorded for ${mName(k)}`,()=>{T.forEach(id=>patch(id,{status:full?"Paid":"Claimed"}));keepRate(k);X.pay[k+"~"+nid("b")]={date,amt,note:$("bnNote").value.trim(),ids}})});
+$("bnTop").addEventListener("click",e=>{const b=e.target.closest("[data-bdel]");if(!b)return;const k=mk,i=b.dataset.bdel,p=X.pay[i];if(!p)return;closeS("bankSheet");const o=X.ok[k]||{},adj=inM(k).filter(r=>(o.adj||[]).includes(r.id)||r.type===ADJ&&r.client===`${mName(k)} adjustment`&&/^Claim .*, paid /.test(r.notes||""));act(adj.length?"Bank-in and its adjustment removed":"Bank-in removed",()=>{delete X.pay[i];delete X.ok[k];adj.forEach(r=>setK("rows/"+r.id,undefined));const L=paysOf(k),ids=[...(p.ids||(L.length?[]:inM(k).filter(r=>!isAdj(r)).map(r=>r.id))),...(o.ids||[])];
+  /* what it paid for is owed again */
+  ids.forEach(id=>{const r=rows.find(x=>x.id===id);if(r&&st(r)==="Paid")patch(id,{status:"Claimed"})});if(!L.length&&ded[k]){const{rate,...o}=ded[k];if(rate===epfNow()){if(Object.keys(o).length)ded[k]=o;else delete ded[k]}}})});
+function askText(){const M=money(mk),L0=M.m.filter(r=>st(r)==="Claimed"),L=Math.abs(sum(L0)-M.owe)<.05||M.m.some(r=>st(r)==="Paid"&&!isAdj(r))?L0:[];return `Hi, about my ${mFull(mk)} claim. The claim comes to ${rm(M.want)} and I received ${M.pays.map(p=>`${rm(p.amt)} on ${dLong(p.date)}`).join(", ")}, so ${rm(M.owe)} is still to come.${L.length?`\n\nNot paid yet:\n${L.map(r=>`${dDot(r.date)} ${sessText(r)}`).join("\n")}`:""}\n\nCould you check for me? Thank you.`}
 /* closes the gap between claim and bank-in with one money line, so the payslip matches what was paid */
 function adjust(){/* a fixed EPF % is taken off the adjustment too, so gross it up */
-  const M=money(mk),k=mk,gap=r2(-M.owe/(slip.epfAuto?1-epfRate()/100:1));if(!gap)return;act(`Adjustment of ${rm(gap)} added`,()=>{const L=M.m.filter(r=>st(r)==="Claimed");L.forEach(r=>patch(r.id,{status:"Paid"}));const id=nid("a");setK("rows/"+id,{id,...clean({date:dueOf(k),client:`${mName(k)} adjustment`,type:ADJ,fee:gap,status:"Paid",notes:`Claim ${rm(M.want)}, paid ${rm(M.got)}`})})})}
+  const M=money(mk),k=mk,e=epfIn(mk),gap=r2(-M.owe/(e!=="typed"?1-e/100:1));if(!gap)return;act(`Adjustment of ${rm(gap)} added`,()=>{const L=M.m.filter(r=>st(r)==="Claimed");L.forEach(r=>patch(r.id,{status:"Paid"}));const id=nid("a"),o=X.ok[k]||{amt:0};X.ok[k]={...o,adj:[...(o.adj||[]),id],ids:[...(o.ids||[]),...L.map(r=>r.id)]};setK("rows/"+id,{id,...clean({date:dueOf(k),client:`${mName(k)} adjustment`,type:ADJ,fee:gap,status:"Paid",notes:`Claim ${rm(M.want)}, paid ${rm(M.got)}`})})})}
 
 /* ============ bookings: read a typed or pasted list, or a calendar file ============ */
-const MON3="jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec",TYPE_RX=[[/\btrial\b/i,"Trial"],[/\bshort[ -]?game\b/i,"Short Game"],[/\b(on[ -]?course|playing lesson)\b/i,"On-Course"],[/\b(group\s*[–-]\s*junior|juniors?\s+(group( class)?|class)\b|juniors?(?=\s*(\(|\d|-|$)))/i,"Group – Junior"],[/\b(group\s*[–-]\s*adult|adults?\s+(group( class)?|class)\b|adults?(?=\s*(\(|\d|-|$)))/i,"Group – Adult"],[/\b(corporate( event)?)\b/i,"Corporate"],[/\b(private range|private lesson|private instruction|private|driving range)\b/i,"Private Range"]];
+/* whole month names only, English or Malay: "Maya", "Mariam" and "Junaidah" are students */
+const MONX=["jan(?:uary|uari)?","feb(?:ruary|ruari)?","mar(?:ch)?|mac","apr(?:il)?","may|mei","june?","jul(?:y|ai)?","aug(?:ust)?|ogos","sept?(?:ember)?","oct(?:ober)?|okt(?:ober)?","nov(?:ember)?","dec(?:ember)?|dis(?:ember)?"],MONR=MONX.join("|"),monI=w=>MONX.findIndex(x=>new RegExp(`^(?:${x})$`,"i").test(w))+1;
+/* a date typed without a year: the year that lands closest to ref */
+const nearY=(m,d,ref)=>{const y=+ref.slice(0,4);return[y-1,y,y+1].map(v=>[v,Math.abs(new Date(v,m-1,d)-parse(ref))]).sort((a,b)=>a[1]-b[1])[0][0]};
+const TYPE_RX=[[/\btrial\b/i,"Trial"],[/\bshort[ -]?game\b/i,"Short Game"],[/\b(on[ -]?course|playing lesson)\b/i,"On-Course"],[/\b(group\s*[–-]\s*junior|juniors?\s+(group( class)?|class)\b|juniors?(?=\s*(\(|\d|-|$)))/i,"Group – Junior"],[/\b(group\s*[–-]\s*adult|adults?\s+(group( class)?|class)\b|adults?(?=\s*(\(|\d|-|$)))/i,"Group – Adult"],[/\b(corporate( event)?)\b/i,"Corporate"],[/\b(private range|private lesson|private instruction|private|driving range)\b/i,"Private Range"]];
 const t24=(h,m,ap)=>{h=+h;m=+m||0;ap=(ap||"").toLowerCase();if(ap[0]==="p"&&h<12)h+=12;if(ap[0]==="a"&&h===12)h=0;return h<24&&m<60?`${pad(h)}:${pad(m)}`:""};
-function parseLine(s0,cx){let s=" "+s0.replace(/[\u200e\u200f\u202f\u00a0]/g," ").replace(/[*_~]/g,"")+" ",o={date:cx.date||"",time:"",hrs:null,type:"",pax:null,fee:null,dated:false};const cut=(re,f)=>{const m=s.match(re);if(!m)return false;if(f(m)===false)return false;s=s.slice(0,m.index)+" "+s.slice(m.index+m[0].length);return true};
-  const y0=cx.year||today().slice(0,4),mk0=(y,m,d)=>{y=String(y||y0);if(y.length===2)y="20"+y;m=+m;d=+d;if(m<1||m>12||d<1||d>new Date(+y,m,0).getDate())return false;o.date=`${y}-${pad(m)}-${pad(d)}`;o.dated=true};
-  cut(/\b(\d{4})-(\d{2})-(\d{2})\b/,m=>mk0(m[1],m[2],m[3]))||cut(/(?<![\d.,])(\d{1,2})[./](\d{1,2})(?:[./](\d{4}|\d{2}))?(?![\d.:]*\d|\s*(?:am|pm|hr|hour))/i,m=>mk0(m[3],m[2],m[1]))||cut(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MON3})[a-z]*\\.?,?(?:\\s+(20\\d{2}))?\\b`,"i"),m=>mk0(m[3],MON3.split("|").indexOf(m[2].toLowerCase())+1,m[1]))||cut(new RegExp(`\\b(${MON3})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b,?(?:\\s+(20\\d{2}))?`,"i"),m=>mk0(m[3],MON3.split("|").indexOf(m[1].toLowerCase())+1,m[2]))||cut(/\b(today|yesterday)\b/i,m=>{o.date=addD(today(),/^y/i.test(m[1])?-1:0);o.dated=true});
-  cut(/\b(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?\b,?/i,()=>{});
+function parseLine(s0,cx){let s=" "+s0.replace(/[\u200e\u200f\u202f\u00a0]/g," ").replace(/[*_~]/g,"")+" ",o={date:cx.date||"",time:"",hrs:null,type:"",pax:null,fee:null,dated:false,off:false};
+  const cut=(re,f)=>{const g=new RegExp(re.source,re.flags.replace("g","")+"g");for(let m;(m=g.exec(s));){if(f(m)!==false){s=s.slice(0,m.index)+" "+s.slice(m.index+m[0].length);return true}g.lastIndex=m.index+1}return false},X_="(?![:.]?\\d|\\s*(?:am|pm|a\\.m|p\\.m|hrs?|hours?|jam|pax)\\b)";
+  s=s.replace(/(\d)\s*pagi\b/gi,"$1am").replace(/(\d)\s*(petang|ptg|malam|tengah ?hari|tgh ?hari)\b/gi,"$1pm").replace(/(?<!\d\s?)\b(pukul|jam|at)\s+(?=\d)/gi," ").replace(/^\s*[-•–]?\s*\d{1,2}[.)]\s+/," ");
+  cut(/(?<!\b(?:not|tak|tidak|never)\s+)\b(cancel(l?ed)?|cancellation|batal|dibatalkan|postponed?|tunda)\b/i,()=>{o.off=true});
+  const ref=cx.ref||addD(today(),-120),mk0=(y,m,d)=>{m=+m;d=+d;if(m<1||m>12||d<1||d>31)return false;y=String(y||nearY(m,d,ref));if(y.length===2)y="20"+y;if(d>new Date(+y,m,0).getDate())return false;o.date=`${y}-${pad(m)}-${pad(d)}`;o.dated=true};
+  const range=(m,first)=>{if(!m[3]&&!m[6]&&(first||!(m[2]&&m[5])))return false;if(first){/* "21/12 - 5pm", "Dec 11 - 4pm", "2.10 - 5pm": that is a date, then a time */const bf=s.slice(0,m.index),rest=bf+" "+s.slice(m.index+m[0].length);
+      if(+m[1]>12||m[2]%5||m[5]%5||/\d\s*[\/.-]$/.test(bf)||new RegExp(`\\b(?:${MONR})\\.?\\s+$`,"i").test(bf)||m[2]&&+m[2]<=12&&+m[2]&&!m[3]&&!m[5]&&!/\d[./]\d/.test(rest))return false}let a=t24(m[1],m[2],m[3]||m[6]),b=t24(m[4],m[5],m[6]);if(!a||!b)return false;if(!m[3]&&m[6]&&a>b)a=t24(m[1],m[2],"am");if(!m[3]&&!m[6]){a=noAp(a,m[1]);b=noAp(b,m[4])}const h=(mins(b)-mins(a))/60;if(first&&!(h>0&&h<=5&&h*4%1===0))return false;o.time=a;if(h>0&&h<=8&&!o.hrs)o.hrs=h};
+  /* "5:30" with no am or pm: nobody coaches at 5 in the morning */
+  const noAp=(t,h)=>h[0]!=="0"&&+h>=1&&+h<=6?(o.guess=true,`${pad(+t.slice(0,2)+12)}${t.slice(2)}`):t,RNG=/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*(?:-|–|—|to|until|hingga)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?![\w.]*\d)/i;
+  /* Khamis, Jumaat and Ahad are names too: only a day when a number stands next to them */
+  let dayW="";s=s.replace(/\b(khamis|jumaat|ahad)\b,?(?=\s*\d)/i,(x,w)=>{dayW=w;return" "}).replace(/(\d\s*[,(]?\s*)\b(khamis|jumaat|ahad)\b\)?(?=\s*(?:,|$))/i,"$1 ");
+  cut(RNG,m=>range(m,true));
+  cut(/\b(\d{4})-(\d{2})-(\d{2})\b/,m=>mk0(m[1],m[2],m[3]))||cut(/(?<![\d.,:])(\d{1,2})[./](\d{1,2})(?:[./](\d{4}|\d{2}))?(?![\d.:]*\d|\s*(?:am|pm|a\.m|p\.m|hr|hour|jam))/i,m=>mk0(m[3],m[2],m[1]))||cut(/(?<![\d:.-])(\d{1,2})-(\d{1,2})(?:-(\d{4}|\d{2}))?(?![\d:.-]|\s*(?:am|pm|hr|hour|jam|pax))/i,m=>m[3]||m[1].length+m[2].length===4?mk0(m[3],m[2],m[1]):false)
+   ||cut(new RegExp(`(?<![\\d:.])(\\d{1,2})(?:st|nd|rd|th)?[\\s-]*\\b(${MONR})\\b\\.?,?(?:[\\s-]+(20\\d{2}))?`,"i"),m=>mk0(m[3],monI(m[2]),m[1]))||cut(new RegExp(`\\b(${MONR})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b${X_},?(?:\\s+(20\\d{2}))?`,"i"),m=>mk0(m[3],monI(m[1]),m[2]))||cut(/\b(today|yesterday|tomorrow|hari ini|semalam|esok)\b/i,m=>{o.date=addD(today(),/^(y|s)/i.test(m[1])?-1:/^(tom|e)/i.test(m[1])?1:0);o.dated=true});
+  cut(/\b((mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?|isnin|selasa|rabu|sabtu)\b,?/i,()=>{});
   cut(/\bRM\s*([\d,]+(?:\.\d+)?)/i,m=>{o.fee=+m[1].replace(/,/g,"")});cut(/#\s*\d+/,()=>{});cut(/\(?\s*(\d+)\s*pax\s*\)?/i,m=>{o.pax=+m[1]});
   cut(/(\d+(?:\.\d+)?)\s*(?:hrs?|hours?|h|jam)\b/i,m=>{o.hrs=+m[1]})||cut(/\b(\d{2,3})\s*(?:mins?|minutes|minit)\b/i,m=>{o.hrs=r2(m[1]/60)});
-  cut(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*(?:-|–|—|to|until|hingga)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?![\w.]*\d)/i,m=>{if(!m[3]&&!m[6]&&!(m[2]&&m[5]))return false;let a=t24(m[1],m[2],m[3]||m[6]);const b=t24(m[4],m[5],m[6]);if(!a||!b)return false;if(!m[3]&&a>b)a=t24(m[1],m[2],"am");o.time=a;const h=(mins(b)-mins(a))/60;if(h>0&&h<=8&&!o.hrs)o.hrs=h})||cut(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/i,m=>{o.time=t24(m[1],m[2],m[3])})||cut(/\b([01]?\d|2[0-3]):([0-5]\d)(?::\d\d)?\b/,m=>{o.time=t24(m[1],m[2])});
+  if(!o.time)cut(RNG,m=>range(m,false))||cut(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/i,m=>{o.time=t24(m[1],m[2],m[3])})||cut(/\b([01]?\d|2[0-3])[:.]([0-5]\d)(?::\d\d)?\b/,m=>{o.time=noAp(t24(m[1],m[2]),m[1])});
   s=s.replace(/\b(class|lesson|instruction|session)\s+with\s+(coach\s+)?[\p{L}]+/giu,"$1");for(const[re,t]of TYPE_RX){const m=s.match(re);if(m){o.type=t;s=s.slice(0,m.index)+" "+s.slice(m.index+m[0].length);break}}
   s=s.replace(/\((split|with)[^)]*\)|\[[^\]]*\]/gi," ").replace(/\b(split|no claim|class|lesson|instruction|session|between|and coach iqbal)\b/gi," ").replace(/[()|:;,•·]+|\s[-–—+]+(?=\s)|^\s*[-–—]+|[-–—]+\s*$/g," ").replace(/\s+/g," ").replace(/^[\s-–—]+|[\s-–—]+$/g,"").trim();
-  o.name=s;return o}
+  o.name=s||(dayW&&!o.dated?dayW:"");return o}
 function parseIcs(t){const L=t.replace(/\r?\n[ \t]/g,"").split(/\r?\n/),out=[];let e=null;const dt=(k,v)=>{const m=v.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?/);if(!m)return null;if(m[7]){return new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]))}return new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0))};
   for(const l of L){if(l==="BEGIN:VEVENT")e={};else if(l==="END:VEVENT"){if(e&&e.s&&e.sum&&!e.no&&!e.day){const p=parseLine(e.sum,{date:iso(e.s)});out.push({...p,date:iso(e.s),dated:true,time:`${pad(e.s.getHours())}:${pad(e.s.getMinutes())}`,hrs:e.e?r2((e.e-e.s)/36e5):p.hrs,name:p.name||e.sum})}e=null}
     else if(e){const i=l.indexOf(":"),k=l.slice(0,i),v=l.slice(i+1);if(/^SUMMARY/.test(k))e.sum=v.replace(/\\([,;\\])/g,"$1").replace(/\\n/gi," ");else if(/^DTSTART/.test(k)){e.s=dt(k,v);e.day=!/T/.test(v)}else if(/^DTEND/.test(k))e.e=dt(k,v);else if(/^STATUS/.test(k)&&/CANCEL/i.test(v))e.no=true}}
   return out}
-function parseList(t){if(/BEGIN:VCALENDAR/.test(t))return parseIcs(t).filter(b=>mOf(b.date)===mk);const out=[],cx={date:"",year:(t.match(/\b(20\d\d)\b/)||[])[1]||mk.slice(0,4)};
-  for(const l of t.split(/\r?\n/)){if(!l.trim()||/^\s*(week\b|total\b|bookings?\b)/i.test(l)||/[–-] claim /i.test(l))continue;const p=parseLine(l,cx);if(p.dated)cx.date=p.date;if(!p.date||!p.name&&!(p.type&&isPaxType(p.type)))continue;if(!p.time&&!p.type&&!p.hrs&&p.fee==null&&!p.dated)continue;out.push(p)}return out}
+const HEADX=/^\s*(week\b|total\b|bookings?\b)|[–-] claim /i;
+/* the list, plus .bad = the lines that could not be read, so none goes missing without a word */
+function parseList(t){if(/BEGIN:VCALENDAR/.test(t)){const L=parseIcs(t).filter(b=>mOf(b.date)===mk);L.bad=[];return L}
+  const y=(t.match(/\b(20\d\d)\b/)||[])[1],cx={date:"",ref:(y||mk.slice(0,4))+mk.slice(4)+"-15"},out=[];out.bad=[];const real=p=>/\p{L}{2}/u.test(p.name)||p.type&&isPaxType(p.type);
+  for(const b of t.split(/\n\s*\n/)){const ls=b.split(/\r?\n/).filter(l=>/[\p{L}\d]/u.test(l)&&!HEADX.test(l)),P=ls.length>1?ls.map(l=>parseLine(l,cx)):[],tm=P.filter(p=>p.time),dt=P.filter(p=>p.dated);
+    /* one booking spread over a few lines: name, type, date, time */
+    if(tm.length===1&&dt.length<=1&&(dt.length||cx.date)&&!real(tm[0])&&P.some(p=>real(p)&&!p.dated)){const n=P.find(p=>real(p)&&!p.dated&&/\p{L}{2}/u.test(p.name)),f=k=>(P.find(p=>p[k])||{})[k];if(dt.length)cx.date=dt[0].date;out.push({date:cx.date,time:tm[0].time,guess:tm[0].guess,hrs:f("hrs")??null,type:f("type")||"",pax:f("pax")??null,fee:f("fee")??null,dated:true,off:P.some(p=>p.off),name:n?n.name:""});continue}
+    for(const l of ls){const p=parseLine(l,cx);if(p.dated)cx.date=p.date;if(p.dated&&!p.name&&!p.type&&!p.time)continue;if(!p.date||!real(p)||!p.time&&!p.type&&!p.hrs&&p.fee==null&&!p.dated)out.bad.push(l.trim());else out.push(p)}}return out}
 /* pair each booking with at most one session: same day, then same person and nearest time */
 function compare(B){const used=new Set(),R=B.map(b=>({b,hit:null})),dayS=d=>rows.filter(r=>r.date===d&&!isAdj(r)&&!used.has(r.id));const gap=(r,b)=>r.time&&b.time?Math.abs(mins(r.time)-mins(b.time)):20;
   const same=(r,b)=>b.name&&alike(r.client,b.name)>0||isPaxType(b.type)&&r.type===b.type;
-  for(const f of [(r,b)=>same(r,b)&&gap(r,b)<=30,(r,b)=>same(r,b)&&gap(r,b)<=180,(r,b)=>r.time&&r.time===b.time])for(const x of R){if(x.hit)continue;const c=dayS(x.b.date).filter(r=>f(r,x.b)).sort((p,q)=>gap(p,x.b)-gap(q,x.b))[0];if(c){x.hit=c;used.add(c.id)}}
+  for(const f of [(r,b)=>same(r,b)&&gap(r,b)<=30,(r,b)=>same(r,b)&&gap(r,b)<=180,(r,b)=>r.time&&r.time===b.time])for(const x of R){if(x.hit)continue;const c=dayS(x.b.date).filter(r=>f(r,x.b)).sort((p,q)=>gap(p,x.b)-gap(q,x.b))[0];if(c){x.hit=c;x.loose=!same(c,x.b);used.add(c.id)}}
   /* a two-hour session can cover two one-hour bookings in a row */
   for(const x of R){if(x.hit||!x.b.time)continue;const c=rows.find(r=>r.date===x.b.date&&r.time&&same(r,x.b)&&mins(x.b.time)>=mins(r.time)&&mins(x.b.time)<mins(r.time)+(+r.hrs||1)*60);if(c)x.hit=c}
   const d=B.map(b=>b.date).sort();return{R,extra:B.length?rows.filter(r=>!isAdj(r)&&!used.has(r.id)&&r.date>=d[0]&&r.date<=d[d.length-1]):[]}}
 let IM=[];
 function openImp(){$("imIn").classList.remove("hide");$("imOut").innerHTML="";openS("impSheet")}
-function runImp(t){const B=parseList(t);if(!B.length){toast(/VCALENDAR/.test(t)?`No bookings in ${mName(mk)} in that file`:"No lessons found. Each line needs a date, a name and a time.");return}const{R,extra}=compare(B),miss=R.filter(x=>!x.hit),t0=today();IM=miss.map(x=>{const nm=matchName(x.b.name),o={date:x.b.date,time:x.b.time,client:nm||x.b.name||(x.b.type==="Group – Junior"?"Junior Group":"Adult Group"),type:x.b.type||"Private Range",pax:x.b.pax,coaches:1};if(!x.b.type&&nm){const p=sortRows(rows).filter(r=>nk(r.client)===nk(nm)&&!isAdj(r)).pop();if(p&&p.type!=="Trial")o.type=p.type}o.hrs=x.b.hrs||defHrs(o.type,o.date);o.fee=x.b.fee??calc(o).fee;return{o,on:o.date<=t0,as:nm&&nk(nm)!==nk(x.b.name)?x.b.name:""}});
-  $("imIn").classList.add("hide");$("imOut").innerHTML=`<p style="margin:0;font-size:17px;font-weight:600">${IM.length?`${pl(IM.length,"booking")} not in your claim`:"Every booking is in your claim ✓"}</p><p class="meta" style="margin:2px 0 6px">${R.length-IM.length} of ${R.length} found.${IM.length?" Tick what you really coached.":""}</p>${IM.map((x,i)=>`<label class="ck li"><input type="checkbox" data-im="${i}"${x.on?" checked":""}><span>${esc(x.o.client)}<small>${dFmt(x.o.date)} ${fmtTime(x.o.time)} · ${x.o.hrs}hr · ${esc(x.o.type)}${x.as?` · booked as ${esc(x.as)}`:""}${x.o.date>t0?" · not yet":""}</small></span><span class="n">${rm(x.o.fee)}</span></label>`).join("")}
+function runImp(t){const A=parseList(t),B=A.filter(b=>!b.off),off=A.filter(b=>b.off),bad=A.bad;if(!B.length&&!off.length){toast(/VCALENDAR/.test(t)?`No bookings in ${mName(mk)} in that file`:"No lessons found. Each line needs a date, a name and a time.");return}const{R,extra}=compare(B),miss=R.filter(x=>!x.hit),t0=today();IM=miss.map(x=>{const nm=matchName(x.b.name),o={date:x.b.date,time:x.b.time,client:nm||x.b.name||(x.b.type==="Group – Junior"?"Junior Group":"Adult Group"),type:x.b.type||"Private Range",pax:x.b.pax,coaches:1};if(!x.b.type&&nm){const p=sortRows(rows).filter(r=>nk(r.client)===nk(nm)&&!isAdj(r)).pop();if(p&&p.type!=="Trial")o.type=p.type}o.hrs=x.b.hrs||defHrs(o.type,o.date);o.fee=x.b.fee??calc(o).fee;return{o,guess:x.b.guess,on:o.date<=t0,as:nm&&nk(nm)!==nk(x.b.name)?x.b.name:""}});
+  const loose=R.filter(x=>x.loose),inC=b=>rows.some(r=>r.date===b.date&&!isAdj(r)&&b.name&&alike(r.client,b.name)>0),note=(h,L)=>L.length?`<h3>${h}</h3><div class="warnb">${L.join("")}</div>`:"",ln=(a,b)=>`<div class="li"><span>${esc(a)}<small style="color:inherit">${esc(b)}</small></span></div>`;
+  $("imIn").classList.add("hide");$("imOut").innerHTML=`<p style="margin:0;font-size:17px;font-weight:600">${IM.length?`${pl(IM.length,"booking")} not in your claim`:bad.length||loose.length?"Nothing missing so far, but check below":"Every booking is in your claim ✓"}</p><p class="meta" style="margin:2px 0 6px">${R.length-IM.length} of ${R.length} found.${IM.length?" Tick what you really coached.":""}</p>${IM.map((x,i)=>`<label class="ck li"><input type="checkbox" data-im="${i}"${x.on?" checked":""}><span>${esc(x.o.client)}<small>${dFmt(x.o.date)} ${fmtTime(x.o.time)}${x.guess?" (no am or pm given)":""} · ${x.o.hrs}hr · ${esc(x.o.type)}${x.as?` · booked as ${esc(x.as)}`:""}${x.o.date>t0?" · not yet":""}</small></span><span class="n">${rm(x.o.fee)}</span></label>`).join("")}
+  ${note(`${pl(bad.length,"line")} I could not read`,bad.map(l=>ln(l,"Add it by hand, or fix the line and check again")))}${note("Same time, different name",loose.map(x=>ln(`Booked: ${x.b.name||x.b.type}, ${dFmt(x.b.date)} ${fmtTime(x.b.time)}`,`In your claim: ${x.hit.client}`)))}${note("Cancelled, left out",off.map(b=>ln(`${b.name||b.type}, ${dFmt(b.date)} ${fmtTime(b.time)}`,inC(b)?"But this student is in your claim that day. Check it.":"Not added")))}
   ${extra.length?`<details><summary class="lnk">${pl(extra.length,"session")} in your claim with no booking</summary>${extra.map(r=>`<div class="li"><span>${esc(r.client)}<small>${dFmt(r.date)} ${fmtTime(r.time)} · ${esc(r.type)}</small></span></div>`).join("")}</details>`:""}
   <div class="foot"><button type="button" class="btn alt" id="imBack">Back</button>${IM.length?'<button type="button" class="btn" id="imAdd"></button>':""}</div>`;impN()}
 const impN=()=>{const b=$("imAdd"),n=document.querySelectorAll("[data-im]:checked").length;if(b){b.textContent=`Add ${pl(n,"session")}`;b.disabled=!n}};
@@ -654,26 +757,32 @@ $("imOut").addEventListener("change",impN);$("imOut").addEventListener("click",e
 /* ============ student sheets ============ */
 let suK="",pkEdit=null,mgK=[];
 function openStu(k){suK=k;renderStu();openS("stuSheet")}
-function renderStu(){const s=students().find(x=>x.k===suK);if(!s){closeS("stuSheet");return}const PC=packCalc(),v=X.stu[suK]||{},p=curPack(s.name),x=p&&PC.byPack.get(p.id),old=packsOf(s.name).slice(0,-1).reverse(),rs=sortRows(s.rows).reverse();$("suT").textContent=s.name;
+function renderStu(){const s=students().find(x=>x.k===suK);if(!s){closeS("stuSheet");return}const PC=packCalc(),v=X.stu[suK]||{},x=PC.byStu.get(suK),p=x&&x.cur,old=packsOf(s.name).filter(o=>o!==p).reverse(),rs=sortRows(s.rows).reverse();$("suT").textContent=s.name;
   $("suB").innerHTML=`<p class="meta" style="margin:0">${rs.length?`${pl(rs.length,"session")} since ${dLong(rs[rs.length-1].date)} · ${rm(sum(rs))}`:"No sessions yet"}${+v.rate?` · ${rm(v.rate)} an hour`:""}${v.note?`<br>${esc(v.note)}`:""}</p>
-  <div class="feebox">${p?`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>Package of ${p.size}</b><span class="left${leftCls(x.left)}" style="font-size:22px">${leftTxt(x.left)}</span></div><div class="pkbar"><i style="width:${Math.min(100,Math.round(x.used/p.size*100))}%"></i></div><p class="meta" style="margin:0">${x.used} used, started ${dLong(p.from)}${p.notes?" · "+esc(p.notes):""}</p><div class="bs" style="margin-top:8px"><button type="button" class="sm" data-pk="${esc(p.id)}">Edit</button>${x.left<=1?`<button type="button" class="sm" data-renew="${esc(p.id)}">+ New package</button>`:""}<button type="button" class="sm" data-do="tellleft">Tell the student</button></div>`:`<p class="meta" style="margin:0">No package. Add one to count lessons left.</p><div class="bs" style="margin-top:8px"><button type="button" class="sm" data-do="packfor">+ Add package</button></div>`}
-  ${old.length?`<details><summary class="lnk" style="padding-bottom:0">${pl(old.length,"earlier package")}</summary>${old.map(o=>`<button type="button" class="li" data-pk="${esc(o.id)}"><span>${o.size} lessons<small>From ${dLong(o.from)}</small></span><span class="n">${PC.byPack.get(o.id).used} used</span></button>`).join("")}</details>`:""}</div>
+  <div class="feebox">${p?`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>Package of ${p.size}</b><span class="left${leftCls(x.left)}" style="font-size:22px">${leftTxt(x.left)}</span></div><div class="pkbar"><i style="width:${Math.min(100,Math.round(x.used/p.size*100))}%"></i></div><p class="meta" style="margin:0">${x.used} used, started ${dLong(p.from)}${p.notes?" · "+esc(p.notes):""}${x.next.length?`<br>Next: ${x.next.map(o=>"package of "+o.size).join(", ")}, used after this one`:""}</p><div class="bs" style="margin-top:8px"><button type="button" class="sm" data-pk="${esc(p.id)}">Edit</button>${x.left<=1?`<button type="button" class="sm" data-renew="1">+ New package</button>`:""}<button type="button" class="sm" data-do="tellleft">Tell the student</button></div>`:`<p class="meta" style="margin:0">No package. Add one to count lessons left.</p><div class="bs" style="margin-top:8px"><button type="button" class="sm" data-do="packfor">+ Add package</button></div>`}
+  ${old.length?`<details><summary class="lnk" style="padding-bottom:0">${pl(old.length,"other package")}</summary>${old.map(o=>`<button type="button" class="li" data-pk="${esc(o.id)}"><span>${o.size} lessons<small>From ${dLong(o.from)}</small></span><span class="n">${PC.byPack.get(o.id).used} used</span></button>`).join("")}</details>`:""}</div>
   <div class="bs"><button type="button" class="btn" data-do="addfor">+ Add session</button><button type="button" class="btn alt" data-do="editstu">Edit</button><button type="button" class="btn alt" data-do="mergestu">Merge names</button></div>
   <h3>Sessions</h3><div style="margin:0 -14px">${rs.slice(0,60).map(r=>rowHtml(r,PC,true)).join("")||'<p class="meta" style="padding:0 14px">Nothing yet.</p>'}</div>`}
 $("sfForm").addEventListener("submit",e=>{e.preventDefault();const name=$("sfName").value.trim(),to=nk(name),from=suK,S=students();if(!name)return;if(to!==from&&S.some(s=>s.k===to)&&!confirm(`${name} is already a student. Join the two?`))return;closeS("stuForm");suK=to;act("Saved",()=>{renameTo([from],name);const v={...(X.stu[to]||{}),phone:$("sfPhone").value.trim(),rate:+$("sfRate").value||0,note:$("sfNote").value.trim()};if(v.phone||v.rate||v.note)X.stu[to]=v;else delete X.stu[to]});refreshSheets()});
 function openPairs(){mgK=[];renderPairs();openS("mrgSheet")}
-function renderPairs(){const P=samePairs();$("mgT").textContent="Same person?";$("mgB").innerHTML=P.length?`<p class="meta" style="margin:0 0 6px">These names look alike. Joining them makes lessons left and totals count right.</p>${P.slice(0,15).map(p=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(p.a.name)}</b> <span class="meta">${p.a.rows.length}</span> &nbsp;and&nbsp; <b>${esc(p.b.name)}</b> <span class="meta">${p.b.rows.length}</span><div class="bs" style="margin-top:6px"><button type="button" class="sm" data-mg="${esc(p.a.k+"|"+p.b.k)}">Yes, same person</button><button type="button" class="sm" data-nomg="${esc([p.a.k,p.b.k].sort().join("|"))}">No</button></div></div>`).join("")}${P.length>15?`<p class="meta">And ${P.length-15} more after these.</p>`:""}`:'<p class="meta">Nothing left to check ✓</p>'}
+function renderPairs(){const A=samePairs(),P=[...A.filter(surePair),...A.filter(p=>!surePair(p))];$("mgT").textContent="Same person?";$("mgB").innerHTML=P.length?`<p class="meta" style="margin:0 0 6px">These names look alike. Joining them makes lessons left and totals count right.</p>${P.slice(0,15).map(p=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(p.a.name)}</b> <span class="meta">${p.a.rows.length}</span> &nbsp;and&nbsp; <b>${esc(p.b.name)}</b> <span class="meta">${p.b.rows.length}</span><div class="bs" style="margin-top:6px"><button type="button" class="sm" data-mg="${esc(p.a.k+"|"+p.b.k)}">Yes, same person</button><button type="button" class="sm" data-nomg="${esc([p.a.k,p.b.k].sort().join("|"))}">No</button></div></div>`).join("")}${P.length>15?`<p class="meta">And ${P.length-15} more after these.</p>`:""}`:'<p class="meta">Nothing left to check ✓</p>'}
 function renderMerge(){const S=students(),me=S.filter(s=>mgK.includes(s.k)),rest=S.filter(s=>!mgK.includes(s.k)).sort((a,b)=>alike(b.name,me[0]?me[0].name:"")-alike(a.name,me[0]?me[0].name:"")||a.name.localeCompare(b.name));$("mgT").textContent=me.length>1?"Which name to keep?":"Join with…";
   $("mgB").innerHTML=me.length>1?`<p class="meta" style="margin:0 0 6px">All ${me.reduce((a,s)=>a+s.rows.length,0)} sessions and packages move to the name you pick.</p>${me.map(s=>`<button type="button" class="li" data-keep="${esc(s.name)}"><span>${esc(s.name)}<small>${pl(s.rows.length,"session")}</small></span><b>Keep ›</b></button>`).join("")}`:`<p class="meta" style="margin:0 0 6px">Pick the other spelling of ${esc(me[0]?me[0].name:"")}.</p>${rest.map(s=>`<button type="button" class="li" data-mgadd="${esc(s.k)}"><span>${esc(s.name)}<small>${pl(s.rows.length,"session")}</small></span></button>`).join("")}`}
 $("mgB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.mg){mgK=d.mg.split("|");renderMerge()}else if(d.nomg){act("Kept apart",()=>{slip={...slip,notSame:[...(slip.notSame||[]),d.nomg]}});renderPairs()}else if(d.mgadd){mgK.push(d.mgadd);renderMerge()}
   else if(d.keep){const n=d.keep,K=mgK.slice(),fromStu=stack.includes("stuSheet");act(`Joined as ${n}`,()=>renameTo(K,n));if(fromStu){suK=nk(n);closeS("mrgSheet");refreshSheets()}else{mgK=[];renderPairs()}}});
-function openPack(p,pre){pkEdit=p?p.id:null;const v=p||{client:"",size:10,from:today(),used0:0,notes:"",...pre};$("pfTitle").textContent=p?"Edit package":"New package";$("pfDel").classList.toggle("hide",!p);$("pfClient").value=v.client;$("pfSize").value=v.size;$("pfFrom").value=v.from;$("pfUsed").value=v.used0||"";$("pfNotes").value=v.notes||"";datalist();pfPrev();openS("pkFormSheet")}
-function pfPrev(){const k=nk($("pfClient").value),from=$("pfFrom").value,size=+$("pfSize").value||0,u0=+$("pfUsed").value||0;if(!k||!from||!size){$("pfPrev").textContent="";return}const end=packs.filter(p=>p.id!==pkEdit&&nk(p.client)===k&&p.from>from).map(p=>p.from).sort()[0],n=rows.filter(r=>!isAdj(r)&&nk(r.client)===k&&r.date>=from&&(!end||r.date<end)).length,l=size-u0-n;$("pfPrev").textContent=`${pl(n,"session")} in the app from this date, so ${l>=0?pl(l,"lesson")+" left":(-l)+" over the package"}.`}
-["pfClient","pfSize","pfFrom","pfUsed"].forEach(id=>$(id).addEventListener("input",pfPrev));
-$("pkForm").addEventListener("submit",e=>{e.preventDefault();const p=cleanPack({id:pkEdit||undefined,client:$("pfClient").value,size:$("pfSize").value,from:$("pfFrom").value,used0:$("pfUsed").value,notes:$("pfNotes").value.trim()});closeS("pkFormSheet");act("Package saved",()=>setK("packs/"+p.id,p));refreshSheets()});
+function openPack(p,pre){pkEdit=p?p.id:null;const v=p||{client:"",size:10,from:today(),used0:0,notes:"",...pre};$("pfTitle").textContent=p?"Edit package":"New package";$("pfDel").classList.toggle("hide",!p);$("pfClient").value=v.client;$("pfSize").value=v.size;$("pfFrom").value=v.from;$("pfUsed").value=v.used0||"";$("pfNotes").value=v.notes||"";$("pfTo").checked=!!v.to;$("wPfTo").classList.toggle("hide",!p);pfOwn=!!p;datalist();pfPrev();openS("pkFormSheet")}
+/* closing a package: it ends before the student's next one starts, else today */
+function pfEnd(){if(!$("pfTo").checked||!pkEdit)return"";const was=packs.find(p=>p.id===pkEdit);if(was&&was.to)return was.to;const n=packsOf($("pfClient").value).find(p=>p.id!==pkEdit&&p.from>$("pfFrom").value);return n?addD(n.from,-1):today()}
+function pfPrev(){const k=nk($("pfClient").value),from=$("pfFrom").value,size=+$("pfSize").value||0;if(!k||!from||!size){$("pfPrev").textContent="";return}
+  const PC=packCalc([...packs.filter(p=>p.id!==pkEdit),{id:"~",client:k,size,from,used0:+$("pfUsed").value||0,to:pfEnd()}]),x=PC.byPack.get("~"),t=PC.byStu.get(k),many=packs.some(p=>p.id!==pkEdit&&nk(p.client)===k);$("pfPrev").textContent=`${pl(x.ss.length,"session")} in the app ${x.ss.length===1?"counts":"count"} on this package, so ${x.left>=0?pl(x.left,"lesson")+" left":(-x.left)+" over"}.${$("pfTo").checked?" It is closed.":""}${many?` With the other package: ${t.left} left in all. The older one is used up first.`:""}`}
+["pfClient","pfSize","pfFrom","pfUsed","pfTo"].forEach(id=>$(id).addEventListener("input",pfPrev));
+$("pkForm").addEventListener("submit",e=>{e.preventDefault();const p=cleanPack({id:pkEdit||undefined,client:$("pfClient").value,size:$("pfSize").value,from:$("pfFrom").value,used0:$("pfUsed").value,notes:$("pfNotes").value.trim(),to:pfEnd()});closeS("pkFormSheet");act("Package saved",()=>setK("packs/"+p.id,p));refreshSheets()});
 $("pfDel").onclick=()=>{const id=pkEdit;closeS("pkFormSheet");act("Package deleted",()=>setK("packs/"+id,undefined));refreshSheets()};
-/* a new package starts on the first lesson that went over the old one */
-function renew(id){const p=packs.find(x=>x.id===id),s=packCalc().byPack.get(id),over=s.ss.slice(p.size-(+p.used0||0))[0];openPack(null,{client:p.client,size:p.size,from:over?over.date:s.last&&s.last>=today()?addD(s.last,1):today()})}
+/* a new package starts on the first lesson that went over the old ones. A first package starts on a lesson of the last week, if there was one; a trial is not one. */
+function pkStart(k){const s=packCalc().byStu.get(k),P=packsOf(k);if(s){const x=packCalc().byPack.get(P[P.length-1].id),o=s.left<0&&x.ss[x.ss.length+s.left];return o?o.date:today()}
+  const l=sortRows(rows).filter(r=>nk(r.client)===k&&counts(r)&&!noClaim(r)).pop();return l&&l.date<=today()&&l.date>=addD(today(),-7)?l.date:today()}
+function renew(){const p=packsOf(suK).pop();openPack(null,{client:p.client,size:p.size,from:pkStart(suK)})}
+let pfOwn=false;$("pfFrom").addEventListener("input",()=>{pfOwn=true});$("pfClient").addEventListener("change",()=>{if(!pkEdit&&!pfOwn){$("pfFrom").value=pkStart(nk($("pfClient").value));pfPrev()}});
 /* sheets that show records redraw after a change underneath them */
 function refreshSheets(){if(stack.includes("stuSheet"))renderStu();if(stack.includes("subSheet"))renderSub();if(stack.includes("findSheet"))renderFind();if(stack.includes("mrgSheet")&&!mgK.length)renderPairs()}
 
@@ -692,29 +801,37 @@ $("ratesForm").addEventListener("submit",e=>{e.preventDefault();const from=$("rF
 $("rDel").onclick=()=>{const was=rSet;closeS("ratesSheet");act("Fees deleted",()=>{sets=sets.filter(s=>s!==was)})};
 
 /* ============ payslip and EPF ============ */
-function slipData(){const m=inM(mk),gross=sum(m),dd={...(ded[mk]||{})};if(slip.epfAuto)dd.epf=epfOf(gross);const items=DED.map(([k,l])=>[k==="epf"&&slip.epfAuto?`${l} (${epfRate()}%)`:l,+dd[k]||0]),tded=r2(items.reduce((a,[,v])=>a+v,0)),B=X.bank[mk],lp=B&&B.pays.length?B.pays[B.pays.length-1].date:payOf(mk),[y,mo]=mk.split("-").map(Number);
-  return{m,n:lessons(m).length,gross,items,tded,net:r2(gross-tded),pay:lp,last:new Date(y,mo,0).getDate(),period:mFull(mk),allPaid:m.length&&m.every(r=>st(r)==="Paid"||noClaim(r)),hrs:hrsOf(m)}}
+let slK="";/* the month the payslip shows */
+/* before this month is paid, the payslip wanted is last month's */
+const slFor=()=>mk===thisM()&&!money(mk).paid&&inM(addM(mk,-1)).length?addM(mk,-1):mk;
+function slipData(){const k=slK||mk,M=money(k),m=M.m,gross=M.all,dd=dedAll(k,gross),e=epfIn(k),items=DED.map(([n,l])=>[n==="epf"&&e!=="typed"?`${l} (${e}%)`:l,+dd[n]||0]),tded=r2(items.reduce((a,[,v])=>a+v,0)),lp=M.pays.length?M.pays[M.pays.length-1].date:payOf(k),[y,mo]=k.split("-").map(Number);
+  return{k,m,n:M.n,gross,items,tded,net:r2(gross-tded),pay:lp,last:new Date(y,mo,0).getDate(),period:mFull(k),owe:M.pays.length?M.owe:0,allPaid:m.length&&(M.pays.length?M.owe<=0&&!M.nPend:m.every(r=>st(r)==="Paid"||noClaim(r))),hrs:hrsOf(m)}}
 const sessLine=r=>({date:dDot(r.date),client:r.client,detail:isAdj(r)?r.notes||"Adjustment":[r.type,r.hrs?r.hrs+"hr":"",r.pax?r.pax+" pax":"",r.coaches>1?"÷"+r.coaches:"",Number(r.extra)?"+"+rm(r.extra)+" extra":"",noClaim(r)?"no claim":""].filter(Boolean).join(" · "),amt:total(r)});
-function renderSlip(){const S=slipData();$("slTitle").textContent="Payslip "+S.period;const R=(l,v,b)=>`<div class="${b?"sub":"row2"}"><span>${esc(l)}</span><span>RM ${f2(v)}</span></div>`;
+function renderSlip(){const S=slipData();$("slTitle").textContent="Payslip "+S.period;$("slOwe").textContent=S.owe>0?`${rm(S.owe)} is still to come for this month, so it is not stamped PAID.`:"";const R=(l,v,b)=>`<div class="${b?"sub":"row2"}"><span>${esc(l)}</span><span>RM ${f2(v)}</span></div>`;
   $("slipDoc").innerHTML=`<div class="slip"><div class="sh"><div><b>${esc(slip.academy||"")}</b><div style="opacity:.85;font-size:12px">Salary statement</div></div><div class="k">PAYSLIP</div></div><div class="sb"><div class="kv"><span>Employee</span><b>${esc(slip.coach||"")}</b><span>Position</span><span>${esc(slip.position||"")}</span>${slip.tin?`<span>Tax No. (TIN)</span><span>${esc(slip.tin)}</span>`:""}${slip.epfNo?`<span>EPF No.</span><span>${esc(slip.epfNo)}</span>`:""}<span>Pay period</span><span>1–${S.last} ${esc(S.period)}</span><span>Pay date</span><span>${dotD(S.pay)}</span></div>
   <div class="sec">EARNINGS</div>${R(`Coaching Commission (${S.n} sessions, ${S.hrs} hrs)`,S.gross)}${R("Gross Salary",S.gross,1)}<div class="sec">STATUTORY DEDUCTIONS</div>${S.items.map(([l,v])=>R(l,v)).join("")}${R("Total Deduction",S.tded,1)}<div class="net"><span>NET SALARY</span><span>RM ${f2(S.net)}</span></div>
   <div class="kv" style="margin-top:10px"><span>Payment method</span><span>${esc(slip.method||"")}${slip.bank?" · "+esc(slip.bank):""}</span></div>${S.allPaid?`<div style="text-align:right;margin-top:8px"><span class="stamp">PAID ${dotD(S.pay)}</span></div>`:""}
   ${S.m.length?`<div class="sec" style="margin-top:18px">COMMISSION BREAKDOWN</div><table><thead><tr><th>Date</th><th>Client</th><th>Details</th><th class="a">RM</th></tr></thead><tbody>${S.m.map(r=>{const x=sessLine(r);return `<tr><td>${x.date}</td><td>${esc(x.client)}</td><td>${esc(x.detail)}</td><td class="a">${f2(x.amt)}</td></tr>`}).join("")}</tbody></table>`:""}</div></div>`}
 function slipText(){const S=slipData();return `SALARY STATEMENT / PAYSLIP\n${slip.academy||""}\n\nEmployee: ${slip.coach||""}\nPosition: ${slip.position||""}\n${slip.tin?"Tax No. (TIN): "+slip.tin+"\n":""}${slip.epfNo?"EPF No.: "+slip.epfNo+"\n":""}Pay Period: 1–${S.last} ${S.period}\nPay Date: ${dotD(S.pay)}\n\nEARNINGS\nCoaching Commission (${S.n} sessions): RM ${f2(S.gross)}\nGross Salary: RM ${f2(S.gross)}\n\nSTATUTORY DEDUCTIONS\n${S.items.map(([l,v])=>`${l}: RM ${f2(v)}`).join("\n")}\nTotal Deduction: RM ${f2(S.tded)}\n\nNET SALARY: RM ${f2(S.net)}\n\nPayment Method: ${slip.method||""}${slip.bank?" ("+slip.bank+")":""}`}
-function fillDed(){const dd=ded[mk]||{};DED.forEach(([k,,id])=>$(id).value=dd[k]??"");$("epfAuto").checked=!!slip.epfAuto;$("epfRate").value=epfRate();syncEpf()}
-function syncEpf(){const on=$("epfAuto").checked;$("dEpf").readOnly=on;$("dEpf").style.opacity=on?.6:1;if(on)$("dEpf").value=epfOf(slipData().gross).toFixed(2)}
-function openSlip(){[["slCoach","coach"],["slPos","position"],["slTin","tin"],["slEpf","epfNo"],["slAcad","academy"],["slMethod","method"],["slBank","bank"]].forEach(([i,k])=>$(i).value=slip[k]||"");fillDed();renderSlip();openS("slipSheet")}
-$("epfAuto").addEventListener("change",()=>{slip={...slip,epfAuto:$("epfAuto").checked,epfRate:numN($("epfRate").value)??13};syncEpf();renderSlip();save()});
-$("epfRate").addEventListener("input",()=>{slip={...slip,epfRate:+$("epfRate").value||0};syncEpf();renderSlip();save()});
-DED.forEach(([,,id])=>$(id).addEventListener("input",()=>{const o={};DED.forEach(([k,,i])=>{const v=$(i).value;if(v!==""&&!(k==="epf"&&slip.epfAuto))o[k]=+v});if(slip.epfAuto&&(ded[mk]||{}).epf!=null)o.epf=ded[mk].epf;ded[mk]=o;renderSlip();save()}));
-$("slSave").onclick=()=>{slip={...slip,coach:$("slCoach").value.trim(),position:$("slPos").value.trim(),tin:$("slTin").value.trim(),epfNo:$("slEpf").value.trim(),academy:$("slAcad").value.trim(),method:$("slMethod").value.trim(),bank:$("slBank").value.trim()};renderSlip();save();toast("Details saved")};
+function fillDed(){const k=slK,dd=ded[k]||{},e=epfIn(k);DED.forEach(([n,,id])=>$(id).value=dd[n]??"");$("epfAuto").checked=e!=="typed";$("epfRate").value=e==="typed"?epfRate():e;syncEpf()}
+function syncEpf(){const on=epfIn(slK)!=="typed";$("dEpf").readOnly=on;$("dEpf").style.opacity=on?.6:1;if(on)$("dEpf").value=(dedAll(slK,slipData().gross).epf||0).toFixed(2)}
+/* a new % counts from the payslip's month on. Earlier months keep theirs, and so does any later month that has its own. */
+function setEpf(){const v=$("epfAuto").checked?+$("epfRate").value||0:"typed",k=slK,ms=[...new Set(rows.map(r=>mOf(r.date)))];if(v===epfIn(k))return;
+  if(!ms.some(m=>m>k&&(paysOf(m).length||(ded[m]||{}).rate!=null))){ms.filter(m=>m<k).forEach(keepRate);slip={...slip,epfAuto:v!=="typed",...(v==="typed"?{}:{epfRate:v})}}
+  ded[k]={...(ded[k]||{}),rate:v};syncEpf();renderSlip();save()}
+function openSlip(k){slK=k||slFor();loadPdf().catch(()=>{});[["slCoach","coach"],["slPos","position"],["slTin","tin"],["slEpf","epfNo"],["slAcad","academy"],["slMethod","method"],["slBank","bank"]].forEach(([i,k])=>$(i).value=slip[k]||"");fillDed();renderSlip();openS("slipSheet")}
+$("epfAuto").addEventListener("change",setEpf);$("epfRate").addEventListener("input",setEpf);
+DED.forEach(([,,id])=>$(id).addEventListener("input",()=>{const k=slK,was=ded[k]||{},o=was.rate!=null?{rate:was.rate}:{};DED.forEach(([n,,i])=>{const v=$(i).value;if(v!==""&&!(n==="epf"&&epfIn(k)!=="typed"))o[n]=+v});if(epfIn(k)!=="typed"&&was.epf!=null)o.epf=was.epf;ded[k]=o;renderSlip();save()}));
+/* details are kept as soon as a box is left, so nothing typed is lost */
+[["slCoach","coach"],["slPos","position"],["slTin","tin"],["slEpf","epfNo"],["slAcad","academy"],["slMethod","method"],["slBank","bank"]].forEach(([i,k])=>{$(i).addEventListener("input",()=>{slip={...slip,[k]:$(i).value.trim()};renderSlip();persist()});$(i).addEventListener("change",()=>{save();toast("Saved")})});
+$("slipSheet").addEventListener("click",e=>{const b=e.target.closest("[data-slm]");if(b){slK=addM(slK,+b.dataset.slm);fillDed();renderSlip()}});
 $("slCopy").onclick=()=>copyText(slipText(),"Payslip copied");$("slPdf").onclick=()=>slipPdf();
 let epY="";
-const epfRows=()=>MONTHS.map((n,i)=>{const k=`${epY}-${pad(i+1)}`,g=sum(inM(k)),e=slip.epfAuto?epfOf(g):(+(ded[k]||{}).epf||0);return{n,k,g,e}});
-function openEpf(){epY=yr||mk.slice(0,4);const R=epfRows();let run=0;const G=r2(R.reduce((a,x)=>a+x.g,0)),E=r2(R.reduce((a,x)=>a+x.e,0));$("epTitle").textContent="EPF "+epY;$("epNote").textContent=slip.epfAuto?`Your own share at ${epfRate()}% of each month's gross. Change it in Payslip.`:"The EPF you keyed in on each payslip. Turn on the fixed % in Payslip.";
+const epfRows=()=>MONTHS.map((n,i)=>{const k=`${epY}-${pad(i+1)}`,g=sum(inM(k));return{n,k,g,e:r2(dedAll(k,g).epf||0)}});
+function openEpf(){epY=yr||mk.slice(0,4);const R=epfRows();let run=0;const G=r2(R.reduce((a,x)=>a+x.g,0)),E=r2(R.reduce((a,x)=>a+x.e,0));$("epTitle").textContent="EPF "+epY;$("epNote").textContent=slip.epfAuto?`Your own share. Now ${epfRate()}% of gross; each month keeps the % it was paid with. Change it in Payslip.`:"The EPF you keyed in on each payslip. Turn on the fixed % in Payslip.";
   $("epBody").innerHTML=`<div class="kpi"><div><span>EPF total</span><b>${rm(E)}</b></div><div><span>Gross</span><b>${rm(G)}</b></div></div><table class="t"><thead><tr><th>Month</th><th>Gross</th><th>EPF</th><th>Running</th></tr></thead><tbody>${R.map(x=>{run=r2(run+x.e);return `<tr><td><button type="button" data-epm="${x.k}">${x.n.slice(0,3)}</button></td><td class="${x.g?"":"z"}">${x.g?f2(x.g):"–"}</td><td class="${x.e?"":"z"}">${x.e?f2(x.e):"–"}</td><td class="${run?"":"z"}">${run?f2(run):"–"}</td></tr>`}).join("")}<tr class="tot"><td>Total</td><td>${f2(G)}</td><td>${f2(E)}</td><td></td></tr></tbody></table>`;openS("epfSheet")}
-$("epBody").addEventListener("click",e=>{const b=e.target.closest("[data-epm]");if(b){mk=b.dataset.epm;closeS("epfSheet");render();openSlip()}});
-$("epCopy").onclick=()=>{const R=epfRows();let run=0;copyText(`EPF contribution ${epY}${slip.epfAuto?" ("+epfRate()+"% of gross)":""}\n${slip.coach||""}${slip.epfNo?" · EPF No. "+slip.epfNo:""}\n\n${R.filter(x=>x.g||x.e).map(x=>{run=r2(run+x.e);return `${x.n}: gross RM ${f2(x.g)} → EPF RM ${f2(x.e)} (running RM ${f2(run)})`}).join("\n")}\n\nTotal EPF ${epY}: RM ${f2(R.reduce((a,x)=>a+x.e,0))}`,"EPF summary copied")};
+$("epBody").addEventListener("click",e=>{const b=e.target.closest("[data-epm]");if(b){closeS("epfSheet");openSlip(b.dataset.epm)}});
+$("epCopy").onclick=()=>{const R=epfRows();let run=0;copyText(`EPF contribution ${epY}\n${slip.coach||""}${slip.epfNo?" · EPF No. "+slip.epfNo:""}\n\n${R.filter(x=>x.g||x.e).map(x=>{run=r2(run+x.e);return `${x.n}: gross RM ${f2(x.g)} → EPF RM ${f2(x.e)} (running RM ${f2(run)})`}).join("\n")}\n\nTotal EPF ${epY}: RM ${f2(R.reduce((a,x)=>a+x.e,0))}`,"EPF summary copied")};
 
 /* ============ files: PDF, Excel, backup ============ */
 async function saveFile(filename,blob,done){const file=new File([blob],filename,{type:blob.type||"application/octet-stream"});
@@ -728,10 +845,10 @@ function pdfTable(d,y,L,m,tot){const X0=20,R=190,head=()=>{d.setFillColor(238,24
   m.forEach(r=>{const x=L(r),de=d.splitTextToSize(pT(x.detail),88),cl=d.splitTextToSize(pT(x.client),42),hh=Math.max(de.length,cl.length)*4.5+2;if(y+hh>275){d.addPage();y=20;head()}d.text(x.date,X0+2,y+4.5);d.text(cl,X0+16,y+4.5);d.text(de,X0+60,y+4.5);d.text(f2(x.amt),R-2,y+4.5,{align:"right"});y+=hh;d.setDrawColor(227,232,228);d.line(X0,y,R,y)});
   if(y>268){d.addPage();y=20}y+=7;d.setFont("helvetica","bold");d.setFontSize(10);d.text(pT(tot),X0+2,y);d.text("RM "+f2(sum(m)),R-2,y,{align:"right"});return y}
 async function pdfDoc(){try{await loadPdf()}catch(e){toast("Couldn't load the PDF maker. Open the app once with internet, then try again.");return null}return new window.jspdf.jsPDF({unit:"mm",format:"a4"})}
-async function claimPdf(){const d=await pdfDoc();if(!d)return;const m=subList(),part=!subAll&&m.length<inM(mk).length;d.setFillColor(15,74,52);d.rect(0,0,210,30,"F");d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(18);d.text(pT(bizT()),20,14);d.setFont("helvetica","normal");d.setFontSize(10);d.text(pT(`Coaching claim - ${mFull(mk)}${part?" (additional)":""}`),20,21);d.setFontSize(9);d.text(pT(slip.coach||""),190,14,{align:"right"});d.text("Prepared "+dotD(today()),190,21,{align:"right"});
+async function claimPdf(){const had=subList();const d=await pdfDoc();if(!d)return;const m=subList(),part=!subAll&&m.length<inM(mk).length;d.setFillColor(15,74,52);d.rect(0,0,210,30,"F");d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(18);d.text(pT(bizT()),20,14);d.setFont("helvetica","normal");d.setFontSize(10);d.text(pT(`Coaching claim - ${mFull(mk)}${part?" (additional)":""}`),20,21);d.setFontSize(9);d.text(pT(slip.coach||""),190,14,{align:"right"});d.text("Prepared "+dotD(today()),190,21,{align:"right"});
   const by={};m.filter(r=>!noClaim(r)).forEach(r=>{const t=isAdj(r)?ADJ:r.type;(by[t]??=[]).push(r)});let y=40;d.setTextColor(20,32,26);d.setFontSize(10);for(const t in by){d.text(pT(`${t} x ${by[t].length}`),22,y);d.text("RM "+f2(sum(by[t])),188,y,{align:"right"});y+=6}
   const z=m.filter(noClaim).length;pdfTable(d,y+3,r=>{const x=sessLine(r),c=calc(r),w=isPaxType(r.type)&&c.short&&c.fee===r2(r.fee);return{...x,detail:[r.no&&!isAdj(r)?"#"+r.no:"",fmtTime(r.time),x.detail.replace(/ · ÷\d/,""),w?c.short:r.coaches>1?r.coaches+" coaches":"",isAdj(r)||noClaim(r)&&/no claim/i.test(r.notes)?"":r.notes].filter(Boolean).join(" · ")}},m,`Total: ${pl(lessons(m).length-z,"session")}, ${hrsOf(m.filter(r=>!noClaim(r)))} hrs`);
-  await saveFile(`Claim ${mFull(mk)} - ${pT(bizT())}.pdf`,d.output("blob"),"PDF saved")}
+  (await saveFile(`Claim ${mFull(mk)} - ${pT(bizT())}.pdf`,d.output("blob"),"PDF saved"))&&had.some(r=>st(r)==="Pending")&&askSent("pdf")}
 async function slipPdf(){const d=await pdfDoc();if(!d)return;const S=slipData(),L=20,R=190;
   d.setFillColor(15,74,52);d.rect(0,0,210,32,"F");d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(16);d.text(d.splitTextToSize(pT(slip.academy||""),125),L,13);d.setFont("helvetica","normal");d.setFontSize(9);d.text("SALARY STATEMENT / PAYSLIP",L,27);d.setFont("helvetica","bold");d.setFontSize(20);d.text("PAYSLIP",R,18,{align:"right"});
   d.setTextColor(20,32,26);let y=44;d.setFontSize(10);[["Employee",slip.coach||""],["Position",slip.position||""],...(slip.tin?[["Tax No. (TIN)",slip.tin]]:[]),...(slip.epfNo?[["EPF No.",slip.epfNo]]:[]),["Pay Period",`1-${S.last} ${S.period}`],["Pay Date",dotD(S.pay)]].forEach(([k,v])=>{d.setFont("helvetica","normal");d.setTextColor(93,109,100);d.text(k,L,y);d.setTextColor(20,32,26);d.setFont("helvetica",k==="Employee"?"bold":"normal");d.text(pT(v),L+30,y);y+=6});
@@ -754,9 +871,9 @@ const bkDone=()=>{localStorage.setItem(BK_KEY,new Date().toISOString());render()
 /* one copy a day, plus one before anything big; the newest 8 are kept */
 const safeList=()=>{try{const v=JSON.parse(localStorage.getItem(SAFE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}};
 function safeCopy(why){const raw=localStorage.getItem(KEY);if(!raw||saveBad)return;let n=0;try{n=(JSON.parse(raw).rows||[]).length}catch(e){return}if(!n)return;let L=safeList();if(!why&&L.some(c=>c.d===today()&&!c.why))return;L=[{d:today(),why:why||"",n,raw},...L].slice(0,8);while(L.length){try{localStorage.setItem(SAFE_KEY,JSON.stringify(L));return}catch(e){L.pop()}}}
-function restore(v){rows=[];packs=[];ded={};sets=DEF_SETS;adopt({...v,rows:v.rows.filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.date)).map(r=>({id:String(r.id||nid("r")),...clean(r)})),packs:(v.packs||[]).map(cleanPack)});const l=sortRows(rows).pop();mk=l&&mOf(l.date)<thisM()?mOf(l.date):thisM()}
+function restore(v){rows=[];packs=[];ded={};sets=DEF_SETS;adopt({...v,x:v.x||X,rows:v.rows.filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.date)).map(r=>({id:String(r.id||nid("r")),...clean(r)})),packs:(v.packs||[]).map(cleanPack)});const l=sortRows(rows).pop();mk=l&&mOf(l.date)<thisM()?mOf(l.date):thisM()}
 async function readBackup(){const f=$("bkFile").files[0];if(!f)return;let v;try{v=JSON.parse(await f.text())}catch(e){toast("That file isn't a backup");return}if(!v||v.app!=="miy-claims"||!Array.isArray(v.rows)){toast("That file isn't a Riise Claim backup");return}
-  if(!confirm(`Replace the ${rows.length} records here with ${v.rows.length} from the backup${v.savedAt?" of "+dLong(iso(new Date(v.savedAt))):""}?${SY.ses?" Your other phone will change too.":""}`))return;safeCopy("Before restoring a backup");act(`Restored ${v.rows.length} records`,()=>restore(v))}
+  if(!confirm(`Replace the ${rows.length} records here with ${v.rows.length} from the backup${v.savedAt?" of "+dLong(iso(new Date(v.savedAt))):""}?${v.x?" Bank-ins and student details go back too.":" Bank-ins and student details stay, because this older file has none."}${SY.ses?" Your other phone will change too.":""}`))return;safeCopy("Before restoring a backup");act(`Restored ${v.rows.length} records`,()=>restore(v))}
 function syncLabel(){const e=$("sync");if(!e)return;let t,due=false;if(SY.ses){t=({busy:"Syncing…",ok:"Synced "+syTime(),off:"Offline",setup:"Sync not set up",err:"Sync problem"})[SY.state]||"Signed in";due=SY.state==="err"||SY.state==="setup"}else{const n=daysSince(lastBk());due=rows.length>0&&(n===null||n>=14);t=due?(n===null?"Back up":`Backup ${n} days old`):"On this phone"}e.className="syn"+(due?" due":"");e.textContent=t}
 
 /* ============ sync between phones (Supabase) ============ */
@@ -765,29 +882,43 @@ const SY={ses:null,uid:"",meta:{},last:"",full:false,busy:false,again:false,time
 const SY_DEF={sets:JSON.stringify(sets),slip:JSON.stringify(slip)};
 function syLoad(){try{SY.ses=JSON.parse(localStorage.getItem("miyClaimSbSes")||"null");const m=JSON.parse(localStorage.getItem("miyClaimSyncMeta")||"null");if(m){SY.uid=m.uid||"";SY.meta=m.meta||{};SY.last=m.last||"";SY.at=m.at||0;SY.full=!!m.full;
   /* this phone just moved up from the older app: it noted newer kinds of record without keeping them, so fetch everything once more */
-  if(m.v!==5&&SY.last){for(const k in SY.meta)if(XRE.test(k))delete SY.meta[k];SY.full=true;syKeep()}}}catch(e){}}
-const syKeep=()=>{try{localStorage.setItem("miyClaimSyncMeta",JSON.stringify({v:5,uid:SY.uid,meta:SY.meta,last:SY.last,at:SY.at,full:SY.full}))}catch(e){}};
+  if(m.v!==6&&SY.last){const cur=syCur();for(const k in SY.meta)if(XRE.test(k)&&!(k in cur)&&!SY.meta[k].x)delete SY.meta[k];SY.full=true;syKeep()}}}catch(e){}}
+/* a small random step, so two phones never give different edits the same number */
+const step=()=>1+Math.floor(Math.random()*900);
+const syKeep=()=>{try{localStorage.setItem("miyClaimSyncMeta",JSON.stringify({v:6,uid:SY.uid,meta:SY.meta,last:SY.last,at:SY.at,full:SY.full}))}catch(e){}};
 async function sbAuth(path,body){const r=await fetch(SB_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");return j}
 function setSes(j){const s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||(SY.ses&&SY.ses.email)||"",uid:(j.user&&j.user.id)||(SY.ses&&SY.ses.uid)||""};SY.ses=s;localStorage.setItem("miyClaimSbSes",JSON.stringify(s));if(s.uid&&SY.uid!==s.uid){SY.uid=s.uid;SY.meta={};SY.last="";SY.full=false;syKeep()}}
 async function sbToken(force){const s=SY.ses;if(!s)throw new Error("Not signed in");if(!force&&s.exp-60>Date.now()/1e3)return s.access;setSes(await sbAuth("token?grant_type=refresh_token",{refresh_token:s.refresh}));return SY.ses.access}
 async function sbRest(path,opt={}){for(let t=0;t<2;t++){const tok=await sbToken(t>0),r=await fetch(SB_URL+"/rest/v1/"+path,{...opt,headers:{apikey:SB_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json",...(opt.headers||{})}});if(r.status===401&&t===0)continue;if(!r.ok){const j=await r.json().catch(()=>({})),e=new Error(j.message||("Error "+r.status));e.code=j.code;e.status=r.status;throw e}return r.status===204?null:r.json().catch(()=>null)}}
 let lateDraw=false;
+/* meta per record: h = what it is here, u = edit time, d = 1 not uploaded yet, x = 1 deleted, b = what both phones last agreed on */
 function syStamp(){const cur=syCur(),init=SY.last==="",now=Date.now(),M=SY.meta;
   for(const k in cur){const h=canon(cur[k]),m=M[k];
     if(!m){if((k==="cfg/sets"||k==="cfg/slip")&&JSON.stringify(cur[k])===SY_DEF[k.slice(4)]){M[k]={h,u:0,d:0,x:0};continue}M[k]={h,u:init?0:now,d:1,x:0}}
-    else if(m.h!==h||m.x)M[k]={h,u:Math.max(now,m.u+1),d:1,x:0}}
-  for(const k in M)if(!(k in cur)&&!M[k].x&&(!k.startsWith("cfg/")||XRE.test(k)))M[k]={h:"",u:Math.max(now,M[k].u+1),d:1,x:1}}
-function syApply(R){let ch=false;for(const r of R){if(!r.col.startsWith("claim_"))continue;const k=r.col.slice(6)+"/"+r.id,m=SY.meta[k];if(m&&m.u>=r.u)continue;if(!r.deleted&&!r.data)continue;setK(k,r.deleted?undefined:r.data);SY.meta[k]=r.deleted?{h:"",u:r.u,d:0,x:1}:{h:canon(r.data),u:r.u,d:0,x:0};ch=true}
-  if(ch){SY.applying=true;persist();if(!stack.length||!GUARD.includes(stack[stack.length-1])){render();refreshSheets()}else lateDraw=true;SY.applying=false}}
-async function syNow(){if(!SY.ses)return;if(SY.busy){SY.again=true;return}SY.busy=true;SY.state="busy";syShow();
-  try{syStamp();let last=SY.full?"":SY.last,top=SY.last;
+    else if(m.h!==h||m.x)M[k]={h,u:Math.max(now,m.u+step()),d:1,x:0,b:m.d?m.b:m.x?undefined:m.h}}
+  for(const k in M)if(!(k in cur)&&!M[k].x&&(!k.startsWith("cfg/")||XRE.test(k)))M[k]={h:"",u:Math.max(now,M[k].u+step()),d:1,x:1,b:M[k].d?M[k].b:M[k].h}}
+/* the same record changed on both phones: join the two field by field */
+function syApply(R){let ch=false;const J=v=>v?JSON.parse(v):undefined;for(const r of R){if(!r.col.startsWith("claim_"))continue;const k=r.col.slice(6)+"/"+r.id,m=SY.meta[k];if(!r.deleted&&!r.data)continue;const th=r.deleted?"":canon(r.data);if(m&&!m.d&&m.u===r.u&&m.h===th)continue;
+    if(m&&m.d){if(m.x||r.deleted){if(m.u>=r.u)continue}
+      else if(th===m.b){m.u=Math.max(m.u,r.u+step());continue}
+      else if(th!==m.h){const v=merge3(J(m.b),J(m.h),r.data,m.u>r.u),h=canon(v);if(m.b===undefined&&m.u===0&&/^(rows|packs|ded)/.test(k)&&h!==m.h)SY.diff=(SY.diff||0)+1;setK(k,v);SY.meta[k]=h===th?{h,u:r.u,d:0,x:0}:{h,u:Math.max(m.u,r.u)+step(),d:1,x:0,b:th};ch=true;continue}}
+    /* the other phone wrote over this one's upload a moment later, without having seen it: join them */
+    else if(m&&!m.x&&!r.deleted&&m.p&&m.s&&Math.abs(Date.parse(r.srv_at)-m.s)<15000){const v=merge3(J(m.p),J(m.h),r.data,false),h=canon(v);if(h!==th){setK(k,v);SY.meta[k]={h,u:Math.max(m.u,r.u)+step(),d:1,x:0,b:th};ch=true;continue}}
+    setK(k,r.deleted?undefined:r.data);SY.meta[k]={h:th,u:r.u,d:0,x:r.deleted?1:0};ch=true}
+  if(ch){upBank();SY.applying=true;persist();if(!stack.length||!GUARD.includes(stack[stack.length-1])){render();refreshSheets()}else lateDraw=true;SY.applying=false}}
+async function syNow(){if(!SY.ses)return;if(SY.busy){SY.again=true;return}SY.busy=true;SY.state="busy";SY.diff=0;let late=false;syShow();
+  try{syStamp();/* look back a few seconds: two phones may have uploaded in the same instant */
+    let last=SY.full||!SY.last?"":new Date(Date.parse(SY.last)-8000).toISOString(),top=SY.last;
     for(;;){const R=await sbRest("outsource_records?select=col,id,data,deleted,u,srv_at&order=srv_at.asc&limit=500&col=like.claim_*"+(last?"&srv_at=gt."+encodeURIComponent(last):""))||[];if(!R.length)break;syStamp();syApply(R);last=top=R[R.length-1].srv_at;if(R.length<500)break}
-    SY.full=false;const cur=syCur(),out=[];for(const k in SY.meta){const m=SY.meta[k];if(!m.d)continue;const i=k.indexOf("/");if(!m.x&&cur[k]===undefined)continue;if(!m.u)m.u=Date.now();out.push({col:"claim_"+k.slice(0,i),id:k.slice(i+1),data:m.x?null:cur[k],deleted:!!m.x,u:m.u})}
-    for(let i=0;i<out.length;i+=200)await sbRest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(out.slice(i,i+200))});
-    for(const o of out){const m=SY.meta[o.col.slice(6)+"/"+o.id];if(m&&m.u===o.u)m.d=0}
+    SY.full=false;syStamp();const cur=syCur(),out=[];for(const k in SY.meta){const m=SY.meta[k];if(!m.d)continue;const i=k.indexOf("/");if(!m.x&&cur[k]===undefined)continue;if(!m.u)m.u=Date.now();out.push({col:"claim_"+k.slice(0,i),id:k.slice(i+1),data:m.x?null:cur[k],deleted:!!m.x,u:m.u})}
+    for(let i=0;i<out.length;i+=200){const part=out.slice(i,i+200),got=await sbRest("outsource_records?on_conflict=user_id,col,id&select=col,id,u,srv_at",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify(part)});
+      /* a record the server turned down (the other phone was newer) stays "not uploaded" and is joined on the next sync */
+      const ok=Array.isArray(got)?new Map(got.map(g=>[g.col+"/"+g.id+"/"+g.u,g.srv_at])):null;part.forEach(o=>{const i=o.col+"/"+o.id+"/"+o.u;if(ok&&!ok.has(i)){o.no=true;late=true}else if(ok)o.s=Date.parse(ok.get(i))||0})}
+    for(const o of out){const m=SY.meta[o.col.slice(6)+"/"+o.id];if(!m||o.no)continue;if(m.u===o.u){m.d=0;m.p=m.b;m.s=o.s;delete m.b}else m.b=o.deleted?undefined:canon(o.data)}
     SY.last=top||SY.last||new Date(0).toISOString();SY.at=Date.now();SY.state="ok";syKeep()
   }catch(e){SY.state=(e&&(e.status===404||e.code==="42P01"||e.code==="PGRST205"))?"setup":(navigator.onLine?"err":"off");SY.errMsg=(e&&e.message)||"";syKeep()}
-  SY.busy=false;syShow();if(SY.again){SY.again=false;setTimeout(syNow,500)}}
+  if(SY.diff)toast(`${pl(SY.diff,"record")} differed here and on your other phone. The other phone's were kept; yours are in More, Backup.`);
+  SY.busy=false;syShow();if(late)setTimeout(syNow,5000);if(SY.again){SY.again=false;setTimeout(syNow,500)}}
 const syTime=()=>{const d=new Date(SY.at);return pad(d.getHours())+":"+pad(d.getMinutes())};
 const syShow=()=>{syncLabel();syPanel()};
 function schedSync(){if(!SY.ses||SY.applying)return;clearTimeout(SY.timer);SY.timer=setTimeout(syNow,1500)}
@@ -802,24 +933,28 @@ let day0=today();function dayTick(){if(day0===today())return;if(mk===mOf(day0))m
 addEventListener("storage",e=>{if(e.key===KEY||e.key==="miyClaimSyncMeta"||e.key==="miyClaimSbSes"){lsLoad();syLoad();if(!stack.length)render()}});
 
 /* ============ taps ============ */
+let stId="";
 const DO={now(){mk=thisM();filter="";render()},find(){$("fq").value="";renderFind();openS("findSheet");$("fq").focus()},backup(){while(stack.length)closeS(stack[stack.length-1]);goTab("more");const b=$(SY.ses?"mSync":"mBack");b.open=true;b.scrollIntoView({block:"start"})},
-  submit:openSub,check:openImp,bank:openBank,slip:openSlip,epf:openEpf,rates:openRates,pairs:openPairs,adjust,ask(){wa(slip.adminWa,askText())},settle(){const k=mk;act("Closed",()=>{X.bank[k]={...X.bank[k],settled:true}})},
-  pack(){openPack(null)},packfor(){const s=students().find(x=>x.k===suK);openPack(null,{client:s.name,from:s.rows.length?s.rows[s.rows.length-1].date:today()})},addfor(){const s=students().find(x=>x.k===suK);mk=thisM();openForm(null,{client:s.name})},
+  submit:openSub,check:openImp,bank:openBank,slip:()=>openSlip(),epf:openEpf,rates:openRates,pairs:openPairs,adjust,ask(){wa(slip.adminWa,askText())},settle(){const k=mk,M=money(k);act("Closed",()=>{X.ok[k]={...X.ok[k],amt:r2(M.want-M.got)}})},
+  pack(){openPack(null)},packfor(){const s=students().find(x=>x.k===suK);openPack(null,{client:s.name,from:pkStart(suK)})},addfor(){const s=students().find(x=>x.k===suK);mk=thisM();openForm(null,{client:s.name})},
   editstu(){const s=students().find(x=>x.k===suK),v=X.stu[suK]||{};$("sfName").value=s.name;$("sfPhone").value=v.phone||"";$("sfRate").value=+v.rate||"";$("sfNote").value=v.note||"";openS("stuForm")},mergestu(){mgK=[suK];renderMerge();openS("mrgSheet")},
-  tellleft(){const s=students().find(x=>x.k===suK),p=curPack(s.name),x=packCalc().byPack.get(p.id);wa((X.stu[suK]||{}).phone,`Hi ${s.name}, you have used ${x.used} of ${p.size} lessons in your package. ${x.left>0?pl(x.left,"lesson")+" left.":"The package is now finished."}`)},
+  tellleft(){const s=students().find(x=>x.k===suK),x=packCalc().byStu.get(suK);wa((X.stu[suK]||{}).phone,`Hi ${s.name}, you have used ${x.used} of ${x.size} lessons in your package. ${x.next.length?`With your next package, ${pl(x.left,"lesson")} left in all.`:x.left>0?pl(x.left,"lesson")+" left.":"The package is now finished."}`)},
   renum(){const k=mk;act("Renumbered",()=>renumber(k));renderSub()},subpdf:claimPdf,subcsv(){saveCsv(`Claim ${mFull(mk)}.csv`,subList())},csvy(){const y=yr||mk.slice(0,4);saveCsv(`Riise claims ${y}.csv`,sortRows(rows.filter(r=>r.date.startsWith(y))))},
-  async subcopy(){const M=money(mk),t=claimText(mk,subList(),!subAll&&M.nPend<M.m.length);if(!M.nPend){copyText(t,"Copied");return}closeS("subSheet");markSent(`Copied. ${pl(M.nPend,"session")} marked claimed`);await copyText(t)},
-  subwa(){const M=money(mk),t=claimText(mk,subList(),!subAll&&M.nPend<M.m.length);wa(slip.adminWa,t);closeS("subSheet");markSent()},submark(){closeS("subSheet");markSent()},
+  async subcopy(){const t=subText();if(await copyText(t,"Copied"))askSent("copy")},
+  subwa(){const t=subText();wa(slip.adminWa,t);try{navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}if(subList().some(r=>st(r)==="Pending")||drift(mk).length)askSent("wa")},
+  submark(){const ids=inM(mk).filter(r=>st(r)==="Pending").map(r=>r.id);closeS("subSheet");markSent(mk,ids,false)},unsend,
+  sentyes(){const x=sent;sentDone();closeS("subSheet");if(x)markSent(x.k,x.ids,x.all,x.items)},sentno(){sentDone();toast("Nothing was marked. The claim is still to send.")},
   fixcopy(){const k=mk,D=drift(k),t=fixText();closeS("subSheet");act("Correction copied",()=>{const S=X.subs[k],items={...S.items};D.forEach(x=>{if(x.gone||x.moved)delete items[x.id];else items[x.id]={...items[x.id],a:r2(x.now)}});X.subs[k]={...S,items}});copyText(t)},
   remind(){saveFile("Riise claim reminder.ics",new Blob([remindIcs()],{type:"text/calendar"}),"Open the file to add it to your calendar")},
   login(){syLogin(false)},signup(){syLogin(true)},syncnow:()=>syNow(),logout(){if(!confirm("Sign out? Your records stay on this phone."))return;SY.ses=null;localStorage.removeItem("miyClaimSbSes");SY.state="";render();toast("Signed out")},
   async bksave(){const ok=await saveFile(`Riise Claim backup ${today()}.json`,new Blob([bkText()],{type:"application/json"}),"Backup saved");if(ok)bkDone()},async bkcopy(){if(await copyText(bkText(),"Backup copied"))bkDone()},bkpick(){$("bkFile").value="";$("bkFile").click()}};
 document.addEventListener("click",e=>{const b=e.target.closest("button,[data-cp]");if(!b)return;const d=b.dataset;
-  if(d.close)leave(d.close);else if(d.do)DO[d.do]();else if(d.tab)goTab(d.tab);else if(d.tab2){stuSort="low";goTab(d.tab2)}
+  if(d.close==="sentSheet")DO.sentno();else if(d.close)leave(d.close);else if(d.do)DO[d.do]();else if(d.tab)goTab(d.tab);else if(d.tab2){stuSort="low";goTab(d.tab2)}
   else if(d.mv){mk=addM(mk,+d.mv);filter="";render()}else if(d.goto){mk=d.goto;filter="";goTab("claim")}else if(d.yr){yr=d.yr;chPick="";render()}
-  else if(d.f){filter=filter===d.f?"":d.f;render()}else if(d.ss){stuSort=d.ss;render()}else if(d.stu)openStu(d.stu);else if(d.pk){const p=packs.find(x=>x.id===d.pk);if(p)openPack(p)}else if(d.renew)renew(d.renew)
+  else if(d.f){filter=filter===d.f?"":d.f;render()}else if(d.ss){stuSort=d.ss;render()}else if(d.stu)openStu(d.stu);else if(d.pk){const p=packs.find(x=>x.id===d.pk);if(p)openPack(p)}else if(d.renew)renew()
   else if(d.row){const r=rows.find(x=>x.id===d.row);if(r)openForm(r)}else if(d.sa){subAll=d.sa==="1";renderSub()}
-  else if(d.cycle){const r=rows.find(x=>x.id===d.cycle);if(!r)return;const n={Pending:"Claimed",Claimed:"Paid",Paid:"Pending"}[r.status]||"Pending";act(`${r.client} is now ${n==="Pending"?"not claimed":n.toLowerCase()}`,()=>patch(r.id,{status:n}));refreshSheets()}
+  else if(d.cycle){const r=rows.find(x=>x.id===d.cycle);if(!r)return;stId=r.id;$("ssT").textContent=`${r.client}, ${dFmt(r.date)}`;$("ssB").innerHTML=[["Pending","Not claimed yet"],["Claimed","Claimed, waiting for the money"],["Paid","Paid"]].map(([s,l])=>`<button type="button" class="li" data-setst="${s}" aria-pressed="${r.status===s}"><span>${l}</span><b>${r.status===s?"✓":""}</b></button>`).join("");openS("stSheet")}
+  else if(d.setst){const r=rows.find(x=>x.id===stId);closeS("stSheet");if(r&&r.status!==d.setst){act(`${r.client} is now ${d.setst==="Pending"?"not claimed":d.setst.toLowerCase()}`,()=>patch(r.id,{status:d.setst}));refreshSheets()}}
   else if(d.safe){const c=safeList()[+d.safe];if(!c||!confirm(`Go back to ${dLong(c.d)} (${c.n} records)? What is here now is kept as a copy.`))return;safeCopy("Before going back to a copy");act("Went back",()=>{const v=JSON.parse(c.raw);restore({...v,rows:v.rows||[]})})}
   else if(d.cp){chPick=chPick===d.cp?"":d.cp;render();const h=document.querySelector(`[data-cp="${d.cp}"]`);if(h)h.focus({preventScroll:true})}});
 document.addEventListener("keydown",e=>{const c=e.target.closest&&e.target.closest("[data-cp]");if(c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();c.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
@@ -834,8 +969,10 @@ const had=lsLoad();
 if(had&&!localStorage.getItem("miyClaimsV5")){safeCopy("Before the new version");try{localStorage.setItem("miyClaimsV5","1")}catch(e){}}
 syLoad();render();safeCopy();if(SY.ses)syNow();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
-{const go=new URLSearchParams(location.search).get("go");if(go){history.replaceState({d:0},"",location.pathname);if(go==="add")openForm(null);else if(go==="check")openImp();else if(go==="submit")openSub()}}
-window.__claim={get d(){return allData()},SY,syNow,money,calc,parseLine,parseList,compare,alike,samePairs,claimText,drift,checks,inM,packCalc,csvOf,remindIcs,toMonth(k){mk=k;filter="";render()}};
+{const go=new URLSearchParams(location.search).get("go");if(go){history.replaceState({d:0},"",location.pathname);if(go==="add"){if(!openDraft())openForm(null)}else if(go==="check")openImp();else if(go==="submit")openSub()}
+  if(!stack.length)openDraft();
+  try{const a=JSON.parse(localStorage.getItem(ASK)||"null");if(a&&!stack.length&&Date.now()-a.at<864e5){sent=a;showSent()}else if(a&&Date.now()-a.at>=864e5)localStorage.removeItem(ASK)}catch(e){}}
+window.__claim={get d(){return allData()},SY,syNow,money,calc,paysOf,epfIn,merge3,parseLine,parseList,compare,alike,samePairs,claimText,drift,checks,inM,packCalc,csvOf,remindIcs,toMonth(k){mk=k;filter="";render()}};
 }
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){const sw=navigator.serviceWorker,had=!!sw.controller;addEventListener("load",()=>sw.register("sw.js").catch(()=>{}));sw.addEventListener("controllerchange",()=>{if(had)document.getElementById("upBar").classList.remove("hide")});document.getElementById("upBtn").onclick=()=>location.reload()}
 </script>

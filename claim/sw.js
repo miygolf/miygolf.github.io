@@ -1,6 +1,6 @@
 /* Riise Claim service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-claims-";
-const VERSION = PREFIX + "v5";
+const VERSION = PREFIX + "v5.1";
 const HOME = "./";
 const CORE = [HOME, "./manifest.webmanifest", "./vendor/jspdf.umd.min.js", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 /* must match the stylesheet link in index.html */
