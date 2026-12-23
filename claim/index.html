@@ -227,6 +227,7 @@ summary.lnk{cursor:pointer;color:var(--mute);font-size:14.5px;padding:12px 0;min
       <div class="full"><label for="pfUsed">Lessons already used, not in this app</label><input type="number" id="pfUsed" min="0" step="1" inputmode="numeric" placeholder="0"></div>
       <div class="full"><label for="pfNotes">Notes</label><input id="pfNotes" placeholder="e.g. RM2,800 paid"></div>
     </div>
+    <label class="ck" id="wPfTo"><input type="checkbox" id="pfTo"> Closed or expired: do not count what is left</label>
     <p class="meta" id="pfPrev" role="status"></p>
     <div class="foot"><button type="button" class="btn del" id="pfDel">Delete</button><button type="submit" class="btn">Save</button></div>
   </form>
@@ -316,6 +317,7 @@ const DEF_SETS=[
 let rows=[],packs=[],sets=DEF_SETS,ded={};
 /* keep this default exactly as it is: sync compares against it to know the phone has nothing of its own yet */
 let slip={coach:"Mohamad Iqbal Yusoff",position:"Golf Coach",academy:"Rise Golf Academy",method:"Bank Transfer",bank:""};
+const SLIP0=slip;
 /* newer records: stu = settings by lower-case name; pay = one record per bank-in, "2026-12~id"; ok = a difference the coach accepted, by month;
    subs = what was sent to the academy, by month; bank = how version 5.0 kept bank-ins, turned into pay records when seen */
 let X={stu:{},pay:{},ok:{},subs:{},bank:{}};
@@ -328,7 +330,7 @@ function adopt(v){rows=Array.isArray(v.rows)?v.rows:[];if(Array.isArray(v.sets)&
 function lsLoad(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)adopt(v);return !!v}catch(e){return false}}
 const numN=v=>v===""||v==null||isNaN(v)?null:Number(v);
 const clean=r=>({date:r.date,time:r.time||"",client:String(r.client||"").trim(),type:r.type||"Private Range",hrs:numN(r.hrs),no:numN(r.no),fee:Number(r.fee)||0,extra:Number(r.extra)||0,status:r.status||"Pending",notes:r.notes||"",coaches:Number(r.coaches)||1,pax:numN(r.pax)});
-const cleanPack=p=>({id:String(p.id||nid("p")),client:String(p.client||"").trim(),size:Math.max(1,Number(p.size)||1),from:p.from||today(),used0:Math.max(0,Number(p.used0)||0),notes:p.notes||""});
+const cleanPack=p=>({id:String(p.id||nid("p")),client:String(p.client||"").trim(),size:Math.max(1,Number(p.size)||1),from:p.from||today(),used0:Math.max(0,Number(p.used0)||0),notes:p.notes||"",...(p.to?{to:p.to}:{})});
 /* every record has a key; sync, undo and "what changed" all work on these.
    New kinds of record live under cfg/<kind>:<id>. A phone still on the older app ignores those and never deletes them. */
 const XRE=/^cfg\/(stu|bank|subs|pay|ok):(.+)$/;
@@ -338,7 +340,7 @@ function setK(key,v){const i=key.indexOf("/"),col=key.slice(0,i),id=key.slice(i+
   if(col==="rows"||col==="packs"){const a=col==="rows"?rows:packs,j=a.findIndex(x=>x.id===id);if(v===undefined){if(j>=0)a.splice(j,1)}else if(j>=0)a[j]=v;else a.push(v)}
   else if(col==="ded"){if(v===undefined)delete ded[id];else ded[id]=v}
   else if(m){if(v===undefined)delete X[m[1]][m[2]];else X[m[1]][m[2]]=v}
-  else if(v!==undefined&&id==="sets"&&Array.isArray(v)&&v.length)sets=v;else if(v!==undefined&&id==="slip")slip={...slip,...v}}
+  else if(v!==undefined&&id==="sets"&&Array.isArray(v)&&v.length)sets=v;else if(v!==undefined&&id==="slip")slip={...SLIP0,...v}}
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
 function save(){const ok=persist();render();schedSync();return ok}
 /* do something, save it, and offer Undo. Undo puts back only the records this action touched. */
@@ -395,7 +397,7 @@ const dedOf=(k,gross)=>{const d=dedAll(k,gross);return r2(DED.reduce((a,[n])=>a+
 const keepRate=k=>{if((ded[k]||{}).rate==null)ded[k]={...(ded[k]||{}),rate:epfNow()}};
 const paysOf=k=>Object.keys(X.pay).filter(i=>i.startsWith(k+"~")).map(i=>({...X.pay[i],key:i})).sort((a,b)=>(a.date+a.key).localeCompare(b.date+b.key));
 /* version 5.0 kept a month's bank-ins in one record; two phones could overwrite each other */
-function upBank(){for(const k in X.bank){const B=obj(X.bank[k]),P=Array.isArray(B.pays)?B.pays:[];for(const p of P){const i=k+"~"+p.id;if(!X.pay[i])X.pay[i]={date:p.date,amt:+p.amt||0,note:p.note||"",...(p.ids?{ids:p.ids}:{})}}delete X.bank[k];if(B.settled&&P.length){const M=money(k);X.ok[k]={amt:r2(M.want-M.got)}}}}
+function upBank(){for(const k in X.bank){const B=obj(X.bank[k]),P=Array.isArray(B.pays)?B.pays:[];for(const p of P){const i=k+"~"+p.id;if(!X.pay[i]&&!(SY.meta["cfg/pay:"+i]||{}).x)X.pay[i]={date:p.date,amt:+p.amt||0,note:p.note||"",...(p.ids?{ids:p.ids}:{})}}delete X.bank[k];if(B.settled&&P.length){const M=money(k);X.ok[k]={amt:r2(M.want-M.got)}}}}
 /* one month's money. want = what should reach the bank for everything sent to the academy, after deductions.
    owe = still to come (below zero: they paid more). Without a recorded bank-in, sessions marked Claimed are what is owed. */
 function money(k){const m=inM(k),pend=sum(m,r=>st(r)==="Pending"),claimed=sum(m,r=>st(r)==="Claimed"),paid=sum(m,r=>st(r)==="Paid"),pays=paysOf(k),got=r2(pays.reduce((a,p)=>a+(+p.amt||0),0)),acc=pays.length&&X.ok[k]?+X.ok[k].amt||0:0;
@@ -419,14 +421,15 @@ function samePairs(){const S=students(),no=new Set(slip.notSame||[]),out=[];for(
 const surePair=p=>p.v>=3||packs.some(x=>[p.a.k,p.b.k].includes(nk(x.client)));
 function renameTo(keys,name){const K=new Set(keys),to=nk(name);rows=rows.map(r=>K.has(nk(r.client))&&!isAdj(r)?{...r,client:name}:r);packs=packs.map(p=>K.has(nk(p.client))?{...p,client:name}:p);
   let v={...(X.stu[to]||{})};for(const k of K){if(k===to)continue;v={...(X.stu[k]||{}),...v};delete X.stu[k]}if(Object.keys(v).length)X.stu[to]=v}
-/* Packages are used up in order: a lesson goes to the oldest one that has started and still has room, then to the next. Trials never count. */
+/* p.to = closed on that day: what was left in it is gone.
+   Packages are used up in order: a lesson goes to the oldest one that has started and still has room, then to the next. Trials never count. */
 const counts=r=>!isAdj(r)&&r.type!=="Trial";
 function packCalc(P=packs){const byRow=new Map(),byPack=new Map(),byStu=new Map(),g={};P.forEach(p=>(g[nk(p.client)]??=[]).push(p));const rs=sortRows(rows).filter(counts);
   Object.entries(g).forEach(([k,ps])=>{ps.sort((a,b)=>a.from.localeCompare(b.from));const S=ps.map(p=>({p,size:+p.size||0,used:+p.used0||0,ss:[]}));
-    for(const r of rs){if(nk(r.client)!==k)continue;const c=S.filter(x=>r.date>=x.p.from);if(!c.length)continue;const x=c.find(x=>x.used<x.size)||c[c.length-1];x.used++;x.ss.push(r);byRow.set(r.id,{n:x.used,size:x.size,more:x!==S[S.length-1]})}
-    S.forEach(x=>byPack.set(x.p.id,{used:x.used,left:x.size-x.used,ss:x.ss}));const room=S.filter(x=>x.used<x.size),cur=room[0]||S[S.length-1];
+    for(const r of rs){if(nk(r.client)!==k)continue;const c=S.filter(x=>r.date>=x.p.from&&(!x.p.to||r.date<=x.p.to));if(!c.length)continue;const x=c.find(x=>x.used<x.size)||c[c.length-1];x.used++;x.ss.push(r);byRow.set(r.id,{n:x.used,size:x.size,more:x!==S[S.length-1]})}
+    S.forEach(x=>byPack.set(x.p.id,{used:x.used,left:x.p.to?0:x.size-x.used,ss:x.ss}));const op=S.filter(x=>!x.p.to),room=op.filter(x=>x.used<x.size),cur=room[0]||op[op.length-1]||S[S.length-1];
     /* left = every lesson still paid for, across all the student's packages; below zero: lessons taken without one */
-    byStu.set(k,{cur:cur.p,used:cur.used,size:cur.size,left:room.length?room.reduce((a,x)=>a+x.size-x.used,0):cur.size-cur.used,next:room.slice(1).map(x=>x.p),last:S.flatMap(x=>x.ss).map(r=>r.date).sort().pop()||""})});
+    byStu.set(k,{cur:cur.p,used:cur.used,size:cur.size,left:room.length?room.reduce((a,x)=>a+x.size-x.used,0):cur.p.to?0:cur.size-cur.used,next:room.slice(1).map(x=>x.p),last:S.flatMap(x=>x.ss).map(r=>r.date).sort().pop()||""})});
   return{byRow,byPack,byStu}}
 const packsOf=c=>packs.filter(p=>nk(p.client)===nk(c)).sort((a,b)=>a.from.localeCompare(b.from));
 const ltTag=x=>{if(!x)return"";const l=x.size-x.n;return l>0?`<span class="lt">${x.n}/${x.size} · ${l} left</span>`:l===0?`<span class="lt${x.more?"":" z"}">${x.n}/${x.size} · ${x.more?"package done":"last lesson"}</span>`:`<span class="lt x">${-l} over package</span>`};
@@ -466,7 +469,7 @@ let tab="claim",mk=thisM(),filter="",stuQ="",stuSort="recent",yr="",chPick="";
 const stack=[],dirty=new Set(),lastF={},GUARD=["formSheet","bankSheet","stuForm","pkFormSheet","ratesSheet"];let navWait=false;
 function shade(){const top=stack[stack.length-1];for(const e of [$("wrap"),$("nav"),$("add")])e.inert=!!top;document.querySelectorAll(".sheet").forEach(s=>{s.inert=s.id!==top;s.style.zIndex=9+Math.max(stack.indexOf(s.id),0)});document.body.style.overflow=top?"hidden":""}
 function openS(id){const s=$(id);$("toast").classList.remove("show");dirty.delete(id);if(!stack.includes(id)){lastF[id]=document.activeElement;stack.push(id)}s.classList.add("open");shade();const h=s.querySelector("h2");if(h&&!s.contains(document.activeElement))h.focus({preventScroll:true});s.querySelector(".panel").scrollTop=0;navSync()}
-function closeS(id){const i=stack.indexOf(id);if(i<0)return;stack.splice(i,1);dirty.delete(id);if(id==="formSheet"){always=null;localStorage.removeItem(DRAFT)}$(id).classList.remove("open");shade();const f=lastF[id];if(f&&f.isConnected)f.focus({preventScroll:true});navSync();if(lateDraw){lateDraw=false;render()}}
+function closeS(id){const i=stack.indexOf(id);if(i<0)return;stack.splice(i,1);dirty.delete(id);if(id==="sentSheet"){sent=null;localStorage.removeItem(ASK)}if(id==="formSheet"){always=null;localStorage.removeItem(DRAFT)}$(id).classList.remove("open");shade();const f=lastF[id];if(f&&f.isConnected)f.focus({preventScroll:true});navSync();if(lateDraw){lateDraw=false;render()}}
 const mayLeave=id=>!dirty.has(id)||confirm("Leave without saving? What you typed will be lost.");
 const leave=id=>{if(mayLeave(id))closeS(id)};
 const depth=()=>stack.length+(tab==="claim"?0:1);
@@ -581,7 +584,7 @@ function openForm(r,pre,keepNote){ed=r?r.id:null;lastWho=r?nk(r.client):"";feeTo
   $("fClient").value=v.client;$("fDate").value=v.date;$("fTime").value=v.time||"";$("fType").value=v.type;$("fHrs").value=v.hrs??"";$("fPax").value=v.pax??"";$("fCoach").value=String(v.coaches||1);$("fExtra").value=+v.extra?v.extra:"";$("fNo").value=v.no??"";$("fStatus").value=v.status;$("fNotes").value=v.notes||"";$("fNoc").checked=!!r&&noClaim(r);$("fFee").value=v.fee===""?"":r2(v.fee);$("fMore").open=!!(+v.extra);
   $("fFee").min=adj?"":"0";$("fClientL").textContent=adj?"What for":"Student";$("form").dataset.adj=adj?"1":"";
   if(!r){const rec=students().filter(s=>s.rows.length).sort((a,b)=>b.last.localeCompare(a.last)).slice(0,5);$("fWho").innerHTML=rec.map(s=>`<button type="button" class="chip" data-w="${esc(s.name)}">${esc(s.name)}</button>`).join("")+`<button type="button" class="chip" data-g="Group – Adult">Adult group</button><button type="button" class="chip" data-g="Group – Junior">Junior group</button>`}
-  $("fWho").classList.toggle("hide",!!r||!!adj);$("fWho").classList.add("wrapc");datalist();if(!r&&!adj&&v.client)fromLast();done=$("fClient").value;formUI();if(!r&&v.fee==="")setFee();openS("formSheet")}
+  $("fWho").classList.toggle("hide",!!r||!!adj);$("fWho").classList.add("wrapc");datalist();if(!r&&!adj&&v.client)fromLast();done=$("fClient").value;formUI();if(!r&&v.fee==="")setFee();base0=r?clean({...r,id:undefined}):null;openS("formSheet")}
 function formUI(){const adj=!!$("form").dataset.adj,v=fv(),t=v.type,noc=$("fNoc").checked;for(const id of ["wTime","wHrs","wNoc"])$(id).classList.toggle("hide",adj);
   $("paxWrap").classList.toggle("hide",!isPaxType(t));$("coachWrap").classList.toggle("hide",!isGroup(t));$("fFee").disabled=noc;$("fFeeL").textContent=adj?"Amount (RM), minus if they paid less":"Your fee (RM)";
   $("fDays").classList.toggle("hide",!!ed);$("fDays").innerHTML=[["Today",0],["Yesterday",-1],["2 days ago",-2]].map(([l,n])=>{const d=addD(today(),n);return `<button type="button" class="chip${v.date===d?" on":""}" data-day="${d}">${l}</button>`}).join("");
@@ -606,7 +609,7 @@ function fromLast(){const k=nk($("fClient").value);if(k===lastWho)return;lastWho
 /* the name box was changed: read it once, never again at Save */
 function whoDone(){if($("fClient").value===done)return;const t=typedLine();if(!t&&!ed)fromLast();done=$("fClient").value;if(!ed)reFee();formUI()}
 /* "Farid 5pm short game 2hr" typed into the name box fills the whole form */
-function typedLine(){const s=$("fClient").value;if(ed||$("form").dataset.adj||!/\d|\b(trial|short game|course|juniors?|adults?)\b/i.test(s)||students().some(x=>x.k===nk(s)))return false;const p=parseLine(s,{date:$("fDate").value});if(p&&!p.name&&isPaxType(p.type))p.name=p.type==="Group – Junior"?"Junior Group":p.type==="Corporate"?"Corporate":"Adult Group";if(!p||!p.name||(!p.time&&!p.type&&!p.hrs&&!p.dated&&!p.fee))return false;
+function typedLine(){const s=$("fClient").value;if(ed||$("form").dataset.adj||!/\d|\b(trial|short game|course|juniors?|adults?)\b/i.test(s)||students().some(x=>x.k===nk(s)))return false;const p=parseLine(s,{date:$("fDate").value});if(p&&!p.name&&isPaxType(p.type))p.name=p.type==="Group – Junior"?"Junior Group":p.type==="Corporate"?"Corporate":"Adult Group";if(!p||!p.name||(!p.time&&!p.type&&!p.hrs&&!p.dated&&!p.fee&&!p.pax))return false;
   $("fClient").value=matchName(p.name)||p.name;if(p.type){$("fType").value=p.type;own.add("fType");if(!own.has("fHrs"))$("fHrs").value=defHrs(p.type,p.date||today())}if(p.hrs){$("fHrs").value=p.hrs;own.add("fHrs")}if(p.pax){$("fPax").value=p.pax;own.add("fPax");if(!isPaxType($("fType").value)){$("fType").value="Group – Adult";own.add("fType")}}fromLast();if(p.time)$("fTime").value=p.time;if(p.dated){$("fDate").value=p.date;$("fNo").value=nextNo(p.date)}if(p.fee!=null){$("fFee").value=p.fee;feeTouched=true}return true}
 $("fClient").addEventListener("input",()=>formUI());
 $("fClient").addEventListener("change",whoDone);
@@ -619,17 +622,21 @@ $("form").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
   if(d.w){$("fClient").value=d.w;fromLast();done=d.w;reFee()}else if(d.g){$("fClient").value=done=d.g==="Group – Adult"?"Adult Group":"Junior Group";lastWho=nk(done);$("fType").value=d.g;own.add("fType");if(!own.has("fHrs"))$("fHrs").value=defHrs(d.g,$("fDate").value||today());reFee()}
   else if(d.day){$("fDate").value=d.day;$("fNo").value=nextNo(d.day);if(!feeTouched)setFee()}else if(d.uf){$("fFee").value=d.uf;feeTouched=true}
   else if(d.always)always={k:nk($("fClient").value),rate:+d.always};else if(d.noalways)always=null;else return;dirty.add("formSheet");formUI();keepDraft()});
-function saveForm(again){if(!$("form").reportValidity())return;whoDone();const adj=!!$("form").dataset.adj,v=fv(),noc=!adj&&($("fNoc").checked),old=ed&&rows.find(x=>x.id===ed);
-  const r=clean({...v,hrs:adj?null:v.hrs,time:adj?"":v.time,pax:isPaxType(v.type)?v.pax:null,no:adj||noc?null:$("fNo").value,fee:noc?0:$("fFee").value,extra:noc?0:$("fExtra").value,status:noc?"Paid":(old&&noClaim(old)&&$("fStatus").value==="Paid")?"Pending":$("fStatus").value,notes:$("fNotes").value.trim()});
+let base0=null;/* the form as it was when it opened */
+function formRow(old){const adj=!!$("form").dataset.adj,v=fv(),noc=!adj&&($("fNoc").checked);
+  return clean({...v,hrs:adj?null:v.hrs,time:adj?"":v.time,pax:isPaxType(v.type)?v.pax:null,no:adj||noc?null:$("fNo").value,fee:noc?0:$("fFee").value,extra:noc?0:$("fExtra").value,status:noc?"Paid":(old&&noClaim(old)&&$("fStatus").value==="Paid")?"Pending":$("fStatus").value,notes:$("fNotes").value.trim()})}
+function saveForm(again){if(!$("form").reportValidity())return;whoDone();const adj=!!$("form").dataset.adj,old=ed&&rows.find(x=>x.id===ed);let r=formRow(old);
+  /* only what was changed here is written: the claim may have been sent, or the other phone may have edited it, meanwhile */
+  if(old&&base0){const{id,...cur}=old;r=clean(merge3(base0,r,cur,true))}
   if(!ed&&!adj&&rows.some(x=>x.date===r.date&&nk(x.client)===nk(r.client)&&(x.time||"")===r.time)&&!confirm(`${r.client} is already in on ${dFmt(r.date)}${r.time?" at "+fmtTime(r.time):""}. Add it again?`))return;
   const id=ed||nid("l");const al=always&&always.k===nk(r.client)&&always,msg=ed?"Saved":`${r.client} added, ${noClaim(r)?"no claim":rm(total(r))}`;closeS("formSheet");
   /* opened from another sheet (submit, student, search): stay on that sheet's month */
   if(!stack.length)mk=mOf(r.date);if(filter&&st(r)!==filter)filter="";const ok=act(msg,()=>{setK("rows/"+id,{...(old||{}),...r,id});if(al)X.stu[al.k]={...(X.stu[al.k]||{}),rate:al.rate}});if(again&&ok)openForm(null,{date:r.date,no:nextNo(r.date)},`${r.client}${r.time?" "+fmtTime(r.time):""} saved, ${noClaim(r)?"no claim":rm(total(r))}`);refreshSheets()}
 /* the phone may close the app while the coach looks something up in WhatsApp: keep the half-filled form */
 const FF=["fClient","fDate","fTime","fType","fHrs","fPax","fCoach","fFee","fNotes","fExtra","fNo","fStatus"];
-function keepDraft(){if(!stack.includes("formSheet"))return;const v={};FF.forEach(i=>v[i]=$(i).value);try{localStorage.setItem(DRAFT,JSON.stringify({at:Date.now(),ed,adj:$("form").dataset.adj,noc:$("fNoc").checked,own:[...own],feeTouched,v}))}catch(e){}}
-function openDraft(){let D;try{D=JSON.parse(localStorage.getItem(DRAFT)||"null")}catch(e){}localStorage.removeItem(DRAFT);if(!D||!D.v||Date.now()-D.at>432e5)return;const r=D.ed?rows.find(x=>x.id===D.ed):null;if(D.ed&&!r)return;
-  openForm(r,D.adj&&!r?{type:ADJ}:undefined);own=new Set(D.own);FF.forEach(i=>$(i).value=D.v[i]??"");$("fNoc").checked=!!D.noc;feeTouched=D.feeTouched;done=D.v.fClient;lastWho=nk(done);formUI();dirty.add("formSheet");keepDraft();toast("Here is the session you were typing")}
+function keepDraft(){if(!stack.includes("formSheet"))return;const v={};FF.forEach(i=>v[i]=$(i).value);try{localStorage.setItem(DRAFT,JSON.stringify({at:Date.now(),ed,adj:$("form").dataset.adj,noc:$("fNoc").checked,own:[...own],feeTouched,base:base0,v}))}catch(e){}}
+function openDraft(){let D;try{D=JSON.parse(localStorage.getItem(DRAFT)||"null")}catch(e){}localStorage.removeItem(DRAFT);if(!D||!D.v||Date.now()-D.at>432e5)return false;const r=D.ed?rows.find(x=>x.id===D.ed):null;if(D.ed&&!r)return false;
+  openForm(r,D.adj&&!r?{type:ADJ}:undefined);own=new Set(D.own);FF.forEach(i=>$(i).value=D.v[i]??"");$("fNoc").checked=!!D.noc;feeTouched=D.feeTouched;done=D.v.fClient;lastWho=nk(done);formUI();if(D.base)base0=D.base;dirty.add("formSheet");keepDraft();toast("Here is the session you were typing");return true}
 $("form").addEventListener("input",()=>keepDraft());$("form").addEventListener("change",()=>keepDraft());
 $("form").addEventListener("submit",e=>{e.preventDefault();saveForm()});$("fAgain").onclick=()=>saveForm(true);
 $("fDoneU").onclick=()=>{const f=undoFn;undoFn=null;$("fDone").classList.add("hide");if(f)f()};
@@ -639,7 +646,9 @@ $("fDel").onclick=()=>{const id=ed,r=rows.find(x=>x.id===id);closeS("formSheet")
 let subAll=null,sent=null;const ASK="miyClaimsAsk";/* sent = {k,ids,all,how}: went out to the academy, waiting for "yes, I sent it" */
 function openSub(){const M=money(mk);subAll=!(M.nPend&&(M.nClaimed||M.paid||X.subs[mk]));loadPdf().catch(()=>{});renderSub();openS("subSheet")}
 const subList=()=>{const m=inM(mk);return subAll?m:m.filter(r=>st(r)==="Pending")},subText=()=>{const M=money(mk);return claimText(mk,subList(),!subAll&&M.nPend<M.m.length)};
-const lastSent=k=>{const L=X.subs[k]&&X.subs[k].log,l=L&&L[L.length-1],ids=l&&l.ids;return inM(k).filter(r=>st(r)==="Claimed"&&(!ids||ids.includes(r.id)))};
+/* the sessions of the last sending. Version 5.0 did not note which, so then only if it was all of them. */
+const lastLog=k=>((X.subs[k]||{}).log||[]).findLastIndex(l=>l.n>0);
+const lastSent=k=>{const i=lastLog(k);if(i<0)return[];const l=X.subs[k].log[i],C=inM(k).filter(r=>st(r)==="Claimed");return l.ids?C.filter(r=>l.ids.includes(r.id)):C.length===l.n?C:[]};
 function renderSub(){const M=money(mk),part=M.nPend&&M.nPend<M.m.filter(r=>!noClaim(r)).length,L=subList(),chk=M.nPend||M.nClaimed,C=chk?checks(L,mk):[],D=drift(mk),back=M.pays.length?[]:lastSent(mk);$("subT").textContent=(M.nPend?"Submit ":"")+mName(mk)+" claim";
   $("subB").innerHTML=(part?`<div class="seg" role="group" aria-label="Which sessions"><button type="button" data-sa="0" aria-pressed="${!subAll}">Only new (${M.nPend})</button><button type="button" data-sa="1" aria-pressed="${subAll}">Whole month (${M.m.length})</button></div>`:"")
    +(D.length?`<h3>Changed after you sent it</h3><div class="warnb">${D.map(x=>`<div class="li"><span>${esc(x.name)}<small>${x.gone?"Deleted":x.moved?"Moved to "+mName(x.moved):"Fee changed"}</small></span><span class="n">${rm(x.was)} → ${rm(x.now)}</span></div>`).join("")}</div><div class="bs"><button type="button" class="btn alt" data-do="fixcopy">Copy correction for the academy</button></div>`:"")
@@ -649,14 +658,15 @@ function renderSub(){const M=money(mk),part=M.nPend&&M.nPend<M.m.filter(r=>!noCl
    <div class="bs"><button type="button" class="btn alt" data-do="subcopy">Copy text</button><button type="button" class="btn alt" data-do="subpdf">PDF</button><button type="button" class="btn alt" data-do="subcsv">Excel file</button></div>`
    +(M.nPend?`<p class="meta" style="margin:10px 0 0">Already sent it another way? <button type="button" class="sm" data-do="submark">Mark ${M.nPend} as claimed</button></p>`:back.length?`<p class="meta" style="margin:10px 0 0">Not sent after all? <button type="button" class="sm" data-do="unsend">Put ${back.length} back to not claimed</button></p>`:"")
    +`<div class="foot"><button type="button" class="btn" data-do="subwa">Send on WhatsApp</button></div>`}
+const sentItem=r=>({a:r2(total(r)),n:r.client+" "+dDot(r.date)});
 /* nothing is marked claimed until the coach says it was really sent */
-function askSent(how){const all=subAll,L=subList(),ids=L.filter(r=>st(r)==="Pending").map(r=>r.id);if(!ids.length&&!drift(mk).length)return;sent={k:mk,ids,all,how,at:Date.now()};try{localStorage.setItem(ASK,JSON.stringify(sent))}catch(e){}showSent()}
+function askSent(how){const all=subAll,L=subList(),ids=L.filter(r=>st(r)==="Pending").map(r=>r.id);if(!ids.length&&!drift(mk).length)return;sent={k:mk,ids,all,how,at:Date.now(),items:Object.fromEntries(L.filter(r=>!noClaim(r)).map(r=>[r.id,sentItem(r)]))};try{localStorage.setItem(ASK,JSON.stringify(sent))}catch(e){}showSent()}
 function showSent(){const p=rows.filter(r=>sent.ids.includes(r.id)&&st(r)==="Pending");$("seT").textContent=`Did you send the ${mName(sent.k)} claim?`;$("seP").textContent=(p.length?`"Yes" marks ${pl(p.length,"session")}, ${rm(sum(p))}, as claimed.`:"\"Yes\" notes that the academy has the new amounts.")+(sent.how==="wa"?" The text is copied too, in case WhatsApp opened without it.":"");openS("sentSheet")}
-const sentDone=()=>{sent=null;localStorage.removeItem(ASK);closeS("sentSheet")};
+const sentDone=()=>closeS("sentSheet");
 /* remember what was sent, so later changes show up */
-function markSent(k,ids,all){const p=inM(k).filter(r=>ids.includes(r.id)&&st(r)==="Pending"),S=X.subs[k]||{items:{},log:[]},item=r=>({a:r2(total(r)),n:r.client+" "+dDot(r.date)});if(!p.length&&!all)return;
-  act(p.length?`${pl(p.length,"session")} marked claimed`:"Noted as sent",()=>{p.forEach(r=>patch(r.id,{status:"Claimed"}));const items=all?{}:{...S.items};(all?inM(k).filter(r=>!noClaim(r)):p).forEach(r=>items[r.id]=item(r));X.subs[k]={items,log:[...(S.log||[]),{at:today(),n:p.length,amt:sum(p),ids:p.map(r=>r.id)}]}})}
-function unsend(){const k=mk,p=lastSent(k);closeS("subSheet");act(`${pl(p.length,"session")} back to not claimed`,()=>{const S=X.subs[k],items={...(S&&S.items)};p.forEach(r=>{patch(r.id,{status:"Pending"});delete items[r.id]});if(S){const log=S.log.slice(0,-1);if(log.length)X.subs[k]={items,log};else delete X.subs[k]}})}
+function markSent(k,ids,all,was){const p=inM(k).filter(r=>ids.includes(r.id)&&st(r)==="Pending"),S=X.subs[k]||{items:{},log:[]};if(!p.length&&!all)return;
+  act(p.length?`${pl(p.length,"session")} marked claimed`:"Noted as sent",()=>{p.forEach(r=>patch(r.id,{status:"Claimed"}));/* the amounts as they were in the text that went out */const items={...(all?{}:S.items),...(was||Object.fromEntries(p.map(r=>[r.id,sentItem(r)])))};X.subs[k]={items,log:[...(S.log||[]),{at:today(),n:p.length,amt:sum(p),ids:p.map(r=>r.id)}]}})}
+function unsend(){const k=mk,p=lastSent(k),at=lastLog(k);closeS("subSheet");act(`${pl(p.length,"session")} back to not claimed`,()=>{const S=X.subs[k],items={...(S&&S.items)};p.forEach(r=>{patch(r.id,{status:"Pending"});delete items[r.id]});if(S){const log=S.log.slice(0,at);if(log.length)X.subs[k]={items,log};else delete X.subs[k]}})}
 function fixText(){return `${bizT()} – Correction to ${mFull(mk)} claim\n\n${drift(mk).map(x=>`${x.name}: ${rm(x.was)} → ${x.gone||x.moved?"remove"+(x.moved?" (moved to "+mName(x.moved)+")":""):rm(x.now)}`).join("\n")}\n\nNew total: ${rm(money(mk).claimed+money(mk).paid)}`}
 
 /* ============ bank-in ============ */
@@ -677,13 +687,13 @@ $("bankForm").addEventListener("input",e=>{if(e.target.id==="bnAmt")e.target.dat
 $("bankForm").addEventListener("submit",e=>{e.preventDefault();const amt=r2($("bnAmt").value),k=mk,date=$("bnDate").value,twin=paysOf(k).find(p=>r2(p.amt)===amt&&Math.abs(parse(p.date)-parse(date))<=3*864e5);if(!(amt>0)){toast("Key in the amount you received");return}
   if(twin&&!confirm(`${rm(amt)} on ${dLong(twin.date)} is already recorded. Is this another payment?`))return;
   const T=bankTicks(),full=amt-bankWant().want>-.05,ids=full?T:[];closeS("bankSheet");act(`${rm(amt)} recorded for ${mName(k)}`,()=>{T.forEach(id=>patch(id,{status:full?"Paid":"Claimed"}));keepRate(k);X.pay[k+"~"+nid("b")]={date,amt,note:$("bnNote").value.trim(),ids}})});
-$("bnTop").addEventListener("click",e=>{const b=e.target.closest("[data-bdel]");if(!b)return;const k=mk,i=b.dataset.bdel,p=X.pay[i];if(!p)return;closeS("bankSheet");act("Bank-in removed",()=>{delete X.pay[i];delete X.ok[k];const L=paysOf(k),ids=p.ids||(L.length?[]:inM(k).filter(r=>!isAdj(r)).map(r=>r.id));
+$("bnTop").addEventListener("click",e=>{const b=e.target.closest("[data-bdel]");if(!b)return;const k=mk,i=b.dataset.bdel,p=X.pay[i];if(!p)return;closeS("bankSheet");const o=X.ok[k]||{},adj=inM(k).filter(r=>(o.adj||[]).includes(r.id)||r.type===ADJ&&r.client===`${mName(k)} adjustment`&&/^Claim .*, paid /.test(r.notes||""));act(adj.length?"Bank-in and its adjustment removed":"Bank-in removed",()=>{delete X.pay[i];delete X.ok[k];adj.forEach(r=>setK("rows/"+r.id,undefined));const L=paysOf(k),ids=[...(p.ids||(L.length?[]:inM(k).filter(r=>!isAdj(r)).map(r=>r.id))),...(o.ids||[])];
   /* what it paid for is owed again */
   ids.forEach(id=>{const r=rows.find(x=>x.id===id);if(r&&st(r)==="Paid")patch(id,{status:"Claimed"})});if(!L.length&&ded[k]){const{rate,...o}=ded[k];if(rate===epfNow()){if(Object.keys(o).length)ded[k]=o;else delete ded[k]}}})});
 function askText(){const M=money(mk),L0=M.m.filter(r=>st(r)==="Claimed"),L=Math.abs(sum(L0)-M.owe)<.05||M.m.some(r=>st(r)==="Paid"&&!isAdj(r))?L0:[];return `Hi, about my ${mFull(mk)} claim. The claim comes to ${rm(M.want)} and I received ${M.pays.map(p=>`${rm(p.amt)} on ${dLong(p.date)}`).join(", ")}, so ${rm(M.owe)} is still to come.${L.length?`\n\nNot paid yet:\n${L.map(r=>`${dDot(r.date)} ${sessText(r)}`).join("\n")}`:""}\n\nCould you check for me? Thank you.`}
 /* closes the gap between claim and bank-in with one money line, so the payslip matches what was paid */
 function adjust(){/* a fixed EPF % is taken off the adjustment too, so gross it up */
-  const M=money(mk),k=mk,e=epfIn(mk),gap=r2(-M.owe/(e!=="typed"?1-e/100:1));if(!gap)return;act(`Adjustment of ${rm(gap)} added`,()=>{const L=M.m.filter(r=>st(r)==="Claimed");L.forEach(r=>patch(r.id,{status:"Paid"}));const id=nid("a");setK("rows/"+id,{id,...clean({date:dueOf(k),client:`${mName(k)} adjustment`,type:ADJ,fee:gap,status:"Paid",notes:`Claim ${rm(M.want)}, paid ${rm(M.got)}`})})})}
+  const M=money(mk),k=mk,e=epfIn(mk),gap=r2(-M.owe/(e!=="typed"?1-e/100:1));if(!gap)return;act(`Adjustment of ${rm(gap)} added`,()=>{const L=M.m.filter(r=>st(r)==="Claimed");L.forEach(r=>patch(r.id,{status:"Paid"}));const id=nid("a"),o=X.ok[k]||{amt:0};X.ok[k]={...o,adj:[...(o.adj||[]),id],ids:[...(o.ids||[]),...L.map(r=>r.id)]};setK("rows/"+id,{id,...clean({date:dueOf(k),client:`${mName(k)} adjustment`,type:ADJ,fee:gap,status:"Paid",notes:`Claim ${rm(M.want)}, paid ${rm(M.got)}`})})})}
 
 /* ============ bookings: read a typed or pasted list, or a calendar file ============ */
 /* whole month names only, English or Malay: "Maya", "Mariam" and "Junaidah" are students */
@@ -695,21 +705,24 @@ const t24=(h,m,ap)=>{h=+h;m=+m||0;ap=(ap||"").toLowerCase();if(ap[0]==="p"&&h<12
 function parseLine(s0,cx){let s=" "+s0.replace(/[\u200e\u200f\u202f\u00a0]/g," ").replace(/[*_~]/g,"")+" ",o={date:cx.date||"",time:"",hrs:null,type:"",pax:null,fee:null,dated:false,off:false};
   const cut=(re,f)=>{const g=new RegExp(re.source,re.flags.replace("g","")+"g");for(let m;(m=g.exec(s));){if(f(m)!==false){s=s.slice(0,m.index)+" "+s.slice(m.index+m[0].length);return true}g.lastIndex=m.index+1}return false},X_="(?![:.]?\\d|\\s*(?:am|pm|a\\.m|p\\.m|hrs?|hours?|jam|pax)\\b)";
   s=s.replace(/(\d)\s*pagi\b/gi,"$1am").replace(/(\d)\s*(petang|ptg|malam|tengah ?hari|tgh ?hari)\b/gi,"$1pm").replace(/(?<!\d\s?)\b(pukul|jam|at)\s+(?=\d)/gi," ").replace(/^\s*[-•–]?\s*\d{1,2}[.)]\s+/," ");
-  cut(/\b(cancel(l?ed)?|cancellation|batal|dibatalkan|postponed?|tunda)\b/i,()=>{o.off=true});
+  cut(/(?<!\b(?:not|tak|tidak|never)\s+)\b(cancel(l?ed)?|cancellation|batal|dibatalkan|postponed?|tunda)\b/i,()=>{o.off=true});
   const ref=cx.ref||addD(today(),-120),mk0=(y,m,d)=>{m=+m;d=+d;if(m<1||m>12||d<1||d>31)return false;y=String(y||nearY(m,d,ref));if(y.length===2)y="20"+y;if(d>new Date(+y,m,0).getDate())return false;o.date=`${y}-${pad(m)}-${pad(d)}`;o.dated=true};
-  const range=(m,first)=>{if(!m[3]&&!m[6]&&(first||!(m[2]&&m[5])))return false;if(first&&(+m[1]>12||m[2]%5||m[5]%5))return false;let a=t24(m[1],m[2],m[3]||m[6]),b=t24(m[4],m[5],m[6]);if(!a||!b)return false;if(!m[3]&&m[6]&&a>b)a=t24(m[1],m[2],"am");if(!m[3]&&!m[6]){a=noAp(a,m[1]);b=noAp(b,m[4])}const h=(mins(b)-mins(a))/60;if(first&&!(h>0&&h<=5))return false;o.time=a;if(h>0&&h<=8&&!o.hrs)o.hrs=h};
+  const range=(m,first)=>{if(!m[3]&&!m[6]&&(first||!(m[2]&&m[5])))return false;if(first){/* "21/12 - 5pm", "Dec 11 - 4pm", "2.10 - 5pm": that is a date, then a time */const bf=s.slice(0,m.index),rest=bf+" "+s.slice(m.index+m[0].length);
+      if(+m[1]>12||m[2]%5||m[5]%5||/\d\s*[\/.-]$/.test(bf)||new RegExp(`\\b(?:${MONR})\\.?\\s+$`,"i").test(bf)||m[2]&&+m[2]<=12&&+m[2]&&!m[3]&&!m[5]&&!/\d[./]\d/.test(rest))return false}let a=t24(m[1],m[2],m[3]||m[6]),b=t24(m[4],m[5],m[6]);if(!a||!b)return false;if(!m[3]&&m[6]&&a>b)a=t24(m[1],m[2],"am");if(!m[3]&&!m[6]){a=noAp(a,m[1]);b=noAp(b,m[4])}const h=(mins(b)-mins(a))/60;if(first&&!(h>0&&h<=5&&h*4%1===0))return false;o.time=a;if(h>0&&h<=8&&!o.hrs)o.hrs=h};
   /* "5:30" with no am or pm: nobody coaches at 5 in the morning */
-  const noAp=(t,h)=>h[0]!=="0"&&+h>=1&&+h<=6?`${pad(+t.slice(0,2)+12)}${t.slice(2)}`:t,RNG=/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*(?:-|–|—|to|until|hingga)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?![\w.]*\d)/i;
+  const noAp=(t,h)=>h[0]!=="0"&&+h>=1&&+h<=6?(o.guess=true,`${pad(+t.slice(0,2)+12)}${t.slice(2)}`):t,RNG=/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*(?:-|–|—|to|until|hingga)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?![\w.]*\d)/i;
+  /* Khamis, Jumaat and Ahad are names too: only a day when a number stands next to them */
+  let dayW="";s=s.replace(/\b(khamis|jumaat|ahad)\b,?(?=\s*\d)/i,(x,w)=>{dayW=w;return" "}).replace(/(\d\s*[,(]?\s*)\b(khamis|jumaat|ahad)\b\)?(?=\s*(?:,|$))/i,"$1 ");
   cut(RNG,m=>range(m,true));
   cut(/\b(\d{4})-(\d{2})-(\d{2})\b/,m=>mk0(m[1],m[2],m[3]))||cut(/(?<![\d.,:])(\d{1,2})[./](\d{1,2})(?:[./](\d{4}|\d{2}))?(?![\d.:]*\d|\s*(?:am|pm|a\.m|p\.m|hr|hour|jam))/i,m=>mk0(m[3],m[2],m[1]))||cut(/(?<![\d:.-])(\d{1,2})-(\d{1,2})(?:-(\d{4}|\d{2}))?(?![\d:.-]|\s*(?:am|pm|hr|hour|jam|pax))/i,m=>m[3]||m[1].length+m[2].length===4?mk0(m[3],m[2],m[1]):false)
    ||cut(new RegExp(`(?<![\\d:.])(\\d{1,2})(?:st|nd|rd|th)?[\\s-]*\\b(${MONR})\\b\\.?,?(?:[\\s-]+(20\\d{2}))?`,"i"),m=>mk0(m[3],monI(m[2]),m[1]))||cut(new RegExp(`\\b(${MONR})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b${X_},?(?:\\s+(20\\d{2}))?`,"i"),m=>mk0(m[3],monI(m[1]),m[2]))||cut(/\b(today|yesterday|tomorrow|hari ini|semalam|esok)\b/i,m=>{o.date=addD(today(),/^(y|s)/i.test(m[1])?-1:/^(tom|e)/i.test(m[1])?1:0);o.dated=true});
-  cut(/\b((mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?|isnin|selasa|rabu|khamis|jumaat|sabtu|ahad)\b,?/i,()=>{});
+  cut(/\b((mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?|isnin|selasa|rabu|sabtu)\b,?/i,()=>{});
   cut(/\bRM\s*([\d,]+(?:\.\d+)?)/i,m=>{o.fee=+m[1].replace(/,/g,"")});cut(/#\s*\d+/,()=>{});cut(/\(?\s*(\d+)\s*pax\s*\)?/i,m=>{o.pax=+m[1]});
   cut(/(\d+(?:\.\d+)?)\s*(?:hrs?|hours?|h|jam)\b/i,m=>{o.hrs=+m[1]})||cut(/\b(\d{2,3})\s*(?:mins?|minutes|minit)\b/i,m=>{o.hrs=r2(m[1]/60)});
   if(!o.time)cut(RNG,m=>range(m,false))||cut(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/i,m=>{o.time=t24(m[1],m[2],m[3])})||cut(/\b([01]?\d|2[0-3])[:.]([0-5]\d)(?::\d\d)?\b/,m=>{o.time=noAp(t24(m[1],m[2]),m[1])});
   s=s.replace(/\b(class|lesson|instruction|session)\s+with\s+(coach\s+)?[\p{L}]+/giu,"$1");for(const[re,t]of TYPE_RX){const m=s.match(re);if(m){o.type=t;s=s.slice(0,m.index)+" "+s.slice(m.index+m[0].length);break}}
   s=s.replace(/\((split|with)[^)]*\)|\[[^\]]*\]/gi," ").replace(/\b(split|no claim|class|lesson|instruction|session|between|and coach iqbal)\b/gi," ").replace(/[()|:;,•·]+|\s[-–—+]+(?=\s)|^\s*[-–—]+|[-–—]+\s*$/g," ").replace(/\s+/g," ").replace(/^[\s-–—]+|[\s-–—]+$/g,"").trim();
-  o.name=s;return o}
+  o.name=s||(dayW&&!o.dated?dayW:"");return o}
 function parseIcs(t){const L=t.replace(/\r?\n[ \t]/g,"").split(/\r?\n/),out=[];let e=null;const dt=(k,v)=>{const m=v.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?/);if(!m)return null;if(m[7]){return new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]))}return new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0))};
   for(const l of L){if(l==="BEGIN:VEVENT")e={};else if(l==="END:VEVENT"){if(e&&e.s&&e.sum&&!e.no&&!e.day){const p=parseLine(e.sum,{date:iso(e.s)});out.push({...p,date:iso(e.s),dated:true,time:`${pad(e.s.getHours())}:${pad(e.s.getMinutes())}`,hrs:e.e?r2((e.e-e.s)/36e5):p.hrs,name:p.name||e.sum})}e=null}
     else if(e){const i=l.indexOf(":"),k=l.slice(0,i),v=l.slice(i+1);if(/^SUMMARY/.test(k))e.sum=v.replace(/\\([,;\\])/g,"$1").replace(/\\n/gi," ");else if(/^DTSTART/.test(k)){e.s=dt(k,v);e.day=!/T/.test(v)}else if(/^DTEND/.test(k))e.e=dt(k,v);else if(/^STATUS/.test(k)&&/CANCEL/i.test(v))e.no=true}}
@@ -720,7 +733,7 @@ function parseList(t){if(/BEGIN:VCALENDAR/.test(t)){const L=parseIcs(t).filter(b
   const y=(t.match(/\b(20\d\d)\b/)||[])[1],cx={date:"",ref:(y||mk.slice(0,4))+mk.slice(4)+"-15"},out=[];out.bad=[];const real=p=>/\p{L}{2}/u.test(p.name)||p.type&&isPaxType(p.type);
   for(const b of t.split(/\n\s*\n/)){const ls=b.split(/\r?\n/).filter(l=>/[\p{L}\d]/u.test(l)&&!HEADX.test(l)),P=ls.length>1?ls.map(l=>parseLine(l,cx)):[],tm=P.filter(p=>p.time),dt=P.filter(p=>p.dated);
     /* one booking spread over a few lines: name, type, date, time */
-    if(tm.length===1&&dt.length<=1&&(dt.length||cx.date)&&!real(tm[0])&&P.some(p=>real(p)&&!p.dated)){const n=P.find(p=>real(p)&&!p.dated&&/\p{L}{2}/u.test(p.name)),f=k=>(P.find(p=>p[k])||{})[k];if(dt.length)cx.date=dt[0].date;out.push({date:cx.date,time:tm[0].time,hrs:f("hrs")??null,type:f("type")||"",pax:f("pax")??null,fee:f("fee")??null,dated:true,off:P.some(p=>p.off),name:n?n.name:""});continue}
+    if(tm.length===1&&dt.length<=1&&(dt.length||cx.date)&&!real(tm[0])&&P.some(p=>real(p)&&!p.dated)){const n=P.find(p=>real(p)&&!p.dated&&/\p{L}{2}/u.test(p.name)),f=k=>(P.find(p=>p[k])||{})[k];if(dt.length)cx.date=dt[0].date;out.push({date:cx.date,time:tm[0].time,guess:tm[0].guess,hrs:f("hrs")??null,type:f("type")||"",pax:f("pax")??null,fee:f("fee")??null,dated:true,off:P.some(p=>p.off),name:n?n.name:""});continue}
     for(const l of ls){const p=parseLine(l,cx);if(p.dated)cx.date=p.date;if(p.dated&&!p.name&&!p.type&&!p.time)continue;if(!p.date||!real(p)||!p.time&&!p.type&&!p.hrs&&p.fee==null&&!p.dated)out.bad.push(l.trim());else out.push(p)}}return out}
 /* pair each booking with at most one session: same day, then same person and nearest time */
 function compare(B){const used=new Set(),R=B.map(b=>({b,hit:null})),dayS=d=>rows.filter(r=>r.date===d&&!isAdj(r)&&!used.has(r.id));const gap=(r,b)=>r.time&&b.time?Math.abs(mins(r.time)-mins(b.time)):20;
@@ -731,9 +744,9 @@ function compare(B){const used=new Set(),R=B.map(b=>({b,hit:null})),dayS=d=>rows
   const d=B.map(b=>b.date).sort();return{R,extra:B.length?rows.filter(r=>!isAdj(r)&&!used.has(r.id)&&r.date>=d[0]&&r.date<=d[d.length-1]):[]}}
 let IM=[];
 function openImp(){$("imIn").classList.remove("hide");$("imOut").innerHTML="";openS("impSheet")}
-function runImp(t){const A=parseList(t),B=A.filter(b=>!b.off),off=A.filter(b=>b.off),bad=A.bad;if(!B.length&&!off.length){toast(/VCALENDAR/.test(t)?`No bookings in ${mName(mk)} in that file`:"No lessons found. Each line needs a date, a name and a time.");return}const{R,extra}=compare(B),miss=R.filter(x=>!x.hit),t0=today();IM=miss.map(x=>{const nm=matchName(x.b.name),o={date:x.b.date,time:x.b.time,client:nm||x.b.name||(x.b.type==="Group – Junior"?"Junior Group":"Adult Group"),type:x.b.type||"Private Range",pax:x.b.pax,coaches:1};if(!x.b.type&&nm){const p=sortRows(rows).filter(r=>nk(r.client)===nk(nm)&&!isAdj(r)).pop();if(p&&p.type!=="Trial")o.type=p.type}o.hrs=x.b.hrs||defHrs(o.type,o.date);o.fee=x.b.fee??calc(o).fee;return{o,on:o.date<=t0,as:nm&&nk(nm)!==nk(x.b.name)?x.b.name:""}});
+function runImp(t){const A=parseList(t),B=A.filter(b=>!b.off),off=A.filter(b=>b.off),bad=A.bad;if(!B.length&&!off.length){toast(/VCALENDAR/.test(t)?`No bookings in ${mName(mk)} in that file`:"No lessons found. Each line needs a date, a name and a time.");return}const{R,extra}=compare(B),miss=R.filter(x=>!x.hit),t0=today();IM=miss.map(x=>{const nm=matchName(x.b.name),o={date:x.b.date,time:x.b.time,client:nm||x.b.name||(x.b.type==="Group – Junior"?"Junior Group":"Adult Group"),type:x.b.type||"Private Range",pax:x.b.pax,coaches:1};if(!x.b.type&&nm){const p=sortRows(rows).filter(r=>nk(r.client)===nk(nm)&&!isAdj(r)).pop();if(p&&p.type!=="Trial")o.type=p.type}o.hrs=x.b.hrs||defHrs(o.type,o.date);o.fee=x.b.fee??calc(o).fee;return{o,guess:x.b.guess,on:o.date<=t0,as:nm&&nk(nm)!==nk(x.b.name)?x.b.name:""}});
   const loose=R.filter(x=>x.loose),inC=b=>rows.some(r=>r.date===b.date&&!isAdj(r)&&b.name&&alike(r.client,b.name)>0),note=(h,L)=>L.length?`<h3>${h}</h3><div class="warnb">${L.join("")}</div>`:"",ln=(a,b)=>`<div class="li"><span>${esc(a)}<small style="color:inherit">${esc(b)}</small></span></div>`;
-  $("imIn").classList.add("hide");$("imOut").innerHTML=`<p style="margin:0;font-size:17px;font-weight:600">${IM.length?`${pl(IM.length,"booking")} not in your claim`:bad.length||loose.length?"Nothing missing so far, but check below":"Every booking is in your claim ✓"}</p><p class="meta" style="margin:2px 0 6px">${R.length-IM.length} of ${R.length} found.${IM.length?" Tick what you really coached.":""}</p>${IM.map((x,i)=>`<label class="ck li"><input type="checkbox" data-im="${i}"${x.on?" checked":""}><span>${esc(x.o.client)}<small>${dFmt(x.o.date)} ${fmtTime(x.o.time)} · ${x.o.hrs}hr · ${esc(x.o.type)}${x.as?` · booked as ${esc(x.as)}`:""}${x.o.date>t0?" · not yet":""}</small></span><span class="n">${rm(x.o.fee)}</span></label>`).join("")}
+  $("imIn").classList.add("hide");$("imOut").innerHTML=`<p style="margin:0;font-size:17px;font-weight:600">${IM.length?`${pl(IM.length,"booking")} not in your claim`:bad.length||loose.length?"Nothing missing so far, but check below":"Every booking is in your claim ✓"}</p><p class="meta" style="margin:2px 0 6px">${R.length-IM.length} of ${R.length} found.${IM.length?" Tick what you really coached.":""}</p>${IM.map((x,i)=>`<label class="ck li"><input type="checkbox" data-im="${i}"${x.on?" checked":""}><span>${esc(x.o.client)}<small>${dFmt(x.o.date)} ${fmtTime(x.o.time)}${x.guess?" (no am or pm given)":""} · ${x.o.hrs}hr · ${esc(x.o.type)}${x.as?` · booked as ${esc(x.as)}`:""}${x.o.date>t0?" · not yet":""}</small></span><span class="n">${rm(x.o.fee)}</span></label>`).join("")}
   ${note(`${pl(bad.length,"line")} I could not read`,bad.map(l=>ln(l,"Add it by hand, or fix the line and check again")))}${note("Same time, different name",loose.map(x=>ln(`Booked: ${x.b.name||x.b.type}, ${dFmt(x.b.date)} ${fmtTime(x.b.time)}`,`In your claim: ${x.hit.client}`)))}${note("Cancelled, left out",off.map(b=>ln(`${b.name||b.type}, ${dFmt(b.date)} ${fmtTime(b.time)}`,inC(b)?"But this student is in your claim that day. Check it.":"Not added")))}
   ${extra.length?`<details><summary class="lnk">${pl(extra.length,"session")} in your claim with no booking</summary>${extra.map(r=>`<div class="li"><span>${esc(r.client)}<small>${dFmt(r.date)} ${fmtTime(r.time)} · ${esc(r.type)}</small></span></div>`).join("")}</details>`:""}
   <div class="foot"><button type="button" class="btn alt" id="imBack">Back</button>${IM.length?'<button type="button" class="btn" id="imAdd"></button>':""}</div>`;impN()}
@@ -757,14 +770,19 @@ function renderMerge(){const S=students(),me=S.filter(s=>mgK.includes(s.k)),rest
   $("mgB").innerHTML=me.length>1?`<p class="meta" style="margin:0 0 6px">All ${me.reduce((a,s)=>a+s.rows.length,0)} sessions and packages move to the name you pick.</p>${me.map(s=>`<button type="button" class="li" data-keep="${esc(s.name)}"><span>${esc(s.name)}<small>${pl(s.rows.length,"session")}</small></span><b>Keep ›</b></button>`).join("")}`:`<p class="meta" style="margin:0 0 6px">Pick the other spelling of ${esc(me[0]?me[0].name:"")}.</p>${rest.map(s=>`<button type="button" class="li" data-mgadd="${esc(s.k)}"><span>${esc(s.name)}<small>${pl(s.rows.length,"session")}</small></span></button>`).join("")}`}
 $("mgB").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.mg){mgK=d.mg.split("|");renderMerge()}else if(d.nomg){act("Kept apart",()=>{slip={...slip,notSame:[...(slip.notSame||[]),d.nomg]}});renderPairs()}else if(d.mgadd){mgK.push(d.mgadd);renderMerge()}
   else if(d.keep){const n=d.keep,K=mgK.slice(),fromStu=stack.includes("stuSheet");act(`Joined as ${n}`,()=>renameTo(K,n));if(fromStu){suK=nk(n);closeS("mrgSheet");refreshSheets()}else{mgK=[];renderPairs()}}});
-function openPack(p,pre){pkEdit=p?p.id:null;const v=p||{client:"",size:10,from:today(),used0:0,notes:"",...pre};$("pfTitle").textContent=p?"Edit package":"New package";$("pfDel").classList.toggle("hide",!p);$("pfClient").value=v.client;$("pfSize").value=v.size;$("pfFrom").value=v.from;$("pfUsed").value=v.used0||"";$("pfNotes").value=v.notes||"";datalist();pfPrev();openS("pkFormSheet")}
+function openPack(p,pre){pkEdit=p?p.id:null;const v=p||{client:"",size:10,from:today(),used0:0,notes:"",...pre};$("pfTitle").textContent=p?"Edit package":"New package";$("pfDel").classList.toggle("hide",!p);$("pfClient").value=v.client;$("pfSize").value=v.size;$("pfFrom").value=v.from;$("pfUsed").value=v.used0||"";$("pfNotes").value=v.notes||"";$("pfTo").checked=!!v.to;$("wPfTo").classList.toggle("hide",!p);pfOwn=!!p;datalist();pfPrev();openS("pkFormSheet")}
+/* closing a package: it ends before the student's next one starts, else today */
+function pfEnd(){if(!$("pfTo").checked||!pkEdit)return"";const was=packs.find(p=>p.id===pkEdit);if(was&&was.to)return was.to;const n=packsOf($("pfClient").value).find(p=>p.id!==pkEdit&&p.from>$("pfFrom").value);return n?addD(n.from,-1):today()}
 function pfPrev(){const k=nk($("pfClient").value),from=$("pfFrom").value,size=+$("pfSize").value||0;if(!k||!from||!size){$("pfPrev").textContent="";return}
-  const PC=packCalc([...packs.filter(p=>p.id!==pkEdit),{id:"~",client:k,size,from,used0:+$("pfUsed").value||0}]),x=PC.byPack.get("~"),t=PC.byStu.get(k),many=packs.some(p=>p.id!==pkEdit&&nk(p.client)===k);$("pfPrev").textContent=`${pl(x.ss.length,"session")} in the app ${x.ss.length===1?"counts":"count"} on this package, so ${x.left>=0?pl(x.left,"lesson")+" left":(-x.left)+" over"}.${many?` With the other package: ${t.left} left in all. The older one is used up first.`:""}`}
-["pfClient","pfSize","pfFrom","pfUsed"].forEach(id=>$(id).addEventListener("input",pfPrev));
-$("pkForm").addEventListener("submit",e=>{e.preventDefault();const p=cleanPack({id:pkEdit||undefined,client:$("pfClient").value,size:$("pfSize").value,from:$("pfFrom").value,used0:$("pfUsed").value,notes:$("pfNotes").value.trim()});closeS("pkFormSheet");act("Package saved",()=>setK("packs/"+p.id,p));refreshSheets()});
+  const PC=packCalc([...packs.filter(p=>p.id!==pkEdit),{id:"~",client:k,size,from,used0:+$("pfUsed").value||0,to:pfEnd()}]),x=PC.byPack.get("~"),t=PC.byStu.get(k),many=packs.some(p=>p.id!==pkEdit&&nk(p.client)===k);$("pfPrev").textContent=`${pl(x.ss.length,"session")} in the app ${x.ss.length===1?"counts":"count"} on this package, so ${x.left>=0?pl(x.left,"lesson")+" left":(-x.left)+" over"}.${$("pfTo").checked?" It is closed.":""}${many?` With the other package: ${t.left} left in all. The older one is used up first.`:""}`}
+["pfClient","pfSize","pfFrom","pfUsed","pfTo"].forEach(id=>$(id).addEventListener("input",pfPrev));
+$("pkForm").addEventListener("submit",e=>{e.preventDefault();const p=cleanPack({id:pkEdit||undefined,client:$("pfClient").value,size:$("pfSize").value,from:$("pfFrom").value,used0:$("pfUsed").value,notes:$("pfNotes").value.trim(),to:pfEnd()});closeS("pkFormSheet");act("Package saved",()=>setK("packs/"+p.id,p));refreshSheets()});
 $("pfDel").onclick=()=>{const id=pkEdit;closeS("pkFormSheet");act("Package deleted",()=>setK("packs/"+id,undefined));refreshSheets()};
-/* a new package starts on the first lesson that went over the old ones, else today */
-function renew(){const s=packCalc().byStu.get(suK),p=packsOf(suK).pop(),x=packCalc().byPack.get(p.id),over=s.left<0?x.ss[x.ss.length+s.left]:null;openPack(null,{client:p.client,size:p.size,from:over?over.date:today()})}
+/* a new package starts on the first lesson that went over the old ones. A first package starts on a lesson of the last week, if there was one; a trial is not one. */
+function pkStart(k){const s=packCalc().byStu.get(k),P=packsOf(k);if(s){const x=packCalc().byPack.get(P[P.length-1].id),o=s.left<0&&x.ss[x.ss.length+s.left];return o?o.date:today()}
+  const l=sortRows(rows).filter(r=>nk(r.client)===k&&counts(r)&&!noClaim(r)).pop();return l&&l.date<=today()&&l.date>=addD(today(),-7)?l.date:today()}
+function renew(){const p=packsOf(suK).pop();openPack(null,{client:p.client,size:p.size,from:pkStart(suK)})}
+let pfOwn=false;$("pfFrom").addEventListener("input",()=>{pfOwn=true});$("pfClient").addEventListener("change",()=>{if(!pkEdit&&!pfOwn){$("pfFrom").value=pkStart(nk($("pfClient").value));pfPrev()}});
 /* sheets that show records redraw after a change underneath them */
 function refreshSheets(){if(stack.includes("stuSheet"))renderStu();if(stack.includes("subSheet"))renderSub();if(stack.includes("findSheet"))renderFind();if(stack.includes("mrgSheet")&&!mgK.length)renderPairs()}
 
@@ -797,9 +815,9 @@ function renderSlip(){const S=slipData();$("slTitle").textContent="Payslip "+S.p
 function slipText(){const S=slipData();return `SALARY STATEMENT / PAYSLIP\n${slip.academy||""}\n\nEmployee: ${slip.coach||""}\nPosition: ${slip.position||""}\n${slip.tin?"Tax No. (TIN): "+slip.tin+"\n":""}${slip.epfNo?"EPF No.: "+slip.epfNo+"\n":""}Pay Period: 1–${S.last} ${S.period}\nPay Date: ${dotD(S.pay)}\n\nEARNINGS\nCoaching Commission (${S.n} sessions): RM ${f2(S.gross)}\nGross Salary: RM ${f2(S.gross)}\n\nSTATUTORY DEDUCTIONS\n${S.items.map(([l,v])=>`${l}: RM ${f2(v)}`).join("\n")}\nTotal Deduction: RM ${f2(S.tded)}\n\nNET SALARY: RM ${f2(S.net)}\n\nPayment Method: ${slip.method||""}${slip.bank?" ("+slip.bank+")":""}`}
 function fillDed(){const k=slK,dd=ded[k]||{},e=epfIn(k);DED.forEach(([n,,id])=>$(id).value=dd[n]??"");$("epfAuto").checked=e!=="typed";$("epfRate").value=e==="typed"?epfRate():e;syncEpf()}
 function syncEpf(){const on=epfIn(slK)!=="typed";$("dEpf").readOnly=on;$("dEpf").style.opacity=on?.6:1;if(on)$("dEpf").value=(dedAll(slK,slipData().gross).epf||0).toFixed(2)}
-/* a new % counts from the payslip's month on. Earlier months keep theirs, and so does any later month that is already paid. */
+/* a new % counts from the payslip's month on. Earlier months keep theirs, and so does any later month that has its own. */
 function setEpf(){const v=$("epfAuto").checked?+$("epfRate").value||0:"typed",k=slK,ms=[...new Set(rows.map(r=>mOf(r.date)))];if(v===epfIn(k))return;
-  if(!ms.some(m=>m>k&&paysOf(m).length)){ms.filter(m=>m<k).forEach(keepRate);slip={...slip,epfAuto:v!=="typed",...(v==="typed"?{}:{epfRate:v})}}
+  if(!ms.some(m=>m>k&&(paysOf(m).length||(ded[m]||{}).rate!=null))){ms.filter(m=>m<k).forEach(keepRate);slip={...slip,epfAuto:v!=="typed",...(v==="typed"?{}:{epfRate:v})}}
   ded[k]={...(ded[k]||{}),rate:v};syncEpf();renderSlip();save()}
 function openSlip(k){slK=k||slFor();loadPdf().catch(()=>{});[["slCoach","coach"],["slPos","position"],["slTin","tin"],["slEpf","epfNo"],["slAcad","academy"],["slMethod","method"],["slBank","bank"]].forEach(([i,k])=>$(i).value=slip[k]||"");fillDed();renderSlip();openS("slipSheet")}
 $("epfAuto").addEventListener("change",setEpf);$("epfRate").addEventListener("input",setEpf);
@@ -865,6 +883,8 @@ const SY_DEF={sets:JSON.stringify(sets),slip:JSON.stringify(slip)};
 function syLoad(){try{SY.ses=JSON.parse(localStorage.getItem("miyClaimSbSes")||"null");const m=JSON.parse(localStorage.getItem("miyClaimSyncMeta")||"null");if(m){SY.uid=m.uid||"";SY.meta=m.meta||{};SY.last=m.last||"";SY.at=m.at||0;SY.full=!!m.full;
   /* this phone just moved up from the older app: it noted newer kinds of record without keeping them, so fetch everything once more */
   if(m.v!==6&&SY.last){const cur=syCur();for(const k in SY.meta)if(XRE.test(k)&&!(k in cur)&&!SY.meta[k].x)delete SY.meta[k];SY.full=true;syKeep()}}}catch(e){}}
+/* a small random step, so two phones never give different edits the same number */
+const step=()=>1+Math.floor(Math.random()*900);
 const syKeep=()=>{try{localStorage.setItem("miyClaimSyncMeta",JSON.stringify({v:6,uid:SY.uid,meta:SY.meta,last:SY.last,at:SY.at,full:SY.full}))}catch(e){}};
 async function sbAuth(path,body){const r=await fetch(SB_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");return j}
 function setSes(j){const s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||(SY.ses&&SY.ses.email)||"",uid:(j.user&&j.user.id)||(SY.ses&&SY.ses.uid)||""};SY.ses=s;localStorage.setItem("miyClaimSbSes",JSON.stringify(s));if(s.uid&&SY.uid!==s.uid){SY.uid=s.uid;SY.meta={};SY.last="";SY.full=false;syKeep()}}
@@ -875,13 +895,15 @@ let lateDraw=false;
 function syStamp(){const cur=syCur(),init=SY.last==="",now=Date.now(),M=SY.meta;
   for(const k in cur){const h=canon(cur[k]),m=M[k];
     if(!m){if((k==="cfg/sets"||k==="cfg/slip")&&JSON.stringify(cur[k])===SY_DEF[k.slice(4)]){M[k]={h,u:0,d:0,x:0};continue}M[k]={h,u:init?0:now,d:1,x:0}}
-    else if(m.h!==h||m.x)M[k]={h,u:Math.max(now,m.u+1),d:1,x:0,b:m.d?m.b:m.x?undefined:m.h}}
-  for(const k in M)if(!(k in cur)&&!M[k].x&&(!k.startsWith("cfg/")||XRE.test(k)))M[k]={h:"",u:Math.max(now,M[k].u+1),d:1,x:1,b:M[k].d?M[k].b:M[k].h}}
+    else if(m.h!==h||m.x)M[k]={h,u:Math.max(now,m.u+step()),d:1,x:0,b:m.d?m.b:m.x?undefined:m.h}}
+  for(const k in M)if(!(k in cur)&&!M[k].x&&(!k.startsWith("cfg/")||XRE.test(k)))M[k]={h:"",u:Math.max(now,M[k].u+step()),d:1,x:1,b:M[k].d?M[k].b:M[k].h}}
 /* the same record changed on both phones: join the two field by field */
-function syApply(R){let ch=false;const J=v=>v?JSON.parse(v):undefined;for(const r of R){if(!r.col.startsWith("claim_"))continue;const k=r.col.slice(6)+"/"+r.id,m=SY.meta[k];if(m&&m.u===r.u)continue;if(!r.deleted&&!r.data)continue;const th=r.deleted?"":canon(r.data);
+function syApply(R){let ch=false;const J=v=>v?JSON.parse(v):undefined;for(const r of R){if(!r.col.startsWith("claim_"))continue;const k=r.col.slice(6)+"/"+r.id,m=SY.meta[k];if(!r.deleted&&!r.data)continue;const th=r.deleted?"":canon(r.data);if(m&&!m.d&&m.u===r.u&&m.h===th)continue;
     if(m&&m.d){if(m.x||r.deleted){if(m.u>=r.u)continue}
-      else if(th===m.b){m.u=Math.max(m.u,r.u+1);continue}
-      else if(th!==m.h){const v=merge3(J(m.b),J(m.h),r.data,m.u>r.u),h=canon(v);if(m.b===undefined&&m.u===0&&/^(rows|packs|ded)/.test(k)&&h!==m.h)SY.diff=(SY.diff||0)+1;setK(k,v);SY.meta[k]=h===th?{h,u:r.u,d:0,x:0}:{h,u:Math.max(m.u,r.u)+1,d:1,x:0,b:th};ch=true;continue}}
+      else if(th===m.b){m.u=Math.max(m.u,r.u+step());continue}
+      else if(th!==m.h){const v=merge3(J(m.b),J(m.h),r.data,m.u>r.u),h=canon(v);if(m.b===undefined&&m.u===0&&/^(rows|packs|ded)/.test(k)&&h!==m.h)SY.diff=(SY.diff||0)+1;setK(k,v);SY.meta[k]=h===th?{h,u:r.u,d:0,x:0}:{h,u:Math.max(m.u,r.u)+step(),d:1,x:0,b:th};ch=true;continue}}
+    /* the other phone wrote over this one's upload a moment later, without having seen it: join them */
+    else if(m&&!m.x&&!r.deleted&&m.p&&m.s&&Math.abs(Date.parse(r.srv_at)-m.s)<15000){const v=merge3(J(m.p),J(m.h),r.data,false),h=canon(v);if(h!==th){setK(k,v);SY.meta[k]={h,u:Math.max(m.u,r.u)+step(),d:1,x:0,b:th};ch=true;continue}}
     setK(k,r.deleted?undefined:r.data);SY.meta[k]={h:th,u:r.u,d:0,x:r.deleted?1:0};ch=true}
   if(ch){upBank();SY.applying=true;persist();if(!stack.length||!GUARD.includes(stack[stack.length-1])){render();refreshSheets()}else lateDraw=true;SY.applying=false}}
 async function syNow(){if(!SY.ses)return;if(SY.busy){SY.again=true;return}SY.busy=true;SY.state="busy";SY.diff=0;let late=false;syShow();
@@ -889,10 +911,10 @@ async function syNow(){if(!SY.ses)return;if(SY.busy){SY.again=true;return}SY.bus
     let last=SY.full||!SY.last?"":new Date(Date.parse(SY.last)-8000).toISOString(),top=SY.last;
     for(;;){const R=await sbRest("outsource_records?select=col,id,data,deleted,u,srv_at&order=srv_at.asc&limit=500&col=like.claim_*"+(last?"&srv_at=gt."+encodeURIComponent(last):""))||[];if(!R.length)break;syStamp();syApply(R);last=top=R[R.length-1].srv_at;if(R.length<500)break}
     SY.full=false;syStamp();const cur=syCur(),out=[];for(const k in SY.meta){const m=SY.meta[k];if(!m.d)continue;const i=k.indexOf("/");if(!m.x&&cur[k]===undefined)continue;if(!m.u)m.u=Date.now();out.push({col:"claim_"+k.slice(0,i),id:k.slice(i+1),data:m.x?null:cur[k],deleted:!!m.x,u:m.u})}
-    for(let i=0;i<out.length;i+=200){const part=out.slice(i,i+200),got=await sbRest("outsource_records?on_conflict=user_id,col,id&select=col,id,u",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify(part)});
+    for(let i=0;i<out.length;i+=200){const part=out.slice(i,i+200),got=await sbRest("outsource_records?on_conflict=user_id,col,id&select=col,id,u,srv_at",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify(part)});
       /* a record the server turned down (the other phone was newer) stays "not uploaded" and is joined on the next sync */
-      const ok=Array.isArray(got)?new Set(got.map(g=>g.col+"/"+g.id+"/"+g.u)):null;part.forEach(o=>{if(ok&&!ok.has(o.col+"/"+o.id+"/"+o.u)){o.no=true;late=true}})}
-    for(const o of out){const m=SY.meta[o.col.slice(6)+"/"+o.id];if(!m||o.no)continue;if(m.u===o.u){m.d=0;delete m.b}else m.b=o.deleted?undefined:canon(o.data)}
+      const ok=Array.isArray(got)?new Map(got.map(g=>[g.col+"/"+g.id+"/"+g.u,g.srv_at])):null;part.forEach(o=>{const i=o.col+"/"+o.id+"/"+o.u;if(ok&&!ok.has(i)){o.no=true;late=true}else if(ok)o.s=Date.parse(ok.get(i))||0})}
+    for(const o of out){const m=SY.meta[o.col.slice(6)+"/"+o.id];if(!m||o.no)continue;if(m.u===o.u){m.d=0;m.p=m.b;m.s=o.s;delete m.b}else m.b=o.deleted?undefined:canon(o.data)}
     SY.last=top||SY.last||new Date(0).toISOString();SY.at=Date.now();SY.state="ok";syKeep()
   }catch(e){SY.state=(e&&(e.status===404||e.code==="42P01"||e.code==="PGRST205"))?"setup":(navigator.onLine?"err":"off");SY.errMsg=(e&&e.message)||"";syKeep()}
   if(SY.diff)toast(`${pl(SY.diff,"record")} differed here and on your other phone. The other phone's were kept; yours are in More, Backup.`);
@@ -913,16 +935,15 @@ addEventListener("storage",e=>{if(e.key===KEY||e.key==="miyClaimSyncMeta"||e.key
 /* ============ taps ============ */
 let stId="";
 const DO={now(){mk=thisM();filter="";render()},find(){$("fq").value="";renderFind();openS("findSheet");$("fq").focus()},backup(){while(stack.length)closeS(stack[stack.length-1]);goTab("more");const b=$(SY.ses?"mSync":"mBack");b.open=true;b.scrollIntoView({block:"start"})},
-  submit:openSub,check:openImp,bank:openBank,slip:()=>openSlip(),epf:openEpf,rates:openRates,pairs:openPairs,adjust,ask(){wa(slip.adminWa,askText())},settle(){const k=mk,M=money(k);act("Closed",()=>{X.ok[k]={amt:r2(M.want-M.got)}})},
-  pack(){openPack(null)},/* start from a lesson of the last week, if there was one: it is usually the first of the package. A trial is not. */
-  packfor(){const s=students().find(x=>x.k===suK),l=s.rows.filter(r=>counts(r)&&!noClaim(r)).pop();openPack(null,{client:s.name,from:l&&l.date>=addD(today(),-7)?l.date:today()})},addfor(){const s=students().find(x=>x.k===suK);mk=thisM();openForm(null,{client:s.name})},
+  submit:openSub,check:openImp,bank:openBank,slip:()=>openSlip(),epf:openEpf,rates:openRates,pairs:openPairs,adjust,ask(){wa(slip.adminWa,askText())},settle(){const k=mk,M=money(k);act("Closed",()=>{X.ok[k]={...X.ok[k],amt:r2(M.want-M.got)}})},
+  pack(){openPack(null)},packfor(){const s=students().find(x=>x.k===suK);openPack(null,{client:s.name,from:pkStart(suK)})},addfor(){const s=students().find(x=>x.k===suK);mk=thisM();openForm(null,{client:s.name})},
   editstu(){const s=students().find(x=>x.k===suK),v=X.stu[suK]||{};$("sfName").value=s.name;$("sfPhone").value=v.phone||"";$("sfRate").value=+v.rate||"";$("sfNote").value=v.note||"";openS("stuForm")},mergestu(){mgK=[suK];renderMerge();openS("mrgSheet")},
-  tellleft(){const s=students().find(x=>x.k===suK),x=packCalc().byStu.get(suK);wa((X.stu[suK]||{}).phone,`Hi ${s.name}, you have used ${x.used} of ${x.size} lessons in your package. ${x.left>0?pl(x.left,"lesson")+" left.":"The package is now finished."}`)},
+  tellleft(){const s=students().find(x=>x.k===suK),x=packCalc().byStu.get(suK);wa((X.stu[suK]||{}).phone,`Hi ${s.name}, you have used ${x.used} of ${x.size} lessons in your package. ${x.next.length?`With your next package, ${pl(x.left,"lesson")} left in all.`:x.left>0?pl(x.left,"lesson")+" left.":"The package is now finished."}`)},
   renum(){const k=mk;act("Renumbered",()=>renumber(k));renderSub()},subpdf:claimPdf,subcsv(){saveCsv(`Claim ${mFull(mk)}.csv`,subList())},csvy(){const y=yr||mk.slice(0,4);saveCsv(`Riise claims ${y}.csv`,sortRows(rows.filter(r=>r.date.startsWith(y))))},
   async subcopy(){const t=subText();if(await copyText(t,"Copied"))askSent("copy")},
   subwa(){const t=subText();wa(slip.adminWa,t);try{navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}if(subList().some(r=>st(r)==="Pending")||drift(mk).length)askSent("wa")},
   submark(){const ids=inM(mk).filter(r=>st(r)==="Pending").map(r=>r.id);closeS("subSheet");markSent(mk,ids,false)},unsend,
-  sentyes(){const x=sent;sentDone();closeS("subSheet");if(x)markSent(x.k,x.ids,x.all)},sentno(){sentDone();toast("Nothing was marked. The claim is still to send.")},
+  sentyes(){const x=sent;sentDone();closeS("subSheet");if(x)markSent(x.k,x.ids,x.all,x.items)},sentno(){sentDone();toast("Nothing was marked. The claim is still to send.")},
   fixcopy(){const k=mk,D=drift(k),t=fixText();closeS("subSheet");act("Correction copied",()=>{const S=X.subs[k],items={...S.items};D.forEach(x=>{if(x.gone||x.moved)delete items[x.id];else items[x.id]={...items[x.id],a:r2(x.now)}});X.subs[k]={...S,items}});copyText(t)},
   remind(){saveFile("Riise claim reminder.ics",new Blob([remindIcs()],{type:"text/calendar"}),"Open the file to add it to your calendar")},
   login(){syLogin(false)},signup(){syLogin(true)},syncnow:()=>syNow(),logout(){if(!confirm("Sign out? Your records stay on this phone."))return;SY.ses=null;localStorage.removeItem("miyClaimSbSes");SY.state="";render();toast("Signed out")},
@@ -948,7 +969,7 @@ const had=lsLoad();
 if(had&&!localStorage.getItem("miyClaimsV5")){safeCopy("Before the new version");try{localStorage.setItem("miyClaimsV5","1")}catch(e){}}
 syLoad();render();safeCopy();if(SY.ses)syNow();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
-{const go=new URLSearchParams(location.search).get("go");if(go){history.replaceState({d:0},"",location.pathname);if(go==="add")openForm(null);else if(go==="check")openImp();else if(go==="submit")openSub()}
+{const go=new URLSearchParams(location.search).get("go");if(go){history.replaceState({d:0},"",location.pathname);if(go==="add"){if(!openDraft())openForm(null)}else if(go==="check")openImp();else if(go==="submit")openSub()}
   if(!stack.length)openDraft();
   try{const a=JSON.parse(localStorage.getItem(ASK)||"null");if(a&&!stack.length&&Date.now()-a.at<864e5){sent=a;showSent()}else if(a&&Date.now()-a.at>=864e5)localStorage.removeItem(ASK)}catch(e){}}
 window.__claim={get d(){return allData()},SY,syNow,money,calc,paysOf,epfIn,merge3,parseLine,parseList,compare,alike,samePairs,claimText,drift,checks,inM,packCalc,csvOf,remindIcs,toMonth(k){mk=k;filter="";render()}};
