@@ -1,6 +1,6 @@
 /* MIY Golf Coach Portal service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-portal-";
-const VERSION = PREFIX + "v2";
+const VERSION = PREFIX + "v3";
 const HOME = "./";
 const CORE = [HOME, "./manifest.webmanifest", "./vendor/html2canvas.min.js", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 /* must match the stylesheet link in index.html */
@@ -20,7 +20,8 @@ self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
     await c.addAll(CORE.map(u => new Request(u, { cache: "reload" })));
-    await saveFonts(c).catch(() => {});
+    /* fonts are a bonus: a weak signal must not hold up the update */
+    await Promise.race([saveFonts(c).catch(() => {}), new Promise(ok => setTimeout(ok, 6000))]);
     self.skipWaiting();
   })());
 });
