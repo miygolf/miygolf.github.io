@@ -68,6 +68,13 @@ test("search finds notes, receipts and phone numbers",async()=>{const p=await ph
 test("a long PDF breaks between rows",async()=>{const p=await phone();const n=await p.evaluate(async()=>{const b=await __portal.makePdf("<table>"+Array.from({length:90},(_,i)=>`<tr><td>Row ${i}</td></tr>`).join("")+"</table>"),t=await b.text();return [t.slice(0,5),+t.match(/\/Count (\d+)/)[1]]});assert.equal(n[0],"%PDF-");assert(n[1]>=2)});
 test("icon shortcuts open the right form",async()=>{const p=await phone({q:"?go=lesson"});await W(p);assert(await p.isVisible("#lSheet"));assert(!p.url().includes("go="))});
 
+test("a single lesson paid late is usable in the month it was paid; a finished month stays the same",async()=>{const p=await phone(),f=()=>p.evaluate(()=>["2026-11","2026-12","2027-01"].map(k=>{const m=__portal.monthData(k);return [m.usable,m.cLate,m.inTotal]}));const add=(id,date,paidOn,status="done")=>p.evaluate(x=>{__portal.S.lessons.push({...x,studentId:"b",time:"",mins:60,units:1,packId:"",itemId:"single",itemName:"Single Lesson",fee:250,method:"Cash",rcp:"R-"+x.id,trial:false,venue:"",notes:"",homework:""})},{id,date,paidOn,status});
+  await add("late","2026-11-28","");assert.deepStrictEqual(await f(),[[154,0,550],[329,0,250],[0,0,0]]);
+  await p.evaluate(()=>{__portal.S.lessons.find(l=>l.id==="late").paidOn="2026-12-23"});assert.deepStrictEqual(await f(),[[154,0,550],[504,250,500],[0,0,0]]);
+  await p.click("[data-tab=Money]");assert.match(await p.textContent("#mBody"),/from earlier single lessons, paid lateRM 175/);await p.click("[data-ms=Statement]");assert.match(await p.textContent("#stDoc"),/coached in an earlier month, paid now\s*RM 250\.00/);
+  /* paid before it is coached: usable when it is coached */
+  await add("early","2027-01-05","2026-12-22","booked");assert.equal((await f())[2][0],0);await p.evaluate(()=>{__portal.S.lessons.find(l=>l.id==="early").status="done"});assert.deepStrictEqual((await f()).map(x=>x[0]),[154,504,175])});
+
 /* ---- money and notes can not get lost ---- */
 const openP1=async p=>{await p.click("[data-tab=Students]");await p.click('#studentList .who[data-student=a]');await p.click("[data-st=Packages]");await p.click("#sBody .who[data-pack=p1]");await W(p)},P1=async p=>(await S(p)).packs.find(k=>k.id==="p1"),LS=async(p,id)=>(await S(p)).lessons.find(l=>l.id===id);
 test("take payment: part payment, too much, undo, and a typed amount is guarded",async()=>{const p=await phone();await openP1(p);await p.click("#pTake");await p.fill("#yAmt","300");p.ok=false;await p.click("#ySheet [data-close]");assert(await p.isVisible("#ySheet"),"asks before a typed amount is lost");p.ok=true;
