@@ -1,4 +1,4 @@
-import { db, putRound, uid } from './db'
+import { db, mutateCourse, putRound, uid } from './db'
 import { holeDone } from './stats'
 import type { Course, CourseHole, GameId, HoleScore, Partner, Round } from './types'
 
@@ -18,10 +18,15 @@ export function planOptions(course: Course, holesCount: 9 | 18): Plan[] {
   const bigLoops = loops.filter(l => maxRef(l.holes) > 9)
   const out: Plan[] = []
   const nm = (l: string) => (l === 'Main' ? '' : l + ' ')
+  const main = (label: string, from: number, to: number): Plan => ({ label, holesCount, parts: [{ loop: 'Main', from, to }] })
+  // Only the outline is on the map: the course is still there to be played, on holes without a par yet.
+  if (!loops.length) return holesCount === 18 ? [main('18 holes', 1, 18)] : [main('Front 9', 1, 9), main('Back 9', 10, 18)]
   if (holesCount === 18) {
     for (const l of bigLoops) out.push({ label: `${nm(l.name)}18 holes`.trim(), holesCount: 18, parts: [{ loop: l.name, from: 1, to: 18 }] })
     for (const a of nineLoops) for (const b of nineLoops) if (a !== b) out.push({ label: `${a.name} + ${b.name}`, holesCount: 18, parts: [{ loop: a.name, from: 1, to: 9 }, { loop: b.name, from: 1, to: 9 }] })
     for (const a of nineLoops) out.push({ label: a.name === 'Main' ? '9 holes, played twice' : `${a.name} twice`, holesCount: 18, parts: [{ loop: a.name, from: 1, to: 9 }, { loop: a.name, from: 1, to: 9 }] })
+    // Perhaps an 18-hole course with only some of its holes on the map.
+    if (loops.length === 1 && nineLoops[0]?.name === 'Main') out.splice(loops[0].holes.length < 9 ? 0 : 1, 0, main('Holes 1 to 18', 1, 18))
   } else {
     for (const l of bigLoops) {
       out.push({ label: `${nm(l.name)}Front 9`.trim(), holesCount: 9, parts: [{ loop: l.name, from: 1, to: 9 }] })
@@ -40,9 +45,26 @@ export function findCourseHole(course: Course | undefined, loop: string | undefi
   return l?.holes.find(h => h.ref === ref)
 }
 
+/** Adds the holes being played that the map does not have, with no par, so pars and greens can be kept on them. */
+export function fillHoles(course: Course, parts: Plan['parts']): Course {
+  let loops = course.loops
+  for (const { loop, from, to } of parts) {
+    if (!loops.some(l => l.name === loop)) loops = [...loops, { name: loop, holes: [] }]
+    loops = loops.map(l => {
+      if (l.name !== loop) return l
+      const add: CourseHole[] = []
+      for (let ref = from; ref <= to; ref++) if (!l.holes.some(h => h.ref === ref)) add.push({ ref, par: 0 })
+      return add.length ? { ...l, holes: [...l.holes, ...add].sort((a, b) => a.ref - b.ref) } : l
+    })
+  }
+  return loops.every((l, i) => l === course.loops[i]) ? course : { ...course, loops }
+}
+
 export async function startRound(opts: { course?: Course; plan?: Plan; holesCount: 9 | 18; name?: string; playedAt?: string; tee?: Round['tee']; playing?: number | null; game?: GameId; partners?: Omit<Partner, 'strokes'>[] }): Promise<Round> {
   const holes: HoleScore[] = []
   if (opts.course && opts.plan) {
+    const { parts } = opts.plan
+    if (fillHoles(opts.course, parts) !== opts.course) await mutateCourse(opts.course.id, c => fillHoles(c, parts))
     for (const part of opts.plan.parts) {
       for (let ref = part.from; ref <= part.to; ref++) {
         const ch = findCourseHole(opts.course, part.loop, ref)

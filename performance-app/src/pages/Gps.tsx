@@ -15,6 +15,7 @@ import { useWakeLock, wakeLockSupported } from '../hooks/useWakeLock'
 import { clubShort, suggestClub } from '../lib/clubs'
 import { loadWind, playsLike, saveWind, type Wind } from '../lib/wind'
 import { ROUGH, WEAK, exact, useGeolocation } from '../hooks/useGeolocation'
+import AddHoles from '../components/AddHoles'
 import CaddieMap, { type PlaceMode } from '../components/CaddieMap'
 import CoursePicker from '../components/CoursePicker'
 import WindSheet from '../components/WindSheet'
@@ -135,6 +136,12 @@ export default function Gps() {
     setPlaceMode(null)
   }
 
+  const standOn = async () => {
+    if (!gps.fix) return
+    if (gps.fix.accuracy > 15 && !confirm(`GPS is only accurate to ±${Math.round(gps.fix.accuracy)} m right now. Save anyway?`)) return
+    await saveGreen({ middle: { lat: gps.fix.lat, lng: gps.fix.lng } })
+    setMsg('Green middle saved from your position.')
+  }
   const markShot = async () => {
     if (!round || !roundHole || !live || live.accuracy > MARK) return
     const shot = { id: uid(), lat: live.lat, lng: live.lng, accuracy: Math.round(live.accuracy), at: new Date().toISOString(), club: null }
@@ -199,7 +206,7 @@ export default function Gps() {
     return (
       <>
         <PageHeader title={course.name} subtitle="No holes are mapped for this course." />
-        <Notice>OpenStreetMap has the course outline but no holes. You can still score a Quick round, or create your own course and add the greens as you play.</Notice>
+        <AddHoles course={course} />
         <ButtonLink to="/courses" className="mt-4">Choose another course</ButtonLink>
       </>
     )
@@ -360,7 +367,7 @@ export default function Gps() {
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               {shotLen == null ? (
-                <p className="text-sm text-silver-300">{from ? 'Tap the map to measure.' : rough ? `GPS is only accurate to ±${Math.round(gps.fix!.accuracy)} m. Wait in the open, or turn on precise location.` : 'Turn on GPS, or add the green below.'}</p>
+                <p className="text-sm text-silver-300">{from ? 'Tap the map to measure.' : rough ? `GPS is only accurate to ±${Math.round(gps.fix!.accuracy)} m. Wait in the open, or turn on precise location.` : 'Turn on GPS, or show where the green is below.'}</p>
               ) : (
                 <>
                   <div className="tabular text-[15px] font-bold leading-tight">
@@ -441,7 +448,16 @@ export default function Gps() {
         {!full && (clubPick || actions)}
         <GpsStatus status={gps.status} stale={gps.stale} fix={gps.fix} onStart={gps.start} />
         {far && tee && <p className="text-xs text-warn">You are {(distance(pos, mid ?? tee) / 1000).toFixed(1)} km from this hole, so distances are measured from the tee.</p>}
-        {!hasGreen(ch?.green) && <p className="text-xs text-silver-400">No green location for this hole yet. Add it at the bottom of this page.</p>}
+        {ch && !hasGreen(ch.green) && (
+          <div className="rounded-2xl border border-white/[0.08] bg-ink-900 p-3.5">
+            <p className="text-sm font-medium text-white">Where is this green?</p>
+            <p className="mt-0.5 text-xs text-silver-400">Add it once and you get the distance here every time.</p>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <Button className="!h-11 !px-2 text-sm" onClick={() => (setPlaceMode(placeMode ? null : 'middle'), window.scrollTo({ top: 0, behavior: 'smooth' }))}>{placeMode ? 'Cancel' : 'Tap it on the map'}</Button>
+              <Button className="!h-11 !px-2 text-sm" disabled={!live} onClick={standOn}>I’m on the green</Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {course.osm && (course.detail ?? 0) < COURSE_DETAIL && (
@@ -546,7 +562,7 @@ export default function Gps() {
       )}
 
       {/* Green location editing */}
-      <details className="group mt-3 rounded-2xl border border-white/[0.08] bg-ink-900" open={!hasGreen(ch?.green)}>
+      <details className="group mt-3 rounded-2xl border border-white/[0.08] bg-ink-900" >
         <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3.5 font-medium text-white">
           Green location <ChevronDown className="size-5 text-silver-400 transition group-open:rotate-180" aria-hidden />
         </summary>
@@ -557,12 +573,7 @@ export default function Gps() {
           <Button
             className="w-full"
             disabled={!live}
-            onClick={async () => {
-              if (!gps.fix) return
-              if (gps.fix.accuracy > 15 && !confirm(`GPS is only accurate to ±${Math.round(gps.fix.accuracy)} m right now. Save anyway?`)) return
-              await saveGreen({ middle: { lat: gps.fix.lat, lng: gps.fix.lng } })
-              setMsg('Green middle saved from your position.')
-            }}
+            onClick={standOn}
           >
             <MapPin className="size-4" aria-hidden /> I’m in the middle of the green — save
           </Button>

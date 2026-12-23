@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, Download, Flag, MapPin, Minus, Plus, Trash2, X } from 'lucide-react'
+import AddHoles from '../components/AddHoles'
 import CoursePicker from '../components/CoursePicker'
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, Notice, PageHeader, SectionTitle, Segmented, Spinner, cx, inputCls } from '../components/ui'
 import { TeeForm } from '../components/RoundSetup'
@@ -139,7 +140,7 @@ export function CourseDetail() {
           </Card>
         </>
       )}
-      {course.loops.length === 0 && <Notice>No holes are mapped for this course yet. You can still play a Quick round here.</Notice>}
+      {course.loops.length === 0 && <div className="mt-6"><AddHoles course={course} /></div>}
       {course.loops.map(l => (
         <div key={l.name}>
           <SectionTitle action={<button type="button" aria-pressed={siEdit} className="-my-2 h-9 text-xs font-semibold text-silver-300" onClick={() => setSiEdit(e => !e)}>{siEdit ? 'Done' : 'Edit stroke index'}</button>}>{l.name === 'Main' ? 'Holes' : l.name}</SectionTitle>

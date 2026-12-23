@@ -337,9 +337,25 @@ test('club advice: nearest club that gets there, no driver off the grass, none f
   assert.equal(pick(280, false), 'w3')
   assert.equal(pick(20, false), undefined)
 })
+test('a course with only its outline on the map can be played, and learns its holes', () => {
+  const bare = { ...course, loops: [] }
+  assert.deepEqual(R.planOptions(bare, 18).map(p => p.label), ['18 holes'])
+  assert.deepEqual(R.planOptions(bare, 9).map(p => p.label), ['Front 9', 'Back 9'])
+  const front = R.fillHoles(bare, R.planOptions(bare, 9)[0].parts)
+  assert.deepEqual(front.loops.map(l => [l.name, l.holes.length, l.holes[0].par]), [['Main', 9, 0]])
+  const all = R.fillHoles(front, R.planOptions(front, 18).find(p => p.label === 'Holes 1 to 18').parts)
+  assert.deepEqual(all.loops[0].holes.map(h => h.ref), Array.from({ length: 18 }, (_, i) => i + 1))
+  assert.equal(R.fillHoles(all, [{ loop: 'Main', from: 1, to: 18 }]), all, 'nothing to add')
+  // Later somebody maps the holes: the map's pars come in, the player's own stay.
+  all.loops[0].holes[0].par = 5
+  const fresh = { ...course, loops: [{ name: 'Main', holes: hills }] }
+  const m = Osm.mergeCourse(all, fresh).loops[0].holes
+  assert.deepEqual([m.length, m[0].par, m[1].par, !!m[1].line], [18, 5, hills[1].par, true])
+  assert.deepEqual(R.planOptions({ ...course, loops: [{ name: 'Main', holes: hills.slice(0, 4) }] }, 18)[0].label, 'Holes 1 to 18')
+})
 test('a nine can be played twice, or an 18 cut down to the nine that was played', () => {
   const nine = { ...course, loops: [{ name: 'Main', holes: hills }] }
-  assert.deepEqual(R.planOptions(nine, 18).map(p => p.label), ['9 holes, played twice'])
+  assert.deepEqual(R.planOptions(nine, 18).map(p => p.label), ['9 holes, played twice', 'Holes 1 to 18'])
   assert.ok(R.planOptions(course, 18).some(p => p.label === 'Hills + Lakes'))
   const r = flight(PARS.map((p, i) => (i < 9 ? null : p)), [{ s: PARS.map((p, i) => (i < 9 ? null : p + 1)), hcp: 21 }], { playing: 11 })
   r.partners[0].picked = [10]
