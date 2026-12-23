@@ -25,7 +25,8 @@ export default function RoundList({ rounds }: { rounds: Round[] }) {
                 </div>
                 <div className="mt-0.5 text-xs text-silver-400">
                   {shortDate(r.playedAt)} · {r.holesCount} holes
-                  {t.putts != null && ` · ${t.putts} putts`}
+                  {t.putts != null && ` · ${t.putts} putts${t.puttHoles < t.holesPlayed ? ` on ${t.puttHoles}` : ''}`}
+                  {r.status === 'complete' && t.holesPlayed > 0 && t.holesPlayed < r.holesCount && <span className="text-warn"> · {t.holesPlayed + t.picked < r.holesCount ? `${r.holesCount - t.holesPlayed - t.picked} without score` : `${t.picked} picked up`}</span>}
                 </div>
               </div>
               {t.holesPlayed > 0 && (

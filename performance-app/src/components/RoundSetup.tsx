@@ -137,6 +137,14 @@ export function PartnerEditor({ value, onChange }: { value: PartnerDraft[]; onCh
   )
 }
 
+/** Match play and skins with a handicap box left empty are played level: say so before the round, not after. */
+export function LevelNotice({ game, mine, players }: { game: GameId; mine: string; players: PartnerDraft[] }) {
+  const named = players.filter(p => p.name.trim())
+  const blank = [...(mine.trim() ? [] : ['you']), ...named.filter(p => !p.hcp.trim()).map(p => p.name.trim())]
+  if ((game !== 'match' && game !== 'skins') || !named.length || !blank.length || blank.length === named.length + 1) return null
+  return <Notice>No handicap for {blank.join(' and ')}, so everyone plays level. Fill in every handicap to give strokes (0 for scratch).</Notice>
+}
+
 /** Checks the typed players. Rows left empty are dropped. */
 export function readPartners(ds: PartnerDraft[]): { list: Omit<Partner, 'strokes'>[]; error?: string } {
   const list: Omit<Partner, 'strokes'>[] = []
@@ -152,10 +160,14 @@ export function readPartners(ds: PartnerDraft[]): { list: Omit<Partner, 'strokes
 
 /** The player's own course handicap: worked out, and free to change. */
 export function PlayingHandicap({ text, onText, suggested, from }: { text: string; onText: (t: string) => void; suggested: number | null; from: string }) {
+  const other = suggested != null && text.trim() !== '' && text.trim() !== showHcp(suggested)
   return (
+    <div>
     <Field label="Your course handicap" hint={suggested != null ? `Worked out: ${showHcp(suggested) || 0}, from ${from}.` : 'Strokes you get on this course. Leave empty to play without.'}>
       <input className={inputCls} value={text} onChange={e => onText(e.target.value)} placeholder={suggested != null ? showHcp(suggested) : 'e.g. 18'} inputMode="text" maxLength={4} />
     </Field>
+      {other && <Button className="mt-2 !h-10 !px-3 text-sm" onClick={() => onText(showHcp(suggested) || '0')}>Use {showHcp(suggested) || 0}</Button>}
+    </div>
   )
 }
 

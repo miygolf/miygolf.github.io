@@ -29,6 +29,7 @@ player is signed in and online.
 | 11 | Package credits on bookings, payments record | **Done** |
 | 12 | Google Calendar: busy times are never offered to students | **Done** |
 | 13 | Version 1.0 for players: hole maps, games with a flight, handicap, insights, share pictures, dark look | **Done** |
+| 14 | Version 1.1: scoring fixed after an outside review | **Done** |
 
 ## Run it on your computer
 
@@ -69,6 +70,17 @@ No SQL is needed: the new fields are stored inside the round and the course.
   adjustments. It is not an official index. Rounds without a course rating use par and slope 113 and say so.
 - **Share:** story, post and a see-through picture for videos, drawn on the phone (`lib/sharecard.ts`).
 - **Backup** can be restored, and rounds exported as CSV.
+
+## What version 1.1 fixed
+
+- **Picked-up holes** (`HoleScore.picked`, `Partner.picked`): 0 points in Stableford, hole lost in match and skins, no
+  result in stroke play, net double bogey for the handicap. In a finished round an empty hole can no longer win.
+- **One current hole** for the scorecard and the GPS page (`openHole` in `lib/rounds.ts`).
+- **A set score is only removed by Clear.** The whole flight is scored on one screen, also from the map.
+- **Nothing is left out silently:** the finish sheet, the round and the Handicap page name the holes without a score.
+- **GPS:** a lost signal keeps the last position, marked as old. Worse than ±100 m shows no yardage.
+- **Par** missing on the map is asked on the hole and saved to the course (`HoleScore.guess`).
+- **Sync** never deletes a refused round unless the cloud shows it belongs to someone else.
 
 ## Set up Supabase (accounts + cloud sync)
 

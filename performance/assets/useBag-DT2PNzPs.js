@@ -1,0 +1,1 @@
+import{Bt as e,Ft as t,Lt as n,bt as r,en as i,vt as a,zt as o}from"./index-Cbqlj4uv.js";function s(){let n=a();return e(t(n.bag))}function c(){return i(async()=>{let e=(await r.rounds.toArray()).filter(e=>!e.deleted),t=o(e);return{shots:t,stats:n(t),rounds:e}},[])}export{c as n,s as t};

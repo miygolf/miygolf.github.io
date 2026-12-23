@@ -1,5 +1,5 @@
 import { holeGir, fmt, roundTotals } from './stats'
-import { lines } from './games'
+import { gameName, lines, ranking, skins, standing } from './games'
 import type { HoleScore, Round } from './types'
 
 export type CardFormat = 'story' | 'post' | 'overlay'
@@ -73,19 +73,20 @@ export async function drawCard(canvas: HTMLCanvasElement, r: Round, player: stri
   }
 
   const post = format === 'post'
-  let y = post ? 120 : 210
+  const flight = !!r.partners?.length // needs room for the results
+  let y = post ? (flight ? 92 : 120) : flight ? 150 : 210
   text('FEEL THE MOTION', M, y, 26, { color: mute, spacing: '9px' })
   y += post ? 82 : 100
   text(r.courseName, M, y, 62, { w: 700, max: f.w - 2 * M, fit: 34 })
   y += 52
   text([player, date].filter(Boolean).join('  ·  '), M, y, 34, { color: mute, w: 500, max: f.w - 2 * M })
 
-  y += post ? 240 : 340
+  y += post ? (flight ? 224 : 240) : flight ? 310 : 340
   const big = post ? 270 : 350
   const w = text(t.holesPlayed ? String(t.strokes) : '–', M - 10, y, big, { w: 800 })
   if (t.holesPlayed) {
     text(fmt.toPar(t.toPar), M + w + 24, y - big * 0.32, 110, { w: 700, color: t.toPar <= 0 ? '#7ee2b8' : '#fff' })
-    text(t.holesPlayed < r.holesCount ? `thru ${t.holesPlayed}` : `${r.holesCount} holes · par ${t.par}`, M + w + 28, y - 8, 36, { color: mute, w: 500 })
+    text(t.picked ? `${t.holesPlayed} holes, ${t.picked} picked up` : t.holesPlayed < r.holesCount ? `thru ${t.holesPlayed}` : `${r.holesCount} holes · par ${t.par}`, M + w + 28, y - 8, 36, { color: mute, w: 500 })
   }
 
   const me = lines(r)[0]
@@ -94,10 +95,10 @@ export async function drawCard(canvas: HTMLCanvasElement, r: Round, player: stri
   if (t.gir.of) stats.push([`${t.gir.hit}/${t.gir.of}`, 'Greens'])
   if (t.putts != null) stats.push([String(t.putts), 'Putts'])
   if (r.game === 'stableford') stats.push([String(me.points), 'Points'])
-  else if (r.playing) stats.push([String(me.net), 'Net'])
+  else if (r.playing && !t.picked) stats.push([String(me.net), 'Net'])
   const birdies = r.holes.filter(h => h.strokes != null && h.strokes < h.par).length
   if (stats.length < 4 && birdies) stats.push([String(birdies), birdies === 1 ? 'Birdie' : 'Birdies'])
-  y += post ? 50 : 90
+  y += post ? (flight ? 40 : 50) : flight ? 60 : 90
   const cols = stats.slice(0, 4)
   const gap = 20
   const cw = (f.w - 2 * M - gap * (cols.length - 1)) / Math.max(1, cols.length)
@@ -109,11 +110,27 @@ export async function drawCard(canvas: HTMLCanvasElement, r: Round, player: stri
   })
   if (cols.length) y += 150
 
-  y += post ? 34 : 60
+  y += post ? (flight ? 26 : 34) : flight ? 36 : 60
   panel(c, M - 32, y, f.w - 2 * M + 64, gridH + 20, 36, 'rgba(255,255,255,.05)')
   grid(c, nines, M - 8, y + 22, f.w - 2 * M + 16, text)
 
+  y += gridH + 20
   const base = f.h - (post ? 56 : 150)
+  // The flight: who won, and everyone's result. A story has room for the whole table, a post for one line.
+  const won = r.partners?.length ? standing(r, player.split(/\s+/)[0] || 'Me') : null
+  if (won) {
+    const room = base - 70 - y
+    const rows = ranking(r, player.split(/\s+/)[0] || 'Me').filter(x => x.l.thru)
+    const table = room >= 90 + rows.length * 62
+    y += table ? 74 : Math.min(62, room)
+    if (room >= 40) text(`${gameName(r.game)} · ${won}`, M, y, 38, { w: 700, max: f.w - 2 * M, fit: 24 })
+    if (table)
+      for (const x of rows) {
+        y += 62
+        text(x.l.name, M, y, 34, { w: 500, max: 420 })
+        text(result(r, x), f.w - M, y, 34, { align: 'right', w: 600, color: 'rgba(255,255,255,.85)' })
+      }
+  }
   text('NGShot', M, base, 40, { w: 800 })
   text(ADDRESS, f.w - M, base, 30, { align: 'right', color: mute, w: 500 })
 }
@@ -147,7 +164,8 @@ function grid(c: CanvasRenderingContext2D, nines: HoleScore[][], x: number, y: n
           c.strokeRect(cx - R + 2, cy - R + 2, 2 * R - 4, 2 * R - 4)
         }
         text(String(h.strokes), cx, cy + 14, 40, { align: 'center', w: 700, color: d <= -1 ? INK : '#fff' })
-      } else text('–', cx, cy + 14, 40, { align: 'center', color: 'rgba(255,255,255,.35)' })
+      } else if (h.picked) text('PU', cx, cy + 10, 26, { align: 'center', w: 700, color: 'rgba(255,255,255,.6)' })
+      else text('–', cx, cy + 14, 40, { align: 'center', color: 'rgba(255,255,255,.35)' })
       const g = holeGir(h)
       if (g) {
         c.fillStyle = 'rgba(255,255,255,.7)'
@@ -174,17 +192,32 @@ function panel(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   c.fill()
 }
 
-/** Plain text for WhatsApp: result, stats and everyone in the flight. */
+/** One player's result in the words of the game: "84 (net 66)", "36 pts", "5 skins". */
+function result(r: Round, { l, i, nr }: ReturnType<typeof ranking>[number]) {
+  const short = r.status === 'complete' && l.thru < r.holesCount ? ` thru ${l.thru}` : ''
+  const up = l.up ? `, picked up ${l.up}` : ''
+  const gross = nr && l.up ? `no card${up}` : `${l.gross}${l.hcp && !l.up ? ` (net ${l.net})` : ''}${up}${short}`
+  if (r.game === 'stableford') return `${gross}, ${l.points} pts`
+  if (r.game === 'skins' && r.partners?.length) {
+    const n = skins(r).won[i]
+    return `${gross}, ${n} skin${n === 1 ? '' : 's'}`
+  }
+  return gross
+}
+
+/** Plain text for WhatsApp: who won, stats and everyone in the flight. */
 export function shareText(r: Round, player: string) {
   const t = roundTotals(r)
-  const ls = lines(r, player || 'Me')
+  const me = player || 'Me'
+  const order = ranking(r, me).filter(x => x.l.thru)
   const date = new Date(r.playedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
   const out = [`⛳ ${r.courseName}, ${date}`]
-  if (ls.length > 1) {
-    const pts = r.game === 'stableford'
-    for (const l of ls.filter(x => x.thru).sort((a, b) => (pts ? b.points - a.points : a.netToPar - b.netToPar))) out.push(`${l.name}: ${l.gross}${l.hcp ? ` (net ${l.net})` : ''}${pts ? `, ${l.points} pts` : ''}`)
-  } else if (t.holesPlayed) out.push(`${ls[0].name}: ${t.strokes} (${fmt.toPar(t.toPar)})${r.game === 'stableford' ? `, ${ls[0].points} pts` : ''}`)
-  const bits = [t.fairways.of && `Fairways ${t.fairways.hit}/${t.fairways.of}`, t.gir.of && `greens ${t.gir.hit}/${t.gir.of}`, t.putts != null && `putts ${t.putts}`].filter(Boolean)
+  if (r.partners?.length) {
+    const won = standing(r, me)
+    if (won) out.push(`🏆 ${gameName(r.game)} · ${won}`)
+    for (const x of order) out.push(`${x.l.name}: ${result(r, x)}`)
+  } else if (t.holesPlayed) out.push(`${me}: ${t.strokes} (${fmt.toPar(t.toPar)})${t.picked ? `, picked up ${t.picked}` : t.holesPlayed < r.holesCount ? ` thru ${t.holesPlayed}` : ''}${r.game === 'stableford' ? `, ${order[0].l.points} pts` : ''}`)
+  const bits = [t.fairways.of && `Fairways ${t.fairways.hit}/${t.fairways.of}`, t.gir.of && `greens ${t.gir.hit}/${t.gir.of}`, t.putts != null && `putts ${t.putts}${t.puttHoles < t.holesPlayed ? ` on ${t.puttHoles} holes` : ''}`].filter(Boolean)
   if (bits.length) out.push(bits.join(', '))
   return out.join('\n')
 }

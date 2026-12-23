@@ -147,15 +147,16 @@ export function gapping(bag: Club[], stats: Map<string, ClubStat>) {
 }
 
 /**
- * Suggests the shortest club in the bag whose distance reaches the target.
+ * Suggests the shortest club in the bag that reaches the target, give or take a few metres.
+ * The driver is only for the tee, and a chip or pitch well inside the shortest club gets no advice.
  * Uses only the player's own distances (typed in, or tracked); returns null when there are none.
  */
-export function suggestClub(bag: Club[], stats: Map<string, ClubStat>, metres: number) {
+export function suggestClub(bag: Club[], stats: Map<string, ClubStat>, metres: number, onTee = true) {
   const known = bag
-    .filter(c => c.inBag && c.type !== 'putter')
+    .filter(c => c.inBag && c.type !== 'putter' && (onTee || c.type !== 'driver'))
     .map(c => ({ club: c, d: clubDistance(c, stats) }))
     .filter((x): x is { club: Club; d: number } => x.d != null)
     .sort((a, b) => a.d - b.d)
-  if (!known.length) return null
-  return known.find(x => x.d >= metres) ?? known[known.length - 1]
+  if (!known.length || metres < known[0].d * 0.6) return null
+  return known.find(x => x.d >= metres - 3) ?? known[known.length - 1]
 }

@@ -25,7 +25,7 @@ export default function Handicap() {
   return (
     <>
       <PageHeader title="Handicap" subtitle="Worked out from your finished rounds." />
-      {h.list.length === 0 && !h.waitingNine ? (
+      {h.list.length === 0 && !h.waitingNine && !h.skipped.length ? (
         <EmptyState icon={<Gauge className="size-5" />} title="No finished rounds yet" body="After three full rounds the app works out an index for you." action={<ButtonLink to="/round/new" variant="primary">Start a round</ButtonLink>} />
       ) : (
         <>
@@ -52,6 +52,21 @@ export default function Handicap() {
           )}
           {saved && <div className="mt-3"><Notice tone="success">Saved to your profile.</Notice></div>}
 
+          {h.skipped.length > 0 && (
+            <div className="mt-3 rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm">
+              <p className="font-semibold text-white">{h.skipped.length === 1 ? 'One finished round is' : `${h.skipped.length} finished rounds are`} not counted</p>
+              <ul className="mt-1 space-y-1">
+                {h.skipped.slice(0, 3).map(({ round: r, holes }) => (
+                  <li key={r.id}>
+                    <Link to={`/rounds/${r.id}/play?hole=${holes[0]}`} className="flex min-h-10 items-center gap-2 text-silver-200">
+                      <span className="min-w-0 flex-1">{shortDate(r.playedAt)}: {holes.length === 1 ? `hole ${holes[0]} has` : `${holes.length} holes have`} no score</span>
+                      <span className="shrink-0 font-semibold text-white underline underline-offset-2">Fix</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {h.waitingNine && <p className="mt-3 text-sm text-silver-400">Your 9 holes on {shortDate(h.waitingNine.playedAt)} wait for one more 9-hole round to make a full score.</p>}
           {h.estimated > 0 && (
             <div className="mt-3">
@@ -76,7 +91,7 @@ export default function Handicap() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-white">{d.rounds.length > 1 ? `9 + 9 · ${r.courseName}` : r.courseName}</span>
                       <span className="block text-xs text-silver-400">
-                        {shortDate(d.playedAt)} · {d.gross}{d.adjusted !== d.gross ? ` (counts as ${d.adjusted})` : ''} · {d.estimated ? 'no rating' : `${d.rating.toFixed(1)} / ${Math.round(d.slope)}`}
+                        {shortDate(d.playedAt)} · {d.gross}{d.picked ? ` + ${d.picked} picked up` : ''}{d.adjusted !== d.gross ? ` (counts as ${d.adjusted})` : ''} · {d.estimated ? 'no rating' : `${d.rating.toFixed(1)} / ${Math.round(d.slope)}`}
                       </span>
                     </span>
                     {d.counting && <Badge tone="good">Counts</Badge>}
@@ -91,7 +106,7 @@ export default function Handicap() {
 
       <SectionTitle>How it works</SectionTitle>
       <Card className="space-y-2 text-sm text-silver-400">
-        <p>Each score becomes a number: (113 ÷ slope) × (your score − course rating). A very bad hole is capped at net double bogey. The index is the average of your best ones: 8 of the last 20 once you have 20.</p>
+        <p>Each score becomes a number: (113 ÷ slope) × (your score − course rating). A very bad hole, or one you picked up on, counts as net double bogey. The index is the average of your best ones: 8 of the last 20 once you have 20.</p>
         <p><b className="text-silver-200">This is not an official handicap.</b> It follows the World Handicap System sums, without the caps and daily course adjustments. For competitions, use the index from your club or golf association.</p>
       </Card>
     </>

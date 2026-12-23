@@ -1,4 +1,4 @@
-import { roundTotals } from './stats'
+import { cardDone, holeDone, roundTotals } from './stats'
 import type { HoleScore, Round } from './types'
 
 /**
@@ -47,10 +47,13 @@ export function courseHandicap(index: number, tee: { rating: number; slope: numb
   return Math.round(index * k * (tee.slope / 113) + (tee.rating * k - par))
 }
 
-/** The score for handicap purposes: every hole capped at a net double bogey. */
+/** The score for handicap purposes: every hole capped at a net double bogey, which is also what a picked-up hole counts as. */
 export function adjustedGross(holes: HoleScore[], hcp: number | null) {
   const got = strokesReceived(holes, hcp)
-  return holes.reduce((s, h, i) => s + Math.min(h.strokes ?? 0, hcp == null ? h.par + 5 : h.par + 2 + got[i]), 0)
+  return holes.reduce((s, h, i) => {
+    const cap = hcp == null ? h.par + 5 : h.par + 2 + got[i]
+    return s + (h.strokes == null ? (h.picked ? cap : 0) : Math.min(h.strokes, cap))
+  }, 0)
 }
 
 /** How many of the latest differentials count, and the adjustment, by number of scores (WHS Rule 5.2a). */
@@ -84,6 +87,8 @@ export interface Differential {
   rounds: Round[]
   playedAt: string
   gross: number
+  /** Holes picked up, which have no score in `gross`. */
+  picked: number
   adjusted: number
   rating: number
   slope: number
@@ -106,10 +111,12 @@ export interface HandicapResult {
   /** How many counted scores used par because the course rating is missing. */
   estimated: number
   sample: boolean
+  /** Finished rounds left out because holes have no score, latest first. */
+  skipped: { round: Round; holes: number[] }[]
 }
 
 export function handicapFrom(rounds: Round[]): HandicapResult {
-  const done = rounds.filter(r => !r.deleted && r.status === 'complete' && roundTotals(r).holesPlayed === r.holesCount)
+  const done = rounds.filter(r => !r.deleted && r.status === 'complete' && cardDone(r))
   // Demo rounds only count while there are no real ones.
   const real = done.filter(r => !r.sample)
   const pool = (real.length ? real : done).slice().sort((a, b) => a.playedAt.localeCompare(b.playedAt))
@@ -142,6 +149,7 @@ export function handicapFrom(rounds: Round[]): HandicapResult {
       rounds: both.map(x => x.r),
       playedAt: r.playedAt,
       gross: both.reduce((s, x) => s + roundTotals(x.r).strokes, 0),
+      picked: both.reduce((s, x) => s + roundTotals(x.r).picked, 0),
       adjusted,
       rating,
       slope,
@@ -164,5 +172,9 @@ export function handicapFrom(rounds: Round[]): HandicapResult {
     waitingNine: nine?.r ?? null,
     estimated: list.filter(d => d.counting && d.estimated).length,
     sample: !real.length && done.length > 0,
+    skipped: rounds
+      .filter(r => !r.deleted && !r.sample && r.status === 'complete' && !cardDone(r) && r.holes.some(holeDone))
+      .sort((a, b) => b.playedAt.localeCompare(a.playedAt))
+      .map(round => ({ round, holes: round.holes.filter(h => !holeDone(h)).map(h => h.number) })),
   }
 }

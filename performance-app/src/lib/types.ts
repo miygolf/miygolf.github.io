@@ -73,6 +73,10 @@ export interface HoleScore {
   si?: number
   /** Penalty strokes taken on this hole (already included in `strokes`). */
   pen?: number
+  /** Picked up or conceded: the hole is done, but has no score. */
+  picked?: boolean
+  /** The par is a stock one, because the course map has none and the player has not checked it yet. */
+  guess?: boolean
 }
 
 /** Green location. Only ever from real data: OpenStreetMap or the player's own GPS / map taps. */
@@ -141,6 +145,8 @@ export interface Partner {
   hcp: number | null
   /** One entry per hole of the round. */
   strokes: (number | null)[]
+  /** Positions in `strokes` where they picked up. */
+  picked?: number[]
 }
 
 export interface Round {

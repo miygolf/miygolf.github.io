@@ -11,6 +11,14 @@ export interface GeoFix {
 
 const KEY = 'miy.gpsOn'
 
+/** Beyond this the distances may be off (metres). */
+export const WEAK = 25
+/** Beyond this a yardage would be made up: Android's "approximate location" is hundreds of metres out. */
+export const ROUGH = 100
+
+/** The position, only when it is fresh and good enough to measure from. */
+export const exact = (g: { fix: GeoFix | null; stale: boolean }) => (g.fix && !g.stale && g.fix.accuracy <= ROUGH ? g.fix : null)
+
 /**
  * Live GPS position from the phone. Nothing is ever estimated: if there is no
  * fix, `fix` is null and the screen says why.
@@ -93,7 +101,15 @@ export function useGeolocation() {
     const t = setInterval(() => setNow(Date.now()), 5000)
     return () => clearInterval(t)
   }, [])
-  const stale = fix ? now - fix.at > 30000 : false
+  /** Seconds since the last position. */
+  const age = fix ? Math.max(0, Math.round((now - fix.at) / 1000)) : 0
+  const stale = age > 30
 
-  return { status, fix, stale, start, stop }
+  // Some phones go quiet after a while. Ask again by itself, every half minute.
+  const nudge = stale ? Math.floor(age / 30) : 0
+  useEffect(() => {
+    if (nudge && watch.current != null && document.visibilityState === 'visible') start()
+  }, [nudge, start])
+
+  return { status, fix, stale, age, start, stop }
 }

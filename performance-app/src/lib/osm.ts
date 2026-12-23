@@ -96,6 +96,39 @@ function featuresFor(line: LatLng[], all: HoleFeature[]): HoleFeature[] {
 }
 
 /** Builds a course from its OpenStreetMap holes and greens. */
+/**
+ * Clubs with more than one course are sometimes mapped without course names, so hole numbers repeat.
+ * Holes are then followed from green to next tee to tell the courses apart, instead of mixing them.
+ * The same hole drawn twice (its lines end on the same green) is kept once.
+ */
+function splitLoop(name: string, holes: CourseHole[]): [string, CourseHole[]][] {
+  const byRef = new Map<number, CourseHole[]>()
+  for (const h of holes) {
+    const same = byRef.get(h.ref) ?? []
+    const end = h.line![h.line!.length - 1]
+    if (!same.some(x => distance(x.line![x.line!.length - 1], end) < 40)) byRef.set(h.ref, [...same, h])
+  }
+  const refs = [...byRef.keys()].sort((a, b) => a - b)
+  // One or two repeated numbers are a slip in the map, not a second course.
+  if (refs.filter(r => byRef.get(r)!.length > 1).length < 6) return [[name, refs.map(r => byRef.get(r)![0])]]
+  const courses: CourseHole[][] = []
+  for (const ref of refs) {
+    const left = byRef.get(ref)!.slice()
+    const links = courses
+      .flatMap((c, i) => left.map(h => ({ i, h, d: distance(c[c.length - 1].line!.at(-1)!, h.line![0]) })))
+      .sort((a, b) => a.d - b.d)
+    const taken = new Set<number>()
+    for (const { i, h } of links) {
+      if (taken.has(i) || !left.includes(h)) continue
+      courses[i].push(h)
+      taken.add(i)
+      left.splice(left.indexOf(h), 1)
+    }
+    for (const h of left) courses.push([h])
+  }
+  return courses.map((c, i) => [`${name === 'Main' ? 'Course' : name} ${String.fromCharCode(65 + i)}`, c])
+}
+
 export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
   const greens = features
     .filter(e => e.tags?.golf === 'green' && e.geometry && e.geometry.length >= 3)
@@ -113,7 +146,7 @@ export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
   const inCourse = (p: { lat: number; lon: number }) => !b || (p.lat >= b.minlat - pad && p.lat <= b.maxlat + pad && p.lon >= b.minlon - pad && p.lon <= b.maxlon + pad)
   const holes = features.filter(e => e.tags?.golf === 'hole' && e.geometry && e.geometry.length >= 2 && inCourse(e.geometry[0]) && inCourse(e.geometry[e.geometry.length - 1]))
 
-  const byLoop = new Map<string, CourseHole[]>()
+  const found: { loop: string; hole: CourseHole }[] = []
   for (const h of holes) {
     const ref = parseInt(h.tags?.ref ?? '', 10)
     if (!Number.isFinite(ref) || ref < 1 || ref > 27) continue
@@ -137,10 +170,10 @@ export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
       ...(green ? { green: { polygon: green.polygon } } : {}),
       ...(near.length ? { features: near } : {}),
     }
-    const list = byLoop.get(loop) ?? []
-    if (!list.some(x => x.ref === ref)) list.push(hole)
-    byLoop.set(loop, list)
+    found.push({ loop, hole })
   }
+  const byLoop = new Map<string, CourseHole[]>()
+  for (const name of new Set(found.map(f => f.loop))) for (const [n, hs] of splitLoop(name, found.filter(f => f.loop === name).map(f => f.hole))) byLoop.set(n, hs)
   const loops: CourseLoop[] = [...byLoop.entries()]
     .map(([name, hs]) => ({ name, holes: hs.sort((a, b) => a.ref - b.ref) }))
     .sort((a, b) => (a.name === 'Main' ? -1 : b.name === 'Main' ? 1 : a.name.localeCompare(b.name)))

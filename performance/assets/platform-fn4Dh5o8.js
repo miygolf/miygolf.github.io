@@ -1,0 +1,1 @@
+var e=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform===`MacIntel`&&navigator.maxTouchPoints>1,t=()=>matchMedia(`(display-mode: standalone)`).matches;export{e as n,t};

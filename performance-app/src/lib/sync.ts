@@ -86,9 +86,10 @@ async function doSync(): Promise<SyncResult> {
         const r = await db.rounds.get(item.key)
         if (r && !r.sample) {
           ;({ error } = await supabase.from('rounds').upsert(roundRow(r, user.id)))
-          // Row Level Security refused it: a round with this id belongs to someone else (a student's
-          // round that reached a coach's phone). It is not ours to send, so drop the local copy.
-          if (error && isRlsError(error)) {
+          // Row Level Security refused it. Only when the cloud shows that this round belongs to someone
+          // else (a student's round that reached a coach's phone) is the local copy dropped. In every
+          // other case the round stays on this phone and is tried again.
+          if (error && isRlsError(error) && (await belongsToOther(item.key, user.id))) {
             await db.transaction('rw', db.rounds, db.outbox, async () => {
               await db.rounds.delete(item.key)
               await db.outbox.where({ table: 'rounds', key: item.key }).delete()
@@ -157,6 +158,11 @@ async function pullTable<T extends { id: string; updatedAt: string }>(table: 'ro
     if (data.length < 200) break
   }
   return count
+}
+
+async function belongsToOther(roundId: string, userId: string) {
+  const { data, error } = await supabase!.from('rounds').select('user_id').eq('id', roundId).maybeSingle()
+  return !error && !!data && data.user_id !== userId
 }
 
 const isRlsError = (e: { message: string; code?: string }) => e.code === '42501' && /row-level security/i.test(e.message)

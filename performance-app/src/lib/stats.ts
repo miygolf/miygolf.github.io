@@ -7,6 +7,11 @@ export function holeGir(h: HoleScore): boolean | null {
   return h.strokes - h.putts <= h.par - 2
 }
 
+/** Has a score, or was picked up. */
+export const holeDone = (h: HoleScore) => h.strokes != null || !!h.picked
+/** Every hole is done, so the round can count for the handicap and the averages. */
+export const cardDone = (r: Round) => r.holes.every(holeDone)
+
 export function roundTotals(r: Round) {
   const played = r.holes.filter(h => h.strokes != null)
   const strokes = played.reduce((s, h) => s + (h.strokes ?? 0), 0)
@@ -18,11 +23,14 @@ export function roundTotals(r: Round) {
   const girHoles = played.map(holeGir).filter((g): g is boolean => g !== null)
   const gir = girHoles.filter(Boolean).length
   return {
+    /** Holes with a score. */
     holesPlayed: played.length,
+    picked: r.holes.filter(h => h.picked && h.strokes == null).length,
     strokes,
     par,
     toPar: strokes - par,
     putts: puttHoles.length ? putts : null,
+    puttHoles: puttHoles.length,
     fairways: { hit: fwHit, of: fwHoles.length },
     gir: { hit: gir, of: girHoles.length },
   }
@@ -43,22 +51,25 @@ const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.le
 /**
  * Stats from completed rounds. Scoring average and putts are given per
  * 18 holes (9-hole rounds count as half a round) so both can be mixed.
+ * A round with a picked-up hole has no total, so it counts for the rest but not for scores.
  */
 export function playerStats(rounds: Round[]): PlayerStats {
   const done = rounds.filter(r => r.status === 'complete')
-  const t = done.map(r => ({ r, t: roundTotals(r) })).filter(x => x.t.holesPlayed === x.r.holesCount)
+  const t = done.map(r => ({ r, t: roundTotals(r) })).filter(x => cardDone(x.r))
+  const card = t.filter(x => !x.t.picked)
   const per18 = (n: number, holes: number) => (n * 18) / holes
   const fw = t.reduce((a, x) => ({ hit: a.hit + x.t.fairways.hit, of: a.of + x.t.fairways.of }), { hit: 0, of: 0 })
   const gir = t.reduce((a, x) => ({ hit: a.hit + x.t.gir.hit, of: a.of + x.t.gir.of }), { hit: 0, of: 0 })
-  const full = t.filter(x => x.r.holesCount === 18)
+  const putt = t.reduce((a, x) => ({ n: a.n + (x.t.putts ?? 0), of: a.of + x.t.puttHoles }), { n: 0, of: 0 })
+  const full = card.filter(x => x.r.holesCount === 18)
   return {
     rounds: t.length,
-    scoringAvg: avg(t.map(x => per18(x.t.strokes, x.r.holesCount))),
+    scoringAvg: avg(card.map(x => per18(x.t.strokes, x.r.holesCount))),
     bestScore: full.length ? Math.min(...full.map(x => x.t.strokes)) : null,
-    avgToPar: avg(t.map(x => per18(x.t.toPar, x.r.holesCount))),
+    avgToPar: avg(card.map(x => per18(x.t.toPar, x.r.holesCount))),
     fairwayPct: fw.of ? (fw.hit / fw.of) * 100 : null,
     girPct: gir.of ? (gir.hit / gir.of) * 100 : null,
-    puttsPerRound: avg(t.filter(x => x.t.putts != null).map(x => per18(x.t.putts!, x.r.holesCount))),
+    puttsPerRound: putt.of ? per18(putt.n, putt.of) : null,
   }
 }
 

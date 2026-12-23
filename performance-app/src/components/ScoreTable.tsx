@@ -38,7 +38,7 @@ export function NineTable({ holes, label }: { holes: HoleScore[]; label: string 
             <th scope="row" className="py-2 text-left text-[10px] font-semibold uppercase sm:text-[11px] text-silver-400">Score</th>
             {holes.map(h => (
               <td key={h.number}>
-                <span className={cx('inline-grid size-[25px] sm:size-7 place-items-center font-semibold', scoreCls(h))}>{h.strokes ?? '–'}</span>
+                <span className={cx('inline-grid size-[25px] sm:size-7 place-items-center font-semibold', scoreCls(h))}>{h.strokes ?? (h.picked ? <abbr title="Picked up" className="text-[11px] no-underline">PU</abbr> : '–')}</span>
               </td>
             ))}
             <td className="font-bold text-white">{sum(h => h.strokes)}</td>

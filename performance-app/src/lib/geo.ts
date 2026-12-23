@@ -139,39 +139,82 @@ function nearestOnSegment(a: { x: number; y: number }, b: { x: number; y: number
 
 export interface Hazard {
   kind: 'bunker' | 'water'
-  /** Straight-line distance to its nearest edge, in metres. */
+  /** Metres along the line of play to where it starts. */
   reach: number
-  /** Straight-line distance to its far edge: what it takes to carry it. */
-  carry: number
+  /** Metres along the line of play to be past it. Null when it runs on beyond the green. */
+  carry: number | null
+  /** 'across' = the line of play itself crosses it. */
   side: 'left' | 'right' | 'across'
 }
 
 /**
  * Bunkers and water still ahead of the player, nearest first. Only real mapped outlines are used.
- * "Side" is seen from the player looking at the green.
+ * Everything is measured along the line of play: from the player, round the bends of the hole that
+ * are still ahead, to the green. "Side" is seen from the player looking that way.
  */
 export function hazardsAhead(from: LatLng, green: LatLng | null, features: { kind: string; poly: LatLng[] }[] | undefined, line?: LatLng[]): Hazard[] {
   const target = green ?? line?.[line.length - 1]
   if (!target || !features) return []
   const pr = project(from)
   const g = pr(target)
-  const len = Math.hypot(g.x, g.y)
-  if (len < 5) return []
+  if (Math.hypot(g.x, g.y) < 5) return []
+  // Bends of the hole the player has not reached yet: closer to the green than the player, and not at their feet.
+  const bends = (line ?? [])
+    .slice(1, -1)
+    .map(pr)
+    .filter(p => Math.hypot(p.x, p.y) > 30 && Math.hypot(p.x - g.x, p.y - g.y) < Math.hypot(g.x, g.y) - 15 && p.x * g.x + p.y * g.y > 0)
+  const pts = [{ x: 0, y: 0 }, ...bends, g]
+  const legs: { a: { x: number; y: number }; ux: number; uy: number; len: number; start: number }[] = []
+  let total = 0
+  for (let i = 1; i < pts.length; i++) {
+    const dx = pts[i].x - pts[i - 1].x
+    const dy = pts[i].y - pts[i - 1].y
+    const len = Math.hypot(dx, dy)
+    if (len < 1) continue
+    legs.push({ a: pts[i - 1], ux: dx / len, uy: dy / len, len, start: total })
+    total += len
+  }
+  /** Where a point is along the line of play, and how far off it (+ = right). Negative = behind the player. */
+  const place = (p: { x: number; y: number }) => {
+    let best = { along: 0, off: 0, d: Infinity }
+    legs.forEach((l, i) => {
+      const t = (p.x - l.a.x) * l.ux + (p.y - l.a.y) * l.uy
+      const off = (p.x - l.a.x) * l.uy - (p.y - l.a.y) * l.ux
+      const over = t < 0 && i > 0 ? -t : t > l.len && i < legs.length - 1 ? t - l.len : 0
+      const d = Math.hypot(off, over)
+      if (d < best.d) best = { along: l.start + t, off, d }
+    })
+    return best
+  }
   const out: Hazard[] = []
   for (const f of features) {
     if ((f.kind !== 'bunker' && f.kind !== 'water') || f.poly.length < 3) continue
-    const pts = f.poly.map(pr)
-    let reach = Infinity
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) reach = Math.min(reach, nearestOnSegment(pts[j], pts[i]).d)
-    if (pointInPolygon(from, f.poly)) reach = 0
-    const carry = Math.max(...pts.map(p => Math.hypot(p.x, p.y)))
-    // Ahead of the player (in front, not behind) and not past the green.
-    const along = pts.map(p => (p.x * g.x + p.y * g.y) / len)
-    if (Math.max(...along) < 5 || reach > len + 25) continue
-    const off = pts.map(p => (p.x * g.y - p.y * g.x) / len) // + = right of the line to the green
-    const min = Math.min(...off)
-    const max = Math.max(...off)
-    out.push({ kind: f.kind, reach, carry, side: min < -4 && max > 4 ? 'across' : min + max > 0 ? 'right' : 'left' })
+    const poly = f.poly.map(pr)
+    // Where the line of play crosses the outline.
+    const cross: number[] = []
+    for (const l of legs)
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const side = (p: { x: number; y: number }) => (p.x - l.a.x) * l.uy - (p.y - l.a.y) * l.ux
+        const s1 = side(poly[j])
+        const s2 = side(poly[i])
+        if (s1 > 0 === s2 > 0) continue
+        const k = s1 / (s1 - s2)
+        const t = (poly[j].x + k * (poly[i].x - poly[j].x) - l.a.x) * l.ux + (poly[j].y + k * (poly[i].y - poly[j].y) - l.a.y) * l.uy
+        if (t >= 0 && t <= l.len) cross.push(l.start + t)
+      }
+    const inside = pointInPolygon(from, f.poly)
+    const ends = pointInPolygon(target, f.poly)
+    // A corner that only just touches the line is beside it, not across it.
+    if (inside || ends || (cross.length && Math.max(...cross) - Math.min(...cross) >= 4)) {
+      out.push({ kind: f.kind, reach: inside || !cross.length ? 0 : Math.min(...cross), carry: ends || !cross.length ? null : Math.max(...cross), side: 'across' })
+      continue
+    }
+    const at = poly.map(place)
+    const near = Math.min(...at.map(p => p.along))
+    const far = Math.max(...at.map(p => p.along))
+    if (far < 5 || near > total + 25) continue
+    const closest = at.reduce((a, b) => (b.d < a.d ? b : a))
+    out.push({ kind: f.kind, reach: Math.max(0, near), carry: far > total ? null : far, side: closest.off > 0 ? 'right' : 'left' })
   }
   return out.sort((a, b) => a.reach - b.reach)
 }
