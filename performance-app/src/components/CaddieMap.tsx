@@ -20,6 +20,10 @@ interface Props {
   units: Units
   /** Live position, or null. */
   player: { lat: number; lng: number; accuracy: number } | null
+  /** The position is an old one: drawn grey. */
+  old?: boolean
+  /** The player is on this hole, so the map may close in on what is still ahead. */
+  close?: boolean
   /** Where distances start: the player when on the hole, else the tee. */
   from: LatLng | null
   target: LatLng | null
@@ -40,7 +44,7 @@ const PAD = { top: 28, right: 28, bottom: 28, left: 28 }
  * The hole, always playing up the screen, on satellite imagery or as a drawn yardage book (which
  * needs no signal). Tap to measure, drag the target to fine-tune, pinch or drag to look around.
  */
-export default function CaddieMap({ hole, units, player, from, target, onTarget, shots, placeMode, onPlace, center, className, pad = PAD, children }: Props) {
+export default function CaddieMap({ hole, units, player, old, close, from, target, onTarget, shots, placeMode, onPlace, center, className, pad = PAD, children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [view, setView] = useState<View | null>(null)
@@ -63,15 +67,21 @@ export default function CaddieMap({ hole, units, player, from, target, onTarget,
   const end = green ?? line?.[line.length - 1] ?? null
   const up = start && end && distance(start, end) > 5 ? bearing(start, end) : 0
 
+  // Well past the tee, show only the part still to play. In steps, so the map does not creep with every step walked.
+  const whole = start && end ? distance(start, end) : 0
+  const togo = close && player && end ? distance(player, end) : null
+  const zone = togo != null && whole > 60 && togo < whole * 0.75 && togo > 15 ? Math.ceil(togo / 60) : null
+
   const holeView = useMemo(() => {
     if (!size.w || !size.h) return null
+    if (zone != null && player && end) return fit([player, end, ...(hole?.green?.polygon ?? [])], bearing(player, end), size.w, size.h, pad, 19.5)
     const pts = [...(line ?? []), ...(hole?.green?.polygon ?? []), ...(green ? [green] : [])]
     if (pts.length > 1) return fit(pts, up, size.w, size.h, pad)
     const only = pts[0] ?? center ?? player
     return only ? { center: { lat: only.lat, lng: only.lng }, zoom: pts.length ? 17.5 : 16, up: 0 } : null
     // The player is only a last resort for a course with no map at all.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size.w, size.h, hole, up, pad.top, pad.right, pad.bottom, pad.left, center, !player])
+  }, [size.w, size.h, hole, up, zone, pad.top, pad.right, pad.bottom, pad.left, center, !player])
 
   // A new hole starts at the whole-hole view.
   useEffect(() => setMoved(false), [hole])
@@ -270,8 +280,8 @@ export default function CaddieMap({ hole, units, player, from, target, onTarget,
 
           {player && (
             <>
-              <circle cx={at(player).x} cy={at(player).y} r={Math.max(9, player.accuracy / mpp)} fill="#4c8dff" fillOpacity={0.16} stroke="#8ab4ff" strokeOpacity={0.6} />
-              <circle cx={at(player).x} cy={at(player).y} r={7.5} fill="#3b82f6" stroke="#fff" strokeWidth={2.5} />
+              <circle cx={at(player).x} cy={at(player).y} r={Math.max(9, player.accuracy / mpp)} fill={old ? "#9aa0a8" : "#4c8dff"} fillOpacity={0.16} stroke={old ? "#c7c9ce" : "#8ab4ff"} strokeOpacity={0.6} />
+              <circle cx={at(player).x} cy={at(player).y} r={7.5} fill={old ? "#7c828b" : "#3b82f6"} stroke="#fff" strokeWidth={2.5} />
             </>
           )}
 

@@ -126,7 +126,7 @@ export function roundsCsv(rounds: Round[]) {
       const l = lines(r)[0]
       const s36 = system36(r.holes)
       const none = r.playing == null
-      return [localDay(r.playedAt), r.courseName, r.holesCount, r.status === 'complete' ? 'Finished' : 'In play', t.holesPlayed ? t.strokes : null, t.holesPlayed ? fmt.toPar(t.toPar).replace('E', '0').replace('+', '') : null, r.playing, none ? null : l.net, none ? null : l.points, s36?.handicap, s36?.net, t.putts, t.fairways.hit, t.fairways.of, t.gir.hit, t.gir.of, r.tee?.name ?? null, r.tee?.rating, r.tee?.slope, r.notes ?? null, ...Array.from({ length: 18 }, (_, i) => r.holes[i]?.strokes ?? null)]
+      return [localDay(r.playedAt), r.courseName, r.holesCount, r.status === 'complete' ? 'Finished' : 'In play', t.holesPlayed ? t.strokes : null, t.holesPlayed ? fmt.toPar(t.toPar).replace('E', '0').replace('+', '') : null, r.playing, none ? null : l.net, none ? null : l.points, s36?.handicap, s36?.net, t.putts, t.fairways.hit, t.fairways.of, t.gir.hit, t.gir.of, r.tee?.name ?? null, r.tee?.rating, r.tee?.slope, r.notes ?? null, ...Array.from({ length: 18 }, (_, i) => r.holes[i]?.strokes ?? (r.holes[i]?.picked ? 'Picked up' : null))]
     })
   // A leading mark tells Excel the file is UTF-8.
   return '\ufeff' + [head, ...rows].map(row => row.map(cell).join(',')).join('\r\n')

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load } from './bundle.mjs'
 
-const [H, G, I, Geo, V, W, Osm, B] = await Promise.all(['handicap', 'games', 'insights', 'geo', 'view', 'wind', 'osm', 'backup'].map(n => load(`src/lib/${n}.ts`)))
+const [H, G, I, Geo, V, W, Osm, B, S, R, C, Sh] = await Promise.all(['handicap', 'games', 'insights', 'geo', 'view', 'wind', 'osm', 'backup', 'stats', 'rounds', 'clubs', 'sharecard'].map(n => load(`src/lib/${n}.ts`)))
 
 const PARS = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 4, 3, 5, 4, 4, 3, 4, 5]
 const SI = [7, 13, 3, 17, 5, 11, 1, 15, 9, 8, 14, 4, 18, 6, 12, 2, 16, 10]
@@ -71,7 +71,8 @@ test('nine-hole rounds are joined in pairs; demo rounds never mix with real ones
   assert.equal(H.handicapFrom([{ ...round(3), status: 'in_progress' }]).list.length, 0)
 })
 
-const flight = (me, others, extra = {}) => ({ ...round(0), holes: round(0).holes.map((h, i) => ({ ...h, strokes: me[i] ?? null })), partners: others.map((o, k) => ({ id: 'p' + k, name: 'P' + k, hcp: o.hcp ?? 0, strokes: PARS.map((_, i) => o.s[i] ?? null) })), ...extra })
+// A round in play, with a handicap of 0 unless given.
+const flight = (me, others, extra = {}) => ({ ...round(0), status: 'in_progress', playing: 0, holes: round(0).holes.map((h, i) => ({ ...h, strokes: me[i] ?? null })), partners: others.map((o, k) => ({ id: 'p' + k, name: 'P' + k, hcp: o.hcp ?? 0, strokes: PARS.map((_, i) => o.s[i] ?? null) })), ...extra })
 
 test('stableford points with handicap strokes', () => {
   assert.equal(G.stableford(4, 4, 0), 2)
@@ -170,7 +171,8 @@ test('hazards: nearest first, reach is never beyond carry, none behind', () => {
     const hz = Geo.hazardsAhead(h.line[0], green, h.features, h.line)
     seen += hz.length
     hz.forEach((x, i) => {
-      assert.ok(x.reach <= x.carry)
+      assert.ok(x.carry == null || x.reach <= x.carry)
+      assert.ok(x.carry == null || x.side === 'across' || x.carry < Geo.lineLength(h.line) + 30)
       if (i) assert.ok(hz[i - 1].reach <= x.reach)
     })
     if (green) assert.equal(Geo.hazardsAhead(green, green, h.features, h.line).length, 0)
@@ -180,8 +182,21 @@ test('hazards: nearest first, reach is never beyond carry, none behind', () => {
   const box = (n, e) => ({ kind: 'bunker', poly: [at(n, e), at(n + 10, e), at(n + 10, e + 10), at(n, e + 10)] })
   const [a, b] = Geo.hazardsAhead(at(0, 0), at(300, 0), [box(200, 20), box(100, -40), box(-50, 0)])
   assert.deepEqual([a.side, b.side], ['left', 'right'])
-  assert.ok(Math.abs(b.reach - Math.hypot(200, 20)) < 0.5)
-  assert.ok(Math.abs(b.carry - Math.hypot(210, 30)) < 0.5)
+  assert.ok(Math.abs(b.reach - 200) < 0.5 && Math.abs(b.carry - 210) < 0.5, 'measured along the hole')
+  // Water across the line: where the line itself enters and leaves it, not the ends of a slanted pond.
+  const pond = { kind: 'water', poly: [at(20, -60), at(150, 60), at(190, 60), at(60, -60)] }
+  const [w] = Geo.hazardsAhead(at(0, 0), at(300, 0), [pond])
+  assert.equal(w.side, 'across')
+  assert.ok(Math.abs(w.reach - 85) < 1 && Math.abs(w.carry - 125) < 1, `${w.reach} to ${w.carry}`)
+  // A side pond that runs on past the green has no "carry".
+  const long = { kind: 'water', poly: [at(150, 20), at(400, 20), at(400, 60), at(150, 60)] }
+  assert.equal(Geo.hazardsAhead(at(0, 0), at(300, 0), [long])[0].carry, null)
+  // Dogleg: a bunker at the corner is measured along the bend, and one inside the short cut is not "on the line".
+  const bend = [at(0, 0), at(200, 0), at(200, 150)]
+  const [c] = Geo.hazardsAhead(at(0, 0), at(200, 150), [box(195, 50)], bend)
+  assert.equal(c.side, 'across')
+  assert.ok(Math.abs(c.reach - 250) < 1 && Math.abs(c.carry - 260) < 1)
+  assert.equal(Geo.hazardsAhead(at(0, 0), at(200, 150), [box(100, 70)], bend)[0].side, 'right')
 })
 test('nearest hole: clear on the hole, silent when unsure', () => {
   let right = 0
@@ -234,4 +249,122 @@ test('backup files are checked before anything is saved', () => {
   assert.throws(() => B.readBackup('hello'))
   assert.throws(() => B.readBackup('{"a":1}'))
   assert.match(B.roundsCsv([{ ...r, courseName: '=HYPERLINK("x")' }]), /"'=HYPERLINK\(""x""\)"/)
+})
+
+
+// --- What the version 1.0 review found: a hole without a number must never win, hide or stop anything silently.
+const some = (over, skip) => PARS.map((p, i) => (skip.includes(i) ? null : p + over))
+const done = r => ({ ...r, status: 'complete' })
+test('stableford: a picked-up or empty hole gives no points and costs the lead', () => {
+  const full = PARS.map(p => p + 1)
+  const r = flight(full, [{ s: some(1, [4, 9, 13]), hcp: 18 }], { game: 'stableford', playing: 18 })
+  r.partners[0].picked = [4, 9, 13]
+  for (const x of [r, done(r)]) {
+    assert.deepEqual(G.ranking(x).map(k => k.l.name), ['You', 'P0'])
+    assert.equal(G.lines(x)[1].points, 30)
+    assert.equal(G.lines(x)[1].thru, 18)
+  }
+  assert.equal(G.standing(done(r)), 'Winner: You · 36 pts')
+  delete r.partners[0].picked
+  assert.equal(G.standing(done(r)), 'Winner: You · 36 pts')
+})
+test('stroke play: no full card, no win', () => {
+  const r = flight(PARS.map(p => p + 1), [{ s: some(0, [3]) }])
+  assert.equal(G.ranking(done(r))[0].l.name, 'You')
+  assert.equal(G.ranking(done(r))[1].nr, true)
+  assert.equal(G.standing(done(r)), 'Winner: You · net +18')
+  // All stopped after 12: nobody is short.
+  const twelve = flight(PARS.map((p, i) => (i < 12 ? p : null)), [{ s: PARS.map((p, i) => (i < 12 ? p + 1 : null)) }])
+  assert.equal(G.ranking(done(twelve)).some(x => x.nr), false)
+})
+test('skins and match: a pick-up loses the hole; a missing score is named; an empty hole of a finished round is lost', () => {
+  const mk = game => flight([4, 4, 3, 5], [{ s: [4, 4, null, 5] }], { game })
+  const s = G.skins(mk('skins'))
+  assert.deepEqual(s.waiting, { hole: 3, names: ['P0'] })
+  const up = mk('skins')
+  up.partners[0].picked = [2]
+  assert.deepEqual(G.skins(up).won, [3, 0])
+  assert.equal(G.skins(up).waiting, undefined)
+  assert.deepEqual(G.skins(done(mk('skins'))).won, [3, 0])
+  const m = mk('match')
+  assert.deepEqual(G.match(m).waiting, { hole: 3, names: ['P0'] })
+  m.partners[0].picked = [2]
+  assert.equal(G.match(m).up, 1)
+  assert.equal(G.match(done(m)).over, true)
+  // The hole being scored right now is not "missing".
+  assert.equal(G.skins(flight([4, 4], [{ s: [4] }], { game: 'skins' })).waiting, undefined)
+  // Both picked up: halved.
+  const both = flight([4, null], [{ s: [4, null] }], { game: 'match' })
+  both.holes[1].picked = true
+  both.partners[0].picked = [1]
+  assert.deepEqual([G.match(both).up, G.match(both).thru], [0, 2])
+})
+test('match and skins are level when a handicap is missing', () => {
+  const b = PARS.map(p => p + 1)
+  const r = flight(b, [{ s: b, hcp: 18 }], { game: 'match', playing: null })
+  assert.equal(G.match(r).text, 'All square')
+})
+test('a picked-up hole counts for the handicap as net double bogey; an empty one leaves the round out, by name', () => {
+  const tee = { name: 'White', rating: 72, slope: 113 }
+  const base = Array.from({ length: 3 }, () => round(18, { extra: { tee } }))
+  const idx = H.handicapFrom(base).index // 16
+  assert.equal(idx, 16)
+  const up = round(18, { extra: { tee } })
+  up.holes[0] = { ...up.holes[0], strokes: null, putts: null, picked: true } // par 4, SI 7: gets 1
+  const h = H.handicapFrom([...base, up])
+  assert.equal(h.list.length, 4)
+  assert.equal(h.list[3].adjusted, 17 * 0 + (90 - 5) + 7)
+  assert.equal(h.list[3].picked, 1)
+  const empty = structuredClone(up)
+  delete empty.holes[0].picked
+  const e = H.handicapFrom([...base, empty])
+  assert.equal(e.list.length, 3)
+  assert.deepEqual(e.skipped.map(x => x.holes), [[1]])
+  assert.equal(S.playerStats([...base, up]).scoringAvg, 90, 'no total, so not in the average score')
+  assert.equal(S.playerStats([...base, up]).rounds, 4)
+})
+test('putts are averaged over the holes that have them', () => {
+  const part = round(18)
+  part.holes.forEach((h, i) => i >= 5 && (h.putts = null))
+  assert.equal(S.playerStats([round(18), round(18), part]).puttsPerRound, 36)
+})
+test('club advice: nearest club that gets there, no driver off the grass, none for a chip', () => {
+  const bag = [['dr', 'driver', 215], ['w3', 'wood', 195], ['i6', 'iron', 149], ['i7', 'iron', 137.2], ['lw', 'wedge', 58]].map(([id, type, distance]) => ({ id, name: id, type, distance, inBag: true }))
+  const pick = (m, tee) => C.suggestClub(bag, new Map(), m, tee)?.club.id
+  assert.equal(pick(137.5, false), 'i7')
+  assert.equal(pick(142, false), 'i6')
+  assert.equal(pick(280, true), 'dr')
+  assert.equal(pick(280, false), 'w3')
+  assert.equal(pick(20, false), undefined)
+})
+test('a nine can be played twice, or an 18 cut down to the nine that was played', () => {
+  const nine = { ...course, loops: [{ name: 'Main', holes: hills }] }
+  assert.deepEqual(R.planOptions(nine, 18).map(p => p.label), ['9 holes, played twice'])
+  assert.ok(R.planOptions(course, 18).some(p => p.label === 'Hills + Lakes'))
+  const r = flight(PARS.map((p, i) => (i < 9 ? null : p)), [{ s: PARS.map((p, i) => (i < 9 ? null : p + 1)), hcp: 21 }], { playing: 11 })
+  r.partners[0].picked = [10]
+  assert.equal(R.onlyNine(r), 9)
+  const n = R.toNine(r, 9)
+  assert.deepEqual([n.holes.length, n.holes[0].number, n.holesCount, n.playing, n.partners[0].hcp], [9, 1, 9, 6, 11])
+  assert.deepEqual(n.partners[0].picked, [1])
+  assert.equal(n.partners[0].strokes.length, 9)
+  r.holes[2].strokes = 4
+  assert.equal(R.onlyNine(r), null)
+})
+test('two courses mapped without names are told apart; a hole drawn twice is kept once', () => {
+  const way = (ref, n, e) => ({ type: 'way', id: ref, tags: { golf: 'hole', ref: String(ref), par: e < 0.01 ? '4' : '5' }, geometry: [{ lat: 3 + n, lon: 101 + e }, { lat: 3 + n + 0.003, lon: 101 + e }] })
+  const el = { type: 'way', id: 1, tags: { name: 'Two' }, bounds: { minlat: 2.9, minlon: 100.9, maxlat: 3.2, maxlon: 101.2 } }
+  const a = Array.from({ length: 18 }, (_, i) => way(i + 1, i * 0.0035, 0))
+  const b = Array.from({ length: 18 }, (_, i) => way(i + 1, i * 0.0035, 0.02))
+  const two = Osm.buildCourse(el, a.flatMap((h, i) => (i % 2 ? [h, b[i]] : [b[i], h])))
+  assert.deepEqual(two.loops.map(l => [l.name, l.holes.length, new Set(l.holes.map(h => h.par)).size]), [['Course A', 18, 1], ['Course B', 18, 1]])
+  const again = Osm.buildCourse(el, [...a, ...a.map(h => ({ ...h, id: 99 }))])
+  assert.deepEqual(again.loops.map(l => [l.name, l.holes.length]), [['Main', 18]])
+})
+test('the shared text says who won, and never hides a short card', () => {
+  const r = done(flight([4, 4, 3, 5, 3], [{ s: [4, 5, 4, 5, 4] }], { game: 'match' }))
+  assert.match(Sh.shareText(r, 'Ali'), /Match · Ali won 3 up/)
+  const st = done(flight(PARS.map(p => p + 1), [{ s: some(0, [3]) }]))
+  assert.match(Sh.shareText(st, 'Ali'), /Stroke · Winner: Ali/)
+  assert.match(Sh.shareText(st, 'Ali'), /P0: 67 thru 17/)
 })

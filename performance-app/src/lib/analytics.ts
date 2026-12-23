@@ -106,7 +106,7 @@ function toPoint(r: Round, bench: Bench): RoundPoint {
     toPar: t.toPar,
     toPar18: t.toPar * k,
     putts: t.putts,
-    putts18: t.putts == null ? null : t.putts * k,
+    putts18: t.putts == null ? null : (t.putts * 18) / t.puttHoles,
     fairwayPct: pct(t.fairways.hit, t.fairways.of),
     fairways: t.fairways,
     girPct: pct(t.gir.hit, t.gir.of),

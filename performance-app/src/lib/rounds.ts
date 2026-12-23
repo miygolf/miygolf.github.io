@@ -1,4 +1,5 @@
 import { db, putRound, uid } from './db'
+import { holeDone } from './stats'
 import type { Course, CourseHole, GameId, HoleScore, Partner, Round } from './types'
 
 /** Standard par-72 layout used for a quick round with no course. */
@@ -20,6 +21,7 @@ export function planOptions(course: Course, holesCount: 9 | 18): Plan[] {
   if (holesCount === 18) {
     for (const l of bigLoops) out.push({ label: `${nm(l.name)}18 holes`.trim(), holesCount: 18, parts: [{ loop: l.name, from: 1, to: 18 }] })
     for (const a of nineLoops) for (const b of nineLoops) if (a !== b) out.push({ label: `${a.name} + ${b.name}`, holesCount: 18, parts: [{ loop: a.name, from: 1, to: 9 }, { loop: b.name, from: 1, to: 9 }] })
+    for (const a of nineLoops) out.push({ label: a.name === 'Main' ? '9 holes, played twice' : `${a.name} twice`, holesCount: 18, parts: [{ loop: a.name, from: 1, to: 9 }, { loop: a.name, from: 1, to: 9 }] })
   } else {
     for (const l of bigLoops) {
       out.push({ label: `${nm(l.name)}Front 9`.trim(), holesCount: 9, parts: [{ loop: l.name, from: 1, to: 9 }] })
@@ -51,6 +53,7 @@ export async function startRound(opts: { course?: Course; plan?: Plan; holesCoun
           putts: null,
           fairway: null,
           gir: null,
+          ...(ch?.par ? {} : { guess: true }),
           loop: part.loop,
           ref,
           ...(ch?.handicap ? { si: ch.handicap } : {}),
@@ -59,7 +62,7 @@ export async function startRound(opts: { course?: Course; plan?: Plan; holesCoun
       }
     }
   } else {
-    for (let i = 0; i < opts.holesCount; i++) holes.push({ number: i + 1, par: DEFAULT_PARS[i], strokes: null, putts: null, fairway: null, gir: null, shots: [] })
+    for (let i = 0; i < opts.holesCount; i++) holes.push({ number: i + 1, par: DEFAULT_PARS[i], guess: true, strokes: null, putts: null, fairway: null, gir: null, shots: [] })
   }
   const planLabel = opts.plan && opts.plan.parts.length > 1 ? ` (${opts.plan.label})` : opts.plan && opts.plan.parts[0].loop !== 'Main' ? ` (${opts.plan.label})` : ''
   const round: Round = {
@@ -84,10 +87,49 @@ export async function activeRound() {
   return all.filter(r => !r.deleted).sort((a, b) => b.playedAt.localeCompare(a.playedAt))[0]
 }
 
-/** First hole with no score yet (or the last hole). */
-export const nextHoleIndex = (r: Round) => {
-  const i = r.holes.findIndex(h => h.strokes == null)
-  return i === -1 ? r.holes.length - 1 : i
+/** First hole that is not done yet, looking on from `start` and then from hole 1 (or the last hole). */
+export const nextHoleIndex = (r: Round, start = 0) => {
+  const n = r.holes.length
+  for (let k = 0; k < n; k++) if (!holeDone(r.holes[(start + k) % n])) return (start + k) % n
+  return n - 1
+}
+
+const HOLE = 'ng.hole'
+const RECENT = 45 * 60_000
+
+/** Notes the hole on screen, so the scorecard and the GPS page always open on the same one. */
+export function rememberHole(roundId: string, idx: number) {
+  localStorage.setItem(HOLE, JSON.stringify({ id: roundId, idx, at: Date.now() }))
+}
+/** Where to open a round: the hole that was on screen a moment ago, else the next one to score. */
+export function openHole(r: Round) {
+  try {
+    const s = JSON.parse(localStorage.getItem(HOLE) ?? 'null') as { id: string; idx: number; at: number } | null
+    if (s?.id === r.id && s.idx >= 0 && s.idx < r.holes.length) return Date.now() - s.at < RECENT ? s.idx : nextHoleIndex(r, s.idx)
+  } catch {
+    // Unreadable: start from the scores.
+  }
+  return nextHoleIndex(r)
+}
+
+/** Which nine holds everything when the other nine was never started, or null. */
+export function onlyNine(r: Round): 0 | 9 | null {
+  if (r.holesCount !== 18) return null
+  const used = (from: number) => r.holes.slice(from, from + 9).some((h, i) => holeDone(h) || (r.partners ?? []).some(p => p.strokes[from + i] != null || p.picked?.includes(from + i)))
+  const full = (from: number) => r.holes.slice(from, from + 9).every(holeDone)
+  return full(0) && !used(9) ? 0 : full(9) && !used(0) ? 9 : null
+}
+
+/** Keeps one nine of an 18-hole round, so a round stopped after nine holes still counts. Handicaps are halved. */
+export function toNine(r: Round, from: 0 | 9): Round {
+  const half = (n: number | null | undefined) => (n == null ? n : Math.round(n / 2))
+  return {
+    ...r,
+    holesCount: 9,
+    holes: r.holes.slice(from, from + 9).map((h, i) => ({ ...h, number: i + 1 })),
+    ...(r.playing != null ? { playing: half(r.playing) } : {}),
+    ...(r.partners ? { partners: r.partners.map(p => ({ ...p, hcp: half(p.hcp) ?? null, strokes: p.strokes.slice(from, from + 9), ...(p.picked ? { picked: p.picked.filter(i => i >= from && i < from + 9).map(i => i - from) } : {}) })) } : {}),
+  }
 }
 
 /** Rounds started before stroke indexes were saved in the round: take them from the course. */
