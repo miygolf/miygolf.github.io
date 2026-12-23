@@ -95,3 +95,26 @@ html[data-brand="riise"] {
 @keyframes shimmer {
   100% { transform: translateX(100%); }
 }
+
+/* Public website: the ball flight draws itself as it scrolls into view. Without
+   scroll timelines, or with reduced motion, it is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .flight-line {
+      stroke-dasharray: 1;
+      animation: flight-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 50%;
+    }
+  }
+}
+@keyframes flight-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* The website has black, white and grey sections: a ring of all three edges shows on each of them. */
+.site :focus-visible {
+  outline-color: #fff;
+  box-shadow: 0 0 0 6px var(--color-ink);
+}

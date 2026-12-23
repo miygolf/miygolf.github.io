@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { signupNext } from "@/lib/auth/signup-next";
 import { createClient } from "@/lib/supabase/server";
 
 /** PKCE callback for email confirmation, magic links and password reset. */
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
     if (!error) {
       // A password-reset link that lost its "next" (fallback to the Site URL) still
       // opens the reset form: the session's sign-in method says it came from recovery.
-      const next = asked ?? (cameFromRecovery(data.session?.access_token) ? "/reset-password" : "/");
+      const next = asked ?? (cameFromRecovery(data.session?.access_token) ? "/reset-password" : (signupNext(data.user) ?? "/"));
       return NextResponse.redirect(`${origin}${next}`);
     }
   }

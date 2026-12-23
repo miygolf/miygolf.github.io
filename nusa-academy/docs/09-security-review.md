@@ -42,6 +42,7 @@ Lines marked ☐ are for the academy to do on the live project.
 | No public storage bucket; files are served by short-lived signed URLs | ✅ |
 | Money, coaching and booking tables accept writes only through checked functions | ✅ (Phase 3–5 suites) |
 | A coach sees only their students; a parent only linked children; coach-only notes hidden from families and managers | ✅ (Phase 5 suite) |
+| Public website (signed out): the browser gets no database access; the server picks each column by hand (never a coach's email or phone, a student or a booking), only from rows staff switched on; coaches start off, and a coach can take themselves off but not on; free times come as times only; a coach's photo is served only while that coach is shown | ✅ (public website suite + e2e) |
 | Every role sweeps all its pages on a phone without errors, and gets blocked from the rest | ✅ (phase 7 e2e) |
 
 ## 4. Browser & network
@@ -58,6 +59,8 @@ Lines marked ☐ are for the academy to do on the live project.
 | Coach busy calendar (private iCal address): kept in `app_private` where the app cannot read it, the coach only sees its host; only Google Calendar, Outlook and iCloud hosts over https are accepted (database) and fetched (server, each redirect re-checked, 10 MB and time limits, no credentials in the URL); only busy start/end times are stored; only the server key reads addresses and writes busy times; a failed read keeps the last busy times | ✅ (busy calendar suite + e2e) |
 | Student and parent lesson invitations: the queue and the record of what was sent are readable only with the server key; anyone signed in can only turn their own invitations off or on; invitations go only to the student's own login email and linked parents, never to staff or other families, and carry lesson, place, time and coach only | ✅ (student invites suite + e2e) |
 | Push is sent only to known push services (Google, Mozilla, Apple, Microsoft) — a stored address on any other host is never called and is removed (no server-side request forgery) | ✅ |
+| Website contact links: WhatsApp must be digits, social links https on that network's own site (checked in the app; plain https in the database) | ✅ |
+| A lesson chosen before sign-up is carried as a `/book?…` path only; anything else is ignored (no open redirect) | ✅ (website e2e) |
 | CSV exports protect cells against spreadsheet formulas | ✅ (Phase 6) |
 | Uploads: declared type and size checked by the bucket (videos MP4/MOV/WebM 500 MB; receipts images/PDF 10 MB) and the upload ticket; files are private and served with `nosniff`, so a mislabelled file is never run | ✅ (Phase 4–5) |
 | `npm audit` — 0 known vulnerabilities (12 Dec 2026) | ✅ |

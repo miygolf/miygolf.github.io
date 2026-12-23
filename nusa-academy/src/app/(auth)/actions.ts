@@ -4,6 +4,7 @@ import { z } from "zod";
 import { DEMO_MODE, DEMO_OFF } from "@/lib/demo";
 import { SITE_URL, isSupabaseConfigured } from "@/lib/env";
 import { echo, friendlyError, type ActionState } from "@/lib/errors";
+import { bookingPath } from "@/lib/auth/signup-next";
 import { createClient } from "@/lib/supabase/server";
 
 const NOT_CONFIGURED: ActionState = {
@@ -83,6 +84,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
     return { ok: false, error: "Please fix the highlighted fields.", fieldErrors, values: echo(formData) };
   }
   const d = parsed.data;
+  const next = bookingPath(formData.get("next"));
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: d.email,
@@ -96,11 +98,12 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
         is_adult: String(d.is_adult),
         pdpa_consent: "true",
         marketing_consent: String(d.marketing_consent),
+        ...(next ? { signup_next: next } : {}),
       },
     },
   });
   if (error) return { ok: false, error: friendlyError(error), values: echo(formData) };
-  if (data.session) redirect("/");
+  if (data.session) redirect(next ?? "/");
   return { ok: true, message: `Almost there — we sent a confirmation link to ${d.email}.` };
 }
 

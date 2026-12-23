@@ -12,6 +12,7 @@ role-permission tests, database verification, documentation, roadmap update.
 | **5** | Coaching records (NUSA stages) · assessments · milestones · drill library & assignments · practice logs · swing video upload (resumable) & signed playback | ✅ **Complete** — see below |
 | **6** | Student portal & parent portal completion · in-app notifications + email/WhatsApp outbox worker · reports & exports | ✅ **Complete** — see below |
 | **7** | PWA (service worker, offline page, install, phone notifications) · security review & penetration checklist · mobile testing · performance · production deployment & backups · data-retention clean-up (archived students, withdrawn consents) | ✅ **Complete** — see below |
+| **Website** | Public website for NUSA: home, lessons & prices, coaches, locations, live free times, booking hand-off through sign-up · staff *Website* page · search engines | ✅ **Complete** (23 Dec 2026): migration `20261223000100`, `supabase/tests/99f_public_website.sql`, `tests/e2e/website.e2e.cjs`; see DEPLOYMENT.md step 13 |
 | Later | Online payment gateway (FPX / cards) · WhatsApp go-live once Meta approves the template · own domain · optional storage-file backup | Not started — ask when needed |
 
 ## Phase 7 — delivered

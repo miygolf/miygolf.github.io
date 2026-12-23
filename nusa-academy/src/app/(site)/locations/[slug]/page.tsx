@@ -1,0 +1,88 @@
+import { notFound } from "next/navigation";
+import { ButtonLink } from "@/components/ui/button";
+import { getSite, mainProgramme, type SiteLocation } from "@/features/site/data";
+import { priceText, waLink } from "@/features/site/format";
+import { siteMetadata } from "@/features/site/metadata";
+import { CoachGrid, Hours, JsonLd, LessonRow, PageTitle, Section, WRAP, textLink } from "@/features/site/parts";
+import { SITE_URL } from "@/lib/env";
+import { academyName } from "@/lib/academy";
+
+type Props = { params: Promise<{ slug: string }> };
+
+async function find(params: Props["params"]) {
+  const { slug } = await params;
+  const site = await getSite();
+  const place = site?.locations.find((l) => l.slug === slug);
+  return site && place ? { site, place } : null;
+}
+
+export async function generateMetadata({ params }: Props) {
+  const f = await find(params);
+  if (!f) return {};
+  return siteMetadata({ path: `/locations/${f.place.slug}`, title: `Golf lessons at ${f.place.name}`, description: `${f.place.description ?? `Golf coaching at ${f.place.name}.`} ${f.place.address.join(", ")}. Opening hours, coaches and free lesson times.` });
+}
+
+export default async function Page({ params }: Props) {
+  const f = await find(params);
+  if (!f) notFound();
+  const { site, place: l } = f;
+  const coaches = site.coaches.filter((c) => c.locationIds.includes(l.id));
+  const lessons = site.programmes.filter((p) => p.locationIds.includes(l.id));
+  const main = lessons.find((p) => p.id === mainProgramme(site)?.id) ?? lessons[0];
+  return (
+    <>
+      <JsonLd data={placeData(l, await academyName())} />
+      <PageTitle title={l.name} intro={l.description ?? undefined}>
+        {main && (
+          <ButtonLink href={coaches.length ? `/times?lesson=${main.slug}&location=${l.slug}` : `/book?location=${l.id}`} variant="silver" size="lg" className="mt-7">
+            {coaches.length ? "See free times here" : "Book here"}
+          </ButtonLink>
+        )}
+      </PageTitle>
+      <div className={`${WRAP} grid gap-x-12 gap-y-10 py-12 sm:grid-cols-2 lg:grid-cols-3`}>
+        <section>
+          <h2 className="text-xl font-semibold tracking-tight">Getting here</h2>
+          <address className="mt-3 text-[1.05rem] not-italic leading-relaxed">{l.address.map((a) => <span key={a} className="block">{a}</span>)}</address>
+          <a href={l.mapUrl} rel="noopener" className={`${textLink} mt-3 inline-block`}>Open in Google Maps</a>
+          {(l.phone || l.whatsapp) && (
+            <p className="mt-4 flex flex-col items-start gap-2">
+              {l.phone && <a href={`tel:${l.phone.replace(/[^+0-9]/g, "")}`} className={textLink}>{l.phone}</a>}
+              {l.whatsapp && <a href={waLink(l.whatsapp, `Hi, I have a question about lessons at ${l.name}.`)} className={textLink}>WhatsApp</a>}
+            </p>
+          )}
+        </section>
+        {l.hours.length > 0 && (
+          <section>
+            <h2 className="mb-3 text-xl font-semibold tracking-tight">Opening hours</h2>
+            <Hours l={l} />
+          </section>
+        )}
+        {l.facilities.length > 0 && (
+          <section>
+            <h2 className="text-xl font-semibold tracking-tight">What is here</h2>
+            <ul className="mt-3 space-y-1 text-[1.05rem]">{l.facilities.map((x) => <li key={x.name}>{x.name}</li>)}</ul>
+          </section>
+        )}
+      </div>
+      {coaches.length > 0 && <Section className="bg-white" title="Coaches here"><CoachGrid site={site} coaches={coaches} /></Section>}
+      {lessons.length > 0 && (
+        <Section title="Lessons here">
+          <ul>{lessons.map((p) => <LessonRow key={p.id} p={p} price={priceText(p.price)} href={coaches.length ? `/times?lesson=${p.slug}&location=${l.slug}` : `/lessons#${p.slug}`} />)}</ul>
+        </Section>
+      )}
+    </>
+  );
+}
+
+const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+function placeData(l: SiteLocation, academy: string) {
+  return {
+    "@context": "https://schema.org", "@type": "SportsActivityLocation", name: `${academy}, ${l.name}`, url: `${SITE_URL}/locations/${l.slug}`,
+    parentOrganization: { "@id": `${SITE_URL}/#academy` },
+    address: { "@type": "PostalAddress", streetAddress: l.line1, addressLocality: l.city, addressRegion: l.state, ...(l.postcode ? { postalCode: l.postcode } : {}), addressCountry: "MY" },
+    ...(l.phone ? { telephone: l.phone } : {}),
+    ...(l.lat !== null && l.lng !== null ? { geo: { "@type": "GeoCoordinates", latitude: l.lat, longitude: l.lng } } : {}),
+    hasMap: l.mapUrl,
+    openingHoursSpecification: l.hours.map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: DAY[h.weekday], opens: h.opens, closes: h.closes })),
+  };
+}

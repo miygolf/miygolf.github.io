@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { getSite } from "@/features/site/data";
+import { waLink } from "@/features/site/format";
 import { academyName } from "@/lib/academy";
 import { BRAND } from "@/lib/brand";
 
@@ -11,8 +13,9 @@ export const metadata: Metadata = { title: "Privacy notice" };
  * details (company name, registration number, data protection contact) before launch.
  */
 export default async function PrivacyPage() {
+  const settings = (await getSite())?.settings;
   return (
-    <div className="mx-auto max-w-2xl px-5 py-10">
+    <main className="mx-auto max-w-2xl px-5 py-10">
       <Link href="/">
         <Logo />
       </Link>
@@ -50,8 +53,21 @@ export default async function PrivacyPage() {
           contacting the academy. Withdrawing consent to processing may mean we can no longer provide coaching services.
         </p>
         <h2>Contact</h2>
-        <p>{await academyName()} — data protection contact: to be completed by the academy before launch.</p>
+        <p>
+          For any question about your personal data, or to ask for a copy, a correction or deletion, contact {await academyName()}
+          {settings?.email && (
+            <>
+              {" "}by email at <a href={`mailto:${settings.email}`} className="underline underline-offset-4">{settings.email}</a>
+            </>
+          )}
+          {settings?.whatsapp && (
+            <>
+              {settings.email ? " or" : ""} on <a href={waLink(settings.whatsapp)} className="underline underline-offset-4">WhatsApp</a>
+            </>
+          )}
+          {!settings?.email && !settings?.whatsapp && " through your coach or at the academy"}.
+        </p>
       </article>
-    </div>
+    </main>
   );
 }

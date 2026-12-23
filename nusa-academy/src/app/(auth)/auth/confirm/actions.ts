@@ -1,6 +1,7 @@
 "use server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { signupNext } from "@/lib/auth/signup-next";
 import { createClient } from "@/lib/supabase/server";
 
 const TYPES: EmailOtpType[] = ["invite", "recovery", "signup", "email", "magiclink", "email_change"];
@@ -20,6 +21,7 @@ export async function confirmEmailLink(formData: FormData) {
   const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : fallback;
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ type, token_hash });
-  redirect(error ? "/login?error=link" : next);
+  const { data, error } = await supabase.auth.verifyOtp({ type, token_hash });
+  if (error) redirect("/login?error=link");
+  redirect(next === "/" ? (signupNext(data.user) ?? "/") : next);
 }

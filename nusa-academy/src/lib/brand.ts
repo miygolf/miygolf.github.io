@@ -32,6 +32,8 @@ export type Brand = {
   fileSlug: string;
   /** Manual PDFs in /public/manual, or null when this academy has none yet. */
   manualPrefix: string | null;
+  /** Full public website (home, lessons, coaches, locations, free times). Off: only a sign-in landing page, not listed by search engines. */
+  publicSite: boolean;
   /** Languages the manuals come in; the first is the default (file without a suffix), others end in -<lang>. */
   manualLangs: readonly ManualLang[];
 };
@@ -53,6 +55,7 @@ const NUSA: Brand = {
   uidDomain: "nusa-golf-academy",
   fileSlug: "nusa",
   manualPrefix: "nusa-golf",
+  publicSite: true,
   manualLangs: ["en"],
 };
 
@@ -74,6 +77,7 @@ const RIISE: Brand = {
   uidDomain: "riise-golf-academy",
   fileSlug: "riise",
   manualPrefix: "riise-golf",
+  publicSite: false,
   manualLangs: ["en", "zh"],
 };
 

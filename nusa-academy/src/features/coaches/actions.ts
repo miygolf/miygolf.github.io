@@ -1,6 +1,7 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
+import { SITE_TAG } from "@/features/site/tag";
 import { requirePermission } from "@/lib/auth/access";
 import { failed, invalid, type ActionState } from "@/lib/errors";
 import { checked, text } from "@/lib/forms";
@@ -8,7 +9,10 @@ import { createClient } from "@/lib/supabase/server";
 import { readCoachVideoApp } from "@/features/video-app/schema";
 
 const PERM = "coaches.manage";
-const refresh = () => revalidatePath("/", "layout");
+const refresh = () => {
+  updateTag(SITE_TAG);
+  revalidatePath("/", "layout");
+};
 
 const coachSchema = z.object({
   display_name: z.string({ error: "Enter the coach's name" }).min(2, "Enter the coach's name").max(80),

@@ -12,9 +12,9 @@ const TYPES = [
   { value: "parent", title: "Parent / Guardian", text: "I manage junior golfers" },
 ] as const;
 
-export function SignupForm({ academy }: { academy: string }) {
+export function SignupForm({ academy, next, parent }: { academy: string; next?: string | null; parent?: boolean }) {
   const [state, action] = useActionState(signUp, null);
-  const [type, setType] = useState<"student" | "parent">("student");
+  const [type, setType] = useState<"student" | "parent">(parent ? "parent" : "student");
   const fe = state?.fieldErrors ?? {};
   const v = state?.values ?? {};
 
@@ -30,6 +30,7 @@ export function SignupForm({ academy }: { academy: string }) {
   return (
     <form action={action} className="mt-8 space-y-4" noValidate>
       <FormMessage state={state} />
+      {next && <input type="hidden" name="next" value={next} />}
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">I am a…</legend>
         <div className="grid grid-cols-2 gap-2">
