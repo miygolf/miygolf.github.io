@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* MIY Golf Coach Portal v3 — one-file app, data kept on this phone (with backup file).
+/* MIY Golf Coach Portal v4 — one-file app, data kept on this phone (with backup file).
    Mix of the new portal with the best of the old coach-portal (bookings that hold a package session,
    part payments with method, credit adjustments, lesson reports, student profile) and Outsource
    (receipt numbers, payslip). Same look as Outsource: fairway green, white cards, flag yellow. */
@@ -185,6 +185,22 @@ details.tbl{padding:0 14px 12px;font-size:13px}details.tbl summary{cursor:pointe
 @media(max-width:385px){#hBody .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.g3>:nth-child(3){grid-column:1/-1}}
 #msList textarea{field-sizing:content;min-height:80px}
+/* take payment, finish a lesson */
+.payg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.payg.q{grid-template-columns:repeat(3,minmax(0,1fr))}
+.payg button{height:56px;border-radius:12px;border:1px solid var(--edge);background:var(--card);color:var(--ink);font:600 16px Inter;cursor:pointer;padding:0 6px}.payg.q button{font-size:15px}
+.due{border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--unp)}.due.ok{background:var(--paid)}.due.pk0{background:var(--pk)}
+.due>b{font:700 24px/1.15 "Barlow Semi Condensed";display:block}.due .payg button{background:light-dark(#fff,#13201a)}
+.amtin{height:64px;font:700 34px "Barlow Semi Condensed"}
+#wTags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}#wTags button{flex:none}
+#wSheet textarea{field-sizing:content;min-height:84px}
+.stack{display:grid;gap:8px;margin-top:16px}.stack .btn{height:auto;min-height:52px;padding:8px 14px}
+.more1{border:1px solid var(--line);border-radius:10px;padding:0 12px}.more1>summary{cursor:pointer;padding:12px 0;font-size:14px;color:var(--ink);overflow-wrap:anywhere}.more1[open]{padding-bottom:12px}
+.fullbar{position:sticky;top:0;z-index:30;background:#b3261e;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center;font-size:14px}.fullbar span{flex:1}.fullbar button{height:44px;border:0;border-radius:10px;padding:0 14px;background:#fff;color:#7a1712;font:600 14px Inter;cursor:pointer}
+/* easy to hit with a thumb, easy to see in the sun */
+:root{--edge:light-dark(#76867d,#6b8176)}
+input,select,textarea,button.b,.btn.alt,.chip{border-color:var(--edge)}
+button.pill{position:relative;border:1px solid var(--edge);padding:6px 12px}button.pill:after{content:"";position:absolute;inset:-9px -6px}
+.pTop{margin-bottom:12px}
 /* settings */
 details.box>summary{list-style:none;cursor:pointer;padding:14px;display:flex;justify-content:space-between;gap:10px;align-items:center;font:700 18px "Barlow Semi Condensed"}
 details.box>summary::-webkit-details-marker{display:none}details.box>summary span{font:500 14px Inter;color:var(--mute);margin-left:auto;text-align:right}details.box>summary:after{content:"›";font:500 22px Inter;color:var(--mute);transition:transform .15s}details.box[open]>summary:after{transform:rotate(90deg)}details.box[open]>summary{border-bottom:1px solid var(--line)}
@@ -192,7 +208,8 @@ details.box>.in{padding:12px 14px 14px}
 summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);outline-offset:-3px}
 .nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:54px;font-size:12px;padding:0}
 .fab{bottom:calc(82px + env(safe-area-inset-bottom))}
-.toast{display:flex;align-items:center;gap:4px;max-width:calc(100vw - 24px);width:max-content;padding:6px 8px 6px 16px;min-height:44px}.toast.show{pointer-events:auto}.toast button{height:36px;padding:0 10px;border:0;background:none;color:inherit;font:700 14px Inter;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+.toast{display:flex;align-items:center;gap:4px;max-width:calc(100vw - 24px);width:max-content;padding:6px 8px 6px 16px;min-height:44px;box-shadow:0 0 0 1px light-dark(rgba(255,255,255,.35),transparent),0 6px 20px rgba(0,0,0,.35)}.toast.show{pointer-events:auto}.toast button{height:36px;padding:0 10px;border:0;background:none;color:inherit;font:700 14px Inter;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+#toastB{flex:none;display:flex}
 @media(prefers-reduced-motion:no-preference){.sheet.open .panel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 @media(prefers-reduced-motion:reduce){details.box>summary:after{transition:none}}
 @media(min-width:900px){
@@ -256,6 +273,7 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
 <symbol id="iFind" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
 <symbol id="iEye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
 </defs></svg>
+<div class="fullbar hide" id="fullBar" role="alert"><span><b>Phone storage is full.</b> Your records are kept in a spare place for now. Save a backup file, then clear some space.</span><button type="button" id="fullSave">Save backup</button></div>
 <div class="wrap" id="wrap">
   <header class="head" id="mHead">
     <div class="top"><span>MIY GOLF</span><button type="button" id="saved"></button><button type="button" class="ic" id="hideBtn" aria-pressed="false" aria-label="Hide money amounts"><svg class="i"><use href="#iEye"/></svg></button><button type="button" class="ic" id="findBtn" aria-label="Search everything"><svg class="i"><use href="#iFind"/></svg></button></div>
@@ -296,7 +314,7 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
   </section>
 
   <section id="vSettings" class="hide">
-    <details class="box" open><summary>Packages &amp; prices<span id="catInfo"></span></summary><div id="catList"></div>
+    <details class="box"><summary>Packages &amp; prices<span id="catInfo"></span></summary><div id="catList"></div>
       <div class="in"><p class="meta" style="margin:0 0 10px">Tap a line to change its price, lessons or promo end date. Turning a line off hides it when you sell, but past sales keep the price they were sold at.</p><button class="btn alt" id="addItem" type="button" style="width:100%">Add a price</button></div></details>
     <details class="box" id="bizBox"><summary>Business details<span id="bizInfo"></span></summary><form class="in" id="bizForm">
       <div class="g">
@@ -370,17 +388,20 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
     <div class="full"><label for="lPick">Student</label><select id="lPick"></select></div>
     <div class="full g hide" id="lNewWrap"><div><label for="lNew">New student's name</label><input id="lNew" autocomplete="off"></div><div><label for="lNewPh">Phone (optional)</label><input id="lNewPh" inputmode="tel" autocomplete="off"></div></div>
     <div class="full warn hide" id="lClash" style="margin:0" role="status"></div>
-    <div class="full"><label for="lStatus">Status</label><select id="lStatus"><option value="booked">Booked (coming up)</option><option value="done">Attended</option><option value="noshow">No-show / late cancel (still counts)</option><option value="cancelled">Cancelled (doesn't count)</option></select></div>
-    <div class="full"><label for="lPay">Paid by</label><select id="lPay"></select></div>
+    <div class="full seg" id="lSt" style="margin:0" role="group" aria-label="Coming up or already done"><button type="button" data-lst="booked">Coming up</button><button type="button" data-lst="done">Already done</button></div>
+    <div class="full" id="lStRow"><label for="lStatus">Status</label><select id="lStatus"><option value="booked">Booked (coming up)</option><option value="done">Attended</option><option value="noshow">No-show / late cancel (still counts)</option><option value="cancelled">Cancelled (doesn't count)</option></select></div>
+    <div class="full"><label for="lPay">Package or single lesson</label><select id="lPay"></select></div>
     <div class="full perl"><label for="lItem">Lesson type</label><select id="lItem"></select></div>
     <div class="perl"><label for="lFee">Fee (RM)</label><input type="number" id="lFee" step="0.01" min="0" inputmode="decimal"></div>
-    <div class="perl"><label for="lPaidOn">Paid on (blank = unpaid)</label><input type="date" id="lPaidOn"></div>
-    <div class="full perl"><label for="lMethod">Paid by method</label><select id="lMethod"><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>E-wallet</option><option>Card</option><option>Other</option></select></div>
+    <div class="perl payd"><label for="lPaidOn">Paid on (blank = unpaid)</label><input type="date" id="lPaidOn"></div>
+    <div class="full perl payd"><label for="lMethod">How they paid</label><select id="lMethod"><option value="">Choose…</option><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>E-wallet</option><option>Card</option><option>Other</option></select></div>
+    <div class="full" id="lRepWrap"><label for="lRep2">Repeat every week</label><select id="lRep2"><option value="1">No, just this one</option><option value="2">2 lessons</option><option value="3">3 lessons</option><option value="4">4 lessons</option><option value="5">5 lessons</option><option value="6">6 lessons</option><option value="7">7 lessons</option><option value="8">8 lessons</option><option value="9">9 lessons</option><option value="10">10 lessons</option><option value="11">11 lessons</option><option value="12">12 lessons</option></select></div>
+    <details class="full more1" id="lMore"><summary id="lMoreT">More</summary><div class="g">
     <div class="full perl"><label class="ck"><input type="checkbox" id="lTrial"> Trial lesson (first lesson to try out)</label></div>
     <div class="full pkl"><label for="lUnits">Sessions used from package (2 for a 2-hour lesson)</label><input type="number" id="lUnits" min="0.5" step="0.5" inputmode="decimal"></div>
     <div><label for="lMins">Minutes</label><input type="number" id="lMins" min="15" step="15" inputmode="numeric"></div>
     <div><label for="lVenue">Venue</label><input id="lVenue" list="venues"><datalist id="venues"><option>KWASA Driving Range</option><option>XPark PJ South</option><option>XPark Kota Damansara</option><option>Puncak Alam Driving Range</option><option>Semarak Range, Cyberjaya</option></datalist></div>
-    <div class="full" id="lRepWrap"><label for="lRep2">Repeat every week</label><select id="lRep2"><option value="1">No, just this one</option><option value="2">2 lessons</option><option value="3">3 lessons</option><option value="4">4 lessons</option><option value="5">5 lessons</option><option value="6">6 lessons</option><option value="7">7 lessons</option><option value="8">8 lessons</option><option value="9">9 lessons</option><option value="10">10 lessons</option><option value="11">11 lessons</option><option value="12">12 lessons</option></select></div>
+    </div></details>
   </div>
   <div id="lReport"><h3>Lesson report</h3>
   <div class="g">
@@ -389,7 +410,7 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
     <div class="full"><label for="lLink">Video link (optional)</label><input id="lLink" type="url" inputmode="url" placeholder="https://"></div>
   </div></div>
   <div class="acts" id="lExtra"></div>
-  <div class="acts end"><button type="button" class="btn del" id="lDel">Delete</button><button type="button" class="btn alt" data-close="lSheet">Cancel</button><button type="submit" class="btn">Save</button></div>
+  <div class="acts end"><button type="button" class="btn del" id="lDel">Delete</button><button type="button" class="btn alt" data-close="lSheet">Cancel</button><button type="submit" class="btn" id="lSave">Save</button></div>
 </form></div>
 
 <!-- student -->
@@ -413,6 +434,8 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
 <div class="sheet" id="pSheet" role="dialog" aria-modal="true" aria-labelledby="pTitle"><form class="panel" id="pForm">
   <h2 id="pTitle">Sell package</h2>
   <p class="meta" id="pFor" style="margin-top:-6px"></p>
+  <div id="pMore"></div>
+  <details class="pTop" id="pEdit"><summary id="pEditT" class="meta" style="cursor:pointer;padding:12px 0">Change price, lessons or dates</summary>
   <div class="g">
     <div class="full"><label for="pItem">Package</label><select id="pItem"></select></div>
     <div><label for="pSize">Lessons</label><input type="number" id="pSize" min="1" step="1" required inputmode="numeric"></div>
@@ -421,16 +444,16 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
     <div><label for="pDate">Bought on</label><input type="date" id="pDate" required></div>
     <div class="full"><label for="pExp">Use by (optional)</label><input type="date" id="pExp"></div>
   </div>
+  </details>
   <div id="pFirstPay"><h3>Payment now</h3><div class="g3">
     <div><label for="pPayAmt">Amount (RM)</label><input type="number" id="pPayAmt" step="0.01" min="0" inputmode="decimal"></div>
     <div><label for="pPayDate">Date</label><input type="date" id="pPayDate"></div>
-    <div><label for="pPayMethod">Method</label><select id="pPayMethod"><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>E-wallet</option><option>Card</option><option>Other</option></select></div>
-  </div><p class="meta">Leave the amount at 0 if they haven't paid yet. You can add part payments later.</p></div>
+    <div><label for="pPayMethod">Method</label><select id="pPayMethod"><option value="">Choose…</option><option>Bank transfer</option><option>Cash</option><option>DuitNow / QR</option><option>E-wallet</option><option>Card</option><option>Other</option></select></div>
+  </div><button type="button" class="btn alt sm" id="pNoPay" style="margin-top:8px">Not paid yet</button></div>
   <div class="g"><div class="full"><label for="pNotes">Notes</label><input id="pNotes"></div></div>
   <p class="meta" id="pHint"></p>
   <div class="g" style="margin-top:10px"><div class="full"><label for="pDue">Invoice due date (for a client to confirm)</label><input type="date" id="pDue"></div></div>
   <button type="button" class="btn alt" id="pMakeInv" style="width:100%;margin:8px 0">Create invoice (package not sold yet)</button>
-  <div id="pMore"></div>
   <div class="acts end"><button type="button" class="btn del" id="pDel">Delete</button><button type="button" class="btn alt" data-close="pSheet">Cancel</button><button type="submit" class="btn">Save</button></div>
 </form></div>
 
@@ -478,6 +501,35 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
   <div id="vForm"></div>
   <div id="vDoc" class="doc" style="margin-top:10px"></div>
   <div class="acts" id="vActs"></div>
+</div></div>
+
+<!-- finish a lesson: money, notes, send, next one -->
+<div class="sheet" id="wSheet" role="dialog" aria-modal="true" aria-labelledby="wTitle"><div class="panel" style="padding-top:0">
+  <div class="sh"><div style="flex:1"><h2 id="wTitle"></h2><div class="meta" id="wSub"></div></div><button type="button" class="x" data-close="wSheet" aria-label="Close">×</button></div>
+  <div id="wPay"></div>
+  <h3 style="margin-bottom:0">Lesson report <span class="meta" style="font:500 13px Inter">saves as you type</span></h3>
+  <div class="tags" id="wTags"></div>
+  <label for="wNotes">What we worked on</label><textarea id="wNotes" rows="3" placeholder="e.g. grip, setup, low point control"></textarea>
+  <label for="wHome" style="margin-top:10px">Homework / next session</label><textarea id="wHome" rows="2" placeholder="e.g. 50 balls gate drill, 3x a week"></textarea>
+  <details id="wLinkBox" style="margin-top:6px"><summary class="meta" style="cursor:pointer;padding:10px 0">Add a video link</summary><input id="wLink" type="url" inputmode="url" placeholder="https://" aria-label="Video link"></details>
+  <div class="bs" id="wNext"></div>
+  <div class="acts end"><button type="button" class="btn alt" data-close="wSheet">Done</button><button type="button" class="btn wa" id="wSend">Send report</button></div>
+</div></div>
+
+<!-- take a payment: the one place where money is recorded -->
+<div class="sheet" id="ySheet" role="dialog" aria-modal="true" aria-labelledby="yTitle"><div class="panel">
+  <h2 id="yTitle">Take payment</h2><p class="meta" id="yFor" style="margin:-8px 0 10px"></p>
+  <div id="yAmtBox"><label for="yAmt" id="yAmtL">Amount (RM)</label><input type="number" id="yAmt" class="amtin" step="0.01" min="0" inputmode="decimal"></div>
+  <div id="yFix" class="num" style="font-size:38px;font-weight:700;line-height:1.1"></div>
+  <div id="yCredit"></div>
+  <h3>How did they pay? Tap to save</h3><div class="payg" id="yWays"></div>
+  <div style="margin-top:14px"><label for="yDate">Paid on</label><input type="date" id="yDate"></div>
+  <div class="acts"><button type="button" class="btn alt" data-close="ySheet">Cancel</button></div>
+</div></div>
+
+<!-- a question with more than two answers -->
+<div class="sheet" id="aSheet" role="alertdialog" aria-modal="true" aria-labelledby="aTitle" aria-describedby="aText"><div class="panel">
+  <h2 id="aTitle"></h2><p id="aText" style="margin:0"></p><div class="stack" id="aBtns"></div>
 </div></div>
 
 <div id="printArea"></div>
@@ -528,7 +580,7 @@ const byDate=(a,b)=>((a.date||"")+(a.time||"")).localeCompare((b.date||"")+(b.ti
 const addMonths=(s,n)=>{const d=parse(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
 const daysTo=s=>Math.round((parse(s)-parse(today()))/864e5);
 /* short message at the top; each action is [label, function] and keeps it up longer */
-function toast(m,...acts){const t=$("toast"),xs=acts.filter(Boolean);$("toastT").textContent=m;$("toastB").replaceChildren(...xs.map(([l,f])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.onclick=()=>{t.classList.remove("show");f()};return b}));
+function toast(m,...acts){if(saveBad)m="Phone storage is full. Save a backup file now";const t=$("toast"),xs=acts.filter(Boolean);$("toastT").textContent=m;$("toastB").replaceChildren(...xs.map(([l,f])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.onclick=()=>{t.classList.remove("show");f()};return b}));
   t.style.paddingRight=xs.length?"":"16px";t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),xs.length?7000:2400)}
 const waNum=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("0"))d="6"+d;return d};
 const wa=(phone,text)=>window.open(`https://wa.me/${waNum(phone)}?text=${encodeURIComponent(text)}`,"_blank");
@@ -549,7 +601,9 @@ const unitsOf=l=>Math.max(Number(l.units)||1,0.5);
 const sumU=xs=>Math.round(xs.reduce((a,l)=>a+unitsOf(l),0)*10)/10;
 const used=p=>sumU(packLessons(p.id).filter(coached));
 const booked=p=>sumU(packLessons(p.id).filter(l=>l.status==="booked"));
-const left=p=>sizeOf(p)-used(p)-booked(p);
+const left=p=>sizeOf(p)-used(p)-booked(p);               /* free to book */
+const toTeach=p=>Math.round((sizeOf(p)-used(p))*10)/10;  /* not taught yet, booked or not: this is what a student understands by "left" */
+const live=l=>counts(l)&&!l.void;
 const expired=p=>!!p.expires&&p.expires<today();
 const paidOf=p=>(p.pays||[]).reduce((a,x)=>a+(+x.amt||0),0);
 const dueOf=p=>p.void?0:r2((+p.price||0)-paidOf(p));
@@ -557,6 +611,8 @@ const studentPacks=sid=>(IX?(IX.ps.get(sid)||[]):S.packs.filter(p=>p.studentId==
 const livePacks=sid=>studentPacks(sid).filter(p=>!p.void); /* a void package cannot be used and is not a sale */
 /* the package a new lesson uses: oldest one that still has sessions and hasn't expired */
 const activePack=sid=>livePacks(sid).find(p=>left(p)>0&&!expired(p));
+/* the package to show: the one in use, also when every session left in it is already booked */
+const curPack=sid=>activePack(sid)||livePacks(sid).find(p=>toTeach(p)>0&&!expired(p));
 const perLesson=p=>p&&+p.size?(+p.price||0)/(+p.size):0;
 const packOf=l=>l.packId&&S.packs.find(p=>p.id===l.packId);
 const lessonVal=l=>!coached(l)?0:l.packId?r2(perLesson(packOf(l))*unitsOf(l)):(+l.fee||0);
@@ -567,14 +623,19 @@ const packUsable=(p,d)=>Math.min(packValUsed(p,d),packPaid(p,d));
 const monthEnd=k=>{const[y,m]=k.split("-").map(Number);return iso(new Date(y,m,0))};
 const prevEnd=k=>{const[y,m]=k.split("-").map(Number);return iso(new Date(y,m-1,0))};
 const lessonDue=l=>!l.packId&&counts(l)&&!l.void&&+l.fee&&!l.paidOn?+l.fee:0;
-const owedOf=sid=>studentPacks(sid).reduce((a,p)=>a+Math.max(dueOf(p),0),0)+lessonsOf(sid).filter(l=>l.date<=today()).reduce((a,l)=>a+lessonDue(l),0);
+/* owed only once it was taught or its time has come: a 5pm booking is not a debt at 9am */
+const begun=l=>coached(l)||l.date<today()||(l.date===today()&&!!l.time&&l.time<=nowT());
+const lessonOwed=l=>begun(l)?lessonDue(l):0;
+const owedOf=sid=>r2(studentPacks(sid).reduce((a,p)=>a+Math.max(dueOf(p),0),0)+lessonsOf(sid).reduce((a,l)=>a+lessonOwed(l),0));
 const totalOwed=()=>S.students.reduce((a,c)=>a+owedOf(c.id),0);
 const itemOn=it=>it.on&&!(it.until&&it.until<today());
 const firstLesson=sid=>lessonsOf(sid).filter(counts).sort(byDate)[0];
 const firstPack=sid=>livePacks(sid)[0];
 const startOf=sid=>{const c=stu(sid);const xs=[c&&c.since,(firstLesson(sid)||{}).date,(firstPack(sid)||{}).date].filter(Boolean).sort();return xs[0]||""};
 const allPays=()=>[...S.packs.flatMap(p=>(p.pays||[]).map(x=>({...x,kind:"Package",ref:p,who:sName(p.studentId),what:`${p.name} (${p.size} lessons)`}))),
-  ...S.lessons.filter(l=>!l.packId&&l.paidOn&&+l.fee&&counts(l)).map(l=>({id:l.id,date:l.paidOn,amt:+l.fee,method:l.method,no:l.rcp,kind:l.trial?"Trial":"Single",ref:l,who:sName(l.studentId),what:`${l.itemName||"Lesson"} on ${dot(l.date)}`+(l.trial?" (trial)":"")}))];
+  ...S.lessons.filter(l=>!l.packId&&l.paidOn&&+l.fee&&(counts(l)||l.keepPay)).map(l=>({id:l.id,date:l.paidOn,amt:+l.fee,method:l.method,no:l.rcp,kind:l.trial?"Trial":"Single",ref:l,who:sName(l.studentId),what:`${l.itemName||"Lesson"} on ${dot(l.date)}`+(l.trial?" (trial)":"")+(l.keepPay?" (cancelled, kept as credit)":"")}))];
+/* money kept from a cancelled lesson, to use for another one */
+const creditsOf=sid=>lessonsOf(sid).filter(l=>l.keepPay&&!counts(l)&&!l.packId&&l.paidOn&&+l.fee);
 
 /* the coach's share of coached-and-paid money that counts as usable, in % (setting, default 70) */
 const shareOf=()=>{const v=Number(S.biz.share);return S.biz.share===""||!(v>=0&&v<=100)?70:v};
@@ -622,7 +683,9 @@ const MSG={
  renew:["Package finished",{en:"Hi {name}, you have used all the sessions in your package. Thank you for training with me! Would you like to continue with a new package?\n— Coach {coach}",ms:"Hai {name}, semua kelas dalam pakej anda sudah digunakan. Terima kasih kerana berlatih dengan saya! Nak sambung dengan pakej baru?\n— Coach {coach}"}],
  expiring:["Package ending soon",{en:"Hi {name}, your package ends on {expires} and you still have {left} sessions to use. When are you free for the next lesson?\n— Coach {coach}",ms:"Hai {name}, pakej anda tamat pada {expires} dan masih ada {left} kelas belum digunakan. Bila anda lapang untuk kelas seterusnya?\n— Coach {coach}"}],
  quiet:["Not seen for a while",{en:"Hi {name}, it has been a while since your last lesson on {last}. You still have {left} sessions left. Shall we book the next one?\n— Coach {coach}",ms:"Hai {name}, sudah lama kita tak jumpa sejak kelas terakhir pada {last}. Anda masih ada {left} kelas lagi. Nak tempah kelas seterusnya?\n— Coach {coach}"}],
- trial:["After a trial lesson",{en:"Hi {name}, thank you for coming to the trial lesson. How is your swing feeling? If you would like to continue, I can share the package options.\n— Coach {coach}",ms:"Hai {name}, terima kasih kerana datang ke kelas percubaan. Macam mana rasa swing sekarang? Kalau nak teruskan, saya boleh kongsi pilihan pakej.\n— Coach {coach}"}]};
+ trial:["After a trial lesson",{en:"Hi {name}, thank you for coming to the trial lesson. How is your swing feeling? If you would like to continue, I can share the package options.\n— Coach {coach}",ms:"Hai {name}, terima kasih kerana datang ke kelas percubaan. Macam mana rasa swing sekarang? Kalau nak teruskan, saya boleh kongsi pilihan pakej.\n— Coach {coach}"}],
+ receipt:["Receipt",{en:"Hi {name}, thank you! Received {amount} on {date} for {item}. Receipt no. {number}.[ Balance: {balance}.]\n— {business}",ms:"Hai {name}, terima kasih! Bayaran {amount} telah diterima pada {date} untuk {item}. No. resit {number}.[ Baki: {balance}.]\n— {business}"}],
+ invoice:["Invoice",{en:"Hi {name}, here is invoice {number} for {item}. {status}.[ Due {due}.][\nBank: {bank}][\nE-wallet: {ewallet}]\n— {business}",ms:"Hai {name}, ini invois {number} untuk {item}. {status}.[ Bayar sebelum {due}.][\nBank: {bank}][\nE-wallet: {ewallet}]\n— {business}"}]};
 const msgLang=()=>S.msg&&S.msg.lang==="ms"?"ms":"en";
 const msgRaw=(k,lg=msgLang())=>((S.msg||{})[lg]||{})[k]||MSG[k][1][lg];
 /* [optional part] goes when a word inside it is empty; values are put in last, so typed notes are never read as codes */
@@ -631,7 +694,7 @@ function fillMsg(t,v){const val=k=>v[k]==null?"":String(v[k]);
 function msgFor(k,c,o={}){const l=o.lesson,p=o.pack||(l&&packOf(l))||null,lg=msgLang();const b=S.biz;
   return fillMsg(msgRaw(k),{name:greetName(c),student:c&&c.name,coach:b.person||"Iqbal",business:b.name,bank:b.bank,ewallet:b.ewallet,amount:c?rm2(owedOf(c.id)):"",
     ...(l?{date:dot(l.date),day:DAYS_FULL[lg][parse(l.date).getDay()],time:fmtTime(l.time),venue:l.venue,notes:l.notes,homework:l.homework,link:l.link}:{date:"",day:"",time:"",venue:"",notes:"",homework:"",link:""}),
-    left:p?left(p):"",package:p?packLine(p):"",expires:p?dot(p.expires):"",last:o.last?dot(o.last):""})}
+    left:p?toTeach(p):"",package:p?packLine(p):"",expires:p?dot(p.expires):"",last:o.last?dot(o.last):"",...(o.v||{})})}
 const sendMsg=(k,c,o)=>wa(c&&c.phone,msgFor(k,c,o));
 
 /* ---- lookups used all over one screen draw: built once per draw ---- */
@@ -663,22 +726,23 @@ function draw(){
 const inMin=l=>toMin(l.time)-toMin(nowT());
 function headToday(){
   const td=S.lessons.filter(l=>l.date===today()&&counts(l)&&!l.void),m=monthData(today().slice(0,7)),goal=+S.biz.goal||0;
-  const nx=S.lessons.filter(l=>l.status==="booked"&&(l.date>today()||(l.date===today()&&(!l.time||toMin(l.time)+(+l.mins||60)>toMin(nowT()))))).sort(byDate)[0];
+  const nx=S.lessons.filter(l=>l.status==="booked"&&!l.void&&(l.date>today()||(l.date===today()&&(!l.time||toMin(l.time)+(+l.mins||60)>toMin(nowT()))))).sort(byDate)[0];
   const when=l=>{if(l.date!==today())return daysTo(l.date)===1?"Tomorrow":`${DAYS_FULL.en[parse(l.date).getDay()]} ${parse(l.date).getDate()} ${MONTHS[parse(l.date).getMonth()].slice(0,3)}`;if(!l.time)return "Today";const d=inMin(l);return d<=0?"On now":d<60?`In ${d} min`:`In ${Math.floor(d/60)} h${d%60?` ${d%60} min`:""}`};
   return `<p class="hsub">${td.length?plural(td.length,"lesson")+" today":"No lessons today"}</p>
   ${nx?`<button type="button" class="next" data-lesson="${esc(nx.id)}"><span class="num">${nx.time?fmtTime(nx.time).replace(/(am|pm)$/,"<small>$1</small>"):DAYS[parse(nx.date).getDay()]}</span><span><b>${esc(sName(nx.studentId))}</b>${esc([when(nx),nx.venue].filter(Boolean).join(" · "))}</span></button>`:""}
-  <div class="tiles"><button type="button" data-go="Money"><b class="mv">${rm(m.usable)}</b>Usable this month${goal?` · ${Math.round(m.usable/goal*100)}% of target`:""}</button><button type="button" data-go="Money"><b class="mv">${rm(m.prepaid)}</b>Prepaid, not coached</button></div>`;
+  <div class="tiles"><button type="button" data-go="Money"><b class="mv">${rm(m.usable)}</b>Usable this month${goal?` · ${Math.round(m.usable/goal*100)}% of target`:""}</button><button type="button" data-go="Money" data-gm="Owed"><b class="mv">${rm(totalOwed())}</b>Owed to you today</button></div>`;
 }
 function packPos(l){const p=packOf(l);if(!p)return "?";let s0=0;for(const x of packLessons(p.id)){if(x.id===l.id)break;s0+=unitsOf(x)}const u=unitsOf(l);return `${u>1?`${s0+1}–${s0+u}`:s0+1}/${sizeOf(p)}`}
-const payPill=l=>l.void?'<span class="pill">Void</span>':l.packId?`<span class="pill Pack">Package ${packPos(l)}</span>`:!+l.fee?`<span class="pill Trial">${l.trial?"Free trial":"Free"}</span>`:`<button type="button" class="pill ${l.paidOn?"Paid":"Unpaid"}" data-pay="${esc(l.id)}">${l.paidOn?"Paid":`${rm(l.fee)} unpaid`}</button>`;
+const payPill=l=>l.void?'<span class="pill">Void</span>':l.packId?`<span class="pill Pack">Package ${packPos(l)}</span>`:!+l.fee?`<span class="pill Trial">${l.trial?"Free trial":"Free"}</span>`:`<button type="button" class="pill ${l.paidOn?"Paid":lessonOwed(l)?"Unpaid":""}" data-pay="${esc(l.id)}">${l.paidOn?"Paid":lessonOwed(l)?`${rm(l.fee)} unpaid`:rm(l.fee)}</button>`;
 /* what to pick up from: the student's last lesson before this one that has notes */
 const lastNote=l=>lessonsOf(l.studentId).filter(x=>x.id!==l.id&&coached(x)&&(x.notes||x.homework)&&(x.date+(x.time||""))<(l.date+(l.time||""))).sort(byDate).pop();
 function teeRow(l){
   const id=esc(l.id),bk=l.status==="booked",past=l.date<today()||(l.date===today()&&!!l.time&&inMin(l)<=0),pn=bk&&lastNote(l),t=fmtTime(l.time);
-  const btn=bk?(past?`<button type="button" class="b p" data-mark="done" data-id="${id}">Attended</button><button type="button" class="b" data-mark="noshow" data-id="${id}">No-show</button>`:`<button type="button" class="b" data-remind="${id}">${l.rem?"Reminded ✓":"Send reminder"}</button>`)
-    :l.status==="cancelled"?"":`<button type="button" class="b${l.notes||l.homework?"":" p"}" data-lesson="${id}">${l.notes||l.homework?"Edit report":"Write report"}</button>${l.notes||l.homework?`<button type="button" class="b w" data-report="${id}">Send report</button>`:""}`;
-  const meta=[l.trial?"Trial lesson":"",l.venue,(+l.mins||60)!==60?l.mins+" min":""].filter(Boolean).map(esc).join(" · ");
-  return `<div class="tee${bk?"":" ok"}" data-lesson="${id}"><div class="t">${t?t.replace(/(am|pm)$/,"<small>$1</small>"):"<small>no time</small>"}</div><div><div class="l1"><button type="button" class="who" data-lesson="${id}">${esc(sName(l.studentId))}</button>${l.status==="noshow"?'<span class="pill Unpaid">No-show</span>':l.status==="cancelled"?'<span class="pill">Cancelled</span>':payPill(l)}</div><div class="meta">${meta||"&nbsp;"}</div>
+  const rp=!!(l.notes||l.homework),owe=lessonOwed(l)>0&&!bk;
+  const btn=l.void||l.status==="cancelled"?"":bk?(past?`<button type="button" class="b p" data-mark="done" data-then="fin" data-id="${id}">Attended</button><button type="button" class="b" data-mark="noshow" data-id="${id}">No-show</button>`:`<button type="button" class="b" data-remind="${id}">${l.rem?"Reminded ✓":"Send reminder"}</button>`)
+    :`${owe?`<button type="button" class="b p" data-pay="${id}">Take <span class="mv">${rm(l.fee)}</span></button>`:""}${l.status==="noshow"&&!rp?"":`<button type="button" class="b${rp||owe?"":" p"}" data-fin="${id}">${rp?"Open report":"Write report"}</button>`}${rp?`<button type="button" class="b w" data-report="${id}">${l.sent?"Sent ✓":"Send report"}</button>`:""}`;
+  const meta=[l.status==="noshow"?"No-show":"",l.trial?"Trial lesson":"",l.venue,(+l.mins||60)!==60?l.mins+" min":""].filter(Boolean).map(esc).join(" · ");
+  return `<div class="tee${bk?"":" ok"}" data-lesson="${id}"><div class="t">${t?t.replace(/(am|pm)$/,"<small>$1</small>"):"<small>no time</small>"}</div><div><div class="l1"><button type="button" class="who" data-lesson="${id}">${esc(sName(l.studentId))}</button>${l.status==="cancelled"?'<span class="pill">Cancelled</span>':payPill(l)}</div><div class="meta">${meta||"&nbsp;"}</div>
    ${pn?`<div class="last">Last time: ${esc(pn.notes||"")}${pn.notes&&pn.homework?". ":""}${pn.homework?`Homework: ${esc(pn.homework)}`:""}</div>`:""}${btn?`<div class="bs">${btn}</div>`:""}</div></div>`;
 }
 function teeSheet(d,title,empty){
@@ -691,35 +755,39 @@ function snooze(k,days){S.snz=S.snz||{};for(const x in S.snz)if(S.snz[x]<=today(
 /* everything that is waiting for the coach, most urgent first; each one has a single action */
 function todos(){
   const out=[],T=today(),warn=+S.biz.warn||0,add=(pri,k,o)=>{if(!snoozed(k))out.push({pri,k,...o})};
-  S.lessons.filter(l=>l.status==="booked"&&l.date<T).sort(byDate).forEach(l=>add(1,"mk/"+l.id,{sid:l.studentId,txt:`Did the lesson on ${dot(l.date)} happen?`,lesson:l.id,act:[["Yes",`data-mark="done" data-id="${esc(l.id)}"`,1],["No-show",`data-mark="noshow" data-id="${esc(l.id)}"`]],nox:1}));
-  if(S.lessons.some(l=>l.notes&&daysTo(l.date)>-60))S.lessons.filter(l=>l.status==="done"&&!l.void&&l.date<T&&daysTo(l.date)>=-3&&!l.notes&&!l.homework).forEach(l=>add(2,"rp/"+l.id,{sid:l.studentId,txt:`No report yet for ${dot(l.date)}`,act:[["Write",`data-lesson="${esc(l.id)}"`]]}));
+  S.lessons.filter(l=>l.status==="booked"&&!l.void&&l.date<T).sort(byDate).forEach(l=>add(1,"mk/"+l.id,{sid:l.studentId,txt:`Did the lesson on ${dot(l.date)} happen?`,lesson:l.id,act:[["Yes",`data-mark="done" data-id="${esc(l.id)}"`,1],["No-show",`data-mark="noshow" data-id="${esc(l.id)}"`]],nox:1}));
+  if(S.lessons.some(l=>l.notes&&daysTo(l.date)>-60))S.lessons.filter(l=>l.status==="done"&&!l.void&&l.date<T&&daysTo(l.date)>=-3&&!l.notes&&!l.homework).forEach(l=>add(2,"rp/"+l.id,{sid:l.studentId,txt:`No report yet for ${dot(l.date)}`,act:[["Write",`data-fin="${esc(l.id)}"`]]}));
   (S.invs||[]).filter(i=>i.due&&i.due<T&&dueOf(invPack(i))>0&&!i.packId).forEach(i=>add(3,"iv/"+i.id,{sid:i.studentId,txt:`Invoice ${esc(i.inv)} for ${mv(rm(i.price))} was due ${dot(i.due)}`,act:[["Open",`data-inv="${esc(i.id)}"`]]}));
-  S.students.forEach(c=>{const ow=owedOf(c.id);if(ow>0){const f=owedSince(c.id);if(f&&daysTo(f)<=-2)add(3,"ow/"+c.id,{sid:c.id,txt:`Owes ${mv(rm(ow))} since ${dot(f)}`,act:[["Remind",`data-msg="pay" data-sid="${esc(c.id)}"`]]})}
+  S.students.forEach(c=>{const ow=owedOf(c.id);if(ow>0){const f=owedSince(c.id);if(f&&daysTo(f)<=-2)add(3,"ow/"+c.id,{sid:c.id,o:ow,txt:`Owes ${mv(rm(ow))} since ${dot(f)}`,act:[["Remind",`data-msg="pay" data-sid="${esc(c.id)}"`]]})}
     if(c.inactive)return;
-    const ps=livePacks(c.id),ls=lessonsOf(c.id),next=ls.some(l=>l.status==="booked"&&l.date>=T),lastL=ls.filter(coached).sort(byDate).pop(),a=activePack(c.id),M=(k,p)=>[["Message",`data-msg="${k}" data-sid="${esc(c.id)}"${p?` data-pid="${esc(p.id)}"`:""}`]];
+    const ps=livePacks(c.id),ls=lessonsOf(c.id),nextL=ls.filter(l=>l.status==="booked"&&!l.void&&l.date>=T).sort(byDate)[0],next=!!nextL,lastL=ls.filter(l=>coached(l)&&!l.void).sort(byDate).pop(),a=activePack(c.id),M=(k,p)=>[["Message",`data-msg="${k}" data-sid="${esc(c.id)}"${p?` data-pid="${esc(p.id)}"`:""}`]];
     if(!ps.length){const t=ls.filter(l=>l.trial&&l.status==="done").sort(byDate).pop();if(t&&lastL===t&&!next&&daysTo(t.date)<=-1&&daysTo(t.date)>=-30)add(6,"tr/"+c.id,{sid:c.id,txt:`Trial on ${dot(t.date)}, no package yet`,act:M("trial")});return}
-    ps.filter(p=>left(p)>0&&p.expires&&!expired(p)&&daysTo(p.expires)<=warn).forEach(p=>add(4,"ex/"+p.id,{sid:c.id,txt:`${plural(left(p),"session")} left, package ends ${dot(p.expires)}`,act:M("expiring",p)}));
+    ps.filter(p=>left(p)>0&&p.expires&&!expired(p)&&daysTo(p.expires)<=warn).forEach(p=>add(4,"ex/"+p.id,{sid:c.id,txt:`${plural(left(p),"session")} not booked yet, package ends ${dot(p.expires)}`,act:M("expiring",p)}));
     ps.filter(p=>left(p)>0&&expired(p)&&daysTo(p.expires)>-30).forEach(p=>add(4,"xd/"+p.id,{sid:c.id,txt:`Package ended ${dot(p.expires)} with ${left(p)} unused`,act:[["Open",`data-pack="${esc(p.id)}"`]]}));
-    if(a&&left(a)===1&&!livePacks(c.id).some(p=>p!==a&&left(p)>0&&!expired(p)))add(5,"la/"+a.id,{sid:c.id,txt:"Last session left in package",act:M("last",a)});
-    else if(!a&&ps.every(p=>left(p)<=0||expired(p))){const last=ps[ps.length-1],ll=packLessons(last.id).pop();if(left(last)<=0&&daysTo(ll?ll.date:last.date)>-45)add(5,"rn/"+last.id,{sid:c.id,txt:booked(last)?"All package sessions used or booked":"Package used up, offer a new one",act:M("renew",last)})}
+    /* taught, not booked, decides what the student is told: five booked lessons are not "used up" */
+    const open=ps.filter(p=>toTeach(p)>0&&!expired(p)),one=open.length===1&&toTeach(open[0])===1?open[0]:null;
+    if(one)add(5,"la/"+one.id,{sid:c.id,txt:`Last session left in package${left(one)<=0&&nextL?`, booked for ${dot(nextL.date)}`:""}`,act:M("last",one)});
+    else if(!open.length){const last=ps[ps.length-1],ll=packLessons(last.id).pop();if(toTeach(last)<=0&&daysTo(ll?ll.date:last.date)>-45)add(5,"rn/"+last.id,{sid:c.id,txt:"Package used up, offer a new one",act:M("renew",last)})}
     if(a&&!next&&lastL&&daysTo(lastL.date)<=-21)add(7,"qt/"+c.id,{sid:c.id,txt:`Not seen since ${dot(lastL.date)}, ${plural(left(a),"session")} left`,act:M("quiet",a)});
   });
   if(!SY.ses&&S.lessons.length>5&&(!S.backupAt||Date.now()-S.backupAt>30*864e5))add(8,"bk",{who:"Backup",txt:S.backupAt?`Last backup file was ${dot(iso(new Date(S.backupAt)))}`:"No backup file saved yet",act:[["Open",`data-set="bkBox"`]]});
+  /* many debts become one line, so they do not push everything else off the screen */
+  const ow=out.filter(x=>x.o);if(ow.length>3){for(const x of ow)out.splice(out.indexOf(x),1);out.push({pri:3,k:"",who:`${ow.length} people owe you`,txt:`${mv(rm(r2(ow.reduce((a,x)=>a+x.o,0))))} in total`,act:[["See list",`data-go="Money" data-gm="Owed"`]],nox:1})}
   return out.sort((x,y)=>x.pri-y.pri);
 }
 function todoRow(t){return `<div class="do"><div>${t.who?`<b>${esc(t.who)}</b>`:`<button type="button" class="who" ${t.lesson?`data-lesson="${esc(t.lesson)}"`:`data-student="${esc(t.sid)}"`}>${esc(sName(t.sid))}</button>`}<div class="meta">${t.txt}</div></div><div class="bs" style="margin:0;flex-wrap:nowrap">${t.act.map(([l,a,p])=>`<button type="button" class="b${p?" p":""}" ${a}${t.k?` data-k="${esc(t.k)}"`:""}>${l}</button>`).join("")}</div>${t.nox?"<span style='width:6px'></span>":`<button type="button" class="x" data-snz="${esc(t.k)}" aria-label="Hide for 14 days">×</button>`}</div>`}
 function renderToday(){
   const tm=addDays(today(),1);let day=teeSheet(today(),"Today",S.lessons.length?"Nothing booked today.":""),nxt=teeSheet(tm,"Tomorrow");
-  const later=S.lessons.filter(l=>l.status==="booked"&&l.date>tm&&daysTo(l.date)<=7).sort(byDate);
+  const later=S.lessons.filter(l=>l.status==="booked"&&!l.void&&l.date>tm&&daysTo(l.date)<=7).sort(byDate);
   if(later.length)nxt+=`<section class="box"><h2>Later this week<span>${later.length}</span></h2>${later.map(l=>lessonRow(l,true)).join("")}</section>`;
   if(!S.lessons.length&&!S.students.length)day=`<div class="empty">Welcome. Tap <b>+ Lesson</b> to book or log your first one.<br>Already using the portal on another phone? <button type="button" class="b" data-set="syBox" style="margin-top:12px">Sign in to sync</button></div>`;
   $("tdDay").innerHTML=day;$("tdNext").innerHTML=nxt;
-  const td=todos(),show=allDo?td:td.slice(0,6);
-  $("tdDo").innerHTML=td.length?`<section class="box"><h2>To do<span>${td.length}</span></h2>${show.map(todoRow).join("")}${td.length>6?`<button type="button" class="more" id="moreDo">${allDo?"Show less":`Show all ${td.length}`}</button>`:""}</section>`:S.lessons.length?`<section class="box"><h2>To do</h2><p class="meta" style="padding:14px;margin:0">All clear. Nobody owes you, and nothing is waiting.</p></section>`:"";
+  const owe=totalOwed(),td=todos(),show=allDo?td:td.slice(0,6);
+  $("tdDo").innerHTML=td.length?`<section class="box"><h2>To do<span>${td.length}</span></h2>${show.map(todoRow).join("")}${td.length>6?`<button type="button" class="more" id="moreDo">${allDo?"Show less":`Show all ${td.length}`}</button>`:""}</section>`:S.lessons.length?`<section class="box"><h2>To do</h2><p class="meta" style="padding:14px;margin:0">${owe>0?`Nothing to do right now. <b class="mv">${rm(owe)}</b> is still owed to you.`:"All clear. Nobody owes you, and nothing is waiting."}</p>${owe>0?`<button type="button" class="more" data-go="Money" data-gm="Owed">See who owes</button>`:""}</section>`:"";
 }
 
 /* ---- Lessons: calendar or list ---- */
-function headLessons(m){const all=S.lessons.filter(l=>inYM(l.date,curKey())),b=all.filter(l=>l.status==="booked").length,x=all.filter(l=>l.status==="cancelled").length;
+function headLessons(m){const all=S.lessons.filter(l=>inYM(l.date,curKey())),b=all.filter(l=>l.status==="booked"&&!l.void).length,x=all.filter(l=>l.status==="cancelled").length;
   return `<p class="hsub">${[m.ls.length+" coached",b?b+" booked":"",x?x+" cancelled":""].filter(Boolean).join(" · ")}</p>`}
 const segHtml=(xs,cur,at)=>xs.map(x=>`<button type="button" class="${x===cur?"on":""}" aria-pressed="${x===cur}" ${at}="${x}">${x}</button>`).join("");
 function renderLessons(){
@@ -738,7 +806,7 @@ function renderLessons(){
     return;
   }
   /* coming up (next 14 days) + past bookings still waiting to be marked */
-  const up=S.lessons.filter(l=>l.status==="booked"&&daysTo(l.date)<=14).sort(byDate);
+  const up=S.lessons.filter(l=>l.status==="booked"&&!l.void&&daysTo(l.date)<=14).sort(byDate);
   $("upcoming").innerHTML=up.length?`<section class="box"><h2>Coming up<span>${up.length}</span></h2>${up.map(l=>lessonRow(l,true)).join("")}</section>`:"";
   const ml=S.lessons.filter(l=>inYM(l.date,curKey())&&l.status!=="booked");
   const F={All:()=>true,Package:l=>!!l.packId,Single:l=>!l.packId,Unpaid:l=>lessonDue(l)>0,Trial:l=>!!l.trial};
@@ -769,23 +837,23 @@ function icsFile(ls){
 }
 
 /* ---- Students ---- */
-function headStudents(){const a=S.students.filter(c=>!c.inactive);return `<p class="hsub">${plural(a.length,"active student")} · ${a.filter(c=>activePack(c.id)).length} with a package</p>`}
-const lastSeen=sid=>(lessonsOf(sid).filter(coached).sort(byDate).pop()||{}).date||"";
-const leftAll=sid=>livePacks(sid).filter(p=>!expired(p)).reduce((a,p)=>a+Math.max(left(p),0),0);
+function headStudents(){const a=S.students.filter(c=>!c.inactive);return `<p class="hsub">${plural(a.length,"active student")} · ${a.filter(c=>curPack(c.id)).length} with a package</p>`}
+const lastSeen=sid=>(lessonsOf(sid).filter(l=>coached(l)&&!l.void).sort(byDate).pop()||{}).date||"";
+const leftAll=sid=>livePacks(sid).filter(p=>!expired(p)).reduce((a,p)=>a+Math.max(toTeach(p),0),0);
 function renderStudents(){
   const q=$("q").value.trim().toLowerCase(),qd=q.replace(/\D/g,"");
-  const F={Active:c=>!c.inactive,"Has package":c=>!!activePack(c.id),"No package":c=>!c.inactive&&!activePack(c.id),Owes:c=>owedOf(c.id)>0,Inactive:c=>!!c.inactive};
+  const F={Active:c=>!c.inactive,"Has package":c=>!!curPack(c.id),"No package":c=>!c.inactive&&!curPack(c.id),Owes:c=>owedOf(c.id)>0,Inactive:c=>!!c.inactive};
   const base=S.students.filter(c=>!q||c.name.toLowerCase().includes(q)||String(c.contact||"").toLowerCase().includes(q)||(qd.length>2&&String(c.phone||"").replace(/\D/g,"").includes(qd)));
   $("sFilters").innerHTML=Object.keys(F).map(f=>`<button type="button" class="chip${f===sFilter?" on":""}" data-sf="${f}">${f} · ${base.filter(F[f]).length}</button>`).join("");
-  const by={name:()=>0,last:(a,b)=>(lastSeen(a.id)||"9").localeCompare(lastSeen(b.id)||"9"),left:(a,b)=>(activePack(a.id)?leftAll(a.id):999)-(activePack(b.id)?leftAll(b.id):999),owes:(a,b)=>owedOf(b.id)-owedOf(a.id)}[$("sSort").value]||(()=>0);
+  const by={name:()=>0,last:(a,b)=>(lastSeen(a.id)||"9").localeCompare(lastSeen(b.id)||"9"),left:(a,b)=>(curPack(a.id)?leftAll(a.id):999)-(curPack(b.id)?leftAll(b.id):999),owes:(a,b)=>owedOf(b.id)-owedOf(a.id)}[$("sSort").value]||(()=>0);
   const list=base.filter(F[sFilter]).sort((a,b)=>by(a,b)||a.name.localeCompare(b.name));
   if(!list.length){$("studentList").innerHTML=`<div class="empty">${S.students.length?"No match.":"No students yet.<br>Tap <b>+ Student</b>, or just log a lesson with a new name."}</div>`;return}
   $("studentList").innerHTML=`<section class="box">${list.map(studentCard).join("")}</section>`;
 }
 const dotsHtml=p=>{const u=used(p),b=booked(p);return `<div class="dots" aria-hidden="true">${Array.from({length:Math.min(Math.max(sizeOf(p),0),60)},(_,i)=>`<i class="${i<u?"u":i<u+b?"b":""}"></i>`).join("")}</div>`};
-const packLine=p=>`${left(p)} of ${sizeOf(p)} left${booked(p)?` (${booked(p)} booked)`:""}`;
+const packLine=p=>`${toTeach(p)} of ${sizeOf(p)} left${booked(p)?` (${booked(p)} booked)`:""}`;
 function studentCard(c){
-  const p=activePack(c.id),ow=owedOf(c.id),last=lastSeen(c.id),next=lessonsOf(c.id).filter(l=>l.status==="booked"&&l.date>=today()).sort(byDate)[0],has=livePacks(c.id).length;
+  const p=curPack(c.id),ow=owedOf(c.id),last=lastSeen(c.id),next=lessonsOf(c.id).filter(l=>l.status==="booked"&&!l.void&&l.date>=today()).sort(byDate)[0],has=livePacks(c.id).length;
   const pk=p?`${esc(p.name)}${p.expires?`, use by ${dot(p.expires)}`:""}${dueOf(p)>0?` · <span class="red mv">${rm(dueOf(p))} to pay</span>`:""}`:has?"No sessions left in package":"No package yet";
   const tags=[c.level,c.hcp?"HCP "+c.hcp:"",c.junior?"Junior":"",c.senior?"Senior":""].filter(Boolean).map(esc).join(" · ");
   return `<div class="card st" data-student="${esc(c.id)}"><div class="lft${p?"":" z"}"><b>${p?leftAll(c.id):has?0:"–"}</b><i>left</i></div><div><div class="l1"><button type="button" class="who" data-student="${esc(c.id)}">${esc(c.name)}</button>${ow?`<span class="red mv" style="white-space:nowrap">${rm(ow)} owed</span>`:""}</div><div class="meta">${pk}</div><div class="meta">${next?`Next ${DAYS[parse(next.date).getDay()]} ${dot(next.date)}${next.time?" "+fmtTime(next.time):""}`:last?`Last lesson ${dot(last)}`:"No lessons yet"}${tags?" · "+tags:""}</div></div></div>`;
@@ -801,7 +869,7 @@ function openStudentPage(c){if(!c)return;if(sOpen!==c.id){sTab="Overview";allLs=
 let allLs=false;
 function renderStudentPage(){
   const c=stu(sOpen);if(!c){close("sSheet");return}
-  const id=esc(c.id),ls=lessonsOf(c.id).slice().sort(byDate).reverse(),ps=studentPacks(c.id).slice().reverse(),p=activePack(c.id),done=ls.filter(coached);
+  const id=esc(c.id),ls=lessonsOf(c.id).slice().sort(byDate).reverse(),ps=studentPacks(c.id).slice().reverse(),p=curPack(c.id),done=ls.filter(l=>coached(l)&&!l.void);
   $("sTitle").textContent=c.name;
   $("sTags").textContent=[c.level,c.hcp?"HCP "+c.hcp:"",c.junior?"Junior":"",c.senior?"Senior":"",c.inactive?"Not active":"",c.phone,startOf(c.id)?"since "+dot(startOf(c.id)):""].filter(Boolean).join(" · ");
   $("sActs").innerHTML=`<button type="button" class="b p" data-sa="lesson">+ Lesson</button><button type="button" class="b" data-sa="pack">+ Package</button><button type="button" class="b w" data-sa="wa">WhatsApp</button><button type="button" class="b" data-sa="edit">Edit</button>`;
@@ -809,9 +877,10 @@ function renderStudentPage(){
   const packCard=p=>`<div class="pk" data-pack="${esc(p.id)}"><div class="l1" style="display:flex;justify-content:space-between;gap:8px"><button type="button" class="who" data-pack="${esc(p.id)}">${esc(p.name)}</button><b class="mv" style="white-space:nowrap">${rm(p.price)}</b></div><div class="meta">Bought ${dot(p.date)} · ${packLine(p)}${p.expires?` · use by ${dot(p.expires)}${expired(p)?" (ended)":""}`:""} · ${p.void?"VOID":dueOf(p)>0?`<span class="red mv">${rm(dueOf(p))} to pay</span>`:"paid"}</div>${dotsHtml(p)}</div>`;
   let h="";
   if(sTab==="Overview"){
-    const ow=owedOf(c.id),nx=ls.filter(l=>l.status==="booked"&&l.date>=today()).reverse(),ln=done.find(l=>l.notes||l.homework),paid=allPays().filter(x=>x.ref.studentId===c.id).reduce((a,x)=>a+x.amt,0);
+    const ow=owedOf(c.id),cr=creditsOf(c.id),nx=ls.filter(l=>l.status==="booked"&&!l.void&&l.date>=today()).reverse(),ln=done.find(l=>l.notes||l.homework),paid=allPays().filter(x=>x.ref.studentId===c.id).reduce((a,x)=>a+x.amt,0);
     h=`<div class="facts"><div><b>${done.length}</b>Lessons coached</div><div><b>${p?leftAll(c.id):0}</b>Sessions left</div><div><b class="mv">${rm(paid)}</b>Paid in total</div><div><b class="mv ${ow?"red":""}">${rm(ow)}</b>Owed now</div></div>
     ${ow?`<div class="bs"><button type="button" class="b w" data-msg="pay" data-sid="${id}">Send payment reminder</button></div>`:""}
+    ${cr.map(l=>`<div class="li" data-lesson="${esc(l.id)}"><span><b class="mv">${rm(l.fee)}</b> credit from the cancelled lesson on ${dot(l.date)}</span><span class="meta">›</span></div>`).join("")}
     ${c.goals?`<h3>Goal</h3><div class="note">${esc(c.goals)}</div>`:""}
     ${p?`<h3>Current package</h3>${packCard(p)}`:""}
     <h3>Next lessons</h3>${nx.slice(0,4).map(lessonLi).join("")||'<p class="meta">Nothing booked.</p>'}
@@ -852,10 +921,10 @@ function projected(k,m){
 }
 function headMoney(m){
   const goal=+S.biz.goal||0;
-  return `<div class="big"><div><small>Usable this month</small><span class="num mv" id="hIn">${rm(m.usable)}</span><small id="hSplit" style="margin-top:6px" class="mv">${!m.coachedPaid?"Paid lessons coached this month":m.share<100?`${m.share}% of ${rm(m.coachedPaid)} coached &amp; paid`:`${rm(m.uSingle)} single lessons + ${rm(m.uPack)} from packages`}</small></div>
+  return `<div class="big"><div><small>Usable ${curKey()===today().slice(0,7)?"this month":"in "+MONTHS[ym[1]]}</small><span class="num mv" id="hIn">${rm(m.usable)}</span><small id="hSplit" style="margin-top:6px" class="mv">${!m.coachedPaid?"Paid lessons coached this month":m.share<100?`${m.share}% of ${rm(m.coachedPaid)} coached &amp; paid`:`${rm(m.uSingle)} single lessons + ${rm(m.uPack)} from packages`}</small></div>
     <div class="hl"><small style="opacity:.8">Prepaid, not coached</small><span class="num mv" id="hPre">${rm(m.prepaid)}</span></div></div>
     ${goal?`<div class="goal" role="img" aria-label="${Math.round(m.usable/goal*100)}% of the target"><i style="width:${Math.min(m.usable/goal*100,100).toFixed(1)}%"></i></div><p class="hsub">${m.usable>=goal?"Target reached":`<span class="mv">${rm(r2(goal-m.usable))}</span> to go`} · target <span class="mv">${rm(goal)}</span></p>`:""}
-    <div class="stats"><div><b>${m.ls.length}</b><span>Lessons coached</span></div><div><b>${m.conv.length}</b><span>Converted</span></div><div><b>${m.newS.length}</b><span>New students</span></div><div><b class="mv">${rm(totalOwed())}</b><span>Still owed</span></div></div>`;
+    <div class="stats"><div><b>${m.ls.length}</b><span>Lessons coached</span></div><div><b>${m.conv.length}</b><span>Converted</span></div><div><b>${m.newS.length}</b><span>New students</span></div><div><b class="mv">${rm(totalOwed())}</b><span>Owed today</span></div></div>`;
 }
 const MSEGS=["Overview","Owed","Invoices","Expenses","Statement"];
 function renderMoney(m){
@@ -893,20 +962,20 @@ function drawChart(){
   $("chRead").innerHTML=`<b class="mv">${rm(tot(s))}</b><span>${s.n} ${s.y}</span><span><i style="background:var(--c1)"></i><span class="mv">${rm(s.m[key[0]])}</span></span><span><i style="background:var(--c2)"></i><span class="mv">${rm(s.m[key[1]])}</span></span>`;
   $("chTbl").innerHTML=`<table><tr><th>Month</th><th>Packages</th><th>Single</th><th>Total</th></tr>${D.map(d=>`<tr><td>${d.n} ${d.y}</td>${[d.m[key[0]],d.m[key[1]],tot(d)].map(v=>`<td class="mv">${r2(v).toLocaleString("en-MY")}</td>`).join("")}</tr>`).join("")}</table>`;
 }
-function owedSince(sid){return [...S.packs.filter(p=>p.studentId===sid&&dueOf(p)>0).map(p=>p.date),...lessonsOf(sid).filter(l=>l.date<=today()&&lessonDue(l)).map(l=>l.date)].filter(Boolean).sort()[0]||""}
+function owedSince(sid){return [...S.packs.filter(p=>p.studentId===sid&&dueOf(p)>0).map(p=>p.date),...lessonsOf(sid).filter(lessonOwed).map(l=>l.date)].filter(Boolean).sort()[0]||""}
 function moneyOwed(){
   const xs=S.students.map(c=>({c,o:owedOf(c.id),f:owedSince(c.id)})).filter(x=>x.o>0).sort((a,b)=>a.f.localeCompare(b.f));
   if(!xs.length)return `<div class="empty">Nobody owes you anything.</div>`;
-  return `<section class="box"><h2>Owed today<span class="mv">${rm(totalOwed())}</span></h2>${xs.map(({c,o,f})=>{const it=[...S.packs.filter(p=>p.studentId===c.id&&dueOf(p)>0).map(p=>`${esc(p.name)} <span class="mv">${rm(dueOf(p))}</span>`),...lessonsOf(c.id).filter(l=>l.date<=today()&&lessonDue(l)).map(l=>`Lesson ${dot(l.date)} <span class="mv">${rm(l.fee)}</span>`)];
-    return `<div class="card" data-student="${esc(c.id)}"><div class="l1"><button type="button" class="who" data-student="${esc(c.id)}">${esc(c.name)}</button><b class="mv" style="white-space:nowrap">${rm(o)}</b></div><div class="meta">${it.join(" · ")}</div><div class="meta">${-daysTo(f)>0?plural(-daysTo(f),"day")+" old":"New today"}</div><div class="bs"><button type="button" class="b w" data-msg="pay" data-sid="${esc(c.id)}" data-k="ow/${esc(c.id)}">Send reminder</button></div></div>`}).join("")}</section>`;
+  return `<section class="box"><h2>Owed today<span class="mv">${rm(totalOwed())}</span></h2>${xs.map(({c,o,f})=>{const it=[...S.packs.filter(p=>p.studentId===c.id&&dueOf(p)>0).map(p=>`${esc(p.name)} <span class="mv">${rm(dueOf(p))}</span>`),...lessonsOf(c.id).filter(lessonOwed).map(l=>`Lesson ${dot(l.date)} <span class="mv">${rm(l.fee)}</span>`)];
+    return `<div class="card" data-student="${esc(c.id)}"><div class="l1"><button type="button" class="who" data-student="${esc(c.id)}">${esc(c.name)}</button><b class="mv" style="white-space:nowrap">${rm(o)}</b></div><div class="meta">${it.join(" · ")}</div><div class="meta">${-daysTo(f)>0?plural(-daysTo(f),"day")+" old":"New today"}${snoozed("ow/"+c.id)?` · off the to-do list until ${dot(S.snz["ow/"+c.id])}`:""}</div><div class="bs"><button type="button" class="b w" data-msg="pay" data-sid="${esc(c.id)}" data-k="ow/${esc(c.id)}">Send reminder</button></div></div>`}).join("")}</section>`;
 }
 /* every invoice number given out, from any of the three places they live */
 const allInvs=()=>[...(S.invs||[]).map(i=>({n:i.inv,sid:i.studentId,d:i.issued||"",t:+i.price||0,due:dueOf(invPack(i)),paid:paidOf(invPack(i)),by:i.due,v:!!invPack(i).void,at:`data-inv="${esc(i.id)}"`,what:i.name})),
   ...S.packs.filter(p=>p.inv).map(p=>({n:p.inv,sid:p.studentId,d:p.issued||p.date,t:+p.price||0,due:dueOf(p),paid:paidOf(p),by:"",v:!!p.void,at:`data-pinv="${esc(p.id)}"`,what:p.name})),
-  ...S.lessons.filter(l=>l.inv).map(l=>{const x=invInfo("Lesson",l);return {n:l.inv,sid:l.studentId,d:l.date,t:x.total,due:x.due,paid:x.paid,by:"",v:!!l.void,at:`data-linv="${esc(l.id)}"`,what:"Lesson "+dot(l.date)}})].sort((a,b)=>String(b.n).localeCompare(String(a.n),"en",{numeric:true}));
+  ...S.lessons.filter(l=>l.inv).map(l=>{const x=invInfo("Lesson",l);return {n:l.inv,sid:l.studentId,d:l.date,t:x.total,due:x.due,paid:x.paid,by:"",v:x.st,at:`data-linv="${esc(l.id)}"`,what:"Lesson "+dot(l.date)}})].sort((a,b)=>String(b.n).localeCompare(String(a.n),"en",{numeric:true}));
 function moneyInvoices(){
   const xs=allInvs();if(!xs.length)return `<div class="empty">No invoices yet.<br>Make one from a lesson, a package, or <b>+ Package</b> on a student's page.</div>`;
-  return `<section class="box"><h2>Invoices<span>${xs.length}</span></h2>${xs.map(i=>{const late=!i.v&&i.due>0&&i.by&&i.by<today(),st=i.v?["Void",""]:i.due<=0?["Paid","Paid"]:late?["Overdue","Unpaid"]:i.paid>0?["Part paid","Trial"]:["Unpaid","Unpaid"];
+  return `<section class="box"><h2>Invoices<span>${xs.length}</span></h2>${xs.map(i=>{const late=!i.v&&i.due>0&&i.by&&i.by<today(),st=i.v?[i.v===true?"Void":i.v,""]:i.due<=0?["Paid","Paid"]:late?["Overdue","Unpaid"]:i.paid>0?["Part paid","Trial"]:["Unpaid","Unpaid"];
     return `<div class="card" ${i.at}><div class="l1"><button type="button" class="who" ${i.at}>${esc(sName(i.sid))}</button><b class="mv" style="white-space:nowrap">${rm(i.t)}</b></div><div class="l1"><span class="meta">${esc(i.n)} · ${esc(i.what)}${i.by&&i.due>0?` · due ${dot(i.by)}`:""}</span><span class="pill ${st[1]}">${st[0]}</span></div></div>`}).join("")}</section>`;
 }
 const EXCATS=["Range fee","Balls & gear","Travel","Food","Marketing","Phone & software","Training","Other"];
@@ -951,7 +1020,14 @@ function renderPrices(){
 }
 
 /* ---- storage ---- */
-function save(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Phone storage full — save a backup")}render();schedSync()}
+/* writes the records to this device; when it is full they go to a spare place, and the coach is told until it works again */
+let saveBad=false,lastAt=0;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){saveBad=true;fullBar();const x={id:"unsaved",at:S.savedAt,tag:"held here because storage is full",n:[S.students.length,S.lessons.length],json:JSON.stringify(S)};cpDo("readwrite",s=>s.put(x)).catch(()=>{});return false}
+  lastAt=S.savedAt;try{localStorage.setItem(KEY+"At",lastAt)}catch(e){}
+  if(saveBad){saveBad=false;fullBar();cpDo("readwrite",s=>s.delete("unsaved")).catch(()=>{})}return true}
+const fullBar=()=>$("fullBar").classList.toggle("hide",!saveBad);
+/* quiet = keep it without drawing the screen again (while typing) */
+function save(quiet){S.savedAt=Math.max(Date.now(),(S.savedAt||0)+1);const ok=persist();if(!quiet)render();schedSync();return ok}
 function adopt(v){S={...S,...v,biz:{...DEF_BIZ,...(v.biz||{})},slip:{...DEF_SLIP,...(v.slip||{})},ded:v.ded||{},seq:v.seq||{},invs:v.invs||[],exps:v.exps||[],prog:v.prog||[],msg:{lang:"en",en:{},ms:{},...(v.msg||{})},snz:v.snz||{}};
   /* older saves: one "paid on" date per package becomes a payment */
   S.packs.forEach(p=>{if(!p.pays){p.pays=p.paidOn?[{id:nid(),date:p.paidOn,amt:+p.price||0,method:"",no:nextRcp(p.paidOn)}]:[];delete p.paidOn}});
@@ -959,7 +1035,12 @@ function adopt(v){S={...S,...v,biz:{...DEF_BIZ,...(v.biz||{})},slip:{...DEF_SLIP
   S.packs.forEach(p=>{const a=(p.adj||[]).filter(x=>/^Longer lessons in Outsource/.test(x.reason||""));if(!a.length)return;
     p.adj=p.adj.filter(x=>!a.includes(x));S.lessons.forEach(l=>{if(l.packId===p.id&&String(l.id).startsWith("os_")&&!l.units&&(+l.mins||60)>60)l.units=Math.round((+l.mins)/30)/2});MIGRATED=true});}
 let MIGRATED=false;
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)adopt(v)}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)adopt(v);lastAt=S.savedAt}catch(e){}}
+/* the portal is open twice (app and browser tab): take over what the other one saved, before anything is changed here */
+function reload2(){if(SY.busy){setTimeout(reload2,300);return}if(saveBad)return;S=blank();load();syLoad();render();syShow()}
+addEventListener("storage",e=>{if(e.key===KEY||e.key===META_KEY||e.key===SES_KEY){clearTimeout(reload2.h);reload2.h=setTimeout(reload2,60)}});
+const checkOther=()=>{if(!document.hidden&&(+localStorage.getItem(KEY+"At")||0)>lastAt)reload2()};
+document.addEventListener("visibilitychange",checkOther);addEventListener("focus",checkOther);
 const upsert=(arr,o)=>{const i=arr.findIndex(x=>x.id===o.id);if(i>=0)arr[i]=o;else arr.push(o)};
 
 /* ---- sheets ---- */
@@ -969,10 +1050,12 @@ const stack=[],dirty=new Set(),lastFocus={};let navWait=false;
 const open=id=>{const s=$(id);dirty.delete(id);if(!stack.includes(id)){lastFocus[id]=document.activeElement;stack.push(id)}s.classList.add("open");shade();
   if(!s.contains(document.activeElement)){const h=s.querySelector("h2");if(h){h.tabIndex=-1;h.style.outline="none";h.focus({preventScroll:true})}}
   const p=s.querySelector(".panel");if(p&&id!=="sSheet")p.scrollTop=0;navSync()}
-const close=id=>{const i=stack.indexOf(id);if(i>=0)stack.splice(i,1);dirty.delete(id);$(id).classList.remove("open");shade();const f=lastFocus[id];if(f&&f.isConnected)f.focus({preventScroll:true});navSync()}
+const close=id=>{const i=stack.indexOf(id);if(i>=0)stack.splice(i,1);dirty.delete(id);if(id==="pSheet")dirty.delete("pMore");$(id).classList.remove("open");shade();if(closers[id])closers[id]();const f=lastFocus[id];if(f&&f.isConnected)f.focus({preventScroll:true});navSync()}
 /* everything under the top sheet is out of reach for taps, keyboard and screen readers */
 function shade(){const top=stack[stack.length-1];for(const e of [$("wrap"),$("nav"),$("fab")])e.inert=!!top;document.querySelectorAll(".sheet").forEach(s=>{s.inert=s.id!==top;s.style.zIndex=9+Math.max(stack.indexOf(s.id),0)});document.body.style.overflow=top?"hidden":""}
-const mayLeave=id=>!dirty.has(id)||confirm("Leave without saving? What you typed will be lost.");
+/* what has to be kept or cleaned up when a sheet closes, whichever way it closes */
+const closers={wSheet(){flushFin();render()},lSheet(){clearTimeout(keepDraft.h);keepDraft.h=0;try{localStorage.removeItem(DRAFT)}catch(e){}}};
+const mayLeave=id=>!(dirty.has(id)||(id==="pSheet"&&dirty.has("pMore")))||confirm("Leave without saving? What you typed will be lost.");
 const leave=id=>{if(mayLeave(id))close(id)};
 const depth=()=>stack.length+(tab==="Today"?0:1);
 function navSync(){if(navWait)return;const cur=(history.state&&history.state.d)||0,want=depth();
@@ -986,7 +1069,7 @@ function goTab(t){tab=t;render();scrollTo(0,0);navSync()}
 function goSet(id){while(stack.length)close0(stack[stack.length-1]);goTab("Settings");const b=$(id);b.open=true;setTimeout(()=>b.scrollIntoView({behavior:"smooth",block:"start"}),60)}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>leave(b.dataset.close));
 document.querySelectorAll(".sheet").forEach(s=>{s.addEventListener("click",e=>{if(e.target===s)leave(s.id)});
-  s.addEventListener("input",e=>{if(["lSheet","cSheet","pSheet","iSheet","eSheet","gSheet"].includes(s.id)&&!e.target.closest("#pMore"))dirty.add(s.id)})});
+  s.addEventListener("input",e=>{if(["lSheet","cSheet","pSheet","iSheet","eSheet","gSheet","ySheet"].includes(s.id))dirty.add(e.target.closest("#pMore")?"pMore":s.id)})});
 document.addEventListener("keydown",e=>{const top=stack[stack.length-1];
   if(e.key==="Escape"&&top){leave(top);return}
   if(top||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName))return;
@@ -1061,48 +1144,66 @@ const sharePdf=(html,name)=>printDoc(html,name,true);
 const singles=()=>S.cat.filter(it=>+it.size===1);
 function fillPick(sel){
   const sorted=S.students.filter(c=>!c.inactive||c.id===sel).sort((a,b)=>a.name.localeCompare(b.name));
-  $("lPick").innerHTML=`<option value="" disabled>Choose…</option>`+sorted.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")+`<option value="__new">+ New student</option>`;
+  /* long list: the ones coached lately come first */
+  const op=c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`,lately=sorted.length>12?[...new Set(S.lessons.slice().sort(byDate).filter(l=>live(l)&&daysTo(l.date)>-45).reverse().map(l=>l.studentId))].map(id=>sorted.find(c=>c.id===id)).filter(Boolean).slice(0,10):[];
+  $("lPick").innerHTML=`<option value="" disabled>Choose…</option>`+(lately.length?`<optgroup label="Lately">${lately.map(op).join("")}</optgroup><optgroup label="Everyone">${sorted.map(op).join("")}</optgroup>`:sorted.map(op).join(""))+`<option value="__new">+ New student</option>`;
   $("lPick").value=sel||(S.students.length?"":"__new");$("lNew").value="";$("lNewPh").value="";syncNew();
 }
 const syncNew=()=>$("lNewWrap").classList.toggle("hide",$("lPick").value!=="__new");
 const curStudent=()=>$("lPick").value&&$("lPick").value!=="__new"?stu($("lPick").value):null;
 function fillPay(keep){
   const c=curStudent(),cur=ed.l&&S.lessons.find(x=>x.id===ed.l);const opts=[];
-  if(c)studentPacks(c.id).forEach(p=>{const mine=cur&&cur.packId===p.id&&counts(cur);if((left(p)>0&&!expired(p)&&!p.void)||(cur&&cur.packId===p.id))opts.push(`<option value="${esc(p.id)}">Package: ${esc(p.name)} — ${left(p)+(mine?unitsOf(cur):0)} of ${sizeOf(p)} left${expired(p)?" (ended)":""}</option>`)});
+  if(c)studentPacks(c.id).forEach(p=>{const mine=cur&&cur.packId===p.id&&counts(cur);if((left(p)>0&&!expired(p)&&!p.void)||(cur&&cur.packId===p.id))opts.push(`<option value="${esc(p.id)}">Package: ${esc(p.name)} — ${left(p)+(mine?unitsOf(cur):0)} of ${sizeOf(p)} free${expired(p)?" (ended)":""}</option>`)});
   opts.push(`<option value="">Pay for this lesson</option>`);
   $("lPay").innerHTML=opts.join("");
   if(keep!==undefined)$("lPay").value=keep;else{const a=c&&activePack(c.id);$("lPay").value=a?a.id:""}
   syncPay();
 }
-function syncPay(){document.querySelectorAll(".perl").forEach(e=>e.classList.toggle("hide",!!$("lPay").value));document.querySelectorAll(".pkl").forEach(e=>e.classList.toggle("hide",!$("lPay").value))}
+function syncPay(){document.querySelectorAll(".perl").forEach(e=>e.classList.toggle("hide",!!$("lPay").value));document.querySelectorAll(".pkl").forEach(e=>e.classList.toggle("hide",!$("lPay").value));
+  /* a new booking is not paid yet: payment is taken later, with one tap */
+  if(noPayYet())document.querySelectorAll(".payd").forEach(e=>e.classList.add("hide"));moreText()}
+const noPayYet=()=>!ed.l&&$("lStatus").value==="booked";
+/* folded extras still show what they are set to */
+const moreText=()=>{const pk=!!$("lPay").value;$("lMoreT").textContent=["More: "+(+$("lMins").value||60)+" min",$("lVenue").value.trim(),!pk&&$("lTrial").checked?"trial":"",pk&&+$("lUnits").value>1?$("lUnits").value+" sessions":""].filter(Boolean).join(" · ")};
+/* the form as typed so far, in case the phone closes the app while you are in WhatsApp */
+const DRAFT="miyPortalDraft",LF=["lPick","lNew","lNewPh","lDate","lTime","lStatus","lPay","lItem","lFee","lPaidOn","lMethod","lUnits","lMins","lVenue","lRep2","lNotes","lHome","lLink"];
+function writeDraft(){clearTimeout(keepDraft.h);keepDraft.h=0;if(!dirty.has("lSheet"))return;try{localStorage.setItem(DRAFT,JSON.stringify({id:ed.l,at:Date.now(),pick:stPick,trial:$("lTrial").checked,v:LF.map(i=>$(i).value)}))}catch(e){}}
+function keepDraft(){clearTimeout(keepDraft.h);keepDraft.h=setTimeout(writeDraft,400)}
+function takeDraft(){let d;try{d=JSON.parse(localStorage.getItem(DRAFT)||"null");localStorage.removeItem(DRAFT)}catch(e){}if(!d||Date.now()-d.at>2*864e5)return false;const l=d.id&&S.lessons.find(x=>x.id===d.id);if(d.id&&!l)return false;
+  const v=Object.fromEntries(LF.map((k,i)=>[k,d.v[i]]));openLesson(l||null);$("lPick").value=v.lPick;syncNew();fillPay(v.lPay);for(const k of LF)$(k).value=v[k];if($("lPay").selectedIndex<0)$("lPay").value="";$("lTrial").checked=d.trial;stPick=d.pick;syncPay();syncLesson();dirty.add("lSheet");keepDraft();toast("The lesson you were typing is back");return true}
+let stPick=false,lAfter=null;
 function fillItems(sel){
   const xs=singles();$("lItem").innerHTML=xs.map(it=>`<option value="${esc(it.id)}">${esc(it.name)} — ${rm(it.price)}${itemOn(it)?"":" (off)"}</option>`).join("")+`<option value="">Other</option>`;
   $("lItem").value=sel??(xs.find(itemOn)||{}).id??"";
 }
 function openLesson(l,preset,like){
   const same=()=>S.lessons.find(x=>x.id===ed.l)||l;   /* sync may have replaced the record while this is open */
-  ed.l=l?l.id:null;$("lTitle").textContent=l?"Edit lesson":"New lesson";$("lDel").classList.toggle("hide",!l);
+  ed.l=l?l.id:null;ed.lSnap=l?canon(l):"";stPick=false;lAfter=null;$("lMore").open=false;$("lSt").classList.toggle("hide",!!l);$("lStRow").classList.toggle("hide",!l);$("lTitle").textContent=l?l.void?"Edit lesson (void)":"Edit lesson":"New lesson";$("lDel").classList.toggle("hide",!l);
   const defD=like?addDays(like.date,7):tab==="Lessons"&&lSeg==="Calendar"?calSel:tab==="Lessons"&&curKey()!==today().slice(0,7)?`${curKey()}-01`:today();
-  const v=l||{date:defD,time:like&&like.time||"",studentId:preset||"",packId:"",fee:"",paidOn:"",method:"Bank transfer",trial:false,status:defD>today()?"booked":"done",mins:like&&like.mins||60,venue:like&&like.venue||"",notes:"",homework:""};
+  const v=l||{date:defD,time:like&&like.time||"",studentId:preset||"",packId:"",fee:"",paidOn:"",method:"",trial:false,status:defD<today()?"done":"booked",units:like&&like.units||1,itemId:like&&!like.trial&&!like.packId&&like.itemId||undefined,mins:like&&like.mins||60,venue:like&&like.venue||"",notes:"",homework:""};
   $("lDate").value=v.date;$("lTime").value=v.time||"";fillPick(v.studentId);
   const c=stu(v.studentId),prev=!l&&c&&S.lessons.filter(x=>x.studentId===c.id).sort(byDate).pop();
-  fillItems(l?v.itemId:(c&&c.junior?"junior1":undefined));
-  $("lFee").value=l?(v.fee??""):"";$("lPaidOn").value=v.paidOn||"";$("lMethod").value=v.method||"Bank transfer";$("lTrial").checked=!!v.trial;$("lStatus").value=v.status||"done";$("lMins").value=v.mins||60;$("lUnits").value=v.units||1;
+  fillItems(l?v.itemId:v.itemId&&singles().some(x=>x.id===v.itemId)?v.itemId:(c&&c.junior?"junior1":undefined));
+  $("lFee").value=l?(v.fee??""):"";$("lPaidOn").value=v.paidOn||"";$("lMethod").value=v.method||"";$("lTrial").checked=!!v.trial;$("lStatus").value=v.status||"done";$("lMins").value=v.mins||60;$("lUnits").value=v.units||1;
   $("lVenue").value=v.venue||(prev&&prev.venue)||"";$("lNotes").value=v.notes||"";$("lHome").value=v.homework||"";$("lLink").value=v.link||"";$("lRep2").value="1";$("lRepWrap").classList.toggle("hide",!!l);
-  fillPay(l?(v.packId||""):undefined);if(!l)itemFee();
-  const ex=[];
+  fillPay(l?(v.packId||""):undefined);if(!l)itemFee();for(const i of ["lPay","lPaidOn"])$(i).disabled=!!(l&&l.void);
+  const ex=[],first=f=>{if(!dirty.has("lSheet")){f(same());return}lAfter=f;$("lForm").requestSubmit()};   /* save what was typed, then do it */
+  if(l&&l.void)ex.push(`<button type="button" class="btn alt sm" id="lUnvoid">Un-void: count it again</button>`);
   if(l&&!l.packId&&l.paidOn&&+l.fee)ex.push(`<button type="button" class="btn alt sm" id="lRcp">Receipt ${esc(l.rcp||"")}</button>`);
   if(l&&!l.packId&&!l.paidOn&&!l.void)ex.push(`<button type="button" class="btn alt sm" id="lVoid">Void lesson</button>`);
+  if(l&&lessonDue(l))ex.push(`<button type="button" class="btn sm" id="lTake">Take ${rm(l.fee)}</button>`);
   if(l&&counts(l)&&!l.void&&(l.packId||+l.fee))ex.push(`<button type="button" class="btn alt sm" id="lInv">Invoice</button>`);
   if(l&&(l.notes||l.homework))ex.push(`<button type="button" class="btn wa sm" id="lRep">Send report</button>`);
   if(l&&l.status!=="booked")ex.push(`<button type="button" class="btn alt sm" id="lNext">Book next week</button>`);
   if(l&&l.status==="booked")ex.push(`<button type="button" class="btn alt sm" id="lCal">Add to Google Calendar</button><button type="button" class="btn wa sm" id="lRem">Send reminder</button>`);
   $("lExtra").innerHTML=ex.join("");
   if($("lRcp"))$("lRcp").onclick=()=>showReceipt(allPays().find(x=>x.ref===l));
+  if($("lTake"))$("lTake").onclick=()=>first(o=>{if(stack.includes("lSheet"))close("lSheet");openPay("lesson",o)});
   if($("lInv"))$("lInv").onclick=()=>showInvoice("Lesson",same());
-  if($("lNext"))$("lNext").onclick=()=>{if(!mayLeave("lSheet"))return;const o=same();close("lSheet");openLesson(null,o.studentId,o)};
+  if($("lNext"))$("lNext").onclick=()=>first(o=>{if(stack.includes("lSheet"))close("lSheet");openLesson(null,o.studentId,o)});
+  if($("lUnvoid"))$("lUnvoid").onclick=()=>{delete same().void;close("lSheet");save();toast("The lesson counts again")};
   if($("lVoid"))$("lVoid").onclick=()=>{if(!confirm("Void this lesson? It will not count as owed. The record is kept."))return;same().void=true;close("lSheet");save();toast("Lesson voided")};
-  if($("lRep"))$("lRep").onclick=()=>sendMsg("report",stu(l.studentId),{lesson:same()});
+  if($("lRep"))$("lRep").onclick=()=>first(sendReport);
   if($("lCal"))$("lCal").onclick=()=>{const st=(l.date+"T"+(l.time||"09:00")).replace(/[-:]/g,"")+"00";const e=new Date(parse(l.date));const[h,mi]=(l.time||"09:00").split(":").map(Number);e.setHours(h,mi+(+l.mins||60));const en=`${iso(e).replace(/-/g,"")}T${pad(e.getHours())}${pad(e.getMinutes())}00`;
     window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Golf lesson — "+sName(l.studentId))}&dates=${st}/${en}&ctz=Asia/Kuala_Lumpur&location=${encodeURIComponent(l.venue||"")}`,"_blank")};
   if($("lRem"))$("lRem").onclick=()=>{const x=same();sendMsg("remind",stu(x.studentId),{lesson:x});x.rem=today();save()};
@@ -1110,8 +1211,14 @@ function openLesson(l,preset,like){
 }
 function itemFee(){const it=S.cat.find(x=>x.id===$("lItem").value);if(it)$("lFee").value=it.price}
 /* a new lesson later today is a booking, one that has already started was attended */
-const guessSt=()=>{if(ed.l)return;const d=$("lDate").value,t=$("lTime").value;$("lStatus").value=d>today()||(d===today()&&t>nowT())?"booked":"done"};
+const guessSt=()=>{if(ed.l)return;const d=$("lDate").value,t=$("lTime").value;if(d>today())$("lStatus").value="booked";else if(!stPick)$("lStatus").value=d<today()||(t&&t<=nowT())?"done":"booked"};
 $("lDate").addEventListener("change",guessSt);$("lTime").addEventListener("change",guessSt);
+$("lSt").addEventListener("click",e=>{const b=e.target.closest("[data-lst]");if(!b)return;if(b.dataset.lst==="done"&&$("lDate").value>today()){toast("That day has not come yet");return}stPick=true;$("lStatus").value=b.dataset.lst;syncLesson();if(dirty.has("lSheet"))keepDraft()});
+for(const ev of ["input","change"])$("lForm").addEventListener(ev,()=>{moreText();keepDraft()});
+/* a name typed as new that is already in the list: use that student, with their package */
+function knownName(){if($("lPick").value!=="__new")return null;const n=$("lNew").value.trim().toLowerCase().replace(/\s+/g," "),c=n&&S.students.find(x=>x.name.trim().toLowerCase().replace(/\s+/g," ")===n);if(!c)return null;
+  if(![...$("lPick").options].some(o=>o.value===c.id))fillPick(c.id);$("lPick").value=c.id;$("lTrial").checked=false;$("lPick").dispatchEvent(new Event("change",{bubbles:true}));toast(`${c.name} is already in your list, so I picked them`);return c}
+$("lNew").addEventListener("change",knownName);
 $("lPick").addEventListener("change",()=>{syncNew();fillPay();const c=curStudent();
   if(c&&!ed.l){if(c.junior)fillItems("junior1");itemFee();const prev=S.lessons.filter(x=>x.studentId===c.id).sort(byDate).pop();if(prev&&!$("lVenue").value)$("lVenue").value=prev.venue||""}
   if(!c&&!ed.l)$("lTrial").checked=true;
@@ -1119,27 +1226,36 @@ $("lPick").addEventListener("change",()=>{syncNew();fillPay();const c=curStudent
 $("lPay").addEventListener("change",syncPay);
 $("lItem").addEventListener("change",itemFee);
 $("lForm").addEventListener("submit",e=>{e.preventDefault();
-  let c=curStudent();
+  const after=lAfter;lAfter=null;let c=curStudent();
   if($("lPick").value==="__new"){const name=$("lNew").value.trim();if(!name){toast("Type the new student's name");$("lNew").focus();return}
-    c=S.students.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());if(!c){c={id:nid(),name,phone:$("lNewPh").value.trim(),since:$("lDate").value,notes:""};S.students.push(c)}}
+    if(knownName())return;c={id:nid(),name,phone:$("lNewPh").value.trim(),since:$("lDate").value,notes:""}}
   if(!c){toast("Choose a student first");return}
-  const packId=$("lPay").value||"",it=S.cat.find(x=>x.id===$("lItem").value),status=$("lStatus").value;
+  const packId=$("lPay").value||"",isNew=!stu(c.id),it=S.cat.find(x=>x.id===$("lItem").value),status=$("lStatus").value;
   const was=ed.l&&S.lessons.find(x=>x.id===ed.l);
   if(packId&&status!=="cancelled"){const p=S.packs.find(x=>x.id===packId);const need=Math.max(+$("lUnits").value||1,0.5)*(ed.l?1:+$("lRep2").value||1),had=was&&was.packId===packId&&counts(was)?unitsOf(was):0;if(p&&left(p)+had<need){toast(`Only ${left(p)+had} session${left(p)+had===1?"":"s"} left in that package`);return}}
-  const paidOn=packId?"":$("lPaidOn").value,fee=packId?0:r2($("lFee").value);
+  const paidOn=packId||noPayYet()?"":$("lPaidOn").value,fee=packId?0:r2($("lFee").value);
+  if(paidOn&&fee&&!$("lMethod").value){toast("Choose how they paid");$("lMethod").focus();return}
   const kept=was&&!packId&&!was.packId&&(was.itemId||"")===(it?it.id:"");   /* same lesson type: keep the name it was sold under */
   /* start from the saved record: void mark, invoice number and reminder stay when a lesson is edited */
   const l={...(was||{}),id:ed.l||nid(),studentId:c.id,date:$("lDate").value,time:$("lTime").value,mins:+$("lMins").value||60,units:packId?Math.max(+$("lUnits").value||1,0.5):1,status,packId,
     itemId:packId?"":(it?it.id:""),itemName:packId?"":kept&&was.itemName?was.itemName:(it?it.name:"Lesson"),
     fee,paidOn,method:paidOn?$("lMethod").value:"",rcp:paidOn&&fee?(was&&was.rcp)||nextRcp(paidOn):(was&&was.rcp)||"",trial:packId?false:$("lTrial").checked,
-    venue:$("lVenue").value.trim(),notes:$("lNotes").value.trim(),homework:$("lHome").value.trim(),link:/^https?:\/\//i.test($("lLink").value.trim())?$("lLink").value.trim():""};
+    venue:$("lVenue").value.trim(),notes:$("lNotes").value.trim(),homework:$("lHome").value.trim(),link:fixLink($("lLink").value)};
   if(was&&(was.date!==l.date||was.time!==l.time))delete l.rem;   /* moved: remind again */
-  upsert(S.lessons,l);const reps=ed.l?1:+$("lRep2").value||1;
-  for(let i=1;i<reps;i++){const d=addDays(l.date,7*i);S.lessons.push({...l,id:nid(),date:d,status:status==="cancelled"?status:d>today()?"booked":status,paidOn:"",method:"",rcp:"",notes:"",homework:"",link:""})}
-  close("lSheet");
-  const p=packOf(l);save();toast(reps>1?`${reps} lessons saved, one a week`:p?`Saved — ${packLine(p)}`:status==="booked"?"Lesson booked":"Lesson saved");
-});
-$("lDel").onclick=()=>{const l=S.lessons.find(x=>x.id===ed.l);if(!confirm("Delete this lesson?"))return;S.lessons=S.lessons.filter(x=>x.id!==ed.l);close("lSheet");save();toast("Lesson deleted",["Undo",()=>{upsert(S.lessons,l);save()}])};
+  if(!paidOn||status!=="cancelled")delete l.keepPay;
+  const done=extra=>{if(isNew)S.students.push(c);
+    /* only what was changed in this form goes in: another phone may have marked it paid meanwhile */
+    const out=was&&ed.lSnap&&canon(was)!==ed.lSnap?merge3("lessons",JSON.parse(ed.lSnap),l,was,true):l;
+    upsert(S.lessons,out);const reps=ed.l?1:+$("lRep2").value||1;
+    for(let i=1;i<reps;i++){const d=addDays(l.date,7*i);S.lessons.push({...l,id:nid(),date:d,status:status==="cancelled"?status:d>today()?"booked":status,paidOn:"",method:"",rcp:"",notes:"",homework:"",link:""})}
+    close("lSheet");const p=packOf(out);save();toast(extra||(reps>1?`${reps} lessons saved, one a week`:p?`${status==="booked"?"Booked":"Saved"}. ${packLine(p)}`:status==="booked"?"Lesson booked":"Lesson saved"));if(after)after(out)};
+  /* money that was received never disappears without a question */
+  const got=was&&!was.packId&&was.paidOn&&+was.fee?+was.fee:0,no=()=>{l.paidOn="";l.method="";delete l.keepPay};
+  if(status==="cancelled"&&paidOn&&fee&&!(was&&was.keepPay)){ask("What about the money?",`${rm(fee)} was received for this lesson${l.rcp?` (${l.rcp})`:""}.`,[["Keep it as credit for another lesson",()=>{l.keepPay=true;done("Cancelled. "+rm(fee)+" kept as credit")}],["I gave it back, or it was never paid",()=>{no();done("Cancelled. The payment is taken out")}]]);return}
+  if(packId&&got){const p=S.packs.find(x=>x.id===packId),pay={id:nid(),date:was.paidOn,amt:got,method:was.method||"",no:was.rcp||""};
+    ask("What about the money?",`${rm(got)} was received for this lesson, and now it comes off a package.`,[...(p&&dueOf(p)>=got?[["Count it as a payment for the package",()=>{l.rcp="";(p.pays=p.pays||[]).push(pay);done("Moved to the package")}]]:[]),["I gave it back, or it was never paid",()=>{done("The payment is taken out")}]]);return}
+  done()});
+$("lDel").onclick=()=>{const l=S.lessons.find(x=>x.id===ed.l);const paid=l&&!l.packId&&l.paidOn&&+l.fee?+l.fee:0;if(!confirm(paid?`Delete this lesson? ${rm(paid)} was received for it${l.rcp?` (${l.rcp})`:""}, and that is taken out of your money received too.`:"Delete this lesson?"))return;S.lessons=S.lessons.filter(x=>x.id!==ed.l);close("lSheet");save();toast("Lesson deleted",["Undo",()=>{upsert(S.lessons,l);save()}])};
 
 /* student sheet */
 function openStudent(c){
@@ -1158,6 +1274,7 @@ $("cDel").onclick=()=>{const id=ed.c;if(S.lessons.some(l=>l.studentId===id)||S.p
 
 /* package sale */
 const METHODS=["Bank transfer","Cash","DuitNow / QR","E-wallet","Card","Other"];
+let payTyped=false;
 function openPack(p,sid,senOverride){
   ed.p=p?p.id:null;ed.pStudent=p?p.studentId:sid;const c=stu(ed.pStudent);
   $("pTitle").textContent=p?"Package":"Sell package";$("pFor").textContent=c?c.name:"";$("pDel").classList.toggle("hide",!p);$("pFirstPay").classList.toggle("hide",!!p);
@@ -1166,16 +1283,17 @@ function openPack(p,sid,senOverride){
   if(p){$("pItem").value=p.itemId||"";$("pSize").value=p.size;$("pDisc").value=p.disc||"";$("pPrice").value=p.price;$("pDate").value=p.date;$("pExp").value=p.expires||"";$("pNotes").value=p.notes||""}
   else{const pick=xs.find(it=>c&&c.junior?/junior/i.test(it.name):!/junior/i.test(it.name))||xs[0];$("pItem").value=pick?pick.id:"";$("pDate").value=today();$("pNotes").value="";$("pDisc").value=(senOverride??(c&&c.senior))?(S.biz.senior||""):"";applyItem();$("pPayDate").value=today();$("pPayAmt").value=$("pPrice").value}
   if(!p)$("pDue").value="";$("pMakeInv").classList.toggle("hide",!!p);$("pDue").closest(".g").classList.toggle("hide",!!p);
+  ed.pSnap=p?canon(p):"";payTyped=false;$("pPayMethod").value="";$("pEdit").open=!p;$("pEditT").classList.toggle("hide",!p);dirty.delete("pMore");
   hint();renderPackMore();open("pSheet");
 }
 function renderPackMore(){
   const p=ed.p&&S.packs.find(x=>x.id===ed.p);if(!p){$("pMore").innerHTML="";return}
   const ls=packLessons(p.id);
-  $("pMore").innerHTML=`<h3>Payments · ${dueOf(p)>0?`<span class="red">${rm(dueOf(p))} still to pay</span>`:"fully paid"}</h3>
+  dirty.delete("pMore");
+  $("pMore").innerHTML=`<h3 style="margin-top:4px">Payments · ${dueOf(p)>0?`<span class="red">${rm(dueOf(p))} still to pay</span>`:"fully paid"}</h3>
    ${(p.pays||[]).map(x=>`<div class="li" data-rcp="${esc(x.id)}"><span>${dot(x.date)} · ${esc(x.no)}${x.method?` · ${esc(x.method)}`:""}</span><span><b>${rm(x.amt)}</b> ›</span></div>`).join("")||'<p class="meta">No payment yet.</p>'}
-   ${!p.void?`<button type="button" class="btn alt sm" id="pInv" style="margin:0 0 10px">Invoice</button>`:""}
-   ${p.void?'<p class="meta" style="margin:0 0 10px">This package is void. It owes nothing and is kept for your records.</p>':(p.pays||[]).length?'':'<button type="button" class="btn alt sm" id="pVoid" style="margin:0 0 10px">Void package</button>'}
-   <div class="sub"><div class="g3"><div><label for="ppAmt">Amount</label><input type="number" id="ppAmt" step="0.01" min="0" inputmode="decimal" value="${Math.max(dueOf(p),0)}"></div><div><label for="ppDate">Date</label><input type="date" id="ppDate" value="${today()}"></div><div><label for="ppMethod">Method</label><select id="ppMethod">${METHODS.map(m=>`<option>${m}</option>`).join("")}</select></div></div><button type="button" class="btn sm" id="ppAdd" style="margin-top:8px;width:100%">Add payment</button></div>
+   <div class="acts" style="margin:8px 0 10px">${p.void?"":`<button type="button" class="btn${dueOf(p)>0?"":" alt sm"}" id="pTake">${dueOf(p)>0?"Take payment":"Add a payment"}</button><button type="button" class="btn alt${dueOf(p)>0?"":" sm"}" id="pInv">Invoice</button>`}</div>
+   ${p.void?'<p class="meta" style="margin:0 0 10px">This package is void. It owes nothing and is kept for your records.</p><button type="button" class="btn alt sm" id="pUnvoid" style="margin:0 0 10px">Un-void: count it again</button>':(p.pays||[]).length?'':'<button type="button" class="btn alt sm" id="pVoid" style="margin:0 0 10px">Void package</button>'}
    <h3>Sessions · ${packLine(p)}</h3>${dotsHtml(p)}
    ${ls.map((l,i)=>`<div class="li" data-pl="${esc(l.id)}"><span>${i+1}. ${dot(l.date)}${l.status!=="done"?` · ${l.status==="booked"?"booked":"no-show"}`:""}</span><span class="meta">${esc(l.venue||"")}</span></div>`).join("")}
    ${(p.adj||[]).map(a=>`<div class="li"><span>${dot(a.date)} · ${a.n>0?"+":""}${a.n} session${Math.abs(a.n)>1?"s":""} · ${esc(a.reason)}</span><span class="meta">adjusted</span></div>`).join("")}
@@ -1183,28 +1301,42 @@ function renderPackMore(){
   const now=()=>S.packs.find(x=>x.id===p.id)||p;   /* sync may have replaced the record while this is open */
   if($("pInv"))$("pInv").onclick=()=>showInvoice("Package",now());
   if($("pVoid"))$("pVoid").onclick=()=>{if(!confirm("Void this package? It will not count as owed. The record is kept."))return;now().void=true;close("pSheet");save();toast("Package voided")};
-  $("ppAdd").onclick=()=>{const amt=r2($("ppAmt").value);if(!(amt>0)){toast("Enter an amount");return}const d=$("ppDate").value||today(),q=now();(q.pays=q.pays||[]).push({id:nid(),date:d,amt,method:$("ppMethod").value,no:nextRcp(d)});save();renderPackMore();toast("Payment added")};
-  $("adAdd").onclick=()=>{const n=Math.round(+$("adN").value);const reason=$("adR").value.trim();if(!n){toast("Enter +1, -1, …");return}if(!reason){toast("Give a reason");return}const q=now();if(left(q)+n<0){toast("Can't take off more than what's left");return}(q.adj=q.adj||[]).push({date:today(),n,reason});save();renderPackMore()};
+  if($("pTake"))$("pTake").onclick=()=>openPay("pack",now());
+  if($("pUnvoid"))$("pUnvoid").onclick=()=>{delete now().void;save();renderPackMore();toast("The package counts again")};
+  $("adAdd").onclick=()=>{if(saveAdj(true)){save();renderPackMore();toast("Sessions changed")}};
 }
+/* bonus or make-up sessions; say = also complain when nothing was typed */
+function saveAdj(say){const n=Math.round(+$("adN").value),reason=$("adR").value.trim(),q=S.packs.find(x=>x.id===ed.p);if(!n){if(say)toast("Enter +1, -1, …");return !say&&!reason}if(!reason){toast("Give a reason for the change in sessions");$("adR").focus();return false}
+  if(left(q)+n<0){toast("Can't take off more than what's left");return false}(q.adj=q.adj||[]).push({id:nid(),date:today(),n,reason});return true}
 $("pMore").addEventListener("click",e=>{const r=e.target.closest("[data-rcp]");if(r){const p=S.packs.find(x=>x.id===ed.p);showReceipt(allPays().find(x=>x.id===r.dataset.rcp&&x.ref===p))}
-  const l=e.target.closest("[data-pl]");if(l&&mayLeave("pSheet")){close("pSheet");openLesson(S.lessons.find(x=>x.id===l.dataset.pl))}});
+  const l=e.target.closest("[data-pl]");if(l&&mayLeave("pSheet")){close("pSheet");goLesson(S.lessons.find(x=>x.id===l.dataset.pl))}});
 function applyItem(){const it=S.cat.find(x=>x.id===$("pItem").value);if(!it)return;$("pSize").value=it.size;$("pExp").value=it.months?addMonths($("pDate").value||today(),+it.months):"";calcPrice()}
-function calcPrice(){const it=S.cat.find(x=>x.id===$("pItem").value);if(!it)return;const d=+$("pDisc").value||0;$("pPrice").value=r2(it.price*(100-d)/100);if(!ed.p)$("pPayAmt").value=$("pPrice").value}
+function calcPrice(){const it=S.cat.find(x=>x.id===$("pItem").value);if(!it)return;const d=+$("pDisc").value||0;$("pPrice").value=r2(it.price*(100-d)/100);if(!ed.p&&!payTyped)$("pPayAmt").value=$("pPrice").value}
 function hint(){const n=+$("pSize").value,pr=+$("pPrice").value;$("pHint").textContent=n&&pr?`${rm(r2(pr/n))} per lesson. Lessons logged for this student come off this package automatically.`:""}
 $("pItem").addEventListener("change",()=>{applyItem();hint()});
 $("pDisc").addEventListener("input",()=>{calcPrice();hint()});
 $("pDate").addEventListener("change",()=>{const it=S.cat.find(x=>x.id===$("pItem").value);if(it&&it.months)$("pExp").value=addMonths($("pDate").value,+it.months)});
 ["pSize","pPrice"].forEach(id=>$(id).addEventListener("input",hint));
-$("pPrice").addEventListener("input",()=>{if(!ed.p)$("pPayAmt").value=$("pPrice").value});
+/* a price typed by hand is the price: the discount no longer explains it */
+$("pPrice").addEventListener("input",()=>{$("pDisc").value="";if(!ed.p&&!payTyped)$("pPayAmt").value=$("pPrice").value});
+$("pPayAmt").addEventListener("input",()=>payTyped=true);
+$("pNoPay").onclick=()=>{payTyped=true;$("pPayAmt").value=0;dirty.add("pSheet");toast("Saved as not paid yet")};
+$("pForm").addEventListener("invalid",()=>{$("pEdit").open=true},true);
 $("pForm").addEventListener("submit",e=>{e.preventDefault();
   const it=S.cat.find(x=>x.id===$("pItem").value),size=Math.round(+$("pSize").value);
   const old=ed.p&&S.packs.find(x=>x.id===ed.p)||{};
   if(ed.p&&size+adjOf(old)<used(old)+booked(old)){toast(`${used(old)+booked(old)} sessions already used or booked`);return}
   const p={...old,id:ed.p||nid(),studentId:ed.pStudent,itemId:it?it.id:"",name:old.name&&(it?it.id:"")===(old.itemId||"")?old.name:old.name&&!it&&!S.cat.some(x=>x.id===old.itemId)?old.name:it?it.name:`Custom ${size} lessons`,size,disc:+$("pDisc").value||0,price:r2($("pPrice").value),date:$("pDate").value,expires:$("pExp").value,notes:$("pNotes").value.trim(),pays:old.pays||[],adj:old.adj||[]};
-  if(!ed.p){const amt=r2($("pPayAmt").value);if(amt>0){const d=$("pPayDate").value||p.date;p.pays.push({id:nid(),date:d,amt,method:$("pPayMethod").value,no:nextRcp(d)})}}
-  upsert(S.packs,p);close("pSheet");save();toast("Package saved")});
+  if(ed.p&&!saveAdj(false))return;
+  if(ed.p&&paidOf(old)>p.price&&paidOf(old)<=(+old.price||0)&&!confirm(`They have already paid ${rm(paidOf(old))}, more than this new price of ${rm(p.price)}. Save it anyway?`))return;
+  if(!ed.p){const amt=r2($("pPayAmt").value);if(amt>0&&!$("pPayMethod").value){toast("Choose how they paid, or tap Not paid yet");$("pPayMethod").focus();return}
+    if(amt>p.price&&!confirm(`${rm(amt)} is more than the price of ${rm(p.price)}. Save it anyway?`))return;
+    if(amt>0){const d=$("pPayDate").value||p.date;p.pays.push({id:nid(),date:d,amt,method:$("pPayMethod").value,no:nextRcp(d)})}}
+  if(ed.p){p.adj=old.adj||[];p.pays=old.pays||[]}
+  const out=ed.p&&ed.pSnap&&canon(old)!==ed.pSnap?merge3("packs",JSON.parse(ed.pSnap),p,old,true):p,fresh=!ed.p;
+  upsert(S.packs,out);close("pSheet");save();const pay=fresh&&out.pays[0];toast("Package saved",fresh?(pay?["Receipt",()=>showReceipt(allPays().find(x=>x.id===pay.id))]:["Invoice",()=>showInvoice("Package",S.packs.find(x=>x.id===out.id))]):null)});
 $("pDel").onclick=()=>{const p=S.packs.find(x=>x.id===ed.p);if(packLessons(p.id).length){toast("Lessons already use this package — move or delete those first");return}
-  if(!confirm("Delete this package? Its payments go too."))return;S.packs=S.packs.filter(x=>x!==p);close("pSheet");save();toast("Package deleted",["Undo",()=>{upsert(S.packs,p);save()}])};
+  if(!confirm(paidOf(p)?`Delete this package? The ${rm(paidOf(p))} received for it is taken out of your money received too.`:"Delete this package?"))return;S.packs=S.packs.filter(x=>x!==p);close("pSheet");save();toast("Package deleted",["Undo",()=>{upsert(S.packs,p);save()}])};
 
 /* invoice for a package the client has not bought yet: creates the invoice only, nothing is sold */
 $("pMakeInv").onclick=()=>{
@@ -1237,7 +1369,7 @@ function receiptHtml(x){
   const c=stu(x.ref.studentId)||{};let lines,totals;
   if(x.kind==="Package"){const p=x.ref,i=(p.pays||[]).findIndex(y=>y.id===x.id);
     const paidTo=(p.pays||[]).slice(0,i+1).reduce((a,y)=>a+(+y.amt||0),0);
-    lines=fmLines("Package",{what:`${p.name} — ${p.size} lessons${p.disc?` (${p.disc}% off)`:""}`,total:r2(p.price),disc:+p.disc||0});
+    lines=fmLines("Package",{what:`${p.name} — ${p.size} lessons${discOf(p)?` (${discOf(p)}% off)`:""}`,total:r2(p.price),disc:discOf(p)});
     totals=[["Total",r2(p.price).toFixed(2)],["This payment",r2(x.amt).toFixed(2),1],["Paid to date",r2(paidTo).toFixed(2)],["Balance",r2(Math.max(p.price-paidTo,0)).toFixed(2)]]}
   else{lines=fmLines("Lesson",{what:x.what,total:r2(x.amt)});totals=[["Total",r2(x.amt).toFixed(2)],["Payment",r2(x.amt).toFixed(2),1],["Balance","0.00"]]}
   return fmDoc({title:"RECEIPT",toLabel:"Received From:",heading:esc(S.biz.name||"MIY GOLF")+" · Golf coaching",client:c,
@@ -1247,14 +1379,17 @@ function receiptHtml(x){
 function showReceipt(x){
   if(!x){toast("No payment found");return}
   $("vTitle").textContent="Receipt "+(x.no||"");$("vDoc").innerHTML=receiptHtml(x);
-  $("vForm").innerHTML=x.kind==="Package"?`<details class="sub"><summary style="cursor:pointer;font-weight:600">Fix this payment</summary><div class="g3" style="margin-top:8px"><div><label for="fxAmt">Amount</label><input type="number" id="fxAmt" step="0.01" min="0" inputmode="decimal" value="${r2(x.amt)}"></div><div><label for="fxDate">Date</label><input type="date" id="fxDate" value="${esc(x.date)}"></div><div><label for="fxMethod">Method</label><select id="fxMethod">${METHODS.map(m=>`<option${m===x.method?" selected":""}>${m}</option>`).join("")}</select></div></div><div class="acts" style="margin-top:8px"><button type="button" class="btn del" id="fxDel">Delete payment</button><button type="button" class="btn" id="fxSave">Save changes</button></div></details>`:"";
-  if(x.kind==="Package"){const again=()=>{save();if($("pSheet").classList.contains("open"))renderPackMore()},pk=()=>S.packs.find(p=>p.id===x.ref.id)||x.ref;
+  VW=null;$("vForm").innerHTML=`<details class="sub"><summary style="cursor:pointer;font-weight:600">Fix this payment</summary><div class="${x.kind==="Package"?"g3":"g"}" style="margin-top:8px">${x.kind==="Package"?`<div><label for="fxAmt">Amount</label><input type="number" id="fxAmt" step="0.01" min="0" inputmode="decimal" value="${r2(x.amt)}"></div>`:""}<div><label for="fxDate">Date</label><input type="date" id="fxDate" value="${esc(x.date)}"></div><div><label for="fxMethod">Method</label><select id="fxMethod">${METHODS.map(m=>`<option${m===x.method?" selected":""}>${m}</option>`).join("")}</select></div></div><div class="acts" style="margin-top:8px"><button type="button" class="btn del" id="fxDel">Delete payment</button><button type="button" class="btn" id="fxSave">Save changes</button></div></details>`;
+  if(x.kind!=="Package"){const it=()=>S.lessons.find(l=>l.id===x.id)||x.ref,again=()=>{save();redrawOpen()};
+    $("fxSave").onclick=()=>{const l=it();l.paidOn=$("fxDate").value||l.paidOn;l.method=$("fxMethod").value;again();showReceipt(allPays().find(y=>y.id===l.id));toast("Payment changed")};
+    $("fxDel").onclick=()=>{const l=it(),was={paidOn:l.paidOn,method:l.method,keepPay:l.keepPay};if(!confirm(`Delete this payment of ${rm2(x.amt)}? The lesson will show as not paid.`))return;l.paidOn="";l.method="";delete l.keepPay;close("vSheet");again();toast("Payment deleted",["Undo",()=>{const q=it();Object.assign(q,was);if(!q.keepPay)delete q.keepPay;again()}])}}
+  if(x.kind==="Package"){const again=()=>{save();redrawOpen()},pk=()=>S.packs.find(p=>p.id===x.ref.id)||x.ref;
     $("fxSave").onclick=()=>{const amt=r2($("fxAmt").value),q=pk().pays.find(y=>y.id===x.id);if(!q||!(amt>0)){toast("Enter an amount");return}q.amt=amt;q.date=$("fxDate").value||q.date;q.method=$("fxMethod").value;again();showReceipt(allPays().find(y=>y.id===x.id&&y.ref===pk()));toast("Payment changed")};
     $("fxDel").onclick=()=>{if(!confirm(`Delete this payment of ${rm2(x.amt)}? The package will show it as still to pay.`))return;const p=pk(),i=p.pays.findIndex(y=>y.id===x.id);if(i<0)return;const [q]=p.pays.splice(i,1);close("vSheet");again();toast("Payment deleted",["Undo",()=>{pk().pays.splice(i,0,q);again()}])}}
   const c=stu(x.ref.studentId)||{};
   $("vActs").innerHTML=`<button class="btn alt" id="vPrint">Print / save PDF</button>${shareBtn()}<button class="btn wa" id="vWa">WhatsApp</button><button class="btn alt sm" data-close2>Close</button>`;
   $("vPrint").onclick=()=>printDoc(receiptHtml(x),x.no||"Receipt");if($("vShare"))$("vShare").onclick=()=>sharePdf(receiptHtml(x),x.no||"Receipt");
-  $("vWa").onclick=()=>wa(c.phone,`Hi ${greetName(c)}, thank you! Received ${rm2(x.amt)} on ${dot(x.date)} for ${x.what}. Receipt no. ${x.no||"-"}.${x.kind==="Package"&&dueOf(x.ref)>0?` Balance: ${rm2(dueOf(x.ref))}.`:""}\n— ${S.biz.name}`);
+  $("vWa").onclick=()=>sendMsg("receipt",c,{v:{amount:rm2(x.amt),date:dot(x.date),item:x.what,number:x.no||"-",balance:x.kind==="Package"&&dueOf(x.ref)>0?rm2(dueOf(x.ref)):""}});
   $("vActs").querySelector("[data-close2]").onclick=()=>close("vSheet");
   open("vSheet");
 }
@@ -1269,35 +1404,41 @@ function ensurePack(rec){
 }
 function invInfo(kind,ref){
   return kind==="Package"
-    ? {what:`${ref.name} — ${ref.size} lessons${ref.disc?` (${ref.disc}% off)`:""}`,total:r2(ref.price),paid:r2(paidOf(ref)),due:dueOf(ref)}
+    ? {what:`${ref.name} — ${ref.size} lessons${discOf(ref)?` (${discOf(ref)}% off)`:""}`,total:r2(ref.price),paid:r2(paidOf(ref)),due:dueOf(ref),st:ref.void?"Void":""}
     : ref.packId
-    ? (()=>{const p=packOf(ref),t=r2(perLesson(p)*unitsOf(ref)),n=sumU(packLessons(p.id).filter(x=>byDate(x,ref)<=0));return {what:`${ref.itemName||"Lesson"} on ${dot(ref.date)} — ${p.name}, session ${n} of ${sizeOf(p)}`,total:t,paid:t,due:0}})()
-    : {what:`${ref.itemName||"Lesson"} on ${dot(ref.date)}${ref.trial?" (trial)":""}`,total:r2(ref.fee),paid:ref.paidOn?r2(ref.fee):0,due:lessonDue(ref)};
+    ? (()=>{const p=packOf(ref),t=r2(perLesson(p)*unitsOf(ref)),n=sumU(packLessons(p.id).filter(x=>byDate(x,ref)<=0));return {what:`${ref.itemName||"Lesson"} on ${dot(ref.date)} — ${p.name}, session ${n} of ${sizeOf(p)}`,total:t,...packShare(p,ref,t)}})()
+    : {what:`${ref.itemName||"Lesson"} on ${dot(ref.date)}${ref.trial?" (trial)":""}`,total:r2(ref.fee),paid:ref.paidOn?r2(ref.fee):0,due:lessonDue(ref),st:ref.void?"Void":counts(ref)?"":"Cancelled"};
 }
+/* how much of one package session is covered by what was paid, first sessions first (same order as the usable money) */
+function packShare(p,l,t){const st=l.void||p.void?"Void":counts(l)?"":"Cancelled";if(st)return {paid:0,due:0,st};if(dueOf(p)<=0)return {paid:t,due:0,st};
+  let before=0;for(const x of packLessons(p.id)){if(x.id===l.id)break;before+=perLesson(p)*unitsOf(x)}const paid=r2(Math.min(Math.max(paidOf(p)-before,0),t));return {paid,due:r2(t-paid),st}}
+/* a discount is printed only when it explains the price; a price typed by hand has none */
+const discOf=p=>{const d=+p.disc||0;if(!(d>0&&d<100))return d;const full=(+p.price||0)/(1-d/100);return Math.abs(full-Math.round(full))<.06?d:0};
 /* the record that holds the money: a lesson invoice is about the lesson itself, even for a package lesson */
 const invRef=(kind,ref)=>kind==="Lesson"?ref:invPack(ref);
 function invoiceHtml(kind,ref){
   const c=stu(ref.studentId)||{},b=S.biz,pk=invRef(kind,ref),x=invInfo(kind,pk);
-  const st=ref.void?["Void","v"]:x.due<=0?[ref.packId&&kind==="Lesson"?"Paid (package)":"Paid","p"]:x.paid>0?["Part paid","h"]:["Unpaid","u"];
-  const totals=[["Subtotal",x.total.toFixed(2)],["Total (MYR)",x.total.toFixed(2),1],["Payment",x.paid.toFixed(2)],["Balance",(ref.void?0:Math.max(x.due,0)).toFixed(2),1]];
+  const st=x.st?[x.st,"v"]:x.due<=0?[ref.packId&&kind==="Lesson"?"Paid (package)":"Paid","p"]:x.paid>0?["Part paid","h"]:["Unpaid","u"];
+  const totals=[["Subtotal",x.total.toFixed(2)],["Total (MYR)",x.total.toFixed(2),1],["Payment",x.paid.toFixed(2)],["Balance",(x.st?0:Math.max(x.due,0)).toFixed(2),1]];
   return fmDoc({title:"INVOICE",toLabel:"Bill To:",heading:esc(kind==="Package"?"Lesson package":"Golf lesson"),client:c,
     det:[["INV#",esc(ref.inv||"")],["Date",dot(ref.issued||ref.date||today())],["Due",ref.due?dot(ref.due):"-"],["By",esc(b.person||b.name||"")],["Status",`<span class="st ${st[1]}">${st[0]}</span>`]],
-    lines:fmLines(kind,{what:x.what,total:x.total,disc:kind==="Package"?(+pk.disc||0):0}),totals,remarks:ref.notes?esc(ref.notes):"",terms:fmTerms()});
+    lines:fmLines(kind,{what:x.what,total:x.total,disc:kind==="Package"?discOf(pk):0}),totals,remarks:ref.notes?esc(ref.notes):"",terms:fmTerms()});
 }
 function showInvoice(kind,ref,editable){
   if(!ref.inv){ref.inv=nextInv(today());if(kind==="Package"&&!ref.issued)ref.issued=today();save()}
   const c=stu(ref.studentId)||{},x=invInfo(kind,invRef(kind,ref)),b=S.biz;
+  VW=()=>{const L=kind==="Lesson"?S.lessons:S.invs.some(i=>i.id===ref.id)?S.invs:S.packs,r=L.find(i=>i.id===ref.id);if(r)showInvoice(kind,r,editable)};
   $("vTitle").textContent="Invoice "+ref.inv;
   $("vForm").innerHTML=editable?`<div class="g"><div class="full"><label for="invDue">Due date</label><input type="date" id="invDue" value="${esc(ref.due||"")}"></div></div>`:"";
   if(editable)$("invDue").onchange=()=>{(S.invs.find(x=>x.id===ref.id)||ref).due=ref.due=$("invDue").value;save();$("vDoc").innerHTML=invoiceHtml(kind,ref)};
-  if(editable&&dueOf(invPack(ref))>0){
-    $("vForm").insertAdjacentHTML("beforeend",`<h3>Receive payment</h3><div class="g"><div><label for="rcAmt">Amount (RM)</label><input type="number" id="rcAmt" step="0.01" min="0" inputmode="decimal" value="${Math.max(dueOf(invPack(ref)),0)}"></div><div><label for="rcDate">Date</label><input type="date" id="rcDate" value="${today()}"></div><div><label for="rcMethod">Method</label><select id="rcMethod">${METHODS.map(m=>`<option>${m}</option>`).join("")}</select></div></div><button type="button" class="btn" id="rcAdd" style="width:100%;margin-top:8px">Receive payment</button>`);
-    $("rcAdd").onclick=()=>{const amt=r2($("rcAmt").value);if(!(amt>0)){toast("Enter an amount");return}const d=$("rcDate").value||today();ensurePack(ref).pays.push({id:nid(),date:d,amt,method:$("rcMethod").value,no:nextRcp(d)});save();showInvoice(kind,ref,true);toast("Payment received")};
-  }
+  const single=kind==="Lesson"&&!ref.packId&&lessonDue(ref)>0;
+  if(single||(kind==="Package"&&dueOf(invPack(ref))>0)){$("vForm").insertAdjacentHTML("beforeend",`<button type="button" class="btn" id="rcAdd" style="width:100%;margin-top:10px">Take payment</button>`);
+    $("rcAdd").onclick=()=>openPay(single?"lesson":S.invs.some(i=>i.id===ref.id)?"inv":"pack",ref)}
   $("vDoc").innerHTML=invoiceHtml(kind,ref);
   $("vActs").innerHTML=`<button class="btn alt" id="vPrint">Print / save PDF</button>${shareBtn()}<button class="btn wa" id="vWa">WhatsApp</button><button class="btn alt sm" data-close2>Close</button>`;
   $("vPrint").onclick=()=>printDoc(invoiceHtml(kind,ref),ref.inv||"Invoice");if($("vShare"))$("vShare").onclick=()=>sharePdf(invoiceHtml(kind,ref),ref.inv||"Invoice");
-  $("vWa").onclick=()=>wa(c.phone,`Hi ${greetName(c)}, here is invoice ${ref.inv} for ${x.what}. ${x.due>0?"Amount due: "+rm2(x.due):"Amount: "+rm2(x.total)+" (paid)"}.${ref.due?" Due "+dot(ref.due)+".":""}${b.bank?"\nBank: "+b.bank:""}\n— ${b.name}`);
+  $("vWa").onclick=()=>{const ms=msgLang()==="ms",off=x.st&&x.due<=0;sendMsg("invoice",c,{v:{number:ref.inv,item:x.what,due:ref.due&&x.due>0?dot(ref.due):"",bank:x.due>0?b.bank:"",ewallet:x.due>0?b.ewallet:"",
+    status:off?(ms?"Invois ini dibatalkan, tiada bayaran diperlukan":"This invoice is cancelled, there is nothing to pay"):x.due>0?(ms?"Jumlah perlu dibayar: ":"Amount due: ")+rm2(x.due):(ms?"Jumlah: ":"Amount: ")+rm2(x.total)+(ms?" (sudah dibayar)":" (paid)")}})};
   $("vActs").querySelector("[data-close2]").onclick=()=>close("vSheet");
   if(editable&&!ref.packId&&!(ref.pays||[]).length){$("vForm").insertAdjacentHTML("beforeend",`<button type="button" class="btn del sm" id="invDel" style="margin-top:10px">Delete invoice</button>`);
     $("invDel").onclick=()=>{if(!confirm(`Delete invoice ${ref.inv}? Its number is not used again.`))return;S.invs=S.invs.filter(x=>x.id!==ref.id);close("vSheet");save();toast("Invoice deleted",["Undo",()=>{upsert(S.invs,ref);save()}])}}
@@ -1322,6 +1463,7 @@ function slipHtml(){const x=slipData(),sl=S.slip,m=x.m;
    <div class="net"><span>Net pay</span><span>${rm2(x.net)}</span></div>
    <div class="ft">Generated ${dot(today())} · ${esc(S.biz.name)}</div>`}
 function openSlip(){
+  VW=null;
   const sl=S.slip,d=S.ded[curKey()]||{};
   $("vTitle").textContent="Payslip — "+MONTHS[ym[1]]+" "+ym[0];
   $("vForm").innerHTML=`<div class="g"><div class="full"><label for="slBasis">Pay yourself from</label><select id="slBasis"><option value="earned">Usable this month (lessons coached)</option><option value="received">Money received this month</option></select></div></div>
@@ -1333,7 +1475,7 @@ function openSlip(){
   const upd=()=>{S.slip={...S.slip,basis:$("slBasis").value,epfAuto:$("slAuto").checked,epfRate:+$("slRate").value||0,name:$("slName").value.trim(),position:$("slPos").value.trim(),tin:$("slTin").value.trim(),epfNo:$("slEpfNo").value.trim(),bank:$("slBank").value.trim()};
     S.ded[curKey()]={epf:+$("dEpf").value||0,socso:+$("dSocso").value||0,eis:+$("dEis").value||0,pcb:+$("dPcb").value||0};
     $("dEpf").disabled=S.slip.epfAuto;if(S.slip.epfAuto)$("dEpf").value=slipData().items[0][1];
-    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}$("vDoc").innerHTML=slipHtml()};
+    save(true);$("vDoc").innerHTML=slipHtml()};
   $("vForm").querySelectorAll("input,select").forEach(i=>i.addEventListener("input",upd));
   $("vActs").innerHTML=`<button class="btn" id="vPrint">Print / save PDF</button><button class="btn alt sm" data-close2>Close</button>`;
   $("vPrint").onclick=()=>printDoc(slipHtml(),"Payslip-"+curKey());$("vActs").querySelector("[data-close2]").onclick=()=>close("vSheet");
@@ -1347,12 +1489,82 @@ function clashes(date,time,mins,skip){if(!date||!time)return [];const a=toMin(ti
 function syncLesson(){
   const st=$("lStatus").value,n=ed.l?1:+$("lRep2").value||1,d=$("lDate").value;
   $("lReport").classList.toggle("hide",st==="booked"||st==="cancelled");
+  $("lSt").querySelectorAll("button").forEach(b=>{const on=b.dataset.lst===st;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});syncPay();$("lSave").textContent=ed.l?"Save":st==="booked"?"Book lesson":"Save as done";moreText();
   const hit=[];if(st!=="cancelled"&&d)for(let i=0;i<n;i++)clashes(addDays(d,7*i),$("lTime").value,$("lMins").value,ed.l).forEach(l=>hit.push(`${esc(sName(l.studentId))}, ${dot(l.date)} ${fmtTime(l.time)} to ${fmtTime(pad(Math.floor((toMin(l.time)+(+l.mins||60))/60)%24)+":"+pad((toMin(l.time)+(+l.mins||60))%60))}`));
   $("lClash").classList.toggle("hide",!hit.length);$("lClash").innerHTML=hit.length?`Same time as ${hit.slice(0,3).join("; ")}${hit.length>3?` and ${hit.length-3} more`:""}. Fine for a group lesson.`:"";
 }
 ["lStatus","lDate","lTime","lMins","lRep2"].forEach(id=>$(id).addEventListener("change",syncLesson));
-$("lTags").innerHTML=FOCUS.map(f=>`<button type="button" data-tag="${f}">${f}</button>`).join("");
-$("lTags").addEventListener("click",e=>{const b=e.target.closest("[data-tag]");if(!b)return;const t=$("lNotes"),v=t.value.trim();if(new RegExp("(^|[,\\n] ?)"+b.dataset.tag+"($|[,\\n])","i").test(v))return;t.value=v?v+", "+(/[\n.]$/.test(v)?b.dataset.tag:b.dataset.tag.toLowerCase()):b.dataset.tag;dirty.add("lSheet")});
+$("wTags").innerHTML=$("lTags").innerHTML=FOCUS.map(f=>`<button type="button" data-tag="${f}">${f}</button>`).join("");
+for(const [box,to] of [["lTags","lNotes"],["wTags","wNotes"]])$(box).addEventListener("click",e=>{const b=e.target.closest("[data-tag]");if(!b)return;const t=$(to),v=t.value.trim();if(new RegExp("(^|[,\\n] ?)"+b.dataset.tag+"($|[,\\n])","i").test(v))return;t.value=v?v+", "+(/[\n.]$/.test(v)?b.dataset.tag:b.dataset.tag.toLowerCase()):b.dataset.tag;t.dispatchEvent(new Event("input",{bubbles:true}))});
+
+/* ---- a question with more than two answers ---- */
+function ask(title,text,opts){$("aTitle").textContent=title;$("aText").textContent=text;$("aBtns").replaceChildren(...[...opts,["Go back",null]].map(([l,f],i)=>{const b=document.createElement("button");b.type="button";b.className="btn"+(i?" alt":"");b.textContent=l;b.onclick=()=>{close("aSheet");if(f)f()};return b}));open("aSheet")}
+const fixLink=v=>{v=String(v||"").trim();return /^https?:\/\//i.test(v)?v:/^[^\s/]+\.[a-z]{2,}/i.test(v)?"https://"+v:""};
+
+/* ---- take payment: lessons, packages and invoices all come here ---- */
+let PY=null,VW=null;
+$("yWays").innerHTML=["Cash","DuitNow / QR","Bank transfer","E-wallet","Card","Other"].map(w=>`<button type="button" data-way="${w}">${w}</button>`).join("");
+function openPay(kind,ref){
+  const one=kind==="lesson",pk=one?null:kind==="inv"?invPack(ref):ref,due=one?lessonDue(ref):Math.max(dueOf(pk),0),c=stu(ref.studentId);
+  if(one&&!due){toast("Nothing to pay for this lesson");return}
+  PY={kind,id:ref.id,due};$("yFor").textContent=`${c?c.name:""} · ${one?`${ref.itemName||"Lesson"} ${dot(ref.date)}`:pk.name}`;
+  $("yAmtBox").classList.toggle("hide",one);$("yFix").classList.toggle("hide",!one);$("yFix").textContent=rm(due);$("yAmt").value=due||"";$("yAmtL").textContent=due?`Amount (RM). ${rm(due)} is still to pay`:"Amount (RM). This package is fully paid";$("yDate").value=today();
+  const cr=creditsOf(ref.studentId).filter(l=>one?+l.fee===due:+l.fee<=due);
+  $("yCredit").innerHTML=cr.map(l=>`<button type="button" class="btn alt" data-credit="${esc(l.id)}" style="width:100%;margin-top:10px">Use ${rm(l.fee)} credit from ${dot(l.date)}</button>`).join("");
+  open("ySheet")}
+/* records it, and can take it back again */
+function receive(amt,date,method,no){
+  const k=PY.kind;let undo,find;
+  if(k==="lesson"){const l=S.lessons.find(x=>x.id===PY.id);if(!l)return;const was={paidOn:l.paidOn,method:l.method};l.paidOn=date;l.method=method;l.rcp=no||l.rcp||nextRcp(date);const id=l.id;undo=()=>{const x=S.lessons.find(y=>y.id===id);if(x)Object.assign(x,was)};find=()=>allPays().find(x=>x.id===id)}
+  else{const r=k==="inv"?S.invs.find(x=>x.id===PY.id):null,p=r?ensurePack(r):S.packs.find(x=>x.id===PY.id);if(!p)return;const pay={id:nid(),date,amt,method,no:no||nextRcp(date)},pid=p.id;(p.pays=p.pays||[]).push(pay);undo=()=>{const q=S.packs.find(x=>x.id===pid);if(q)q.pays=q.pays.filter(y=>y.id!==pay.id)};find=()=>allPays().find(x=>x.id===pay.id)}
+  return {undo,find}}
+function paidDone(r,amt,method,back){if(stack.includes("ySheet"))close("ySheet");save();redrawOpen(true);toast(`${rm(amt)} received${method?", "+method:""}`,["Undo",()=>{r.undo();if(back)back();save();redrawOpen(true)}],["Receipt",()=>{const x=r.find();if(x)showReceipt(x)}])}
+$("yWays").addEventListener("click",e=>{const b=e.target.closest("[data-way]");if(!b||!PY)return;const amt=PY.kind==="lesson"?PY.due:r2($("yAmt").value);if(!(amt>0)){toast("Enter an amount");$("yAmt").focus();return}
+  if(PY.kind!=="lesson"&&amt>PY.due&&!confirm(PY.due?`${rm(amt)} is ${rm(r2(amt-PY.due))} more than what is still to pay. Save it anyway?`:`This package is already fully paid. Add ${rm(amt)} anyway?`))return;
+  const r=receive(amt,$("yDate").value||today(),b.dataset.way);if(r)paidDone(r,amt,b.dataset.way)});
+/* the payment moves with its own date and receipt number, so money received stays the same */
+$("yCredit").addEventListener("click",e=>{const b=e.target.closest("[data-credit]"),x=b&&S.lessons.find(l=>l.id===b.dataset.credit);if(!x||!PY)return;const was={paidOn:x.paidOn,method:x.method,rcp:x.rcp,keepPay:true},id=x.id,r=receive(+x.fee,x.paidOn,x.method,x.rcp);if(!r)return;
+  Object.assign(x,{paidOn:"",method:"",rcp:"",creditTo:PY.id});delete x.keepPay;paidDone(r,+x.fee,"from credit",()=>{const q=S.lessons.find(l=>l.id===id);if(q){Object.assign(q,was);delete q.creditTo}})});
+/* sheets that stay open show the new figures */
+function redrawOpen(doc){if(stack.includes("pSheet")&&ed.p&&!dirty.has("pMore"))renderPackMore();if(stack.includes("wSheet"))renderFin();if(doc&&VW&&stack.includes("vSheet"))VW()}
+
+/* ---- finish a lesson: money, notes, send, book the next one ---- */
+let FN="",fnT=0,fnDirty=false;
+const finL=()=>S.lessons.find(x=>x.id===FN),dayT=l=>`${DAYS[parse(l.date).getDay()]} ${dot(l.date)}${l.time?" "+fmtTime(l.time):""}`;
+/* a coached lesson opens here; bookings, void and cancelled ones open the full form */
+const goLesson=l=>{if(l)l&&coached(l)&&!l.void?openFin(l):openLesson(l)};
+function openFin(l){if(!l)return;flushFin();FN=l.id;$("wTitle").textContent=sName(l.studentId);$("wNotes").value=l.notes||"";$("wHome").value=l.homework||"";$("wLink").value=l.link||"";$("wLinkBox").open=!!l.link;renderFin();open("wSheet")}
+function renderFin(){withIx(()=>{const l=finL();if(!l){setTimeout(()=>{if(stack.includes("wSheet"))close("wSheet")});return}
+  const id=esc(l.id),p=packOf(l),ways=[["Cash","Cash"],["DuitNow / QR","QR"],["Bank transfer","Transfer"]];
+  $("wSub").textContent=[dayT(l),l.venue,l.status==="noshow"?"No-show":l.trial?"Trial":""].filter(Boolean).join(" · ");
+  $("wPay").innerHTML=p?`<div class="due ${dueOf(p)>0?"":"pk0"}"><b>Session ${packPos(l)}</b>${toTeach(p)>0?`${plural(toTeach(p),"session")} left in the package${booked(p)?`, ${booked(p)} of them booked`:""}`:"No sessions left in the package"}${dueOf(p)>0?`<div class="bs"><button type="button" class="b p" data-ppay="${esc(p.id)}">Take payment · <span class="mv">${rm(dueOf(p))}</span> to pay</button></div>`:""}</div>`
+    :!+l.fee?`<div class="due pk0"><b>Free lesson</b></div>`
+    :l.paidOn?`<div class="due ok"><b class="mv">${rm(l.fee)} paid</b>${esc([l.method,dot(l.paidOn)].filter(Boolean).join(", "))}<div class="bs"><button type="button" class="b" data-pay="${id}">Receipt</button></div></div>`
+    :`<div class="due"><b class="mv">${rm(l.fee)} to pay</b><div class="payg q">${ways.map(([w,n])=>`<button type="button" data-qp="${w}">${n}</button>`).join("")}</div><button type="button" class="more" style="height:40px;margin-bottom:-8px" data-pay="${id}">Other way or other date</button></div>`;
+  const nx=lessonsOf(l.studentId).filter(x=>x.status==="booked"&&!x.void&&x.id!==l.id&&x.date>=today()&&x.date>=l.date).sort(byDate)[0],nd=nextWeek(l);
+  $("wNext").innerHTML=(nx?`<button type="button" class="b" data-lesson="${esc(nx.id)}">Next: ${dayT(nx)}</button>`:`<button type="button" class="b p" id="wBook">Book ${DAYS[parse(nd).getDay()]} ${dot(nd)}${l.time?" "+fmtTime(l.time):""}</button>`)+`<button type="button" class="b" id="wEdit">Edit details</button>`;
+  $("wSend").textContent=l.sent?"Send again":"Send report";
+  if(!fnDirty)for(const [i,k] of [["wNotes","notes"],["wHome","homework"],["wLink","link"]])if(document.activeElement!==$(i)&&$(i).value.trim()!==(l[k]||""))$(i).value=l[k]||""})}
+/* what is typed goes straight into the lesson: nothing to save, nothing to lose */
+function flushFin(){clearTimeout(fnT);if(!fnDirty)return;fnDirty=false;const l=finL();if(!l)return;l.notes=$("wNotes").value.trim();l.homework=$("wHome").value.trim();l.link=fixLink($("wLink").value);save(true)}
+$("wSheet").addEventListener("input",()=>{fnDirty=true;clearTimeout(fnT);fnT=setTimeout(flushFin,700)});
+const keepTyped=()=>{flushFin();if(keepDraft.h)writeDraft()};addEventListener("pagehide",keepTyped);document.addEventListener("visibilitychange",()=>{if(document.hidden)keepTyped()});
+function sendReport(l){if(!l)return;sendMsg("report",stu(l.studentId),{lesson:l});l.sent=today();save();redrawOpen()}
+$("wSend").onclick=()=>{flushFin();const l=finL();if(!l)return;if(!l.notes&&!l.homework){toast("Write what you worked on first");$("wNotes").focus();return}sendReport(l)};
+const nextWeek=l=>{let d=addDays(l.date,7);while(d<=today())d=addDays(d,7);return d};
+/* same day and time next week, on the package while it has sessions, otherwise as the same kind of single lesson */
+function bookNext(l){
+  const d=nextWeek(l),c=stu(l.studentId)||{},u=l.packId?unitsOf(l):1,ok=p=>p&&!p.void&&left(p)>=u&&!(p.expires&&p.expires<d),p=l.packId?[packOf(l),...livePacks(c.id)].find(ok):null;
+  const hit=clashes(d,l.time,l.mins)[0];if(hit&&!confirm(`${sName(hit.studentId)} is already booked at ${fmtTime(hit.time)} on ${dot(d)}. Book this one too?`))return;
+  const it=singles().find(x=>x.id===(!l.packId&&!l.trial&&l.itemId||(c.junior?"junior1":"single")))||singles().find(itemOn)||singles()[0];
+  const n={id:nid(),studentId:l.studentId,date:d,time:l.time||"",mins:+l.mins||60,units:p?u:1,status:"booked",packId:p?p.id:"",itemId:p?"":it?it.id:"",itemName:p?"":it?it.name:"Lesson",fee:p?0:it?it.price:+l.fee||0,paidOn:"",method:"",rcp:"",trial:false,venue:l.venue||"",notes:"",homework:"",link:""};
+  S.lessons.push(n);save();redrawOpen();toast(`Booked ${dayT(n)}${l.packId&&!p?`. The package is full, so it is ${rm(n.fee)}`:""}`,["Undo",()=>{S.lessons=S.lessons.filter(x=>x.id!==n.id);save();redrawOpen()}])}
+$("wSheet").addEventListener("click",e=>{const l=finL();if(!l)return;const q=e.target.closest("[data-qp]"),pp=e.target.closest("[data-ppay]");
+  if(q){PY={kind:"lesson",id:l.id,due:lessonDue(l)};const r=receive(PY.due,today(),q.dataset.qp);if(r)paidDone(r,PY.due,q.dataset.qp)}
+  else if(pp)openPay("pack",S.packs.find(p=>p.id===pp.dataset.ppay));
+  else if(e.target.closest("#wBook")){flushFin();bookNext(l)}
+  else if(e.target.closest("#wEdit")){close("wSheet");openLesson(l)}});
+$("fullSave").onclick=()=>$("bkSave").click();
 
 /* ---- expenses ---- */
 function openExp(x){ed.e=x?x.id:null;$("eTitle").textContent=x?"Edit expense":"New expense";$("eDel").classList.toggle("hide",!x);
@@ -1389,6 +1601,7 @@ function progressHtml(c){
   <div class="ft">Coach ${esc(S.biz.person||"")} · ${esc(S.biz.name||"MIY GOLF")}</div>`;
 }
 function viewDoc(title,html,name,waFn){
+  VW=null;
   $("vTitle").textContent=title;$("vForm").innerHTML="";$("vDoc").innerHTML=html;
   $("vActs").innerHTML=`<button class="btn alt" id="vPrint">Print / save PDF</button>${shareBtn()}${waFn?`<button class="btn wa" id="vWa">WhatsApp</button>`:""}<button class="btn alt sm" data-close2>Close</button>`;
   $("vPrint").onclick=()=>printDoc(html,name);if($("vShare"))$("vShare").onclick=()=>sharePdf(html,name);if(waFn)$("vWa").onclick=waFn;
@@ -1450,7 +1663,7 @@ function findIssues(){
     if(dueOf(p)<0)out.push({t:`${esc(sName(p.studentId))} paid more than the package price`,d:`${rm(paidOf(p))} paid, price ${rm(p.price)}`,b:"Open",f(){openPack(p)}})});
   S.lessons.forEach(l=>{const w=`${esc(sName(l.studentId))}, ${dot(l.date)}`;
     if(l.packId&&!packOf(l))out.push({t:`${w}: package is missing`,d:"This lesson points to a package that was deleted",b:"Open",f(){openLesson(l)}});
-    if(l.status==="cancelled"&&!l.packId&&l.paidOn&&+l.fee)out.push({t:`${w}: cancelled but marked paid`,d:`${rm(l.fee)} is not counted as money received. Clear the paid date if you gave it back, or book it again.`,b:"Open",f(){openLesson(l)}});
+    if(l.status==="cancelled"&&!l.packId&&l.paidOn&&+l.fee&&!l.keepPay)out.push({t:`${w}: cancelled but marked paid`,d:`${rm(l.fee)} is not counted as money received. Clear the paid date if you gave it back, or book it again.`,b:"Open",f(){openLesson(l)}});
     if(!stu(l.studentId))out.push({t:`A lesson on ${dot(l.date)} has no student`,d:"Open it and choose the student",b:"Open",f(){openLesson(l)}})});
   return out;
 }
@@ -1467,26 +1680,27 @@ async function joinStudents(a,b){
 const cpDb=()=>new Promise((ok,no)=>{const r=indexedDB.open("miyPortalSafe",1);r.onupgradeneeded=()=>r.result.createObjectStore("copies",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const cpDo=async(mode,fn)=>{const db=await cpDb();try{return await new Promise((ok,no)=>{const t=db.transaction("copies",mode),q=fn(t.objectStore("copies"));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{db.close()}};
 async function keepCopy(tag){if(!S.lessons.length&&!S.students.length)return;const json=JSON.stringify(S),at=Date.now(),id=tag?`${today()} ${at}`:today();
-  try{const all=await cpDo("readonly",s=>s.getAll());if(!tag&&all.some(x=>x.id===id))return;await cpDo("readwrite",s=>s.put({id,at,tag:tag||"",n:[S.students.length,S.lessons.length],json}));
+  try{const all=(await cpDo("readonly",s=>s.getAll())).filter(x=>x.id!=="unsaved");if(!tag&&all.some(x=>x.id===id))return;await cpDo("readwrite",s=>s.put({id,at,tag:tag||"",n:[S.students.length,S.lessons.length],json}));
     for(const [f,max] of [[x=>!x.tag,14],[x=>x.tag,6]]){const xs=all.filter(f).sort((a,b)=>b.at-a.at).slice(max-1);for(const x of xs)await cpDo("readwrite",s=>s.delete(x.id))}}catch(e){}}
+/* receipt and invoice numbers already given out are never used again, also after going back */
+function bringBack(v){const q=S.seq;S=blank();adopt(v);for(const k in q)S.seq[k]=Math.max(+S.seq[k]||0,+q[k]||0)}
 async function showCopies(){let xs=[];try{xs=await cpDo("readonly",s=>s.getAll())}catch(e){}
   $("cpList").innerHTML=xs.sort((a,b)=>b.at-a.at).map(x=>`<div class="li" style="align-items:center;cursor:default"><span><b>${dot(iso(new Date(x.at)))} ${fmtTime(pad(new Date(x.at).getHours())+":"+pad(new Date(x.at).getMinutes()))}</b><br><span class="meta">${plural(x.n[0],"student")}, ${plural(x.n[1],"lesson")}${x.tag?` · ${esc(x.tag)}`:""}</span></span><button type="button" class="b" data-cp-id="${esc(x.id)}">Go back to this</button></div>`).join("")||'<p class="meta" style="margin:0">The first copy is made today.</p>'}
 $("cpList").addEventListener("click",async e=>{const b=e.target.closest("[data-cp-id]");if(!b)return;const x=await cpDo("readonly",s=>s.get(b.dataset.cpId)).catch(()=>null);if(!x)return;
   if(!confirm(`Go back to the copy of ${dot(iso(new Date(x.at)))}? Everything here is replaced by it${SY.ses?", also on your other synced devices":""}. A copy of what you have now is kept first.`))return;
-  await keepCopy("before going back");const v=JSON.parse(x.json);S=blank();adopt(v);save();toast("You are back on the copy of "+dot(iso(new Date(x.at))))});
+  await keepCopy("before going back");bringBack(JSON.parse(x.json));save();toast("You are back on the copy of "+dot(iso(new Date(x.at))))});
 
 /* ---- every tap on a lesson, student, package… goes through here ---- */
 const sentK=(k,days)=>{if(k)snooze(k,days)};
 document.addEventListener("click",e=>{const at=n=>{const x=e.target.closest(`[data-${n}]`);return x&&x.dataset};let d;
-  if(d=at("mark")){const l=S.lessons.find(x=>x.id===d.id);if(!l)return;l.status=d.mark;save();toast(l.status==="done"?"Marked attended":"Marked no-show",["Undo",()=>{const x=S.lessons.find(y=>y.id===l.id);if(x){x.status="booked";save()}}],l.status==="done"?["Write report",()=>openLesson(S.lessons.find(y=>y.id===l.id))]:null);return}
-  if(d=at("pay")){const l=S.lessons.find(x=>x.id===d.pay);if(!l)return;if(l.paidOn){showReceipt(allPays().find(x=>x.ref===l));return}
-    const pv=lessonsOf(l.studentId).filter(x=>x.method).sort(byDate).pop(),was={paidOn:l.paidOn,method:l.method};l.paidOn=today();l.method=l.method||(pv&&pv.method)||"Bank transfer";l.rcp=l.rcp||nextRcp(l.paidOn);save();
-    toast(`Paid today, ${l.method}`,["Undo",()=>{const x=S.lessons.find(y=>y.id===l.id);if(x){Object.assign(x,was);save()}}],["Receipt",()=>showReceipt(allPays().find(x=>x.id===l.id))]);return}
+  if(d=at("mark")){const l=S.lessons.find(x=>x.id===d.id);if(!l)return;l.status=d.mark;save();if(d.then==="fin"){openFin(l);toast("Marked attended",["Undo",()=>{const x=S.lessons.find(y=>y.id===l.id);if(stack.includes("wSheet"))close("wSheet");if(x){x.status="booked";save()}}]);return}toast(l.status==="done"?"Marked attended":"Marked no-show",["Undo",()=>{const x=S.lessons.find(y=>y.id===l.id);if(x){x.status="booked";save()}}],l.status==="done"?["Finish lesson",()=>openFin(S.lessons.find(y=>y.id===l.id))]:null);return}
+  if(d=at("pay")){const l=S.lessons.find(x=>x.id===d.pay);if(!l)return;if(l.paidOn)showReceipt(allPays().find(x=>x.ref===l));else openPay("lesson",l);return}
+  if(d=at("fin")){openFin(S.lessons.find(x=>x.id===d.fin));return}
   if(d=at("remind")){const l=S.lessons.find(x=>x.id===d.remind);if(!l)return;sendMsg("remind",stu(l.studentId),{lesson:l});l.rem=today();save();return}
-  if(d=at("report")){const l=S.lessons.find(x=>x.id===d.report);if(l)sendMsg("report",stu(l.studentId),{lesson:l});return}
+  if(d=at("report")){const l=S.lessons.find(x=>x.id===d.report);sendReport(l);return}
   if(d=at("msg")){const c=stu(d.sid),p=d.pid&&S.packs.find(x=>x.id===d.pid);if(!c)return;sendMsg(d.msg,c,{pack:p||activePack(c.id),last:lastSeen(c.id)});sentK(d.k,d.msg==="pay"?5:7);return}
   if(d=at("snz")){const k=d.snz;snooze(k,14);toast("Hidden for 14 days",["Undo",()=>{delete S.snz[k];save()}]);return}
-  if(d=at("go")){goTab(d.go);return}
+  if(d=at("go")){if(d.gm){mSeg=d.gm;ym=[new Date().getFullYear(),new Date().getMonth()]}goTab(d.go);return}
   if(d=at("set")){goSet(d.set);return}
   if(d=at("day")){calSel=d.day;render();return}
   if(d=at("ls")){lSeg=d.ls;render();return}
@@ -1505,7 +1719,7 @@ document.addEventListener("click",e=>{const at=n=>{const x=e.target.closest(`[da
   if(d=at("inv")){const r=S.invs.find(x=>x.id===d.inv);if(r)showInvoice("Package",r,true);return}
   if(d=at("pinv")){const p=S.packs.find(x=>x.id===d.pinv);if(p)showInvoice("Package",p);return}
   if(d=at("linv")){const l=S.lessons.find(x=>x.id===d.linv);if(l)showInvoice("Lesson",l);return}
-  if(d=at("lesson")){const l=S.lessons.find(x=>x.id===d.lesson);if(l)openLesson(l);return}
+  if(d=at("lesson")){const l=S.lessons.find(x=>x.id===d.lesson);if(l&&stack.includes("wSheet"))close("wSheet");goLesson(l);return}
   if(d=at("pack")){const p=S.packs.find(x=>x.id===d.pack);if(p)openPack(p);return}
   if(d=at("student"))openStudentPage(stu(d.student))});
 
@@ -1557,7 +1771,7 @@ function importOutsource(v){const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&ty
 $("bkFile").onchange=async()=>{const f=$("bkFile").files[0];if(!f)return;try{const v=JSON.parse(await f.text());
   if(v&&v.app==="miy-outsource"&&Array.isArray(v.lessons)){await keepCopy("before Outsource import");importOutsource(v);$("bkFile").value="";return}
   if(!Array.isArray(v.students)||!Array.isArray(v.lessons))throw 0;
-  await keepCopy("before restore");S=blank();adopt(v);save();toast("Backup restored")}catch(e){toast("That file isn't a portal or Outsource backup")}$("bkFile").value=""};
+  await keepCopy("before restore");bringBack(v);save();toast("Backup restored")}catch(e){toast("That file isn't a portal or Outsource backup")}$("bkFile").value=""};
 
 /* clicks */
 $("prev").onclick=()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];render()};
@@ -1580,9 +1794,25 @@ const dbCol=c=>(NEWC.has(c)?P2:P)+c,known=k=>{const c=k.slice(0,k.indexOf("/"));
 const SY={ses:null,uid:"",meta:{},last:"",last2:"",busy:false,again:false,timer:null,state:"",at:0,applying:false,errMsg:""};
 const SY_DEF={biz:JSON.stringify(DEF_BIZ),slip:JSON.stringify(DEF_SLIP)};
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+/* short fingerprint: enough to see that an old record changed, without keeping it twice on the phone */
+const hsh=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return "#"+(4294967296*(2097151&b)+(a>>>0)).toString(36)+"."+t.length.toString(36)};
+const sameH=(h,c)=>h===c||(!!h&&h[0]==="#"&&h===hsh(c));
+/* two lists of payments (or adjustments) that both started from base: what was added on either phone stays, what was removed goes */
+function mergeRows(base,loc,rem,mine){const id=x=>x.id||canon(x),m=xs=>new Map((xs||[]).map(x=>[id(x),x])),B=m(base),L=m(loc),R=m(rem),out=[];
+  for(const k of new Set([...R.keys(),...L.keys()])){const b=B.has(k)?canon(B.get(k)):"",l=L.get(k),r=R.get(k),cl=l&&canon(l),cr=r&&canon(r);
+    if(l&&r)out.push(cl===cr||cl===b?r:cr===b?l:mine?l:r);else if(l){if(!b||cl!==b)out.push(l)}else if(!b||cr!==b)out.push(r)}
+  return out.sort((x,y)=>String(x.date||"").localeCompare(String(y.date||"")))}
+/* same record changed on two phones: join them field by field; mine = the edit here is the newer one */
+function merge3(col,base,loc,rem,mine){const o={};
+  for(const k of new Set([...Object.keys(rem),...Object.keys(loc)])){const b=canon(base[k]),l=canon(loc[k]),r=canon(rem[k]);
+    const v=l===r||l===b?rem[k]:r===b?loc[k]:k==="pays"||k==="adj"?mergeRows(base[k],loc[k],rem[k],mine):mine?loc[k]:rem[k];if(v!==undefined)o[k]=v}
+  if(col==="lessons"&&o.packId&&o.paidOn)return mine?loc:rem;              /* put on a package here, paid there: cannot be both */
+  if(col==="lessons"&&o.status==="cancelled"&&o.paidOn&&+o.fee)o.keepPay=true;   /* cancelled here, paid there: the money is kept as credit */
+  return o}
 const LISTS=["students","packs","lessons","cat","invs","exps","prog"];
 function syLoad(){try{SY.ses=JSON.parse(localStorage.getItem(SES_KEY)||"null");const m=JSON.parse(localStorage.getItem(META_KEY)||"null");if(m){SY.uid=m.uid||"";SY.meta=m.meta||{};SY.last=m.last||"";SY.last2=m.last2||"";SY.at=m.at||0}}catch(e){}}
-const syKeep=()=>{try{localStorage.setItem(META_KEY,JSON.stringify({uid:SY.uid,meta:SY.meta,last:SY.last,last2:SY.last2,at:SY.at}))}catch(e){}};
+const syKeep=()=>{if(saveBad)return;try{   /* never note more as synced than what is really kept on this device */
+  localStorage.setItem(META_KEY,JSON.stringify({uid:SY.uid,meta:SY.meta,last:SY.last,last2:SY.last2,at:SY.at}))}catch(e){}};
 async function sbAuth(path,body){const r=await fetch(SB_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");return j}
 function setSes(j){const s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||(SY.ses&&SY.ses.email)||"",uid:(j.user&&j.user.id)||(SY.ses&&SY.ses.uid)||""};SY.ses=s;localStorage.setItem(SES_KEY,JSON.stringify(s));if(s.uid&&SY.uid!==s.uid){SY.uid=s.uid;SY.meta={};SY.last="";SY.last2="";syKeep()}}
 async function sbToken(force){const s=SY.ses;if(!s)throw new Error("Not signed in");if(!force&&s.exp-60>Date.now()/1e3)return s.access;const j=await sbAuth("token?grant_type=refresh_token",{refresh_token:s.refresh});setSes(j);return SY.ses.access}
@@ -1592,30 +1822,39 @@ function syCur(){const r={};for(const c of LISTS)for(const x of S[c])r[c+"/"+x.i
 function syStamp(){const cur=syCur(),init=SY.last==="",now=Date.now(),M=SY.meta;
   for(const k in cur){const h=canon(cur[k]),m=M[k];
     if(!m){const dflt=(k.startsWith("cfg/")&&JSON.stringify(cur[k])===SY_DEF[k.slice(4)])||(k.startsWith("cat/")&&DEF_CAT.some(x=>canon(x)===h))||(k==="set/msg"&&h===canon(blank().msg))||(k==="set/snz"&&h==="{}");M[k]={h,u:init||dflt?0:now,d:dflt?0:1,x:0}}
-    else if(m.h!==h||m.x){M[k]={h,u:now,d:1,x:0}}}
-  for(const k in M){if(known(k)&&!(k in cur)&&!M[k].x&&!k.startsWith("cfg/")&&!k.startsWith("set/")){M[k]={h:"",u:now,d:1,x:1}}}}
-/* take in rows from other devices; the newest edit of each item wins */
-function syApply(rows){let ch=false;SY.applying=true;
+    /* b = how it was when both sides were last the same; later than anything known, also when another phone's clock is ahead */
+    else if(!sameH(m.h,h)||m.x){M[k]={h,u:Math.max(now,m.u+1),d:1,x:0,b:m.d?m.b:m.h,bu:m.d?m.bu:m.u}}}
+  for(const k in M){if(known(k)&&!(k in cur)&&!M[k].x&&!k.startsWith("cfg/")&&!k.startsWith("set/")){M[k]={h:"",u:Math.max(now,M[k].u+1),d:1,x:1}}}}
+const syGet=(col,id)=>LISTS.includes(col)?S[col].find(x=>x.id===id):{"cfg/biz":S.biz,"cfg/slip":S.slip,"set/msg":S.msg,"set/snz":S.snz}[col+"/"+id];
+function syPut(col,id,d){if(LISTS.includes(col))upsert(S[col],d);
+  else if(col==="cfg"){if(id==="biz")S.biz={...DEF_BIZ,...d};else if(id==="slip")S.slip={...DEF_SLIP,...d}}
+  else if(col==="ded")S.ded[id]=d;
+  else if(col==="set"){if(id==="msg")S.msg={lang:"en",en:{},ms:{},...d};else if(id==="snz")S.snz=d}}
+/* take in rows from other devices; an item changed on both sides is joined, otherwise the newest edit wins */
+function syApply(rows){let ch=false;if(!rows.length)return;syStamp();SY.applying=true;
   for(const r of rows){const col=r.col.startsWith(P2)?r.col.slice(P2.length):r.col.startsWith(P)?r.col.slice(P.length):"",k=col+"/"+r.id,m=SY.meta[k];if(!col||!known(k)||dbCol(col)!==r.col)continue;
     if(col==="cfg"&&r.id==="seq"&&r.data){if(m&&!m.d&&m.h===canon(r.data)&&canon(S.seq)===m.h)continue;for(const y in r.data)S.seq[y]=Math.max(S.seq[y]||0,+r.data[y]||0);const dirty=(m&&m.d)||canon(S.seq)!==canon(r.data);SY.meta[k]={h:canon(S.seq),u:dirty?Math.max(Date.now(),r.u+1,m?m.u:0):Math.max(r.u,m?m.u:0),d:dirty?1:0,x:0};ch=true;continue}
+    if(m&&m.d&&!m.x&&m.b&&m.b[0]==="{"&&r.u>(m.bu||0)){const loc=syGet(col,r.id);
+      if(loc&&r.deleted){m.u=Math.max(m.u,r.u+1);continue}   /* deleted there, but changed here since: keep it */
+      if(loc&&r.data){const c=canon(r.data);syPut(col,r.id,merge3(col,JSON.parse(m.b),loc,r.data,m.u>=r.u));const h=canon(syGet(col,r.id));
+        SY.meta[k]=h===c?{h,u:r.u,d:0,x:0}:{h,u:Math.max(Date.now(),r.u+1,m.u),d:1,x:0,b:c,bu:r.u};ch=true;continue}}
     if(m&&m.u>=r.u)continue;
     if(r.deleted){if(LISTS.includes(col)){const i=S[col].findIndex(x=>x.id===r.id);if(i>=0)S[col].splice(i,1)}else if(col==="ded")delete S.ded[r.id];SY.meta[k]={h:"",u:r.u,d:0,x:1};ch=true;continue}
     const d=r.data;if(!d)continue;
-    if(LISTS.includes(col))upsert(S[col],d);
-    else if(col==="cfg"){if(r.id==="biz")S.biz={...DEF_BIZ,...d};else if(r.id==="slip")S.slip={...DEF_SLIP,...d}}
-    else if(col==="ded")S.ded[r.id]=d;
-    else if(col==="set"){if(r.id==="msg")S.msg={lang:"en",en:{},ms:{},...d};else if(r.id==="snz")S.snz=d}
+    syPut(col,r.id,d);
     SY.meta[k]={h:canon(col==="cfg"?(r.id==="biz"?S.biz:S.slip):k==="set/msg"?S.msg:d),u:r.u,d:0,x:0};ch=true}
-  if(ch){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{render()}catch(e){}}SY.applying=false}
-async function syNow(){if(!SY.ses)return;if(SY.busy){SY.again=true;return}SY.busy=true;SY.state="busy";syShow();
+  if(ch){S.savedAt=Math.max(Date.now(),(S.savedAt||0)+1);persist();try{render();redrawOpen()}catch(e){}}SY.applying=false}
+async function syNow(){if(!SY.ses||!booted)return;if(SY.busy){SY.again=true;return}SY.busy=true;SY.state="busy";syShow();
   try{
     syStamp();
     /* each prefix keeps its own place; start a little earlier, in case another phone was still saving at that moment */
     const tops={};for(const [pre,key] of [[P,"last"],[P2,"last2"]]){let top=SY[key],last=top?new Date(Date.parse(top)-15000).toISOString():"";
       for(;;){const q="outsource_records?select=col,id,data,deleted,u,srv_at&order=srv_at.asc&limit=500&col=like."+pre+"*"+(last?"&srv_at=gt."+encodeURIComponent(last):"");const rows=await sbRest(q)||[];if(!rows.length)break;syApply(rows);last=top=rows[rows.length-1].srv_at;if(rows.length<500)break}tops[key]=top}
-    const cur=syCur(),out=[];for(const k in SY.meta){const m=SY.meta[k];if(!m.d)continue;const i=k.indexOf("/"),col=k.slice(0,i),id=k.slice(i+1);let data=null;if(!m.x){if(cur[k]===undefined)continue;data=cur[k]}if(!m.u)m.u=Date.now();out.push({col:dbCol(col),k,id,data,deleted:!!m.x,u:m.u})}
-    for(let i=0;i<out.length;i+=200)await sbRest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(out.slice(i,i+200).map(({k,...o})=>o))});
-    for(const o of out){const m=SY.meta[o.k];if(m&&m.u===o.u)m.d=0}
+    const cur=syCur(),out=[];for(const k in SY.meta){const m=SY.meta[k];if(!m.d)continue;const i=k.indexOf("/"),col=k.slice(0,i),id=k.slice(i+1);let data=null;if(!m.x){if(cur[k]===undefined)continue;data=cur[k]}if(!m.u)m.u=Date.now();out.push({col:dbCol(col),k,c:data?canon(data):"",id,data,deleted:!!m.x,u:m.u})}
+    for(let i=0;i<out.length;i+=200)await sbRest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(out.slice(i,i+200).map(({k,c,...o})=>o))});
+    for(const o of out){const m=SY.meta[o.k];if(!m)continue;if(m.u===o.u){m.d=0;delete m.b;delete m.bu}else{m.b=o.c;m.bu=o.u}}
+    /* lessons older than two months hardly change: a fingerprint is enough for them */
+    const old=addDays(today(),-60);for(const k in SY.meta){const m=SY.meta[k];if(!m.d&&m.h[0]==="{"&&k.startsWith("lessons/")){const l=cur[k];if(l&&l.date<old)m.h=hsh(m.h)}}
     const z=new Date(0).toISOString();SY.last=tops.last||SY.last||z;SY.last2=tops.last2||SY.last2||z;SY.at=Date.now();SY.state="ok";syKeep();
   }catch(e){SY.state=(e&&e.status===404)||(e&&e.code==="42P01")||(e&&e.code==="PGRST205")?"setup":(navigator.onLine?"err":"off");SY.errMsg=e&&e.message||"";syKeep()}
   SY.busy=false;syShow();if(SY.again){SY.again=false;setTimeout(syNow,500)}}
@@ -1640,12 +1879,14 @@ $("saved").onclick=()=>goSet("syBox");
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedSync()});window.addEventListener("online",()=>schedSync());
 setInterval(()=>{if(!document.hidden&&SY.ses)syNow()},45000);
 
-load();syLoad();keepCopy();if(MIGRATED){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}render();syShow();if(SY.ses)syNow();
+/* records held in the spare place because storage was full come back first; only then may syncing start */
+let booted=false;load();syLoad();keepCopy();if(MIGRATED)persist();render();syShow();
+Promise.race([cpDo("readonly",s=>s.get("unsaved")).catch(()=>null),new Promise(r=>setTimeout(r,2500))]).then(x=>{if(x&&x.at>(S.savedAt||0)){S=blank();adopt(JSON.parse(x.json));persist();render()}else if(x)cpDo("readwrite",s=>s.delete("unsaved")).catch(()=>{});booted=true;if(SY.ses)syNow()});
 /* keep "in 25 min", the day and the to-do list right while the app stays open */
 let drawnDay=today();function tick(){if(document.hidden)return;if(drawnDay!==today()){drawnDay=today();keepCopy();ym=[new Date().getFullYear(),new Date().getMonth()];calSel=today();render()}else if(tab==="Today"&&!stack.length&&!$("wrap").contains(document.activeElement))render()}
 setInterval(tick,60000);document.addEventListener("visibilitychange",tick);
 /* shortcuts on the app icon (long press) */
-{const go=new URLSearchParams(location.search).get("go");if(go)history.replaceState(null,"",location.pathname);navSync();if(go==="lesson")openLesson(null);else if(go==="student")openStudent(null);else if(go==="expense"){mSeg="Expenses";goTab("Money");openExp(null)}}
+{const go=new URLSearchParams(location.search).get("go");if(go)history.replaceState(null,"",location.pathname);navSync();if(takeDraft());else if(go==="lesson")openLesson(null);else if(go==="student")openStudent(null);else if(go==="expense"){mSeg="Expenses";goTab("Money");openExp(null)}}
 
 /* ---- install as an app, offline copy, updates ---- */
 const BAR_KEY="miyPortalAppBar",installed=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
