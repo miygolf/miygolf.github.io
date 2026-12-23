@@ -8,6 +8,7 @@ import { DEMO_MODE } from "@/lib/demo";
 import { isSupabaseConfigured } from "@/lib/env";
 import { slugify } from "@/lib/forms";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { addressLines } from "./format";
 import { SITE_TAG } from "./tag";
 
 /**
@@ -93,11 +94,10 @@ async function load(): Promise<Site | null> {
     location_operating_hours: { weekday: number; opens_at: string; closes_at: string }[]; location_facilities: { name: string; facility_type: string; is_active: boolean }[];
   };
   const locations: SiteLocation[] = (must(locationRows) as unknown as L[]).map((l) => {
-    const place = [l.postcode, l.city].filter(Boolean).join(" ");
-    const address = [l.address_line1, l.address_line2, place, l.state !== l.city ? l.state : null].filter((x): x is string => Boolean(x));
+    const address = addressLines({ line1: l.address_line1, line2: l.address_line2, postcode: l.postcode, city: l.city, state: l.state });
     const q = l.latitude !== null && l.longitude !== null ? `${l.latitude},${l.longitude}` : `${l.name}, ${address.join(", ")}`;
     return {
-      id: l.id, name: l.name, slug: l.slug, description: l.description, timezone: l.timezone, address, line1: l.address_line1, city: l.city, state: l.state, postcode: l.postcode,
+      id: l.id, name: l.name, slug: l.slug, description: l.description, timezone: l.timezone, address, line1: address[0]!, city: l.city, state: l.state, postcode: l.postcode,
       phone: l.phone, whatsapp: l.whatsapp?.replace(/^\+/, "") ?? null, lat: l.latitude, lng: l.longitude,
       mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`,
       hours: l.location_operating_hours
