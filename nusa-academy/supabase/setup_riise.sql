@@ -11328,6 +11328,7 @@ grant execute on all functions in schema app_private to authenticated, service_r
 --   * free lesson times and per-coach package prices for signed-out visitors.
 --     Only the web server (service_role) may ask; the answer holds free times
 --     and never who booked.
+-- Safe to run again.
 -- =============================================================================
 
 -- ---------------------------------------------------------------- settings
@@ -11343,14 +11344,17 @@ on conflict (key) do nothing;
 
 -- These end up in links on an open page: only plain values are accepted.
 alter table public.system_settings
+  drop constraint if exists system_settings_website_whatsapp,
   add constraint system_settings_website_whatsapp check (
     key <> 'website.whatsapp' or value = '""'::jsonb
     or (jsonb_typeof(value) = 'string' and value #>> '{}' ~ '^[1-9][0-9]{7,14}$')
   ),
+  drop constraint if exists system_settings_website_email,
   add constraint system_settings_website_email check (
     key <> 'website.email' or value = '""'::jsonb
     or (jsonb_typeof(value) = 'string' and value #>> '{}' ~ '^[^@\s"<>]+@[^@\s"<>]+\.[^@\s"<>]+$' and length(value #>> '{}') <= 200)
   ),
+  drop constraint if exists system_settings_website_links,
   add constraint system_settings_website_links check (
     key not in ('website.instagram', 'website.tiktok', 'website.facebook') or value = '""'::jsonb
     or (jsonb_typeof(value) = 'string' and value #>> '{}' ~ '^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/[^\s"<>\\]*)?$' and length(value #>> '{}') <= 300)
@@ -11381,11 +11385,12 @@ end;
 $$;
 
 -- ---------------------------------------------------------------- what is shown
-alter table public.coaches    add column show_on_website boolean not null default false;
-alter table public.programmes add column show_on_website boolean not null default true;
-alter table public.packages   add column show_on_website boolean not null default true;
-alter table public.locations  add column show_on_website boolean not null default true;
+alter table public.coaches    add column if not exists show_on_website boolean not null default false;
+alter table public.programmes add column if not exists show_on_website boolean not null default true;
+alter table public.packages   add column if not exists show_on_website boolean not null default true;
+alter table public.locations  add column if not exists show_on_website boolean not null default true;
 
+alter table public.coaches drop constraint if exists coaches_photo_path_shape;
 alter table public.coaches add constraint coaches_photo_path_shape
   check (photo_path is null or photo_path ~ ('^' || id::text || '/[A-Za-z0-9_-]{1,60}\.(jpg|png|webp)$'));
 
@@ -11447,15 +11452,18 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
   ('coach-photos', 'coach-photos', false, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do nothing;
 
+drop policy if exists "coach photos: read" on storage.objects;
 create policy "coach photos: read"
   on storage.objects for select to authenticated
   using (bucket_id = 'coach-photos' and (
     (select app_private.has_permission('coaches.manage')) or (select app_private.has_permission('settings.manage'))));
+drop policy if exists "coach photos: upload" on storage.objects;
 create policy "coach photos: upload"
   on storage.objects for insert to authenticated
   with check (bucket_id = 'coach-photos' and (
     (select app_private.has_permission('coaches.manage')) or (select app_private.has_permission('settings.manage')))
     and exists (select 1 from public.coaches c where c.id = app_private.path_uuid(name)));
+drop policy if exists "coach photos: delete" on storage.objects;
 create policy "coach photos: delete"
   on storage.objects for delete to authenticated
   using (bucket_id = 'coach-photos' and (
