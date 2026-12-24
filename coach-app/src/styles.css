@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+@theme {
+  --color-*: initial;
+  --color-bg: #0a0b0c; --color-panel: #131517; --color-raised: #1d2023; --color-line: #2b2f33; --color-edge: #454c53;
+  --color-ink: #f4f6f7; --color-silver: #b4bbc1; --color-dim: #8a929a;
+  --color-lime: #c6f135; --color-deep: #26300c; --color-amber: #ffb636; --color-coral: #ff7a5f; --color-black: #000; --color-white: #fff; --color-transparent: transparent;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+@layer base {
+  html { background: var(--color-bg); color: var(--color-ink); color-scheme: dark; -webkit-text-size-adjust: 100%; scroll-padding-top: 4rem }
+  body { font: 400 1rem/1.5 var(--font-sans); overflow-x: hidden; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none }
+  button, select, summary, label { touch-action: manipulation }
+  button { cursor: pointer } button:disabled { cursor: default; opacity: .45 }
+  :focus-visible { outline: 2px solid var(--color-lime); outline-offset: 2px }
+  h1, h2, h3 { text-wrap: balance; font-stretch: 112%; font-weight: 700; line-height: 1.12 }
+  input, select, textarea { font-size: 1rem }
+  summary { list-style: none; cursor: pointer } summary::-webkit-details-marker { display: none }
+}
+@utility wide { font-stretch: 125%; }
+@utility num { font-variant-numeric: tabular-nums; font-stretch: 88%; letter-spacing: -.02em; }
+@utility field { width: 100%; min-height: 3rem; border-radius: .625rem; border: 1px solid var(--color-edge); background: var(--color-panel); padding: .6rem .85rem; color: var(--color-ink); &::placeholder { color: var(--color-dim) } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) } }
+@keyframes sheet { from { transform: translateY(100%) } }
+@utility rise { animation: rise .35s var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important } }

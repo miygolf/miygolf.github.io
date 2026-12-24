@@ -1,0 +1,7 @@
+{ "id": "./", "name": "AI Golf Coach by Iqbal Yusoff", "short_name": "Golf Coach", "description": "Film your swing. Get your score. Know what to fix.", "lang": "en",
+  "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#0a0b0c", "theme_color": "#0a0b0c", "categories": ["sports", "health"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ],
+  "shortcuts": [{ "name": "New swing", "url": "./#/new", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }] }
