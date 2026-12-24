@@ -167,7 +167,7 @@ insert into public.permissions (code, module, description, sort) values
 
 insert into public.role_permissions (role, permission_id)
 select r.role, p.id from public.permissions p join (values
-  ('manager', array['dashboard.view','finance.view','reports.view','reports.export','transactions.create','payments.record','payments.refund',
+  ('manager', array['dashboard.view','finance.view','reports.view','reports.export','accounting.view','transactions.create','payments.record','payments.refund',
     'coaching.view','coaching.view_all','coaching.record','coaching.payments','coaching.manage','inventory.view','inventory.manage','inventory.adjust',
     'sales.view','sales.create','sales.refund','purchases.view','purchases.create','expenses.view','expenses.create','expenses.approve',
     'customers.view','customers.manage','suppliers.view','suppliers.manage','banking.view','tax.view']),
@@ -502,7 +502,7 @@ $$;
 create or replace function public.log_activity(p_action text) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  if p_action not in ('sign_in', 'sign_out') then perform app.fail('Unknown activity.'); end if;
+  if p_action not in ('sign_in', 'sign_out') and p_action !~ '^export:[a-z-]{2,30}:(pdf|xlsx|csv)$' then perform app.fail('Unknown activity.'); end if;
   insert into public.audit_logs (business_id, user_id, action, entity_type, entity_id)
     select m.business_id, auth.uid(), p_action, 'session', auth.uid() from public.business_members m where m.user_id = auth.uid();
 end $$;

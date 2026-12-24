@@ -107,6 +107,21 @@ begin
 end $$;
 
 -- p: {bank_transaction_id, line_ids: [..]}. One statement line can cover several ledger lines if the amounts add up exactly.
+-- Ledger lines of one bank account that no statement line is matched to yet (for a settlement that covers several entries).
+create or replace function public.bank_open_lines(p_business uuid, p_bank uuid) returns table (journal_line_id uuid, journal_entry_id uuid, journal_number text, transaction_date date, description text, amount numeric)
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  perform app.need(p_business, 'banking.view');
+  return query
+  select l.id, e.id, e.journal_number, e.transaction_date, e.description, l.debit - l.credit
+  from public.bank_accounts b
+  join public.journal_entry_lines l on l.account_id = b.ledger_account_id
+  join public.journal_entries e on e.id = l.journal_entry_id
+  where b.id = p_bank and b.business_id = p_business and e.status = 'posted' and e.reversal_of is null and e.source_type <> 'opening_balance'
+    and not exists (select 1 from public.bank_matches m where m.journal_line_id = l.id)
+  order by e.transaction_date desc, e.journal_number desc limit 300;
+end $$;
+
 create or replace function public.match_bank(p_business uuid, p jsonb) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare t public.bank_transactions; v_acc uuid; v_sum numeric; n integer; v_ids uuid[];

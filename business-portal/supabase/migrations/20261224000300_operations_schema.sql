@@ -801,3 +801,9 @@ do $$ declare t text; begin
     execute format('create trigger %1$s_touch before update on public.%1$s for each row execute function app.touch()', t);
   end loop;
 end $$;
+
+-- ------------------------------------------------------------------ links that need tables created further down
+alter table public.inventory_movements add foreign key (business_id, product_id) references public.products (business_id, id);
+alter table public.inventory_movements add foreign key (business_id, location_id) references public.inventory_locations (business_id, id);
+alter table public.sale_items add foreign key (business_id, activity_id) references public.business_activities (business_id, id);
+alter table public.invoice_items add foreign key (business_id, activity_id) references public.business_activities (business_id, id);
