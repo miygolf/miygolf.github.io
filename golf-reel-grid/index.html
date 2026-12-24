@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIY Golf — Reel Grid Preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b0f14; color: #fff; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { padding: 18px 16px 8px; }
+  header h1 { font-size: 18px; font-weight: 700; }
+  header p { font-size: 13px; color: #9aa4b2; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; max-width: 640px; margin: 0 auto; }
+  .tile { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: linear-gradient(160deg, #0f2a4a 0%, #0a1627 100%); }
+  .tile.light { background: linear-gradient(160deg, #1d2a14 0%, #0b1209 100%); }
+  .tile.dark { background: #0c0c0c; }
+  .hook { position: absolute; top: 10px; left: 0; right: 0; text-align: center; padding: 0 8px; font-weight: 900; text-transform: uppercase; line-height: 1.05; font-size: clamp(11px, 3.2vw, 17px); color: #fff; z-index: 2; }
+  .hook .accent { color: #d4ff3a; }
+  .kicker { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font-size: 8px; letter-spacing: .08em; color: #d4ff3a; border: 1px solid #d4ff3a; padding: 1px 5px; border-radius: 3px; z-index: 3; white-space: nowrap; }
+  .figure { position: absolute; inset: 34% 10% 14% 10%; border: 1px dashed rgba(255,255,255,.25); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.45); font-size: 10px; text-align: center; padding: 6px; }
+  .split { position: absolute; inset: 34% 4% 14% 4%; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .split .figure { position: relative; inset: auto; }
+  .tag { position: absolute; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 3px; z-index: 3; }
+  .wrong { background: #e5484d; color: #fff; }
+  .right { background: #d4ff3a; color: #0b0f14; }
+  .label { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 10px; color: #cfd8e3; z-index: 2; }
+  .bar { position: absolute; bottom: 26px; left: 8px; right: 8px; height: 4px; background: rgba(255,255,255,.15); border-radius: 2px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: #d4ff3a; }
+  .play { position: absolute; top: 8px; right: 8px; width: 14px; height: 14px; border: 1.5px solid #fff; border-radius: 3px; z-index: 3; }
+  .play::after { content: ""; position: absolute; top: 3px; left: 5px; border-left: 5px solid #fff; border-top: 3px solid transparent; border-bottom: 3px solid transparent; }
+  .levels { position: absolute; inset: 28% 6% 10% 6%; display: flex; flex-direction: column; gap: 4px; }
+  .levels .figure { position: relative; inset: auto; flex: 1; }
+  .lvl { position: absolute; left: 6px; font-size: 8px; font-weight: 800; background: #fff; color: #0b0f14; padding: 1px 4px; border-radius: 2px; z-index: 3; }
+  .quiz { position: absolute; inset: 30% 4% 12% 4%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  .quiz .figure { position: relative; inset: auto; }
+  .num { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); background: #fff; color: #0b0f14; font-size: 9px; font-weight: 900; border-radius: 50%; width: 14px; height: 14px; line-height: 14px; text-align: center; z-index: 3; }
+  .name { position: absolute; bottom: 6px; left: 8px; background: #fff; color: #0b0f14; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 2px; z-index: 3; }
+  .hl { position: absolute; left: 12%; top: 46%; width: 26%; height: 18%; border-radius: 50%; background: rgba(229,72,77,.55); filter: blur(4px); z-index: 2; }
+  .hl.lime { background: rgba(212,255,58,.5); left: 40%; top: 58%; width: 40%; height: 28%; }
+  .note { font-size: 9px; color: #9aa4b2; text-align: center; padding: 14px 16px 28px; max-width: 640px; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MIY Golf — 9-post reel grid (preview)</h1>
+  <p>Layout copied from the feed format: hook headline, WRONG/RIGHT splits, slow-mo tags, quizzes, progress bar. Dashed boxes = slot for the 3D or video render.</p>
+</header>
+
+<main class="grid">
+
+  <!-- 1. Hero -->
+  <div class="tile">
+    <div class="hook">3 Keys to Drive<br><span class="accent">Like Pro A</span></div>
+    <div class="figure">3D render: glowing figure mid-downswing</div>
+    <div class="label">1 · Hip turn &nbsp; 2 · Hands &nbsp; 3 · Chest</div>
+    <div class="play"></div>
+  </div>
+
+  <!-- 2. WRONG vs RIGHT -->
+  <div class="tile">
+    <div class="hook">Stop Taking It<br><span class="accent">Straight Back</span></div>
+    <div class="split">
+      <div class="figure">Takeaway: club straight back</div>
+      <div class="figure">Takeaway: one-piece turn</div>
+    </div>
+    <div class="tag wrong" style="left:10%; top:34%;">WRONG</div>
+    <div class="tag right" style="right:10%; top:34%;">RIGHT</div>
+    <div class="play"></div>
+  </div>
+
+  <!-- 3. Slow-mo levels -->
+  <div class="tile">
+    <div class="kicker">SLOW-MO BREAKDOWN</div>
+    <div class="hook" style="top:18px;">Same 7-Iron.<br><span class="accent">3 Levels.</span></div>
+    <div class="levels">
+      <div class="figure">Beginner</div>
+      <div class="figure">Intermediate</div>
+      <div class="figure">Pro</div>
+    </div>
+    <div class="lvl" style="top:30%;">BEGINNER</div>
+    <div class="lvl" style="top:56%;">INTERMEDIATE</div>
+    <div class="lvl" style="top:84%;">PRO</div>
+    <div class="play"></div>
+  </div>
+
+  <!-- 4. Progress bar -->
+  <div class="tile dark">
+    <div class="hook">Your Slice<br><span class="accent">Isn't the Club</span></div>
+    <div class="figure">3D render: hands and path highlighted</div>
+    <div class="hl"></div>
+    <div class="bar"><span style="width:40%"></span></div>
+    <div class="label" style="bottom:4px; font-size:8px;">GRIP · PATH · FACE · ARMS · CLUBFACE</div>
+    <div class="play"></div>
+  </div>
+
+  <!-- 5. Quiz -->
+  <div class="tile">
+    <div class="hook">Legal or<br><span class="accent">Illegal?</span></div>
+    <div class="quiz">
+      <div class="figure"><span class="num">1</span>Top A</div>
+      <div class="figure"><span class="num">2</span>Top B</div>
+      <div class="figure"><span class="num">3</span>Top C</div>
+    </div>
+    <div class="label" style="bottom:6px;">Call it before the reveal.</div>
+    <div class="play"></div>
+  </div>
+
+  <!-- 6. WRONG vs RIGHT -->
+  <div class="tile">
+    <div class="hook">Stop Casting<br><span class="accent">The Club Early</span></div>
+    <div class="split">
+      <div class="figure">Downswing: wrists release early</div>
+      <div class="figure">Downswing: lag held</div>
+    </div>
+    <div class="tag wrong" style="left:10%; top:34%;">WRONG</div>
+    <div class="tag right" style="right:10%; top:34%;">RIGHT</div>
+    <div class="play"></div>
+  </div>
+
+  <!-- 7. Problem -> fix -->
+  <div class="tile light">
+    <div class="hook">Fat Shots?<br><span class="accent">Start Here</span></div>
+    <div class="figure">3D render: ball position marked, weight back</div>
+    <div class="label">Weight on your back foot at address?</div>
+    <div class="play"></div>
+  </div>
+
+  <!-- 8. Comparison -->
+  <div class="tile">
+    <div class="hook">Pro A vs Pro B:<br><span class="accent">Same Drive?</span></div>
+    <div class="figure" style="inset:34% 8% 14% 8%;">Two figures at impact, side by side</div>
+    <div class="name" style="left:12%;">PRO A</div>
+    <div class="name" style="right:12%; left:auto;">PRO B</div>
+    <div class="play"></div>
+  </div>
+
+  <!-- 9. Color highlight -->
+  <div class="tile">
+    <div class="hook">Your Drive Isn't<br><span class="accent">Power From the Arms</span></div>
+    <div class="figure">3D render: arms in red, legs and hips in lime</div>
+    <div class="hl"></div>
+    <div class="hl lime"></div>
+    <div class="label" style="bottom:6px;">Legs 1 · Hips 2 · Shoulders 3 · Arms 4 · Club 5</div>
+    <div class="play"></div>
+  </div>
+
+</main>
+
+<p class="note">Preview only. Replace the dashed boxes with renders or video frames. Caption on every post: "Film your swing → get your score + what to fix."</p>
+
+</body>
+</html>
