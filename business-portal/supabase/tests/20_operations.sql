@@ -4,11 +4,14 @@ create function test.set(p_fn text, p jsonb) returns text language plpgsql as $$
 create function test.call(p_fn text, p jsonb, p_key text default 'gen_random_uuid()') returns text language sql as $$ select format('select public.%I(%L::uuid, %L::jsonb, %s)', p_fn, test.biz(), p, p_key) $$;
 create function test.inv(p_id text) returns public.invoices language sql security definer as $$ select i from public.invoices i where id = p_id::uuid $$;
 create function test.jrn(p_type text, p_source text) returns text language sql as $$ select test.id(format('select id from public.journal_entries where source_type = %L and source_id = %L and status = ''posted'' and reversal_of is null order by created_at desc limit 1', p_type, p_source)) $$;
+-- The tests share one business that already has stock, so FIFO is switched on past the lock, as the database owner.
+create function test.force_fifo() returns void language plpgsql security definer as $$ begin set local session_replication_role = replica; update public.business_settings set costing_method = 'fifo' where business_id = test.biz(); set local session_replication_role = origin; end $$;
 grant execute on all functions in schema test to authenticated, anon, service_role;
 
 begin;
 select test.as('owner');
 do $$ declare r jsonb; a text; c text; d text; k uuid := gen_random_uuid(); c0 numeric; c1 numeric; begin
+  perform test.set('save_settings', '{"costing_method":"fifo"}'); perform test.eq('cost method changes while there is no stock', test.id('select costing_method from public.business_settings'), 'fifo'); perform test.set('save_settings', '{"costing_method":"weighted_average"}');
   -- ---------------------------------------------------------------- deposit, use, refund
   r := test.rpc('receive_payment', jsonb_build_object('customer_id', test.cust('Beng'), 'activity_id', 'COACH', 'amount', '300', 'method', 'cash', 'bank_account_id', test.bank())); a := r ->> 'id';
   perform test.eq('deposit is a liability', test.bal('customer_deposits'), -300.00); perform test.eq('deposit is not income', test.pl('revenue'), 0.00);
@@ -81,7 +84,9 @@ do $$ declare r jsonb; a text; c text; d text; k uuid := gen_random_uuid(); c0 n
   perform test.rpc('record_stock_count', jsonb_build_object('location_id', d, 'items', jsonb_build_array(jsonb_build_object('product_id', test.prod('DRV-X'), 'counted', '5')))); perform test.books('count gain');
   perform test.rpc('adjust_stock', jsonb_build_object('kind', 'write_off', 'product_id', test.prod('DRV-X'), 'quantity', '5', 'reason', 'Flood')); perform test.eq('all written off, no value left', test.bal('inventory_new'), 0.00); perform test.books('write off');
   -- first in, first out
-  perform test.set('save_settings', '{"costing_method":"fifo"}');
+  perform test.no('change the cost method once there has been stock', format('select public.save_settings(%L, %L)', test.biz(), '{"costing_method":"fifo"}'), 'before you have stock');
+  perform test.set('save_settings', '{"costing_method":"weighted_average","invoice_due_days":"14"}'); -- saving the same method again is no change
+  perform test.force_fifo();
   perform test.rpc('adjust_stock', jsonb_build_object('kind', 'in', 'product_id', test.prod('DRV-X'), 'quantity', '1', 'unit_cost', '100', 'reason', 'a', 'date', test.today() - 2)); perform test.rpc('adjust_stock', jsonb_build_object('kind', 'in', 'product_id', test.prod('DRV-X'), 'quantity', '1', 'unit_cost', '900', 'reason', 'b'));
   perform test.rpc('create_sale', jsonb_build_object('customer_id', test.cust('Beng'), 'items', jsonb_build_array(jsonb_build_object('product_id', test.prod('DRV-X'), 'quantity', '1', 'unit_price', '1500')))); perform test.eq('FIFO sells the RM100 one first', test.bal('inventory_new'), 900.00); perform test.books('fifo');
 end $$;
