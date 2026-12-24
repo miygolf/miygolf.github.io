@@ -32,13 +32,13 @@ export async function login(input: { email: string; password: string }, next?: s
     return { ok: false, error: "Could not sign you in right now. Try again in a moment." };
   }
   await db.rpc("claim_invitations");
-  await db.rpc("log_activity", { p_action: "login" });
+  await db.rpc("log_activity", { p_action: "sign_in" });
   redirect(safeNext(next));
 }
 
 export async function logout(): Promise<void> {
   const db = await createClient();
-  await db.rpc("log_activity", { p_action: "logout" });
+  await db.rpc("log_activity", { p_action: "sign_out" });
   await db.auth.signOut();
   redirect("/login");
 }

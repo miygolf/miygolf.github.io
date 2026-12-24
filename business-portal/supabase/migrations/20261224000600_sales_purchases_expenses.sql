@@ -363,6 +363,7 @@ begin
   if v_item is not null then
     select app.class_activity(p_business, pr.classification) into v_act from public.inventory_items i join public.products pr on pr.id = i.product_id where i.id = v_item and i.business_id = p_business and i.is_individual;
     if v_act is null then perform app.fail('Item not found.'); end if;
+  elsif app.txt(p, 'activity_id') is null and c.default_activity_code is not null then v_act := app.act(p_business, c.default_activity_code);
   else v_act := app.act_in(p_business, p); end if;
   if v_supp is not null and not exists (select 1 from public.suppliers where id = v_supp and business_id = p_business) then perform app.fail('Choose a supplier from the list.'); end if;
   if v_pay not in ('bank', 'owner', 'later') then perform app.fail('Choose how it was paid.'); end if;

@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 const GOOD = ["active", "completed", "paid", "approved", "posted", "available", "received", "matched", "reconciled", "invoiced", "accepted", "open", "in_use", "valid"];
 const WAIT = ["pending", "partial", "unpaid", "scheduled", "ordered", "part_received", "order", "reserved", "under_inspection", "under_repair", "submitted", "unmatched"];
 const BAD = ["rejected", "void", "no_show", "inactive", "expired", "written_off", "overdue", "low"];
-const WORDS: Record<string, string> = { no_show: "No-show", part_received: "Part received", in_use: "In use", valid: "Validated by LHDN", submitted: "Submitted (not validated)", sale: "Sale", pending: "Pending" };
+const WORDS: Record<string, string> = { no_show: "No-show", partial: "Partly paid", part_paid: "Partly paid", part_received: "Part received", in_use: "In use", valid: "Validated by LHDN", submitted: "Submitted (not validated)", sale: "Sale", pending: "Pending" };
 export const words = (s: string) => WORDS[s] ?? s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 export function Status({ value, label }: { value: string; label?: string }) {
   return <Badge variant={GOOD.includes(value) ? "success" : WAIT.includes(value) ? "warning" : BAD.includes(value) ? "danger" : "neutral"}>{label ?? words(value)}</Badge>;

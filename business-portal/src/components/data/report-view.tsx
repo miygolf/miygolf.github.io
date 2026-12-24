@@ -7,7 +7,7 @@ const show = (v: string | number | null, k: string) => (v === null || v === "" ?
 const num = (k: string) => k === "money" || k === "qty" || k === "pct";
 function PhoneRow({ cols, r }: { cols: RCol[]; r: RRow }) {
   // two columns: label and amount. More: the first text is the title, the last figure the value, the rest below with its name.
-  const first = cols.findIndex((c, i) => c.kind === "text" && r.cells[i]), last = cols.length - 1 - [...cols].reverse().findIndex((c, i) => num(c.kind) && r.cells[cols.length - 1 - i] !== null && r.cells[cols.length - 1 - i] !== ""), has = cols.some((c, i) => num(c.kind) && r.cells[i] !== null && r.cells[i] !== "");
+  const text = (skip: boolean) => cols.findIndex((c, i) => c.kind === "text" && r.cells[i] && !(skip && ["Code", "SKU", "Number"].includes(c.label))), first = text(true) >= 0 ? text(true) : text(false), last = cols.length - 1 - [...cols].reverse().findIndex((c, i) => num(c.kind) && r.cells[cols.length - 1 - i] !== null && r.cells[cols.length - 1 - i] !== ""), has = cols.some((c, i) => num(c.kind) && r.cells[i] !== null && r.cells[i] !== "");
   const rest = cols.map((c, i) => ({ c, i })).filter(({ i }) => i !== first && !(has && i === last) && r.cells[i] !== null && r.cells[i] !== "");
   return <><div className="flex justify-between gap-3"><span className="min-w-0 [overflow-wrap:anywhere]">{r.cells[first]}</span>{has && <span className="num shrink-0">{show(r.cells[last] ?? null, cols[last]!.kind)}</span>}</div>{rest.length > 0 && <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs font-normal text-muted-foreground">{rest.map(({ c, i }) => <span key={i} className="num">{num(c.kind) ? `${c.label} ${show(r.cells[i]!, c.kind)}` : show(r.cells[i]!, c.kind)}</span>)}</div>}</>;
 }

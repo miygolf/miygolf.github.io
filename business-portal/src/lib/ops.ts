@@ -20,7 +20,7 @@ const money = z.string().trim().min(1, "Enter an amount").refine(isMoney, "Enter
 const optMoney = z.string().trim().refine((v) => v === "" || isMoney(v), "Enter an amount like 250 or 250.50").transform(plain).nullish();
 const above0 = money.refine((v) => (toSen(v) ?? 0) > 0, "Enter an amount above zero");
 const qty = z.string().trim().refine((v) => isMoney(v) && (toSen(v) ?? 0) > 0, "Enter a quantity above zero");
-const whole = z.string().trim().regex(/^\d{1,5}$/, "Enter a whole number");
+const whole = z.string().trim().regex(/^\d{1,5}$/, "Enter a whole number"), optWhole = whole.or(z.literal(""));
 const bool = z.boolean().nullish();
 const iso = z.iso.datetime({ offset: true, error: "Enter the date and time" });
 const obj = z.object;
@@ -57,7 +57,7 @@ export const OPS = {
   create_credit_note: keyed("create_credit_note", "Credit note created", obj({ invoice_id: id, date, reason: req("Reason", 300), restock: bool, items: list(obj({ invoice_item_id: id, quantity: qty.nullish(), amount: above0.nullish() })).min(1, "Choose at least one line") })),
   // coaching
   save_coach: plainOp("save_coach", "Coach saved", obj({ id: optId, profile_id: optId, display_name: req("Name", 120), phone: text(25), is_active: bool })),
-  save_package: plainOp("save_package", "Package saved", obj({ id: optId, package_name: req("Name", 120), lesson_type: req("Type", 20), session_count: whole, price: money, duration_minutes: whole, validity_days: whole, is_active: bool })),
+  save_package: plainOp("save_package", "Package saved", obj({ id: optId, package_name: req("Name", 120), lesson_type: req("Type", 20), session_count: whole, price: money, duration_minutes: whole, validity_days: optWhole, is_active: bool })),
   save_coaching_location: plainOp("save_coaching_location", "Location saved", obj({ id: optId, name: req("Name", 120), is_active: bool })),
   save_student: plainOp("save_student", "Student saved", obj({ id: optId, updated_at: stamp, customer_id: optId, name: text(160), phone: text(25), email: text(254), coach_id: optId, registration_date: date, handicap: text(10), notes: text(4000), is_active: bool })),
   sell_package: keyed("sell_package", "Package sold", obj({ student_id: id, package_id: id, coach_id: optId, date, due_date: date, price: optMoney, discount: optMoney, notes: text(2000), renewed_from: optId, payments })),

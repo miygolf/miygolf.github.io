@@ -13,5 +13,5 @@ export function lessonFields(o: { students?: Option[]; coaches: Option[]; places
 }
 export const packageFields: Field[] = [
   { name: "package_name", label: "Name", required: true }, { name: "lesson_type", label: "Type", type: "select", options: LESSON_TYPES, required: true }, { name: "price", label: "Price (RM)", type: "money", required: true, half: true }, { name: "session_count", label: "Lessons", type: "int", required: true, half: true },
-  { name: "duration_minutes", label: "Minutes each", type: "int", required: true, half: true }, { name: "validity_days", label: "Valid for (days)", type: "int", required: true, half: true }, { name: "is_active", label: "On sale", type: "check" },
+  { name: "duration_minutes", label: "Minutes each", type: "int", required: true, half: true }, { name: "validity_days", label: "Valid for (days)", type: "int", half: true, hint: "Empty = no expiry" }, { name: "is_active", label: "On sale", type: "check" },
 ];

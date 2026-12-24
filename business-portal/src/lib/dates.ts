@@ -37,3 +37,6 @@ export const dateTime = (v: string | null | undefined) => (v ? dt.format(new Dat
 /** Value of an <input type="datetime-local"> (Malaysian wall clock, UTC+8 all year) -> ISO timestamp. */
 export const localToIso = (v: string) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) ? new Date(`${v.slice(0, 16)}:00+08:00`).toISOString() : "");
 export const isoToLocal = (v: string) => new Date(new Date(v).getTime() + 8 * 3600000).toISOString().slice(0, 16);
+
+/** The current hour, ready for a date-and-time box. */
+export const thisHour = () => `${isoToLocal(new Date().toISOString()).slice(0, 13)}:00`;

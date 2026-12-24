@@ -6,15 +6,15 @@ import { Status } from "@/components/ui/status";
 import { can } from "@/lib/auth/access";
 import { requireAccess } from "@/lib/auth/session";
 import { LESSON_TYPES, lessonFields, lessonType, packageFields } from "@/lib/coaching";
-import { SIZE, coaches, db, like, pageOf, paged, payChoices, range, rows, students, type Search } from "@/lib/data";
-import { addDays, dateTime, day, period, today } from "@/lib/dates";
+import { SIZE, coaches, myCoach, db, like, pageOf, paged, payChoices, range, rows, students, type Search } from "@/lib/data";
+import { addDays, dateTime, day, period, thisHour, today } from "@/lib/dates";
 import { initialFrom } from "@/lib/forms";
 import { rm } from "@/lib/money";
 export const metadata: Metadata = { title: "Coaching" };
 export default async function Coaching({ searchParams }: { searchParams: Search }) {
   const a = await requireAccess("coaching.view"), sp = await searchParams, tab = ["students", "packages", "set-up"].includes(sp.tab ?? "") ? sp.tab! : "", page = pageOf(sp.page), q = like(sp.q), d = await db();
   const manage = can(a, "coaching.manage"), record = can(a, "coaching.record");
-  const [co, places] = await Promise.all([coaches(), rows(d.from("coaching_locations").select("id, name, is_active").order("name"))]);
+  const [co, mine, places] = await Promise.all([coaches(), myCoach(a.userId), rows(d.from("coaching_locations").select("id, name, is_active").order("name"))]);
   const place = places.filter((p) => p.is_active).map((p) => ({ value: p.name, label: p.name }));
   let body, action;
   if (tab === "students") {
@@ -49,7 +49,7 @@ export default async function Coaching({ searchParams }: { searchParams: Search 
     if (sp.type) s = s.eq("lesson_type", sp.type);
     if (sp.p) { const r = period(sp.p, sp.from, sp.to); s = s.gte("lesson_date", `${r.from}T00:00:00+08:00`).lt("lesson_date", `${addDays(r.to, 1)}T00:00:00+08:00`); }
     const { rows: list, total } = await paged(s);
-    if (record) action = <FormDialog op="create_lesson" title="Lesson" button="Add lesson" openOn="lesson" fields={lessonFields({ students: st, coaches: co, places: place })} initial={{ student_ids: sp.student ? [sp.student] : [], coach_id: co.length === 1 ? co[0]!.value : "", lesson_type: "private", duration: "60", use_package: true, fee: "250.00", location: place[0]?.value ?? "" }} pay={pay.accounts.length ? pay : undefined} payLabel="Paid now (only for a lesson already given, not from a package)" />;
+    if (record) action = <FormDialog op="create_lesson" title="Lesson" button="Add lesson" openOn="lesson" fields={lessonFields({ students: st, coaches: co, places: place })} initial={{ student_ids: sp.student ? [sp.student] : [], coach_id: mine, lesson_at: thisHour(), lesson_type: "private", duration: "60", use_package: true, fee: "250.00", location: place[0]?.value ?? "" }} pay={pay.accounts.length ? pay : undefined} payLabel="Paid now (only for a lesson already given, not from a package)" />;
     body = <><Filters key="l" period={sp.p ?? "all"} from={sp.from} to={sp.to} selects={[{ name: "status", label: "Status", all: "Coming up", options: [["completed", "Completed"], ["cancelled", "Cancelled"], ["no_show", "No-show"], ["all", "All lessons"]] }, { name: "coach", label: "Coach", all: "Every coach", options: co.map((c) => [c.value, c.label]) }, { name: "type", label: "Type", all: "Every type", options: LESSON_TYPES.map((t) => [t.value, t.label]) }]} />
       <DataTable label="Lessons" rows={list} id={(r) => r.id} href={(r) => `/coaching/lessons/${r.id}`} empty={view === "scheduled" ? "No lessons coming up." : "No lessons found."} cols={[{ label: "Date", cell: (r) => dateTime(r.lesson_date), on: "sub" }, { label: "Student", cell: (r) => r.students?.customers?.name, on: "title" }, { label: "Type", cell: (r) => lessonType(r.lesson_type) }, { label: "Coach", cell: (r) => r.coaches?.display_name }, { label: "Location", cell: (r) => r.location, wide: true }, { label: "Status", cell: (r) => <Status value={r.status} /> }, { label: "Price", cell: (r) => (r.enrolment_id ? <span className="font-normal text-muted-foreground">Package</span> : rm(r.fee)), num: true, on: "value" }]} /><Pager page={page} size={SIZE} total={total} params={sp} base="/coaching" /></>;
   }
