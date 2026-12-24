@@ -10,7 +10,7 @@ import { safeNext } from "@/lib/auth/access";
 import { PdfPage, fit, pdfDocument, textWidth, wrap } from "@/lib/pdf";
 import { reportCsv, reportXlsx } from "@/lib/xlsx";
 import { einvoiceGaps, einvoiceProvider, receiptExtractor } from "@/lib/integrations";
-import { cleanPhone, match, readPortal, totals, type Person } from "@/lib/miy-portal";
+import { canAdd, cleanPhone, match, readPortal, startDay, studentFor, totals, type Person } from "@/lib/miy-portal";
 import type { Report } from "@/lib/reports";
 import { z } from "zod";
 
@@ -63,7 +63,8 @@ describe("MIY portal backup", () => {
   it("counts the lessons left, the money paid ahead and what is owed", () => {
     expect(line({ packs: [pack("p", "a", 1100, 1100)], lessons: [L("a", "2026-12-01", { packId: "p" }), L("a", "2026-12-08", { packId: "p", status: "noshow" }), L("a", "2026-12-30", { packId: "p", status: "booked" })] })).toMatchObject({ left: 3, of: 5, value: 66000, paidAhead: 66000, toPay: 0, owed: 0 });
     expect(line({ packs: [pack("p", "a", 1100, 550)], lessons: [L("a", "2026-12-01", { packId: "p" })] })).toMatchObject({ left: 4, value: 88000, paidAhead: 33000, toPay: 55000, owed: 0 });
-    expect(line({ packs: [pack("p", "a", 1100, 100)], lessons: [L("a", "2026-12-01", { packId: "p" })] })).toMatchObject({ left: 4, value: 88000, paidAhead: 0, toPay: 88000, owed: 12000 });
+    expect(line({ packs: [pack("p", "a", 1100, 100)], lessons: [L("a", "2026-12-01", { packId: "p" })] })).toMatchObject({ left: 4, value: 88000, paidAhead: 0, toPay: 88000, owed: 0 });
+    expect(read({ packs: [pack("p", "a", 1100, 100)], lessons: [L("a", "2026-12-01", { packId: "p" })] }).opening[0]!.lines).toMatchObject([{ ref: "pack:p", left: 4 }, { ref: "pack:p:owed", left: 0, value: 0, owed: 12000 }]);
     expect(line({ packs: [pack("p", "a", 1000, 0, { size: 1 })], lessons: [L("a", "2026-12-01", { packId: "p" })] })).toMatchObject({ left: 0, owed: 100000 });
   });
   it("knows refunds, extra lessons, long lessons, stopped, void and expired packages", () => {
@@ -77,7 +78,21 @@ describe("MIY portal backup", () => {
     expect(line({ lessons: [L("a", "2026-12-01")] })).toMatchObject({ left: 0, owed: 25000 });
     expect(line({ lessons: [L("a", "2026-12-30", { status: "booked", paidOn: "2026-12-20" })] })).toMatchObject({ left: 1, paidAhead: 25000 });
     expect(read({ lessons: [L("a", "2026-12-30", { status: "booked" }), L("a", "2026-12-01", { paidOn: "2026-12-01" }), L("a", "2026-12-01", { void: true }), L("a", "2026-12-01", { status: "cancelled" })] }).opening).toEqual([]);
-    expect(read({ lessons: [L("a", "2026-12-01", { status: "booked" })] }).pastBooked).toBe(1);
+    expect(read({ lessons: [L("a", "2026-12-01", { status: "booked" })] }).pastBooked).toEqual([{ name: "Aida", date: "2026-12-01" }]);
+    expect(line({ lessons: [L("a", "2026-12-01", { status: "cancelled", paidOn: "2026-11-20", keepPay: true })] }), "money kept for another lesson").toMatchObject({ left: 1, paidAhead: 25000 });
+  });
+  it("opening balances: what was true the evening before, also with a file saved later", () => {
+    const start = "2027-01-01", full = { students: [{ id: "a", name: "Aida" }], packs: [pack("p", "a", 1100, 500, { pays: [{ amt: 500, date: "2026-11-20" }, { amt: 600, date: "2027-01-01" }], adj: [{ n: 1, date: "2027-01-02" }], refs: [{ amt: 100, date: "2027-01-02" }], end: { date: "2027-01-03", price: 300 }, expires: "2027-01-01" }), pack("new", "a", 900, 900, { date: "2027-01-02" })],
+      lessons: [L("a", "2026-12-31", { packId: "p" }), L("a", "2027-01-01", { packId: "p" }), L("a", "2027-01-02"), L("a", "2026-12-30", { paidOn: "2027-01-02" })] };
+    const r = readPortal(JSON.stringify(full), "2027-01-04", start); if ("error" in r) throw new Error(r.error);
+    expect(r.file.opening[0]!.lines).toMatchObject([{ ref: "pack:p", left: 4, of: 5, value: 88000, paidAhead: 28000, toPay: 60000, expired: false }, { what: "Single lesson", owed: 25000 }]); expect(r.file.later).toBe(2);
+    expect(startDay("2026-12-24", 1)).toBe(start); expect(startDay("2027-01-04", 1)).toBe(start); expect(startDay("2027-09-30", 1)).toBe(start); expect(startDay("2026-12-24", 12)).toBe("2026-12-01"); expect(startDay("2027-02-01", 7)).toBe("2026-07-01");
+  });
+  it("opening balances: knows whom and what it may add", () => {
+    const p = (id: string, name: string, phone_key: string | null): Person => ({ id, name, phone_key, student: true }), here = [p("1", "Aida Demo", "123456789"), p("2", "Ben", null), p("3", "Cik Ann", "111111111"), p("4", "Cik Ann", null)];
+    expect(studentFor({ name: "aida demo", phone: "0123456789" }, here)).toBe("1"); expect(studentFor({ name: "Aida Demo", phone: "" }, here)).toBe("1"); expect(studentFor({ name: "Ben", phone: "0123456789" }, here)).toBe("2");
+    expect(studentFor({ name: "Aida Demo", phone: "0199999999" }, here), "someone else with this name").toBe(""); expect(studentFor({ name: "Cik Ann", phone: "" }, here), "two of them").toBe(""); expect(studentFor({ name: "Son", phone: "0123456789" }, here)).toBe("");
+    const l = read({ packs: [pack("f", "a", 0, 0), pack("o", "a", 100, 150, { end: { date: "2026-12-01", price: 100 } })] }).opening[0]!.lines; expect(l).toMatchObject([{ left: 5, value: 0 }, { over: 5000 }]); expect(l.some(canAdd)).toBe(false);
   });
   it("reads prices and survives a damaged file", () => {
     expect(read({ cat: [{ id: "x", name: "Junior  5", size: 5, price: 750.5, months: 6, on: true }, { name: "Old", size: 1, price: 1, until: "2026-01-01" }, { name: "junior 5" }] }).packages).toMatchObject([{ name: "Junior 5", lessons: 5, price: 75050, days: 183, onSale: true }, { onSale: false }]);

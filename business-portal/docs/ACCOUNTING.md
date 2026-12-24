@@ -92,8 +92,25 @@ The steps below are tried out by the database tests (`supabase/tests/40_opening.
 | Stock | Inventory > the product > Adjust stock > "Stock I had before using this portal", with its cost |
 | Unpaid customer invoices | Enter them with their **original dates**. The income stays in the year it belongs to, and ageing is right |
 | Unpaid supplier invoices | As expenses "to be paid later", or as purchases, with their original dates |
-| Lessons already paid for | From the MIY coach portal: Coaching > Students > **Import from MIY portal** lists what each student has left, paid ahead and owes. Then 1. Banking: add a cash account called "Opening figures", balance 0. 2. Coaching > Packages: make a package for the remaining lessons at their remaining value. 3. Sell it to the student, paid into "Opening figures". 4. A journal: debit Opening balance equity, credit "Opening figures", for the total, so that this account is empty again. Then make it inactive |
+| Lessons left, paid ahead and owed (MIY coach portal) | Coaching > Students > **Import from MIY portal**, then **Add opening balances** (owner, from the first day of the financial year). See below |
+| Lessons already paid for (any other system) | 1. Banking: add a cash account called "Opening figures", balance 0. 2. Coaching > Packages: make a package for the remaining lessons at their remaining value. 3. Sell it to the student, paid into "Opening figures". 4. A journal: debit Opening balance equity, credit "Opening figures", for the total, so that this account is empty again. Then make it inactive |
 | Equipment | Tax & Compliance > Assets > Add asset, at today's book value, for the remaining months, paid from "the owner's own money" |
 | Loans and other balances | Manual journal against Opening balance equity (3900) |
 
 At the end move the balance of 3900 to Owner capital with a journal.
+
+### Opening balances from the MIY coach portal
+
+`public.add_opening_lessons` makes one opening invoice (numbers OB-...) per package with lessons left and per amount owed, dated the first day of the financial year:
+
+| | Debit | Credit |
+|---|---|---|
+| Lessons left | Accounts receivable: still to pay. Opening balance equity (3900): paid before | Lessons still to be given: their value |
+| Lessons given, not paid | Accounts receivable | Opening balance equity (3900) |
+
+- No income and no bank movement. Each lesson given from then on becomes income, as with a package sold here.
+- The figures are those of the evening before: later lessons and payments in the file do not count. A file saved before that evening is refused.
+- Each record of the MIY portal can be added once. A mistake: void the opening invoice, then add it again.
+- Opening invoices are left out of the SST summary and of e-Invoice records, because the sale was not made in these books. Ask your tax agent about e-Invoices for sales of before.
+- Not added, because there is nothing to post: free lessons (record them with price 0). By hand: money paid too much.
+- Unpaid lessons of last year entered this way are income of the OLD books. Do not also enter them with their original dates.
