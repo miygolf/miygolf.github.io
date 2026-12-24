@@ -11,6 +11,7 @@ Install it: Android Chrome > menu > Install app. iPhone Safari > Share > Add to 
 | Enter petrol or another cost, with a photo | + > Expense |
 | Sell something | Sales > New sale. "Paid now" makes an invoice and a receipt together |
 | Send a quotation | Sales > New sale > Quotation; later turn it into an order or invoice |
+| Bring students and prices from the MIY coach portal | Coaching > Students > **Import from MIY portal** (owner and managers). Choose the backup file, check the ticks, Add. The file is read on your device and no money is posted. People who are already here are skipped |
 | Sell a lesson package | Coaching > Students > the student > sell a package |
 | Record a finished lesson | Coaching > the lesson > Complete. This is what turns prepaid money into income |
 | Receive money for an invoice | Invoices > the invoice > Record payment. Part payments are fine |

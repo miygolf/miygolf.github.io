@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { DataTable, PageHead, Pager, Tabs } from "@/components/data/table";
 import { Filters } from "@/components/data/filters";
 import { FormDialog } from "@/components/form/form-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import { Status } from "@/components/ui/status";
 import { can } from "@/lib/auth/access";
 import { requireAccess } from "@/lib/auth/session";
@@ -53,5 +55,5 @@ export default async function Coaching({ searchParams }: { searchParams: Search 
     body = <><Filters key="l" period={sp.p ?? "all"} from={sp.from} to={sp.to} selects={[{ name: "status", label: "Status", all: "Coming up", options: [["completed", "Completed"], ["cancelled", "Cancelled"], ["no_show", "No-show"], ["all", "All lessons"]] }, { name: "coach", label: "Coach", all: "Every coach", options: co.map((c) => [c.value, c.label]) }, { name: "type", label: "Type", all: "Every type", options: LESSON_TYPES.map((t) => [t.value, t.label]) }]} />
       <DataTable label="Lessons" rows={list} id={(r) => r.id} href={(r) => `/coaching/lessons/${r.id}`} empty={view === "scheduled" ? "No lessons coming up." : "No lessons found."} cols={[{ label: "Date", cell: (r) => dateTime(r.lesson_date), on: "sub" }, { label: "Student", cell: (r) => r.students?.customers?.name, on: "title" }, { label: "Type", cell: (r) => lessonType(r.lesson_type) }, { label: "Coach", cell: (r) => r.coaches?.display_name }, { label: "Location", cell: (r) => r.location, wide: true }, { label: "Status", cell: (r) => <Status value={r.status} /> }, { label: "Price", cell: (r) => (r.enrolment_id ? <span className="font-normal text-muted-foreground">Package</span> : rm(r.fee)), num: true, on: "value" }]} /><Pager page={page} size={SIZE} total={total} params={sp} base="/coaching" /></>;
   }
-  return <><PageHead title="Coaching">{action}</PageHead><Tabs base="/coaching" current={tab} tabs={[["", "Lessons"], ["students", "Students"], ["packages", "Packages"], ...(manage ? [["set-up", "Set-up"] as [string, string]] : [])]} />{body}</>;
+  return <><PageHead title="Coaching">{action}{manage && (tab === "students" || tab === "packages") && <Link href="/coaching/import" className={buttonVariants({ variant: "outline" })}>Import from MIY portal</Link>}</PageHead><Tabs base="/coaching" current={tab} tabs={[["", "Lessons"], ["students", "Students"], ["packages", "Packages"], ...(manage ? [["set-up", "Set-up"] as [string, string]] : [])]} />{body}</>;
 }
