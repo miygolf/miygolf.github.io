@@ -1,0 +1,74 @@
+# Business portal
+
+Accounting and daily business management for **one Malaysian sole-proprietor enterprise** with three activities in one set of books: Golf Coaching, New Golf Equipment, Preloved Golf Equipment. A fourth tag, **Shared Overheads**, holds costs that belong to no single activity, so that they are visible instead of being hidden in one of the three.
+
+Mobile first, installable on a phone, English, Ringgit, Malaysian time.
+
+> **Status.** Built and tested on a local copy of Supabase. It has not been deployed to a real Supabase or Vercel project yet. It is an accounting tool, not a certified one: it does not make the business LHDN- or SST-compliant by itself, and an internal invoice is never a validated e-Invoice.
+
+## Guides
+
+| Guide | For |
+|---|---|
+| [docs/INSTALL-DEPLOY.md](docs/INSTALL-DEPLOY.md) | Setting up Supabase and Vercel, first run, going live, running it on a computer |
+| [docs/USERS.md](docs/USERS.md) | Daily use, roles and permissions, invitations, drafts without internet |
+| [docs/ACCOUNTING.md](docs/ACCOUNTING.md) | What each action posts, corrections, month end, reports (show this to your accountant) |
+| [docs/BACKUP.md](docs/BACKUP.md) | Backup, restore, what to do when something is lost |
+
+## What is in it
+
+| Module | Works |
+|---|---|
+| Dashboard | Figures from posted entries only, per activity and period, charts with a table view |
+| Transactions | Owner money in and out, transfers, other income, SST payment, reversal with a reason |
+| Accounting | Chart of accounts, manual journals with approval, closing months, a check that the books agree |
+| Coaching | Students, coaches, packages, lessons, prepaid balances, progress notes; a coach sees only their own students |
+| Inventory | Products, individual preloved items, movements, stock counts, transfers, write-offs, low stock |
+| Sales, Invoices | Quotation > order > invoice, cash sales, part payments, deposits, returns, credit and debit notes, PDF |
+| Purchases, Expenses | Orders, goods in parts, returns; expenses with photo, approval, "paid by owner" |
+| Customers, Suppliers | Balances, history, credit, statements |
+| Banking | Statement import (CSV) without duplicates, matching, reconciliation |
+| Reports | 14 reports as screen, PDF, Excel and CSV |
+| Tax & Compliance | SST settings, assets and depreciation, tax summary, e-Invoice records, rules with source and date |
+| User Management | Five roles, single permissions on top, invitations, activity log, audit trail |
+| Business Settings | Details, numbering, logo and terms, lists, accounting rules |
+
+## Prepared but not connected
+
+Nothing in the app pretends that these work:
+
+- **MyInvois (e-Invoice).** Records, statuses and missing details are kept. No document is sent. Only a server-side answer from the authority can mark one as valid. The connection point is `src/lib/integrations.ts`.
+- **Reading receipts by camera (OCR).** The photo is stored with the expense; the details are typed by a person. A reader can later suggest values, which a person must still confirm.
+- **Live bank feed.** Statements are imported as CSV.
+- **E-mailing documents.** Invoices are downloaded or shared as PDF from the phone.
+
+## How it is made
+
+Next.js (App Router, strict TypeScript), Tailwind, Recharts, Supabase (PostgreSQL, Auth, private Storage), Vercel.
+
+```
+src/app/(portal)/      one folder per module          src/lib/ops.ts      every write the browser may ask for
+src/app/api/           PDF, exports, health check     src/lib/reports.ts  the 14 reports
+src/components/        ui, form, data                 src/lib/            money, dates, csv, pdf, xlsx, drafts
+supabase/migrations/   tables, rules, posting engine, security   (setup_all.sql = all of them in one file)
+supabase/tests/        database tests                 tests/              unit tests and browser tests
+```
+
+- **The database keeps the books right.** Every write is one database function that checks the permission, posts a balanced journal and saves the business record in one transaction. Debits must equal credits, posted entries cannot be changed or deleted, a closed month takes no entries, and stock cannot go below zero, whichever program connects.
+- **Nothing posts twice.** Every form carries a one-time key, so a double tap or a retry after a lost connection returns the first result.
+- **Row Level Security on every table.** The menu follows permissions, but the database decides.
+- **Money** is `numeric(14,2)` in the database and whole sen in the app, never a floating-point number.
+
+## Commands
+
+| | |
+|---|---|
+| `npm run dev` | start on this computer (needs `.env.local`, see the install guide) |
+| `npm run typecheck`, `npm run lint`, `npm test` | types, code rules, unit tests |
+| `npm run test:db` | migrations and accounting rules on a throw-away PostgreSQL |
+| `npm run test:e2e` | browser tests: first set-up, the 14 acceptance tests at Android and iPhone size, daily work, every page (needs Docker and Playwright) |
+| `npm run test:backup` | backup, restore into an empty database, compare (needs the local stack: `bash tests/e2e/stack.sh up`) |
+| `npm run sql` | rebuild `supabase/setup_all.sql` after a new migration |
+| `npm run check:env` | check the settings before a deploy |
+
+The iPhone tests use an iPhone-sized touch screen in Chromium, not Safari itself. Try the installed app once on a real iPhone before relying on it there.

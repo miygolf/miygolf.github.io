@@ -1,0 +1,75 @@
+# Nightly encrypted backup of the business portal: database, logins and stored files (receipts, photos, logo).
+# This repository is public and anyone with a GitHub account can download its artifacts, so the backup is encrypted
+# (AES-256, gpg) before it is stored for 30 days. Never upload an unencrypted dump.
+# Repository secrets (Settings > Secrets and variables > Actions). Without them the job does nothing:
+#   BUSINESS_DB_URL             Supabase > Connect > Session pooler connection string, with the password
+#   BUSINESS_SUPABASE_URL       https://xxxx.supabase.co
+#   BUSINESS_SUPABASE_SECRET    the secret (service role) key, to read the private files
+#   BUSINESS_BACKUP_PASSPHRASE  20 or more random characters; keep a copy somewhere safe, without it a backup is useless
+# Restore: business-portal/docs/BACKUP.md
+name: Business portal backup
+
+on:
+  schedule:
+    - cron: "43 18 * * *" # 02:43 Kuala Lumpur
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: business-portal-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DB: ${{ secrets.BUSINESS_DB_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.BUSINESS_SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.BUSINESS_SUPABASE_SECRET }}
+      PASSPHRASE: ${{ secrets.BUSINESS_BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        id: ready
+        run: |
+          if [ -z "$DB" ] || [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ] || [ "${#PASSPHRASE}" -lt 20 ]; then
+            echo "::notice::Backup skipped: add the four BUSINESS_ secrets (see the top of this workflow)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          sparse-checkout: business-portal
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          node-version: 22
+      - name: Install PostgreSQL 17 client
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Save and encrypt
+        if: steps.ready.outputs.ok == 'true'
+        working-directory: business-portal
+        run: |
+          set -euo pipefail; umask 077
+          npm ci --omit=dev --ignore-scripts >/dev/null
+          work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+          bash scripts/backup-db.sh "$DB" "$work/business-backup"
+          mkdir -p "$work/business-backup/files"; node scripts/files.mjs down "$work/business-backup/files"
+          stamp="$(date -u +%Y%m%d-%H%M)"
+          tar -C "$work" -czf - business-backup | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 -o "business-backup-$stamp.tar.gz.gpg" 3<<<"$PASSPHRASE"
+          ls -l business-backup-*.gpg
+      - uses: actions/upload-artifact@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          name: business-backup-${{ github.run_number }}
+          path: business-portal/business-backup-*.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error
