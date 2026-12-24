@@ -1,3 +1,4 @@
+import type { Person } from "./miy-portal";
 import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
@@ -51,6 +52,15 @@ export const coaches = cache(async () => opt(await rows((await db()).from("coach
 export async function myCoach(userId: string): Promise<string> { const l = await rows((await db()).from("coaches").select("id, profile_id").eq("status", "active")); return l.find((x) => x.profile_id === userId)?.id ?? (l.length === 1 ? l[0]!.id : ""); }
 export const locations = cache(async () => opt(await rows((await db()).from("inventory_locations").select("id, location_name").eq("is_active", true).order("is_default", { ascending: false }).order("location_name")), "location_name"));
 export const expenseCategories = cache(async (): Promise<Option[]> => (await rows((await db()).from("expense_categories").select("id, name, group_name").eq("is_active", true).order("sort"))).map((x) => ({ value: x.id, label: x.name, hint: x.group_name })));
+/** Everyone in the customer list, to recognise people who are already here (1000 at a time: the API never sends more). */
+export async function people(): Promise<Person[]> {
+  const d = await db(), all: Person[] = [];
+  for (let n = 0; ; n += 1000) {
+    const part = await rows(d.from("customers").select("id, name, phone_key, students(id)").eq("is_walk_in", false).order("id").range(n, n + 999));
+    all.push(...part.map((c) => ({ id: c.id as string, name: c.name as string, phone_key: (c.phone_key ?? null) as string | null, student: Array.isArray(c.students) ? c.students.length > 0 : !!c.students })));
+    if (part.length < 1000) return all;
+  }
+}
 export const students = cache(async () => (await rows((await db()).from("students").select("id, is_active, customers(name, phone)").eq("is_active", true).limit(2000))).map((s) => ({ value: s.id as string, label: s.customers.name as string, hint: (s.customers.phone ?? "") as string })).sort((a, b) => a.label.localeCompare(b.label)));
 
 export interface ProductChoice { id: string; name: string; sku: string; price: string; stock: number; classification: string; tracked: boolean; pieces: { id: string; label: string; price: string }[] }

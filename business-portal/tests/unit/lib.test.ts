@@ -10,6 +10,7 @@ import { safeNext } from "@/lib/auth/access";
 import { PdfPage, fit, pdfDocument, textWidth, wrap } from "@/lib/pdf";
 import { reportCsv, reportXlsx } from "@/lib/xlsx";
 import { einvoiceGaps, einvoiceProvider, receiptExtractor } from "@/lib/integrations";
+import { cleanPhone, match, readPortal, totals, type Person } from "@/lib/miy-portal";
 import type { Report } from "@/lib/reports";
 import { z } from "zod";
 
@@ -53,4 +54,39 @@ describe("files", () => {
   const r: Report = { slug: "x", title: "Test", when: "2026", scope: "All", from: "2026-01-01", to: "2026-12-31", notes: [], sections: [{ title: "", cols: [{ label: "Name", kind: "text" }, { label: "Amount", kind: "money" }], rows: [{ cells: ['=HYPERLINK("http://evil")', "12.30"] }, { cells: ["-2+3", "1.00"] }] }] } as unknown as Report;
   it("exported text can never run as a formula", () => { const csv = reportCsv(r, "Biz"); for (const l of csv.split(/\r?\n/)) expect(l).not.toMatch(/^"?[=+@-]/); const x = reportXlsx(r, "Biz"); expect(x.subarray(0, 2).toString()).toBe("PK"); expect(x.toString("latin1")).not.toContain("<f>"); });
   it("writes a valid PDF and never overflows a column", () => { const p = new PdfPage(); p.text(10, 20, "Résumé (RM) \\ test"); const d = Buffer.from(pdfDocument([p, new PdfPage(true)], "T")).toString("latin1"); expect(d.startsWith("%PDF-")).toBe(true); expect(d.trimEnd().endsWith("%%EOF")).toBe(true); const at = Number(d.match(/startxref\s+(\d+)/)![1]); expect(d.slice(at, at + 4)).toBe("xref"); expect(textWidth(fit("A very long description of a golf club", 80, 9), 9)).toBeLessThanOrEqual(80); for (const l of wrap("one two three four five sixsevenseveneightninetenelevenlong", 60, 9)) expect(textWidth(l, 9)).toBeLessThanOrEqual(61); });
+});
+describe("MIY portal backup", () => {
+  const now = "2026-12-24", L = (studentId: string, date: string, more = {}) => ({ id: Math.random(), studentId, date, status: "done", fee: 250, packId: "", ...more });
+  const pack = (id: string, studentId: string, price: number, paid: number, more = {}) => ({ id, studentId, name: "5 Lessons", size: 5, price, date: "2026-11-20", pays: paid ? [{ amt: paid, date: "2026-11-20" }] : [], adj: [], ...more });
+  const read = (v: object) => { const r = readPortal(JSON.stringify({ students: [{ id: "a", name: "Aida" }], lessons: [], ...v }), now); if ("error" in r) throw new Error(r.error); return r.file; };
+  const line = (v: object) => read(v).opening[0]?.lines[0];
+  it("counts the lessons left, the money paid ahead and what is owed", () => {
+    expect(line({ packs: [pack("p", "a", 1100, 1100)], lessons: [L("a", "2026-12-01", { packId: "p" }), L("a", "2026-12-08", { packId: "p", status: "noshow" }), L("a", "2026-12-30", { packId: "p", status: "booked" })] })).toMatchObject({ left: 3, of: 5, value: 66000, paidAhead: 66000, toPay: 0, owed: 0 });
+    expect(line({ packs: [pack("p", "a", 1100, 550)], lessons: [L("a", "2026-12-01", { packId: "p" })] })).toMatchObject({ left: 4, value: 88000, paidAhead: 33000, toPay: 55000, owed: 0 });
+    expect(line({ packs: [pack("p", "a", 1100, 100)], lessons: [L("a", "2026-12-01", { packId: "p" })] })).toMatchObject({ left: 4, value: 88000, paidAhead: 0, toPay: 88000, owed: 12000 });
+    expect(line({ packs: [pack("p", "a", 1000, 0, { size: 1 })], lessons: [L("a", "2026-12-01", { packId: "p" })] })).toMatchObject({ left: 0, owed: 100000 });
+  });
+  it("knows refunds, extra lessons, long lessons, stopped, void and expired packages", () => {
+    expect(line({ packs: [pack("p", "a", 1000, 1000, { refs: [{ amt: 200 }] })] })).toMatchObject({ left: 5, paidAhead: 80000, toPay: 20000 });
+    expect(line({ packs: [pack("p", "a", 1000, 1000, { adj: [{ n: 1 }] })], lessons: [L("a", "2026-12-01", { packId: "p", units: 2 })] })).toMatchObject({ left: 4, of: 6, value: 60000 });
+    expect(line({ packs: [pack("p", "a", 1000, 100, { end: { date: "2026-12-10", price: 400, of: 5 } })] })).toMatchObject({ left: 0, owed: 30000 });
+    expect(line({ packs: [pack("p", "a", 1000, 0, { void: true })] })).toBeUndefined();
+    const f = read({ packs: [pack("p", "a", 1000, 1000, { expires: "2026-12-01" })] }); expect(f.opening[0]!.lines[0]!.expired).toBe(true); expect(totals(f.opening)).toMatchObject({ left: 0, paidAhead: 0, expired: 1 });
+  });
+  it("single lessons: owed once given, paid ahead when still to come", () => {
+    expect(line({ lessons: [L("a", "2026-12-01")] })).toMatchObject({ left: 0, owed: 25000 });
+    expect(line({ lessons: [L("a", "2026-12-30", { status: "booked", paidOn: "2026-12-20" })] })).toMatchObject({ left: 1, paidAhead: 25000 });
+    expect(read({ lessons: [L("a", "2026-12-30", { status: "booked" }), L("a", "2026-12-01", { paidOn: "2026-12-01" }), L("a", "2026-12-01", { void: true }), L("a", "2026-12-01", { status: "cancelled" })] }).opening).toEqual([]);
+    expect(read({ lessons: [L("a", "2026-12-01", { status: "booked" })] }).pastBooked).toBe(1);
+  });
+  it("reads prices and survives a damaged file", () => {
+    expect(read({ cat: [{ id: "x", name: "Junior  5", size: 5, price: 750.5, months: 6, on: true }, { name: "Old", size: 1, price: 1, until: "2026-01-01" }, { name: "junior 5" }] }).packages).toMatchObject([{ name: "Junior 5", lessons: 5, price: 75050, days: 183, onSale: true }, { onSale: false }]);
+    expect(read({ students: [null, 5, { id: "a" }, { id: "b", name: "B" }, { id: "b", name: "Twice" }], lessons: [null, "x", {}], packs: { a: 1 }, cat: "?" }).students).toHaveLength(1);
+    for (const t of ["", "[]", "null", "{}", "hello", '{"app":"miy-outsource","lessons":[],"clients":[]}']) expect(readPortal(t, now)).toHaveProperty("error");
+  });
+  it("recognises people and phone numbers", () => {
+    expect(cleanPhone("+60 12-345 6789")).toBe("+60 12-345 6789"); expect(cleanPhone("012.345.6789")).toBe("012 345 6789"); expect(cleanPhone("0123456789 / 0198765432")).toBe(""); expect(cleanPhone("none")).toBe("");
+    const here: Person[] = [{ id: "1", name: "Aida Demo", phone_key: "123456789", student: true }, { id: "2", name: "Ben", phone_key: "111111111", student: false }];
+    expect(match({ name: "aida  demo", phone: "+60123456789" }, here).kind).toBe("student"); expect(match({ name: "Ben", phone: "0111111111" }, here).kind).toBe("customer"); expect(match({ name: "Ben", phone: "" }, here).kind).toBe("same_name"); expect(match({ name: "Son of Aida", phone: "0123456789" }, here).kind).toBe("phone_taken"); expect(match({ name: "New", phone: "" }, here).kind).toBe("new");
+  });
 });

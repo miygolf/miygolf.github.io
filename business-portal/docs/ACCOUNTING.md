@@ -92,7 +92,7 @@ The steps below are tried out by the database tests (`supabase/tests/40_opening.
 | Stock | Inventory > the product > Adjust stock > "Stock I had before using this portal", with its cost |
 | Unpaid customer invoices | Enter them with their **original dates**. The income stays in the year it belongs to, and ageing is right |
 | Unpaid supplier invoices | As expenses "to be paid later", or as purchases, with their original dates |
-| Lessons already paid for | 1. Banking: add a cash account called "Opening figures", balance 0. 2. Coaching > Packages: make a package for the remaining lessons at their remaining value. 3. Sell it to the student, paid into "Opening figures". 4. A journal: debit Opening balance equity, credit "Opening figures", for the total, so that this account is empty again. Then make it inactive |
+| Lessons already paid for | From the MIY coach portal: Coaching > Students > **Import from MIY portal** lists what each student has left, paid ahead and owes. Then 1. Banking: add a cash account called "Opening figures", balance 0. 2. Coaching > Packages: make a package for the remaining lessons at their remaining value. 3. Sell it to the student, paid into "Opening figures". 4. A journal: debit Opening balance equity, credit "Opening figures", for the total, so that this account is empty again. Then make it inactive |
 | Equipment | Tax & Compliance > Assets > Add asset, at today's book value, for the remaining months, paid from "the owner's own money" |
 | Loans and other balances | Manual journal against Opening balance equity (3900) |
 
