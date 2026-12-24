@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useSubmit } from "@/lib/use-submit";
-const N: Record<string, string> = { asset: "Assets", credit_note: "Credit notes", debit_note: "Debit notes", expense: "Expenses", invoice: "Invoices", journal: "Accounting entries", payment: "Payments out", purchase: "Purchases", purchase_return: "Purchase returns", quotation: "Quotations", receipt: "Receipts", refund: "Refunds", sale: "Sales orders", sku: "Products (SKU)", stock_count: "Stock counts" };
+const N: Record<string, string> = { asset: "Assets", credit_note: "Credit notes", debit_note: "Debit notes", expense: "Expenses", invoice: "Invoices", journal: "Accounting entries", opening: "Opening balances", payment: "Payments out", purchase: "Purchases", purchase_return: "Purchase returns", quotation: "Quotations", receipt: "Receipts", refund: "Refunds", sale: "Sales orders", sku: "Products (SKU)", stock_count: "Stock counts" };
 export function PrefixForm({ prefixes }: { prefixes: { doc_type: string; prefix: string }[] }) {
   const ready = useHydrated(), { send, pending, error } = useSubmit("save_settings"), [v, setV] = useState(Object.fromEntries(prefixes.map((p) => [p.doc_type, p.prefix])));
   const changed = Object.fromEntries(prefixes.filter((p) => v[p.doc_type] !== p.prefix).map((p) => [p.doc_type, v[p.doc_type]]));
