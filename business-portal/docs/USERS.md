@@ -13,7 +13,7 @@ Install it: Android Chrome > menu > Install app. iPhone Safari > Share > Add to 
 | Send a quotation | Sales > New sale > Quotation; later turn it into an order or invoice |
 | Sell a lesson package | Coaching > Students > the student > sell a package |
 | Record a finished lesson | Coaching > the lesson > Complete. This is what turns prepaid money into income |
-| Receive money for an invoice | Invoices > the invoice > Payment received. Part payments are fine |
+| Receive money for an invoice | Invoices > the invoice > Record payment. Part payments are fine |
 | Take back goods | Invoices > the invoice > Return / credit. Then refund the money or keep it as the customer's credit |
 | Buy stock | Purchases. Not under Expenses, otherwise it is not counted |
 | Buy a used club | Purchases, choose the preloved product; every item gets its own serial number, condition and cost |
