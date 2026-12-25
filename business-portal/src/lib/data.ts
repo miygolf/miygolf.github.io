@@ -26,6 +26,14 @@ export async function paged(q: Res): Promise<{ rows: Row[]; total: number }> {
 export async function one(q: Res): Promise<Row> { const { data, error } = await q; if (error) { if (error.code === "PGRST116" || error.code === "22P02") notFound(); throw bad(error); } if (!data) notFound(); return data as Row; }
 export async function rpc<T = Row>(fn: string, args: Record<string, unknown>): Promise<T> { const { data, error } = await (await db()).rpc(fn, args); if (error) { if (error.code === "P0001") throw new Error(friendly(error, fn)); throw bad(error); } return data as T; }
 
+/** For figures that came with a later database update: null when this database does not have the function yet. */
+export async function newer<T = Row>(fn: string, args: Record<string, unknown>): Promise<T | null> {
+  const { data, error } = await (await db()).rpc(fn, args);
+  if (!error) return data as T;
+  if (error.code === "PGRST202") return null;
+  if (error.code === "P0001") throw new Error(friendly(error, fn)); throw bad(error);
+}
+
 export const SIZE = 25;
 export const pageOf = (v: string | undefined) => { const n = Number(v); return Number.isInteger(n) && n > 0 && n < 100000 ? n : 1; };
 export const range = (page: number): [number, number] => [(page - 1) * SIZE, page * SIZE - 1];

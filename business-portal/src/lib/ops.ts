@@ -79,6 +79,12 @@ export const OPS = {
   update_purchase: keyed("update_purchase", "Purchase updated", obj({ purchase_id: id, action: z.enum(["receive", "close", "cancel"]), date, location_id: optId, items: list(obj({ purchase_item_id: id, quantity: optMoney })).nullish(), payments })),
   return_purchase: keyed("return_purchase", "Return recorded", obj({ purchase_id: id, date, reason: req("Reason", 300), items: list(obj({ purchase_item_id: id, inventory_item_id: optId, quantity: qty, location_id: optId })).min(1) })),
   create_expense: keyed("create_expense", "Expense saved", obj({ date, category_id: id, activity_id: text(40), supplier_id: optId, description: req("Description", 300), amount: above0, tax_amount: optMoney, pay: z.enum(["bank", "owner", "later"]), bank_account_id: optId, method: text(40), due_date: date, reference: text(), notes: text(2000), receipt_path: text(300), inventory_item_id: optId, item_cost_kind: text(20) })),
+  // bills that come back, reminders and plans
+  save_regular_bill: plainOp("save_regular_bill", "Regular bill saved", obj({ id: optId, name: req("Name", 160), category_id: id, activity_id: text(40), supplier_id: optId, amount: above0, every_months: z.enum(["1", "2", "3", "6", "12"]), next_due: dateReq, ends_on: date, pay: z.enum(["bank", "owner", "later"]), bank_account_id: optId, method: text(40), is_active: bool })),
+  record_regular_bill: keyed("record_regular_bill", "Done", obj({ id, due: dateReq, date, amount: above0.nullish(), reference: text(), receipt_path: text(300), skip: bool })),
+  log_reminder: plainOp("log_reminder", "Marked as reminded", obj({ customer_id: id, amount: optMoney })),
+  save_targets: plainOp("save_targets", "Targets saved", obj({ items: list(obj({ kind: z.enum(["revenue", "expense"]), ref: id, amount: optMoney }), 200) })),
+  save_plan: plainOp("save_plan", "Saved", obj({ tax_reserve_percent: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, "Enter a percentage like 10"), reserve_months: z.string().trim().regex(/^\d{1,2}(\.\d)?$/, "Enter a number of months like 1 or 1.5") })),
   decide_expense: keyed("decide_expense", "Done", obj({ id, approve: z.boolean(), reason: text(300) })),
   // banking
   save_bank_account: plainOp("save_bank_account", "Account saved", obj({ id: optId, account_name: req("Name", 80), kind: text(20), bank_name: text(80), account_number: text(40), is_active: bool, opening_balance: optMoney, overdrawn: bool, opening_date: date })),

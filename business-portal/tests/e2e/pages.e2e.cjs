@@ -1,6 +1,6 @@
 // Opens every page, tab, record and filter value of the demo business and looks for errors.   (needs: reset.sh, seed.mjs)
 const { chromium, assert, step, open, login, done, BASE } = require("./lib.cjs");
-const START = ["/dashboard", "/transactions", "/accounting", "/coaching", "/inventory", "/sales", "/sales/new", "/purchases", "/purchases/new", "/expenses", "/customers", "/suppliers", "/banking", "/invoices", "/invoices/new", "/reports", "/tax", "/team", "/settings", "/profile", "/more", "/drafts", "/accounting/journal"];
+const START = ["/dashboard", "/transactions", "/accounting", "/coaching", "/inventory", "/sales", "/sales/new", "/purchases", "/purchases/new", "/expenses", "/customers", "/suppliers", "/banking", "/invoices", "/invoices/new", "/reports", "/tax", "/team", "/settings", "/profile", "/more", "/drafts", "/accounting/journal", "/search", "/owed", "/plan", "/month-end", "/expenses/regular"];
 (async () => {
   const b = await chromium.launch(), p = await open(b, "android"); console.log("Every page and filter"); await login(p, "owner"); const seen = new Set(), queue = START.map((u) => [u, 0]), bad = [], kinds = {}; let n = 0;
   // A search or filter page is read as HTML on the server; an error there leaves a digest that is not one of Next's own redirects.

@@ -6,13 +6,14 @@ const alertVariants = cva("flex gap-3 rounded-lg border p-3.5 text-sm", {
   variants: {
     variant: {
       info: "border-border bg-muted text-foreground",
-      success: "border-[#b7e0c4] bg-[#eaf7ee] text-[#14532d]",
-      error: "border-[#f3c0ba] bg-[#fdf0ee] text-[#8f1d12]",
+      success: "border-good-line bg-good-bg text-good-fg",
+      warning: "border-warn-line bg-warn-bg text-warn-fg",
+      error: "border-bad-line bg-bad-bg text-bad-fg",
     },
   },
   defaultVariants: { variant: "info" },
 });
-const icons = { info: Info, success: CheckCircle2, error: AlertCircle } as const;
+const icons = { info: Info, success: CheckCircle2, warning: AlertCircle, error: AlertCircle } as const;
 
 export function Alert({ className, variant = "info", children, ...props }: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
   const Icon = icons[variant ?? "info"];

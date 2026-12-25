@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { rm, short } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +33,23 @@ export function MonthChart({ title, note, series, rows }: { title: string; note?
             <ReferenceLine y={0} stroke="var(--input)" /><Tooltip content={<Tip />} cursor={{ fill: "var(--muted)" }} />
             {series.map((s) => <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false} />)}
           </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </Frame>
+  );
+}
+/** One balance over time. The red line is zero: below it there is not enough money. */
+export function BalanceLine({ title, note, name, rows, label = "Week" }: { title: string; note?: string; name: string; rows: Row[]; label?: string }) {
+  const low = Math.min(0, ...rows.map((r) => Number(r.balance)));
+  return (
+    <Frame title={title} note={note} series={[{ key: "balance", name, color: "var(--c1)" }]} rows={rows} label={label}>
+      <div className="mt-3 h-56" role="img" aria-label={title}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <AreaChart data={rows} margin={{ top: 6, right: 6, bottom: 0, left: -4 }}>
+            <CartesianGrid vertical={false} stroke="var(--border)" /><XAxis dataKey="label" tickLine={false} axisLine={false} tick={tick} interval="preserveStartEnd" minTickGap={14} /><YAxis tickLine={false} axisLine={false} tick={tick} width={48} tickFormatter={short} domain={[low, "auto"]} />
+            <ReferenceLine y={0} stroke={low < 0 ? "var(--destructive)" : "var(--input)"} /><Tooltip content={<Tip />} cursor={{ stroke: "var(--input)" }} />
+            <Area type="linear" dataKey="balance" name={name} stroke="var(--c1)" strokeWidth={2} fill="var(--c1)" fillOpacity={0.12} dot={false} activeDot={{ r: 5, stroke: "var(--card)", strokeWidth: 2 }} isAnimationActive={false} />
+          </AreaChart>
         </ResponsiveContainer>
       </div>
     </Frame>

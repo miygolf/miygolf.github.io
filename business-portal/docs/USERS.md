@@ -8,6 +8,15 @@ Install it: Android Chrome > menu > Install app. iPhone Safari > Share > Add to 
 
 | I want to | Go to |
 |---|---|
+| See what needs doing today | Dashboard > **To do**. Each line opens the right page. An empty list means nothing is waiting |
+| Ask somebody to pay | More > **Money owed** > Remind. Choose Malay or English, friendly or firm, change the text, and send it yourself in WhatsApp. The portal notes that you reminded them; it sends nothing by itself |
+| Stop typing the same bill every month (rent, phone, insurance) | Expenses > **Regular bills**. On the day it is due it waits under To do: check the amount, tap Record. Nothing is posted until you tap |
+| Know how much I may take out | More > **Plan ahead**: money in the bank, less bills, prepaid lessons, deposits, tax put aside and the reserve you chose |
+| Set a target for the month | Plan ahead > Targets |
+| Finish a month | More > **Month end**: do what is open, then Close |
+| Send the accounts to my accountant | Reports > PDF, Share or Excel at the top: every statement of last month in one file |
+| Find anything | The magnifying glass at the top: a name, phone, invoice number, serial number or amount |
+| Change the colours, or a dark screen | Your profile > **How it looks on this device**. It counts for this device only |
 | Enter petrol or another cost, with a photo | + > Expense |
 | Sell something | Sales > New sale. "Paid now" makes an invoice and a receipt together |
 | Send a quotation | Sales > New sale > Quotation; later turn it into an order or invoice |

@@ -26,6 +26,10 @@ export interface FormProps {
   asList?: { name: string; fields: string[]; fixed?: Record<string, unknown> };
   /** A payment for one invoice or bill: whatever is above the balance stays a deposit. */
   invoice?: { id: string; owed: string; type?: "purchase" | "expense" };
+  /** The same for several invoices at once: the oldest is paid first. */
+  invoices?: { id: string; owed: string }[];
+  /** Fields named "kind:reference" are sent together as a list of { kind, ref, amount } under this name. */
+  pairs?: string;
   /** One quantity box per line, filled with what is still to come. */
   itemQty?: { name: string; key: string; rows: { id: string; label: string; left: string }[] };
   pay?: PayChoices; payLabel?: string; payTotal?: string;
@@ -81,6 +85,8 @@ export function FormDialog(p: FormProps) {
     if (p.itemQty) out[p.itemQty.name] = p.itemQty.rows.filter((r) => Number(counts[r.id] || 0) > 0).map((r) => ({ [p.itemQty!.key]: r.id, quantity: counts[r.id] }));
     if (p.pay) out.payments = paid(pay);
     if (p.invoice) { const sen = Math.min(toSen(String(out.amount ?? "")) ?? 0, toSen(p.invoice.owed) ?? 0); out.allocations = sen > 0 ? [{ ...(p.invoice.type ? { document_type: p.invoice.type, document_id: p.invoice.id } : { invoice_id: p.invoice.id }), amount: fromSen(sen) }] : []; }
+    if (p.invoices) { let left = toSen(String(out.amount ?? "")) ?? 0; out.allocations = p.invoices.flatMap((i) => { const sen = Math.min(left, toSen(i.owed) ?? 0); left -= sen; return sen > 0 ? [{ invoice_id: i.id, amount: fromSen(sen) }] : []; }); }
+    if (p.pairs) { const list = fields.filter((f) => f.name.includes(":")); out[p.pairs] = list.map((f) => { const [kind, ref] = f.name.split(":"); const amount = out[f.name]; delete out[f.name]; return { kind, ref, amount }; }); }
     send(out, (data) => {
       if (draftId) void deleteDraft(draftId);
       show(false);
@@ -88,7 +94,7 @@ export function FormDialog(p: FormProps) {
       if (p.go) router.push(p.go.replace("{id}", String(data.id ?? "")));
     });
   };
-  const errorFor = (name: string) => errors[name] ?? (p.asList?.fields.includes(name) ? errors[`${p.asList.name}.0.${name}`] : undefined);
+  const errorFor = (name: string) => errors[name] ?? (p.asList?.fields.includes(name) ? errors[`${p.asList.name}.0.${name}`] : p.pairs && name.includes(":") ? errors[`${p.pairs}.${fields.filter((f) => f.name.includes(":")).findIndex((f) => f.name === name)}.amount`] : undefined);
 
   return (
     <Dialog open={open} onOpenChange={show}>

@@ -1,6 +1,6 @@
 import "server-only";
-import { activities, db, isId, rows, rpc, type Row } from "@/lib/data";
-import { day, isDate, monthName, period, today } from "@/lib/dates";
+import { activities, db, isId, newer, rows, rpc, type Row } from "@/lib/data";
+import { addDays, addMonths, day, isDate, monthEnd, monthName, monthStart, period, today } from "@/lib/dates";
 import { can, type Access } from "@/lib/auth/access";
 import { rm } from "@/lib/money";
 import { lessonType } from "@/lib/coaching";
@@ -11,10 +11,11 @@ export interface RCol { label: string; kind: Kind }
 export interface RRow { cells: (string | number | null)[]; level?: "head" | "total"; href?: string; code?: string }
 export interface RSection { title?: string; cols: RCol[]; rows: RRow[] }
 export interface Report { slug: string; title: string; when: string; scope: string; sections: RSection[]; notes: string[]; from: string; to: string }
-export interface Params { p?: string; from?: string; to?: string; activity?: string; account?: string; by?: string; kind?: string; party?: string }
+export interface Params { p?: string; from?: string; to?: string; activity?: string; account?: string; by?: string; kind?: string; party?: string; cmp?: string }
 
 export const REPORTS: { slug: string; title: string; about: string; mode: "range" | "at" | "now"; activity?: boolean; any: string[]; group: string }[] = [
   { slug: "profit-loss", title: "Profit and Loss", about: "Revenue, costs and profit", mode: "range", activity: true, any: ["reports.view"], group: "Statements" },
+  { slug: "profit-months", title: "Profit by month", about: "Twelve months side by side", mode: "at", activity: true, any: ["reports.view"], group: "Statements" },
   { slug: "activities", title: "Profit by activity", about: "Coaching, new and preloved side by side", mode: "range", any: ["reports.view"], group: "Statements" },
   { slug: "balance-sheet", title: "Balance Sheet", about: "What the business owns and owes", mode: "at", any: ["reports.view"], group: "Statements" },
   { slug: "cash-flow", title: "Cash Flow Statement", about: "Where money came from and went", mode: "range", activity: true, any: ["reports.view"], group: "Statements" },
@@ -23,6 +24,8 @@ export const REPORTS: { slug: string; title: string; about: string; mode: "range
   { slug: "general-ledger", title: "General Ledger", about: "All entries of one account", mode: "range", activity: true, any: ["reports.view", "accounting.view"], group: "Ledgers" },
   { slug: "receivables", title: "Receivables Ageing", about: "Who owes you, and for how long", mode: "now", activity: true, any: ["reports.view"], group: "Ledgers" },
   { slug: "payables", title: "Payables Ageing", about: "Who you owe, and for how long", mode: "now", activity: true, any: ["reports.view"], group: "Ledgers" },
+  { slug: "targets", title: "Target and actual", about: "What you planned, and what happened", mode: "at", any: ["finance.view"], group: "Operations" },
+  { slug: "customers", title: "Sales by customer", about: "Your best customers in a period", mode: "range", activity: true, any: ["reports.view"], group: "Operations" },
   { slug: "coaching", title: "Coaching revenue", about: "By coach, student, location, type or month", mode: "range", any: ["coaching.view"], group: "Operations" },
   { slug: "products", title: "Product sales and margin", about: "What sold and what it earned", mode: "range", activity: true, any: ["reports.view"], group: "Operations" },
   { slug: "inventory", title: "Inventory Valuation", about: "Stock on hand at cost", mode: "now", any: ["reports.view", "inventory.view"], group: "Operations" },
@@ -30,15 +33,25 @@ export const REPORTS: { slug: string; title: string; about: string; mode: "range
   { slug: "tax", title: "Tax preparation summary", about: "Figures to hand to your tax agent", mode: "range", any: ["tax.view"], group: "Tax" },
 ];
 export const reportsFor = (a: Access) => REPORTS.filter((r) => can(a, ...r.any));
-export const EXPORTABLE = [...REPORTS.map((r) => r.slug), "statement"];
+export const EXPORTABLE = [...REPORTS.map((r) => r.slug), "statement", "month-pack"];
+/** One file for the accountant: the main statements of a period, each with its own heading. */
+export const PACK = ["profit-loss", "activities", "balance-sheet", "cash-flow", "equity", "trial-balance", "receivables", "payables", "inventory", "expenses"];
 
 const T = (label: string, kind: Kind = "text"): RCol => ({ label, kind });
+/** The dates to compare with: the period just before (whole months stay whole months), or the same dates one year earlier. */
+export function earlier(from: string, to: string, how: string): { from: string; to: string } {
+  const year = (d: string) => `${Number(d.slice(0, 4)) - 1}${d.slice(4) === "-02-29" ? "-02-28" : d.slice(4)}`;
+  if (how === "year") return { from: year(from), to: year(to) };
+  if (from === monthStart(from)) { const n = (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7)) + 1, start = addMonths(from, -n), last = addMonths(to, -n); if (to === monthEnd(to)) return { from: start, to: addDays(from, -1) }; const same = `${last.slice(0, 8)}${to.slice(8)}`; return { from: start, to: isDate(same) ? same : monthEnd(last) }; }
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1; return { from: addDays(from, -days), to: addDays(from, -1) };
+}
 const NAME: Record<string, string> = { revenue: "Revenue", other_income: "Other income", cogs: "Cost of goods sold", operating_expense: "Operating expenses", current_asset: "Current assets", non_current_asset: "Non-current assets", current_liability: "Current liabilities", non_current_liability: "Non-current liabilities", equity: "Equity", operating: "Operating activities", investing: "Investing activities", financing: "Owner and financing" };
 const DEDUCT: Record<string, string> = { deductible: "Usually deductible", partial: "Partly deductible", non_deductible: "Not deductible", capital: "Capital item", review: "Ask your tax agent" };
 
 /** The one place where every report is put together. The screen, PDF, Excel and CSV all show exactly this. */
 export async function buildReport(a: Access, slug: string, sp: Params): Promise<Report | null> {
   const def = REPORTS.find((r) => r.slug === slug);
+  if (slug === "month-pack") return pack(a, sp);
   if (slug !== "statement" && (!def || !can(a, ...def.any))) return null;
   const fy = (await rows((await db()).from("businesses").select("financial_year_start")))[0]?.financial_year_start ?? 1;
   const r = period(sp.p ?? (def?.mode === "range" ? "month" : "year"), sp.from, sp.to, fy), at = isDate(sp.to) ? sp.to : today(), b = { p_business: a.businessId };
@@ -48,15 +61,43 @@ export async function buildReport(a: Access, slug: string, sp: Params): Promise<
   const ledger = (id: string) => (can(a, "reports.view", "accounting.view") && id ? `/reports/general-ledger?account=${id}&p=custom&from=${def?.mode === "at" ? `${out.to.slice(0, 4)}-01-01` : out.from}&to=${out.to}${act ? `&activity=${act.code}` : ""}` : undefined);
 
   if (slug === "profit-loss") {
-    const x = await rpc("report_profit_loss", ranged), rr: RRow[] = [];
-    const block = (g: string, total: string, v: number) => { const list = (x.rows as Row[]).filter((y) => y.group === g); if (!list.length && g === "other_income") return; rr.push({ cells: [NAME[g]!, null], level: "head" }, ...list.map((y) => ({ cells: [y.name, y.amount], href: ledger(y.account_id) })), { cells: [total, v], level: "total" }); };
-    block("revenue", "Total revenue", x.totals.revenue); block("cogs", "Total cost of goods sold", x.totals.cogs);
-    rr.push({ cells: ["Gross profit", x.totals.gross_profit], level: "total", code: "gross_profit" }); block("other_income", "Total other income", x.totals.other_income); block("operating_expense", "Total operating expenses", x.totals.expenses);
-    rr.push({ cells: ["Net profit", x.totals.net_profit], level: "total", code: "net_profit" });
-    out.sections.push({ cols: [T("Account"), T("Amount", "money")], rows: rr });
+    const how = sp.cmp === "before" || sp.cmp === "year" ? sp.cmp : "", was = how ? earlier(r.from, r.to, how) : null;
+    const [x, o] = await Promise.all([rpc("report_profit_loss", ranged), was ? rpc("report_profit_loss", { ...ranged, p_from: was.from, p_to: was.to }) : null]), rr: RRow[] = [];
+    const line = (label: string, v: unknown, before: unknown, more: Partial<RRow> = {}): RRow => ({ cells: o ? [label, before as number, (Math.round(Number(v) * 100) - Math.round(Number(before) * 100)) / 100, v as number] : [label, v as number], ...more });
+    const block = (g: string, total: string, k: string) => {
+      const list = (x.rows as Row[]).filter((y) => y.group === g), old = ((o?.rows ?? []) as Row[]).filter((y) => y.group === g), gone = old.filter((y) => !list.some((z) => z.account_id === y.account_id)); if (!list.length && !gone.length && g === "other_income") return;
+      rr.push({ cells: o ? [NAME[g]!, null, null, null] : [NAME[g]!, null], level: "head" }, ...list.map((y) => line(y.name, y.amount, old.find((z) => z.account_id === y.account_id)?.amount ?? 0, { href: ledger(y.account_id) })), ...gone.map((y) => line(y.name, 0, y.amount, { href: ledger(y.account_id) })), line(total, x.totals[k], o?.totals[k], { level: "total" }));
+    };
+    block("revenue", "Total revenue", "revenue"); block("cogs", "Total cost of goods sold", "cogs");
+    rr.push(line("Gross profit", x.totals.gross_profit, o?.totals.gross_profit, { level: "total", code: "gross_profit" })); block("other_income", "Total other income", "other_income"); block("operating_expense", "Total operating expenses", "expenses");
+    rr.push(line("Net profit", x.totals.net_profit, o?.totals.net_profit, { level: "total", code: "net_profit" }));
+    out.sections.push({ cols: o ? [T("Account"), T(how === "year" ? "A year ago" : "Before", "money"), T("Change", "money"), T("Amount", "money")] : [T("Account"), T("Amount", "money")], rows: rr });
+    if (was) out.notes.push(`Compared with ${day(was.from)} to ${day(was.to)}.`);
     if (x.totals.net_margin !== null) out.notes.push(`Gross margin ${x.totals.gross_margin}%, net margin ${x.totals.net_margin}% of revenue.`);
     if (act) out.notes.push(`Only transactions tagged ${act.name}. Shared overheads are not included.`);
     out.notes.push("Owner drawings and capital are never part of profit.");
+  } else if (slug === "profit-months") {
+    const x = await newer("report_months", { ...b, p_to: at, p_activity: act?.id ?? null }); if (!x) return behind(out);
+    const l = x.rows as Row[], names = Array.from({ length: 12 }, (_, i) => addMonths(x.from, i)), sen = (v: unknown) => Math.round(Number(v) * 100), sum = (gs: string[]) => names.map((_, i) => l.filter((y) => gs.includes(y.group)).reduce((t, y) => t + sen(y.months[i]), 0));
+    const line = (label: string, v: number[], more: Partial<RRow> = {}): RRow => ({ cells: [label, ...v.map((n) => n / 100), v.reduce((t, n) => t + n, 0) / 100], ...more }), minus = (p: number[], q: number[]) => p.map((n, i) => n - q[i]!);
+    const rev = sum(["revenue"]), cogs = sum(["cogs"]), other = sum(["other_income"]), exp = sum(["operating_expense"]), gross = minus(rev, cogs), net = minus(gross.map((n, i) => n + other[i]!), exp), part = (g: string) => l.filter((y) => y.group === g).map((y) => line(y.name, y.months.map(sen), { href: can(a, "reports.view", "accounting.view") ? `/reports/general-ledger?account=${y.account_id}&p=custom&from=${x.from}&to=${at}${act ? `&activity=${act.code}` : ""}` : undefined }));
+    const head = (g: string): RRow => ({ cells: [NAME[g]!, ...names.map(() => null), null], level: "head" });
+    out.when = `${monthName(x.from)} to ${monthName(at)}`; out.from = x.from;
+    out.sections.push({ cols: [T("Account"), ...names.map((m) => T(`${monthName(m).slice(0, 3)} ${m.slice(2, 4)}`, "money")), T("Total", "money")], rows: [head("revenue"), ...part("revenue"), line("Total revenue", rev, { level: "total" }), ...(cogs.some(Boolean) ? [head("cogs"), ...part("cogs")] : []), line("Gross profit", gross, { level: "total" }), ...(other.some(Boolean) ? [head("other_income"), ...part("other_income")] : []), head("operating_expense"), ...part("operating_expense"), line("Total operating expenses", exp, { level: "total" }), line("Net profit", net, { level: "total", code: "net_profit" })] });
+    if (act) out.notes.push(`Only transactions tagged ${act.name}. Shared overheads are not included.`);
+    if (at !== monthEnd(at)) out.notes.push(`${monthName(at)} is counted up to ${day(at)}.`);
+  } else if (slug === "targets") {
+    const x = await newer("report_targets", { ...b, p_month: at }); if (!x) return behind(out);
+    const l = (x.rows as Row[]).filter((y) => Number(y.target) > 0 || Number(y.actual) !== 0), sen = (v: unknown) => Math.round(Number(v) * 100);
+    out.when = `${monthName(at)}${x.gone < x.days ? `, day ${x.gone} of ${x.days}` : ""}`; out.from = x.month; out.to = monthEnd(at);
+    for (const [kind, title] of [["revenue", "Income"], ["expense", "Spending"]] as const) { const m = l.filter((y) => y.kind === kind), sum = (k: string) => m.reduce((t, y) => t + sen(y[k]), 0) / 100, set = m.filter((y) => Number(y.target) > 0);
+      if (m.length) out.sections.push({ title, cols: [T(kind === "revenue" ? "Activity" : "Account"), T("Target", "money"), T("Usual", "money"), T("Reached", "pct"), T("Actual", "money")], rows: [...m.map((y) => ({ cells: [y.name, Number(y.target) || null, y.usual, Number(y.target) > 0 ? Math.round((sen(y.actual) / sen(y.target)) * 100) : null, y.actual] })), { cells: ["Total", set.length ? sum("target") : null, sum("usual"), null, sum("actual")], level: "total" as const }] }); }
+    if (!out.sections.length) out.sections.push({ cols: [T("Activity"), T("Actual", "money")], rows: [] });
+    out.notes.push("Usual is the average of the three months before. Set targets under Plan ahead.");
+  } else if (slug === "customers") {
+    const l = await newer<Row[]>("report_customers", ranged); if (!l) return behind(out); const sum = (k: string) => l.reduce((t, y) => t + Math.round(Number(y[k]) * 100), 0) / 100;
+    out.sections.push({ cols: [T("Customer"), T("Invoices", "qty"), T("Last bought", "date"), T("Still owes", "money"), T("Sales", "money")], rows: [...l.map((y) => ({ cells: [y.name, y.invoices, y.last, Number(y.owes) || null, y.sales], href: can(a, "customers.view") ? `/customers/${y.id}` : undefined })), { cells: ["Total", l.reduce((t, y) => t + Number(y.invoices), 0), null, sum("owes") || null, sum("sales")], level: "total" }] });
+    out.notes.push("Invoices of the period less credit notes, before SST. A lesson package counts on the day it was sold here, but lesson by lesson in Profit and Loss.");
   } else if (slug === "activities") {
     const x = await rpc("report_activities", range), l = x.rows as Row[], line = (label: string, k: string, level?: "total"): RRow => ({ cells: [label, ...l.map((y) => y[k]), x.total[k]], level });
     out.sections.push({ cols: [T("Line"), ...l.map((y) => T(y.name, "money")), T("Total", "money")], rows: [line("Revenue", "revenue"), line("Cost of goods sold", "cogs"), line("Gross profit", "gross_profit", "total"), line("Other income", "other_income"), line("Operating expenses", "expenses"), line("Net profit", "net_profit", "total")] });
@@ -127,4 +168,15 @@ export async function buildReport(a: Access, slug: string, sp: Params): Promise<
     out.notes.push("A negative balance is credit in favour of the other side.");
   }
   return out;
+}
+/** The database has not had the update this report needs. */
+function behind(out: Report): Report { out.sections.push({ cols: [T("Report")], rows: [] }); out.notes.push("This report needs the newest database update. The owner runs it once in Supabase."); return out; }
+async function pack(a: Access, sp: Params): Promise<Report | null> {
+  if (!can(a, "reports.view")) return null;
+  const list: Report[] = [];
+  // Profit and Loss comes first; its last day is the day of the Balance Sheet and the Trial Balance.
+  for (const slug of PACK) { const at = REPORTS.find((r) => r.slug === slug)!.mode !== "range", r = await buildReport(a, slug, at ? { to: list[0]?.to } : { ...sp, activity: undefined, cmp: slug === "profit-loss" ? "before" : undefined }); if (r) list.push(r); }
+  const first = list[0]; if (!first) return null;
+  return { slug: "month-pack", title: "Accounts pack", when: first.when, scope: "", from: first.from, to: first.to, notes: [...new Set(list.flatMap((r) => r.notes))],
+    sections: list.flatMap((r) => r.sections.map((s, i) => ({ ...s, title: [i === 0 || !s.title ? r.title : `${r.title}: ${s.title}`, i === 0 && s.title, r.when !== first.when && `(${r.when.replace("As at", "as at")})`].filter(Boolean).join(" ").replace(/^(.+?) (Summary|Assets)\b/, "$1: $2") })) ) };
 }

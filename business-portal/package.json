@@ -15,7 +15,7 @@
     "test:backup": "bash scripts/test-backup.sh",
     "check:env": "node scripts/check-env.mjs",
     "sql": "bash scripts/build-setup-sql.sh",
-    "icons": "node scripts/make-icons.cjs"
+    "icons": "python3 scripts/make-icons.py"
   },
   "engines": { "node": ">=20.9" },
   "dependencies": {
