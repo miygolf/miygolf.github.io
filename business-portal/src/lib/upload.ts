@@ -2,7 +2,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { BUCKET } from "@/lib/env";
 
-export type UploadType = "receipt" | "supplier_invoice" | "product_photo" | "item_photo" | "logo" | "asset";
+export type UploadType = "receipt" | "supplier_invoice" | "product_photo" | "item_photo" | "logo" | "asset" | "statement";
 export type Uploaded = { path: string; name: string; type: string; size: number; preview?: string };
 
 /** Photos become JPEG at most 1600 px wide or high: quick to send and small to keep for years. */
