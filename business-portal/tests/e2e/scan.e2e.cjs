@@ -1,0 +1,23 @@
+// Scanning on the Reconcile tab: a statement PDF and receipt photos made here, read by the real scanner in the browser.
+const { chromium, assert, path, step, open, login, go, fits, done } = require("./lib.cjs");
+const day = (ago) => new Date(Date.now() + 8 * 3600e3 - ago * 864e5).toISOString().slice(0, 10), dmy = (d) => d.split("-").reverse().join("/");
+const OUT = "/tmp/business-portal-e2e";
+(async () => {
+  const b = await chromium.launch(), maker = await (await b.newContext({ viewport: { width: 700, height: 900 } })).newPage();
+  const sheet = async (lines) => maker.setContent(`<body style="margin:30px;font:18px Arial;background:#fff;color:#000">${lines.map((l) => `<div style="white-space:pre;margin:8px 0">${l}</div>`).join("")}</body>`);
+  await sheet(["DEMO BANK BERHAD", `STATEMENT DATE : ${dmy(day(0))}`, "BEGINNING BALANCE 5,000.00", `${dmy(day(8))}   CARD DEMO PETROL            172.40-   4,827.60`, `${dmy(day(3))}   DUITNOW DEMO HARDWARE         88.50-   4,739.10`, `${dmy(day(2))}   TRANSFER FR STUDENT          250.00+   4,989.10`, "ENDING BALANCE : 4,989.10"]);
+  await maker.pdf({ path: `${OUT}/statement.pdf`, format: "A4" });
+  await maker.screenshot({ path: `${OUT}/statement.png` });
+  for (const [name, shop, ago, total] of [["petrol", "DEMO PETROL STATION", 8, "172.40"], ["hardware", "DEMO HARDWARE SDN BHD", 3, "88.50"]]) { await sheet([shop, "Tax Invoice", `Date: ${dmy(day(ago))} 14:05`, `Item 1                  ${total}`, `Subtotal                ${total}`, `TOTAL RM                ${total}`, "CASH                    200.00", "Thank you"]); await maker.screenshot({ path: `${OUT}/${name}.png`, clip: { x: 0, y: 0, width: 460, height: 380 } }); }
+
+  const p = await open(b, "ios"); p.setDefaultTimeout(60000);
+  const errors = []; p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await login(p, "owner"); await go(p, "/banking"); await p.getByText("Maybank").first().click(); await p.waitForURL(/banking\/[0-9a-f-]{36}/);
+  const u = new URL(p.url()).pathname, box = () => p.locator("[data-scan-statement]");
+  await step("reads a statement from a photo", async () => { await go(p, `${u}?tab=reconcile`); await box().locator("input[type=file]").setInputFiles(`${OUT}/statement.png`); await p.locator("[data-scanned-line]").first().waitFor(); assert.equal(await p.locator("[data-scanned-line]").count(), 3); await box().getByText("The balances add up.").waitFor(); });
+  await step("reads the PDF, imports it and keeps the file", async () => { await go(p, `${u}?tab=reconcile`); await box().locator("input[type=file]").setInputFiles(`${OUT}/statement.pdf`); await box().getByText("The balances add up.").waitFor(); await fits(p); await p.addStyleTag({ content: "nav{visibility:hidden}" }); await box().screenshot({ path: `${OUT}/shot-statement.png` }); await box().getByRole("button", { name: "Import 3 lines" }).click(); await p.waitForURL(/closing=4989\.10/); await p.getByText("2 payments have", { exact: false }).or(p.getByText("0 of 2 payments")).first().waitFor(); assert.equal(await p.locator('[data-payment="unmatched"]').count(), 2); });
+  await step("attaches a receipt to an expense already in the books and matches it", async () => { await p.locator("[data-scan-receipts] input[type=file]").setInputFiles([`${OUT}/petrol.png`, `${OUT}/hardware.png`]); const card = p.locator("[data-receipt]").nth(0); await card.getByLabel("Total (RM)").waitFor(); await p.locator("[data-receipt]").nth(1).getByLabel("Total (RM)").waitFor(); assert.equal(await card.getByLabel("Total (RM)").inputValue(), "172.40"); assert.equal(await card.getByLabel("Date", { exact: true }).inputValue(), day(8)); await fits(p); await card.scrollIntoViewIfNeeded(); await p.screenshot({ path: `${OUT}/shot-receipt.png` }); await card.getByRole("button", { name: "Attach" }).click(); await card.getByText("and matched to the statement").waitFor(); });
+  await step("records a new expense with its receipt and matches it", async () => { const card = p.locator("[data-receipt]").nth(1); assert.equal(await card.getByLabel("Total (RM)").inputValue(), "88.50"); await card.getByLabel("Category").selectOption({ label: "Repairs" }); await card.getByRole("button", { name: /^Save RM 88\.50/ }).click(); await card.getByText("and matched to the statement").waitFor(); await p.getByText("Receipt check: 2 of 2 payments have a receipt").waitFor(); await fits(p); await p.getByText("Receipt check:").scrollIntoViewIfNeeded(); await p.screenshot({ path: `${OUT}/shot-check.png` }); });
+  await step("nothing was blocked by the security rules", async () => { assert.deepEqual(errors.filter((e) => /content security|refused|wasm/i.test(e)), []); });
+  await done(b);
+})();

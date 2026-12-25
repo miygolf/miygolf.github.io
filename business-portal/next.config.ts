@@ -20,7 +20,7 @@ const dev = process.env.NODE_ENV !== "production";
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabase}`.trim(),
   `media-src 'self' blob: ${supabase}`.trim(),
@@ -53,10 +53,12 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Pages that show personal data must never be kept by a browser cache, proxy or CDN.
-      { source: "/((?!_next|icons|drafts|sw.js|manifest).*)", headers: noStore },
+      { source: "/((?!_next|icons|scanner|drafts|sw.js|manifest).*)", headers: noStore },
       // The service worker file itself must always be re-checked so updates reach people.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Service-Worker-Allowed", value: "/" }] },
       { source: "/icons/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+      // The scanner's own files: large, the same for everyone.
+      { source: "/scanner/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
     ];
   },
 };

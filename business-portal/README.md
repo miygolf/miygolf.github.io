@@ -30,20 +30,23 @@ Mobile first, installable on a phone, English, Ringgit, Malaysian time.
 | Sales, Invoices | Quotation > order > invoice, cash sales, part payments, deposits, returns, credit and debit notes, PDF |
 | Purchases, Expenses | Orders, goods in parts, returns; expenses with photo, approval, "paid by owner"; regular bills that wait for one tap |
 | Customers, Suppliers | Balances, history, credit, statements |
-| Banking | Statement import (CSV) without duplicates, matching, reconciliation |
+| Banking | Statement import (CSV, or a scanned PDF or photo) without duplicates, matching, reconciliation, receipts scanned and filed with their payments, a receipt check |
 | Reports | 17 reports as screen, PDF, Excel and CSV, a comparison with an earlier period, and one accounts pack for the accountant |
 | Search | People, documents, serial numbers, amounts and pages (`/` on a computer) |
 | Tax & Compliance | SST settings, assets and depreciation, tax summary, e-Invoice records, rules with source and date |
 | User Management | Five roles, single permissions on top, invitations, activity log, audit trail |
 | Business Settings | Details, numbering, logo and terms, lists, accounting rules |
 
+## Scanning (Banking > account > Reconcile)
+
+Statements, receipts and invoices are read **on the device** (Tesseract for photos, PDF.js for PDFs); no outside reading service is used. `npm install` copies the reader files into `public/scanner/`. What is read is only a suggestion: a person checks it before anything is saved. Photos are read less well than a bank's own PDF, and only Latin letters are read.
+
 ## Prepared but not connected
 
 Nothing in the app pretends that these work:
 
 - **MyInvois (e-Invoice).** Records, statuses and missing details are kept. No document is sent. Only a server-side answer from the authority can mark one as valid. The connection point is `src/lib/integrations.ts`.
-- **Reading receipts by camera (OCR).** The photo is stored with the expense; the details are typed by a person. A reader can later suggest values, which a person must still confirm.
-- **Live bank feed.** Statements are imported as CSV.
+- **Live bank feed.** Statements are imported from a file you choose.
 - **E-mailing documents.** Invoices are downloaded or shared as PDF from the phone.
 
 ## How it is made
