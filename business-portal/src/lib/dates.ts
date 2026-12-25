@@ -7,6 +7,8 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 export const addDays = (d: string, n: number) => iso(new Date(at(d).getTime() + n * 86400000));
 export const monthStart = (d: string) => `${d.slice(0, 7)}-01`;
 export const addMonths = (d: string, n: number) => { const x = at(monthStart(d)); x.setUTCMonth(x.getUTCMonth() + n); return iso(x); };
+/** The last day of the month a date is in. */
+export const monthEnd = (d: string) => addDays(addMonths(d, 1), -1);
 export const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(at(v).getTime()) && iso(at(v)) === v;
 
 export const PERIODS = [["today", "Today"], ["yesterday", "Yesterday"], ["week", "This week"], ["month", "This month"], ["last_month", "Previous month"], ["quarter", "This quarter"], ["year", "This year"], ["custom", "Custom dates"]] as const;

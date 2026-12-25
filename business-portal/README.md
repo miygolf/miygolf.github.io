@@ -4,7 +4,7 @@ Accounting and daily business management for **one Malaysian sole-proprietor ent
 
 Mobile first, installable on a phone, English, Ringgit, Malaysian time.
 
-> **Status.** Built and tested on a local copy of Supabase. It has not been deployed to a real Supabase or Vercel project yet. It is an accounting tool, not a certified one: it does not make the business LHDN- or SST-compliant by itself, and an internal invoice is never a validated e-Invoice.
+> **Status.** In use since December 2026. It is an accounting tool, not a certified one: it does not make the business LHDN- or SST-compliant by itself, and an internal invoice is never a validated e-Invoice.
 
 ## Guides
 
@@ -19,16 +19,20 @@ Mobile first, installable on a phone, English, Ringgit, Malaysian time.
 
 | Module | Works |
 |---|---|
-| Dashboard | Figures from posted entries only, per activity and period, charts with a table view |
+| Dashboard | A **To do** list first (overdue customers, bills to pay, regular bills, lessons to complete, month end), then figures from posted entries only, charts with a table view |
+| Money owed | Who owes what and how late, a ready reminder in Malay or English for WhatsApp, payment recorded from the list |
+| Plan ahead | What is safe to take out, money in the next 3 months, a reserve for tax and running costs, monthly targets |
+| Month end | A checklist that checks itself, then closes the month |
 | Transactions | Owner money in and out, transfers, other income, SST payment, reversal with a reason |
 | Accounting | Chart of accounts, manual journals with approval, closing months, a check that the books agree |
 | Coaching | Students, coaches, packages, lessons, prepaid balances, progress notes; a coach sees only their own students |
 | Inventory | Products, individual preloved items, movements, stock counts, transfers, write-offs, low stock |
 | Sales, Invoices | Quotation > order > invoice, cash sales, part payments, deposits, returns, credit and debit notes, PDF |
-| Purchases, Expenses | Orders, goods in parts, returns; expenses with photo, approval, "paid by owner" |
+| Purchases, Expenses | Orders, goods in parts, returns; expenses with photo, approval, "paid by owner"; regular bills that wait for one tap |
 | Customers, Suppliers | Balances, history, credit, statements |
 | Banking | Statement import (CSV) without duplicates, matching, reconciliation |
-| Reports | 14 reports as screen, PDF, Excel and CSV |
+| Reports | 17 reports as screen, PDF, Excel and CSV, a comparison with an earlier period, and one accounts pack for the accountant |
+| Search | People, documents, serial numbers, amounts and pages (`/` on a computer) |
 | Tax & Compliance | SST settings, assets and depreciation, tax summary, e-Invoice records, rules with source and date |
 | User Management | Five roles, single permissions on top, invitations, activity log, audit trail |
 | Business Settings | Details, numbering, logo and terms, lists, accounting rules |
@@ -48,7 +52,7 @@ Next.js (App Router, strict TypeScript), Tailwind, Recharts, Supabase (PostgreSQ
 
 ```
 src/app/(portal)/      one folder per module          src/lib/ops.ts      every write the browser may ask for
-src/app/api/           PDF, exports, health check     src/lib/reports.ts  the 14 reports
+src/app/api/           PDF, exports, health check     src/lib/reports.ts  the 17 reports
 src/components/        ui, form, data                 src/lib/            money, dates, csv, pdf, xlsx, drafts
 supabase/migrations/   tables, rules, posting engine, security   (setup_all.sql = all of them in one file)
 supabase/tests/        database tests                 tests/              unit tests and browser tests
@@ -59,6 +63,8 @@ supabase/tests/        database tests                 tests/              unit t
 - **Row Level Security on every table.** The menu follows permissions, but the database decides.
 - **Money** is `numeric(14,2)` in the database and whole sen in the app, never a floating-point number.
 
+- **The look.** Earth (paper, green, gold) with the MIY logo, or Navy, each in light and dark. The colours are variables in `src/app/globals.css`; the choice is kept on the device. The logo is on every screen, invoice and report; `npm run icons` rebuilds all sizes from the master file.
+
 ## Commands
 
 | | |
@@ -66,7 +72,7 @@ supabase/tests/        database tests                 tests/              unit t
 | `npm run dev` | start on this computer (needs `.env.local`, see the install guide) |
 | `npm run typecheck`, `npm run lint`, `npm test` | types, code rules, unit tests |
 | `npm run test:db` | migrations and accounting rules on a throw-away PostgreSQL |
-| `npm run test:e2e` | browser tests: first set-up, the 14 acceptance tests at Android and iPhone size, daily work, every page (needs Docker and Playwright) |
+| `npm run test:e2e` | browser tests: first set-up, the 14 acceptance tests at Android and iPhone size, daily work, planning and month end, every page (needs Docker and Playwright) |
 | `npm run test:backup` | backup, restore into an empty database, compare (needs the local stack: `bash tests/e2e/stack.sh up`) |
 | `npm run sql` | rebuild `supabase/setup_all.sql` after a new migration |
 | `npm run check:env` | check the settings before a deploy |

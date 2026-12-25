@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
-import { Toaster } from "sonner";
 import { OfflineBanner, ServiceWorkerRegister } from "@/components/pwa/pwa";
+import { Toasts } from "@/components/shell/look";
 import { APP_NAME } from "@/lib/env";
+import { LOOK_SCRIPT } from "@/lib/look-script";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,16 +16,17 @@ export const metadata: Metadata = {
   other: { "apple-mobile-web-app-capable": "yes" },
   formatDetection: { telephone: false },
 };
-export const viewport: Viewport = { themeColor: "#14284b", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#173d29", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} /></head>
       <body>
         <OfflineBanner />
         <ServiceWorkerRegister />
         {children}
-        <Toaster position="top-center" richColors closeButton />
+        <Toasts />
       </body>
     </html>
   );

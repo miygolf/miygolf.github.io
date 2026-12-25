@@ -6,8 +6,8 @@
  *    books are ever kept on the device by this file.
  *  - Without a connection only /drafts opens. Posting, stock and bank work always need the server.
  */
-const CACHE = "business-portal-v1";
-const FIXED = ["/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "business-portal-v2";
+const FIXED = ["/icons/icon-192.png", "/icons/icon-512.png", "/icons/logo.webp"];
 const good = (res) => res && res.ok && res.type === "basic" && !res.redirected;
 
 /** Keeps the drafts page together with the exact script and style files it needs. */

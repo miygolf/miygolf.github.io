@@ -3,17 +3,18 @@ import { PdfPage, fit, pdfDocument, readJpeg, textWidth, wrap, type Jpeg } from 
 import { db, one, rows, type Row } from "@/lib/data";
 import { day, today } from "@/lib/dates";
 import { amount, qty, rm } from "@/lib/money";
+import { LOGO_JPEG } from "@/lib/logo-data";
 import type { Report } from "@/lib/reports";
 import { words } from "@/components/ui/status";
 
 type RGB = [number, number, number];
 const GREY: RGB = [0.38, 0.41, 0.46], INK: RGB = [0.07, 0.09, 0.12], SOFT: RGB = [0.95, 0.96, 0.97];
-const rgb = (hex: string): RGB => (/^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as RGB : [0.08, 0.13, 0.24]);
+const rgb = (hex: string): RGB => (/^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as RGB : [0.12, 0.36, 0.23]);
 const address = (x: Row) => [x.address, [x.postcode, x.city].filter(Boolean).join(" "), x.state].filter(Boolean).join(", ");
+/** The uploaded logo, else the MIY Golf logo: every document carries one. */
 export async function logo(path: string | null | undefined): Promise<Jpeg | null> {
-  if (!path) return null;
-  const { data } = await (await db()).storage.from("business-files").download(path);
-  return data ? readJpeg(Buffer.from(await data.arrayBuffer())) : null;
+  const { data } = path ? await (await db()).storage.from("business-files").download(path) : { data: null };
+  return (data && readJpeg(Buffer.from(await data.arrayBuffer()))) || readJpeg(Buffer.from(LOGO_JPEG, "base64"));
 }
 
 const L = 44, R = 595.28 - 44, BOTTOM = 770;
@@ -93,16 +94,17 @@ function shape(type: string, d: Row, items: Row[], number: string, terms: Row): 
 }
 
 /** Any report as a PDF; wide reports are turned sideways. */
-export function reportPdf(r: Report, business: Row): Uint8Array {
+export function reportPdf(r: Report, business: Row, img: Jpeg | null, accent = "#1f5b3a"): Uint8Array {
   const wide = r.sections.some((s) => s.cols.length > 5), pages: PdfPage[] = []; let p!: PdfPage, y = 0;
   const probe = new PdfPage(wide), left = 40, right = probe.width - 40, bottom = probe.height - 52;
   const next = () => { p = new PdfPage(wide); pages.push(p); y = 44; if (pages.length > 1) { p.text(left, y, r.title, { size: 9, bold: true }); p.text(right, y, r.when, { size: 9, align: "right", color: GREY }); y += 20; } };
-  next(); p.text(left, y, business.legal_name, { size: 10, color: GREY }); y += 20; p.text(left, y, fit(r.title, right - left, 17, true), { size: 17, bold: true }); y += 15; p.text(left, y, fit([r.when, r.scope].filter(Boolean).join("  |  "), right - left, 9.5), { size: 9.5, color: GREY }); y += 22;
+  next(); if (img) { const w = Math.min(60, (img.width / img.height) * 60); p.drawImage(img, right - w, 26, 60, 60); }
+  p.text(left, y, business.legal_name, { size: 10, color: GREY }); y += 20; p.text(left, y, fit(r.title, right - left - 70, 17, true), { size: 17, bold: true }); y += 15; p.text(left, y, fit([r.when, r.scope].filter(Boolean).join("  |  "), right - left, 9.5), { size: 9.5, color: GREY }); y += img ? 28 : 22;
   for (const s of r.sections) {
     const nat = s.cols.map((c, i) => Math.min(c.kind === "text" ? 260 : 110, Math.max(textWidth(c.label, 8.5, true), ...s.rows.map((x) => textWidth(show(x.cells[i] ?? null, c.kind), 9, true))) + 14)), sum = nat.reduce((a, b) => a + b, 0), W = right - left;
-    const text = s.cols.map((c) => c.kind === "text"), flex = nat.reduce((t, n, i) => t + (text[i] ? n : 0), 0) || sum; const w = nat.map((n, i) => (flex === sum ? (n / sum) * W : text[i] ? n + ((W - sum) * n) / flex : n)), at = w.map((_, i) => left + w.slice(0, i).reduce((a, b) => a + b, 0));
-    const num = (i: number) => ["money", "qty", "pct"].includes(s.cols[i]!.kind), put = (i: number, t: string, o: { bold?: boolean; color?: RGB; size?: number }) => p.text(num(i) ? at[i]! + w[i]! - 5 : at[i]! + 5, y, fit(t, w[i]! - 8, o.size ?? 9, o.bold), { ...o, size: o.size ?? 9, align: num(i) ? "right" : "left" });
-    const head = () => { p.rect(left, y - 11, W, 17, [0.08, 0.16, 0.29]); s.cols.forEach((c, i) => put(i, c.kind === "money" ? c.label : c.label, { bold: true, color: [1, 1, 1], size: 8.5 })); y += 20; };
+    const k = Math.max(0.6, Math.min(1, W / sum)), text = s.cols.map((c) => c.kind === "text"), flex = nat.reduce((t, n, i) => t + (text[i] ? n : 0), 0) || sum; const w = nat.map((n, i) => (flex === sum || sum > W ? (n / sum) * W : text[i] ? n + ((W - sum) * n) / flex : n)) /* too wide: everything gets smaller together, so no figure is cut */, at = w.map((_, i) => left + w.slice(0, i).reduce((a, b) => a + b, 0));
+    const num = (i: number) => ["money", "qty", "pct"].includes(s.cols[i]!.kind), put = (i: number, t: string, o: { bold?: boolean; color?: RGB; size?: number }) => p.text(num(i) ? at[i]! + w[i]! - 5 : at[i]! + 5, y, fit(t, w[i]! - 8 * k, (o.size ?? 9) * k, o.bold), { ...o, size: (o.size ?? 9) * k, align: num(i) ? "right" : "left" });
+    const head = () => { p.rect(left, y - 11, W, 17, rgb(accent)); s.cols.forEach((c, i) => put(i, c.kind === "money" ? c.label : c.label, { bold: true, color: [1, 1, 1], size: 8.5 })); y += 20; };
     if (y > bottom - 60) next(); if (s.title) { p.text(left, y, s.title, { size: 11, bold: true }); y += 17; } head();
     for (const x of s.rows) { if (y > bottom) { next(); head(); } const b = !!x.level; if (x.level === "total") p.line(left, y - 10.5, right, y - 10.5, 0.6, 0.7); s.cols.forEach((c, i) => put(i, show(x.cells[i] ?? null, c.kind), { bold: b })); y += 15; }
     if (!s.rows.length) { p.text(left + 5, y, "Nothing in this period.", { size: 9, color: GREY }); y += 15; } y += 14;

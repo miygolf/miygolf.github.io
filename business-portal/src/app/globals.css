@@ -1,41 +1,134 @@
 @import "tailwindcss";
 
-/* White and charcoal with dark navy. Figures use tabular numbers so columns line up. */
+/* Two looks, each light and dark. Earth (the default) takes its colours from MIY Golf: paper, deep green and gold.
+   <html data-look="navy"> is the earlier look, <html data-dark> is the dark side of either. src/lib/look.ts sets them.
+   --brand is for the menu and the headline panel, where the text is always white. --c1…--c4 are the chart series: every set
+   is checked for colour-blind separation, and charts always carry labels as well. */
 :root {
+  color-scheme: light;
+  --background: #f6f3ec;
+  --foreground: #1f241c;
+  --card: #ffffff;
+  --primary: #1f5b3a;
+  --primary-foreground: #ffffff;
+  --secondary: #e4ecdf;
+  --secondary-foreground: #1c4a30;
+  --muted: #f1eee5;
+  --muted-foreground: #5a6153;
+  --accent: #dbeada;
+  --accent-foreground: #17422a;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --success: #1b7344;
+  --warning: #8a5800;
+  --border: #e3ded1;
+  --input: #c8c2b2;
+  --ring: #2f7d55;
+  --brand: #173d29;
+  --brand-foreground: #ffffff;
+  --gold: #e0b04c;
+  --charcoal: #23291f;
+  --good-bg: #dff3e6;
+  --good-fg: #14532d;
+  --good-line: #b7e0c4;
+  --warn-bg: #fdf0cc;
+  --warn-fg: #7a4f00;
+  --warn-line: #ecd592;
+  --bad-bg: #fde9e6;
+  --bad-fg: #8f1d12;
+  --bad-line: #f3c0ba;
+  --c1: #187a45;
+  --c2: #d08a1e;
+  --c3: #2f6fb0;
+  --c4: #a5482a;
+  --radius: 0.75rem;
+}
+:root[data-look="navy"] {
   --background: #f5f6f8;
   --foreground: #1c2026;
-  --card: #ffffff;
-  --card-foreground: #1c2026;
   --primary: #14284b;
-  --primary-foreground: #ffffff;
   --secondary: #e8ecf4;
   --secondary-foreground: #14284b;
   --muted: #eff1f4;
   --muted-foreground: #59616e;
   --accent: #dbe5f7;
   --accent-foreground: #14284b;
-  --destructive: #b42318;
-  --destructive-foreground: #ffffff;
-  --success: #1b7344;
-  --warning: #8f5c00;
   --border: #dfe3e9;
   --input: #c9cfd8;
   --ring: #2a5bb8;
-  --silver: #c9ced6;
+  --brand: #14284b;
   --charcoal: #1f242c;
-  --radius: 0.75rem;
-  /* chart series, checked for colour-blind separation and contrast */
   --c1: #2a5bb8;
   --c2: #d9641e;
   --c3: #0e9a86;
   --c4: #8a5fc7;
 }
+:root[data-dark] {
+  color-scheme: dark;
+  --background: #11150f;
+  --foreground: #e9ebe2;
+  --card: #1b211a;
+  --primary: #86cfa2;
+  --primary-foreground: #0d1a11;
+  --secondary: #2a3428;
+  --secondary-foreground: #d2e7d6;
+  --muted: #252c23;
+  --muted-foreground: #a7af9d;
+  --accent: #2b4031;
+  --accent-foreground: #d5f0dd;
+  --destructive: #f0867a;
+  --destructive-foreground: #2a0a06;
+  --success: #74d19b;
+  --warning: #e2b04a;
+  --border: #313a2c;
+  --input: #4a5542;
+  --ring: #86cfa2;
+  --brand: #143423;
+  --charcoal: #2b3327;
+  --good-bg: #1c3a28;
+  --good-fg: #b6ecc9;
+  --good-line: #2d5a3f;
+  --warn-bg: #3b2f10;
+  --warn-fg: #f3d58d;
+  --warn-line: #5f4c1b;
+  --bad-bg: #43201b;
+  --bad-fg: #ffc4bc;
+  --bad-line: #6d332b;
+  --c1: #2c8c58;
+  --c2: #c9922a;
+  --c3: #4f86d0;
+  --c4: #c4603e;
+}
+:root[data-look="navy"][data-dark] {
+  --background: #0f131a;
+  --foreground: #e6e9ef;
+  --card: #171d27;
+  --primary: #93b5f3;
+  --primary-foreground: #0c1730;
+  --secondary: #253046;
+  --secondary-foreground: #d3e0fa;
+  --muted: #212835;
+  --muted-foreground: #a2abb9;
+  --accent: #26385c;
+  --accent-foreground: #dbe7ff;
+  --border: #2b3443;
+  --input: #465267;
+  --ring: #93b5f3;
+  --brand: #14284b;
+  --charcoal: #273040;
+  --c1: #5b86dc;
+  --c2: #d9702f;
+  --c3: #1a9c88;
+  --c4: #9a72d4;
+}
+
+@custom-variant dark (&:where([data-dark], [data-dark] *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
+  --color-card-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -51,7 +144,18 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-silver: var(--silver);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-gold: var(--gold);
+  --color-good-bg: var(--good-bg);
+  --color-good-fg: var(--good-fg);
+  --color-good-line: var(--good-line);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-line: var(--warn-line);
+  --color-bad-bg: var(--bad-bg);
+  --color-bad-fg: var(--bad-fg);
+  --color-bad-line: var(--bad-line);
   --color-charcoal: var(--charcoal);
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -66,6 +170,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 4rem);
   }
   body {
     background: var(--background);
@@ -90,3 +195,5 @@
 .safe-top { padding-top: calc(env(safe-area-inset-top, 0px) + 0.5rem); }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media print { .no-print { display: none !important; } body { background: #fff; } }
+/* The bar of a progress line, and the thin gold line under the headline panel. */
+.gold-line { box-shadow: inset 0 -3px 0 var(--gold); }

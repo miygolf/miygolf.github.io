@@ -59,6 +59,8 @@ Off by default. With "Registered for SST" on, tax on sales goes to SST payable, 
 
 ## Month end
 
+**More > Month end** shows this list for the month, ticks what is done by itself, and closes the month.
+
 1. Enter the last expenses and supplier invoices; approve what is waiting.
 2. Mark given lessons as completed.
 3. Banking: import the statement (CSV). A line that was imported before is skipped. Match lines to records that exist; record only what is missing, such as bank charges. Importing never posts by itself.
@@ -68,11 +70,19 @@ Off by default. With "Registered for SST" on, tax on sales goes to SST payable, 
 7. Books check, then Profit and Loss, Balance Sheet, Receivables Ageing.
 8. Accounting > Months: close the month.
 
+## Plan ahead
+
+**Safe to take out** = money in bank and cash - unpaid bills - SST to pay - money received for lessons still to be given - customer deposits and credit - tax put aside (your percentage of this year's profit) - the reserve (months of normal running costs). It is a guide, not an entry: nothing is posted, and drawings are never blocked by it. The percentage for tax is your own choice, to agree with your tax agent.
+
+The forecast counts invoices on their due date, unpaid bills and regular bills. It does not guess new sales, and overdue invoices are left out because nobody knows when they are paid.
+
 ## Reports
 
-Profit and Loss, Profit by activity, Balance Sheet, Cash Flow, Owner Equity, Trial Balance, General Ledger, Receivables and Payables Ageing, Coaching revenue, Product sales and margin, Inventory Valuation, Expenses by category, Tax preparation summary. As screen, PDF, Excel and CSV, from posted entries only.
+Profit and Loss, Profit by activity, Balance Sheet, Cash Flow, Owner Equity, Trial Balance, General Ledger, Receivables and Payables Ageing, Coaching revenue, Product sales and margin, Inventory Valuation, Expenses by category, Tax preparation summary, Profit by month, Targets, Customers. As screen, PDF, Excel and CSV, from posted entries only.
 
 - One activity's Profit and Loss shows only entries with that tag. Shared Overheads are **not** divided between activities: any key would be an assumption. The three activities + Shared Overheads = the whole business.
+- Profit and Loss can be compared with the period before or a year ago. A month that is not over is compared with the same days of the earlier month.
+- **Accounts pack** (Reports): Profit and Loss, Profit by activity, Balance Sheet, Cash Flow, Owner Equity, Trial Balance, ageing and Expenses by category of last month in one PDF or Excel file. The Balance Sheet and Trial Balance are those of the last day of the month.
 - Profit of earlier years is added to equity in the Balance Sheet by calculation. There is no year-end closing entry to make.
 - The tax summary prepares figures for your tax agent. It is not a tax computation: it does not decide which expenses are deductible, and capital allowances are not the same as depreciation.
 
