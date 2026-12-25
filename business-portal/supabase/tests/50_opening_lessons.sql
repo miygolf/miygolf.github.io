@@ -27,7 +27,7 @@ do $$ declare b uuid := test.biz(); y date := date_trunc('month', test.today()):
   perform test.eq('sent again: nothing twice', (public.add_opening_lessons(b, p, gen_random_uuid()) ->> 'same')::int, 3); perform test.eq('still 750', test.bal('ar') - a0, 750.00);
 
   select * into i from public.invoices where opening_ref = 'pack:p1'; select * into e from public.coaching_enrolments where invoice_id = i.id;
-  perform test.eq('part paid', i.status, 'partial'); perform test.eq('to pay', i.balance, 500.00); perform test.eq('8 lessons', e.purchased_sessions, 8); perform test.eq('expiry kept', e.expiry_date, y + 200); perform test.eq('bought', e.purchase_date, y - 40);
+  perform test.eq('part paid', i.status, 'partial'); perform test.eq('to pay', i.balance, 500.00); perform test.eq('8 lessons', e.purchased_sessions, 8::numeric); perform test.eq('expiry kept', e.expiry_date, y + 200); perform test.eq('bought', e.purchase_date, y - 40);
   perform test.eq('own numbers', left(i.invoice_number, 3), 'OB-');
   select * into e from public.coaching_enrolments where invoice_id = (select id from public.invoices where opening_ref = 'pack:p2');
   perform test.eq('fully paid', (select status from public.invoices where id = e.invoice_id), 'paid'); perform test.eq('an old expiry date is dropped', e.expiry_date, null::date); perform test.eq('its own type', e.lesson_type, 'group');
