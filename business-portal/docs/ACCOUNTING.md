@@ -114,3 +114,24 @@ At the end move the balance of 3900 to Owner capital with a journal.
 - Opening invoices are left out of the SST summary and of e-Invoice records, because the sale was not made in these books. Ask your tax agent about e-Invoices for sales of before.
 - Not added, because there is nothing to post: free lessons (record them with price 0). By hand: money paid too much.
 - Unpaid lessons of last year entered this way are income of the OLD books. Do not also enter them with their original dates.
+
+### The link with the MIY coach portal
+
+Coaching > **MIY portal link**, owner only. It goes one way: the MIY portal is read and never written. `src/lib/coach/plan.ts` turns its records into postings, `public.coach_sync` posts them with the same functions as the forms.
+
+| In MIY portal | Here |
+|---|---|
+| Package sold | Package and invoice on that day. Not income yet |
+| Lesson marked done or no-show, on a package | Its part of the package price becomes income. No second charge |
+| Single lesson marked done or no-show | Invoice and income |
+| Payment | Receipt on the invoice. Paid before the lesson: a deposit until the lesson is given |
+| Package stopped early, money given back | Ended here too: what was kept is income, the rest is a refund |
+| Expense | Approved, paid expense in the chosen category and account |
+
+- The Accounts page of the MIY portal counts money on the day it is **paid**. The books here count income when the lesson is **given**. Both are right, and the months can differ.
+- Every record is remembered by its MIY portal number (`coach_records`), so it is posted once, however often the link runs.
+- Changed or deleted there: the old entry is reversed and the new one posted. Nothing is erased. A closed month refuses it, and it is listed under Please check.
+- More than 10 posted records changed or deleted at once wait for the owner's OK.
+- Lessons and payments count from the first day of the financial year. Packages from before need their opening balance first (above).
+- These lessons are changed in MIY portal, not here. The link does not work while SST is on.
+- The password is not stored. The sign-in is stored encrypted with a key made from `SUPABASE_SECRET_KEY`, in a table no browser can read. After a change of that key, or a restore into a new project, sign in again on the link page; nothing is posted twice.

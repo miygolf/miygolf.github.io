@@ -7,6 +7,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Status } from "@/components/ui/status";
 import { can } from "@/lib/auth/access";
 import { requireAccess } from "@/lib/auth/session";
+import { Alert } from "@/components/ui/alert";
+import { getLink } from "@/lib/coach/sync";
 import { LESSON_TYPES, lessonFields, lessonType, packageFields } from "@/lib/coaching";
 import { SIZE, coaches, myCoach, db, like, pageOf, paged, payChoices, range, rows, students, type Search } from "@/lib/data";
 import { addDays, dateTime, day, period, thisHour, today } from "@/lib/dates";
@@ -18,6 +20,7 @@ export default async function Coaching({ searchParams }: { searchParams: Search 
   const manage = can(a, "coaching.manage"), record = can(a, "coaching.record");
   const [co, mine, places] = await Promise.all([coaches(), myCoach(a.userId), rows(d.from("coaching_locations").select("id, name, is_active").order("name"))]);
   const place = places.filter((p) => p.is_active).map((p) => ({ value: p.name, label: p.name }));
+  const link = a.role === "owner" || record ? (await getLink(a.businessId)).link : null, linked = !!link?.session && !!link.expense_from;
   let body, action;
   if (tab === "students") {
     let s = d.from("students").select("id, handicap, coach_id, coaches(display_name), customers!inner(name, phone), coaching_enrolments(status, purchased_sessions, completed_sessions, expiry_date)", { count: "exact" }).order("customers(name)").range(...range(page));
@@ -55,5 +58,5 @@ export default async function Coaching({ searchParams }: { searchParams: Search 
     body = <><Filters key="l" period={sp.p ?? "all"} from={sp.from} to={sp.to} selects={[{ name: "status", label: "Status", all: "Coming up", options: [["completed", "Completed"], ["cancelled", "Cancelled"], ["no_show", "No-show"], ["all", "All lessons"]] }, { name: "coach", label: "Coach", all: "Every coach", options: co.map((c) => [c.value, c.label]) }, { name: "type", label: "Type", all: "Every type", options: LESSON_TYPES.map((t) => [t.value, t.label]) }]} />
       <DataTable label="Lessons" rows={list} id={(r) => r.id} href={(r) => `/coaching/lessons/${r.id}`} empty={view === "scheduled" ? "No lessons coming up." : "No lessons found."} cols={[{ label: "Date", cell: (r) => dateTime(r.lesson_date), on: "sub" }, { label: "Student", cell: (r) => r.students?.customers?.name, on: "title" }, { label: "Type", cell: (r) => lessonType(r.lesson_type) }, { label: "Coach", cell: (r) => r.coaches?.display_name }, { label: "Location", cell: (r) => r.location, wide: true }, { label: "Status", cell: (r) => <Status value={r.status} /> }, { label: "Price", cell: (r) => (r.enrolment_id ? <span className="font-normal text-muted-foreground">Package</span> : rm(r.fee)), num: true, on: "value" }]} /><Pager page={page} size={SIZE} total={total} params={sp} base="/coaching" /></>;
   }
-  return <><PageHead title="Coaching">{action}{manage && (tab === "students" || tab === "packages") && <Link href="/coaching/import" className={buttonVariants({ variant: "outline" })}>Import from MIY portal</Link>}</PageHead><Tabs base="/coaching" current={tab} tabs={[["", "Lessons"], ["students", "Students"], ["packages", "Packages"], ...(manage ? [["set-up", "Set-up"] as [string, string]] : [])]} />{body}</>;
+  return <><PageHead title="Coaching">{action}{manage && (tab === "students" || tab === "packages") && <Link href="/coaching/import" className={buttonVariants({ variant: "outline" })}>Import from MIY portal</Link>}{a.role === "owner" && <Link href="/coaching/link" className={buttonVariants({ variant: "outline" })}>MIY portal link</Link>}</PageHead>{linked && <Alert className="mb-4">Students, packages, lessons and payments come in from MIY portal by themselves. Enter them there, not here, so that nothing is counted twice.</Alert>}<Tabs base="/coaching" current={tab} tabs={[["", "Lessons"], ["students", "Students"], ["packages", "Packages"], ...(manage ? [["set-up", "Set-up"] as [string, string]] : [])]} />{body}</>;
 }

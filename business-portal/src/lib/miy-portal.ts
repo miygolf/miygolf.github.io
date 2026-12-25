@@ -35,7 +35,7 @@ export function cleanPhone(v: unknown): string {
   return n >= 7 && n <= 15 && p.length <= 25 ? p : "";
 }
 const NONE = { expires: "", left: 0, of: 1, value: 0, paidAhead: 0, toPay: 0, owed: 0, over: 0, expired: false };
-const lessonKind = (name: string) => (/\b18\b.*hole/i.test(name) ? "on_course_18" : /\b9\b.*hole|on.?course|playing/i.test(name) ? "on_course_9" : /group/i.test(name) ? "group" : /clinic|programme|program|camp/i.test(name) ? "programme" : "private");
+export const lessonKind = (name: string) => (/\b18\b.*hole/i.test(name) ? "on_course_18" : /\b9\b.*hole|on.?course|playing/i.test(name) ? "on_course_9" : /group/i.test(name) ? "group" : /clinic|programme|program|camp/i.test(name) ? "programme" : "private");
 
 /** The first day of the books: the financial year that starts within 3 months, or else the current one. */
 export function startDay(today: string, fyMonth: number) { const from = period("year", undefined, undefined, fyMonth, today).from; return today >= addMonths(from, 9) ? addMonths(from, 12) : from; }
