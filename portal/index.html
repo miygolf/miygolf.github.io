@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* MIY Golf Coach Portal v6 — one-file app, data kept on this phone (with backup file).
+/* MIY Golf Coach Portal v7 — one-file app, data kept on this phone (with backup file).
    Mix of the new portal with the best of the old coach-portal (bookings that hold a package session,
    part payments with method, credit adjustments, lesson reports, student profile) and Outsource
    (receipt numbers, payslip). Same look as Outsource: fairway green, white cards, flag yellow. */
@@ -182,6 +182,8 @@ button.b.p{background:var(--green);border-color:var(--green);color:#fff}button.b
 .rd{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:12px 14px 0;font-size:14px;color:var(--mute)}.rd b{font:700 24px "Barlow Semi Condensed";color:var(--ink)}.rd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .hb{padding:8px 14px;font-size:14px}.hb div{display:flex;justify-content:space-between;gap:8px}.hb u{display:block;height:8px;border-radius:0 4px 4px 0;background:var(--c1);margin-top:4px;min-width:3px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}.kv:last-child{border-bottom:0}.kv b{white-space:nowrap}.kv.t{font-weight:600;background:var(--soft)}
+.acs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}.acs>div{padding:12px 4px 12px 10px}.acs>div:first-child{padding-left:14px}.acs>div+div{border-left:1px solid var(--line)}.acs span{display:block;font-size:13px;color:var(--mute)}.acs b{display:block;font-size:clamp(16px,4.9vw,26px);line-height:1.2;white-space:nowrap}.acs>div:last-child{background:var(--soft)}.acs .neg b{color:var(--red)}.acn{margin:0;padding:10px 14px}
+button.acm{width:100%;border:0;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer;min-height:48px}
 details.tbl{padding:0 14px 12px;font-size:13px}details.tbl summary{cursor:pointer;padding:10px 0;color:var(--mute)}details.tbl table{width:100%;border-collapse:collapse}details.tbl td,details.tbl th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}details.tbl td:first-child,details.tbl th:first-child{text-align:left}
 /* month header: both figures side by side, four facts in one line */
 .big{flex-wrap:nowrap;align-items:stretch;gap:12px}.big>div:first-child{flex:1}.big .num{font-size:clamp(34px,10vw,52px)}.big .hl{flex:none;max-width:46%}.big .hl .num{font-size:28px}.big .hl small{white-space:normal}
@@ -310,7 +312,7 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
     <div class="seg five" id="mSeg"></div>
     <div id="mBody"></div>
     <div id="mStatement">
-      <div class="bar"><button class="chip" id="printBtn">Print / save PDF</button><button class="chip pdfs hide" id="stShare">Share PDF</button><button class="chip" id="slipBtn">Payslip</button><button class="chip" id="waBtn">WhatsApp summary</button><button class="chip" id="csvBtn">Download CSV</button></div>
+      <div class="bar"><button class="chip" id="printBtn">Print / save PDF</button><button class="chip pdfs hide" id="stShare">Share PDF</button><button class="chip" id="slipBtn">Payslip</button><button class="chip" id="waBtn">WhatsApp summary</button><button class="chip" id="csvBtn">Accounts CSV</button><button class="chip" id="lcsvBtn">Lessons CSV</button></div>
       <div id="stDoc" class="doc"></div>
       <div class="box"><h2>Converted students<span id="convCount"></span></h2><div id="convList"></div></div>
       <p class="meta" style="margin:10px var(--gx)"><b>Converted</b> = a student who had a trial or single lesson first, then bought their <b>first</b> package this month. Students who bought a package straight away are counted as <b>direct package buyers</b>.</p>
@@ -748,7 +750,7 @@ function withIx(fn){const own=!IX;if(own){const g=(xs,f)=>{const m=new Map();for
 const lessonsOf=sid=>IX?(IX.ls.get(sid)||[]):S.lessons.filter(l=>l.studentId===sid);
 
 /* ---- render ---- */
-let lSeg="Calendar",mSeg="Overview",sTab="Overview",sOpen="",calSel=today(),chM="in",chPick="",priv=false,allDo=false,CK=null;
+let lSeg="Calendar",mSeg="Accounts",sTab="Overview",sOpen="",calSel=today(),chM="in",chPick="",priv=false,allDo=false,CK=null;
 const mv=x=>`<span class="mv">${x}</span>`;
 function render(){withIx(draw)}
 function draw(){
@@ -982,20 +984,45 @@ function headMoney(m){
     ${goal?`<div class="goal" role="img" aria-label="${Math.round(m.usable/goal*100)}% of the target"><i style="width:${Math.max(Math.min(m.usable/goal*100,100),0).toFixed(1)}%"></i></div><p class="hsub">${m.usable>=goal?"Target reached":`<span class="mv">${rm(r2(goal-m.usable))}</span> to go`} · target <span class="mv">${rm(goal)}</span></p>`:""}
     <div class="stats"><div><b>${m.ls.length}</b><span>Lessons coached</span></div><div><b>${m.conv.length}</b><span>Converted</span></div><div><b>${m.newS.length}</b><span>New students</span></div><div><b class="mv">${rm(totalOwed())}</b><span>Owed today</span></div></div>`;
 }
-const MSEGS=["Overview","Owed","Invoices","Expenses","Statement"];
+const MSEGS=["Accounts","Owed","Invoices","Expenses","Statement"];
 function renderMoney(m){
   $("mSeg").innerHTML=segHtml(MSEGS,mSeg,"data-ms");const son=$("mSeg").querySelector(".on");if(son)$("mSeg").scrollLeft=son.offsetLeft-$("mSeg").offsetLeft-60;
   $("mStatement").classList.toggle("hide",mSeg!=="Statement");$("mBody").classList.toggle("hide",mSeg==="Statement");
   if(mSeg==="Statement"){renderStatement(m);return}
-  $("mBody").innerHTML=mSeg==="Overview"?moneyOverview(m):mSeg==="Owed"?moneyOwed():mSeg==="Invoices"?moneyInvoices():moneyExpenses();
-  if(mSeg==="Overview")drawChart();
+  $("mBody").innerHTML=mSeg==="Accounts"?moneyAccounts(m)+moneyOverview(m):mSeg==="Owed"?moneyOwed():mSeg==="Invoices"?moneyInvoices():moneyExpenses();
+  if(mSeg==="Accounts")drawChart();
 }
+/* ---- accounts of one month: money that really came in and went out, by the date it was paid ----
+   A package counts once, when the student pays for it. Its lessons are never money in: allPays() leaves them out. */
+function unpaidItems(){return withIx(()=>[...S.packs.filter(p=>stu(p.studentId)&&dueOf(p)>0).map(p=>({date:p.date||"",sid:p.studentId,kind:"Package",what:p.name,amt:dueOf(p),part:paidOf(p)>0,at:`data-pack="${esc(p.id)}"`})),
+  ...S.lessons.filter(l=>stu(l.studentId)&&lessonOwed(l)).map(l=>({date:l.date||"",sid:l.studentId,kind:l.trial?"Trial":"Lesson fee",what:l.itemName||"Lesson",amt:lessonOwed(l),part:false,at:`data-lesson="${esc(l.id)}"`}))].sort((a,b)=>a.date.localeCompare(b.date)))}
+function accounts(k,m=monthData(k)){
+  const ex=expOf(k),all=unpaidItems(),un=all.filter(x=>inYM(x.date,k)),sum=xs=>r2(xs.reduce((a,x)=>a+x.amt,0)),got=f=>sum(m.pays.filter(x=>!x.refund&&f(x)));
+  const inPack=got(x=>x.kind==="Package"),inLesson=got(x=>x.kind!=="Package"),out=sumAmt(ex),total=r2(m.inTotal);
+  return {k,pays:m.pays,ex,un,inPack,inLesson,nPack:m.pays.filter(x=>x.kind==="Package"&&!x.refund).length,nLesson:m.pays.filter(x=>x.kind!=="Package").length,back:m.back,total,out,profit:r2(total-out),unpaid:sum(un),other:r2(sum(all)-sum(un)),owed:sum(all)}}
+function moneyAccounts(m){
+  const a=accounts(curKey(),m),n=MONTHS[ym[1]],kv=(l,v,c="")=>`<div class="kv ${c}"><span>${l}</span><b class="mv">${v}</b></div>`,times=(x,w)=>x?` <span class="meta">${plural(x,w)}</span>`:"";
+  return `<section class="box" id="acBox"><h2>Accounts · ${n}<span><button type="button" class="b" data-acsv>Download CSV</button></span></h2>
+   <div class="acs"><div><span>Money in</span><b class="num mv">${rm(a.total)}</b></div><div><span>Money out</span><b class="num mv">${rm(a.out)}</b></div><div class="${a.profit<0?"neg":""}"><span>${a.profit<0?"Loss":"Profit"}</span><b class="num mv">${rm(Math.abs(a.profit))}</b></div></div>
+   ${kv("Lesson fees paid"+times(a.nLesson,"payment"),rm(a.inLesson))}${kv("Packages paid"+times(a.nPack,"payment"),rm(a.inPack))}${a.back?kv("Given back to students","− "+rm(a.back)):""}${kv("Expenses"+times(a.ex.length,"item"),a.out?"− "+rm(a.out):rm(0))}
+   <p class="meta acn">Counted on the day money was paid. A lesson from a package adds nothing here, because the package was already counted.</p></section>
+  <section class="box" id="acUn"><h2>Unpaid · ${n}<span class="mv">${rm(a.unpaid)}</span></h2>${a.un.map(x=>`<div class="card" ${x.at}><div class="l1"><button type="button" class="who" ${x.at}>${esc(sName(x.sid))}</button><b class="mv" style="white-space:nowrap">${rm(x.amt)}</b></div><div class="meta">${esc(x.what)} · ${dot(x.date)}${x.part?" · part paid":""}</div></div>`).join("")||`<p class="meta acn">Nothing from ${n} is waiting to be paid.</p>`}
+   ${a.other?`<button type="button" class="kv acm" data-ms="Owed"><span>Unpaid from other months</span><b><span class="mv">${rm(a.other)}</span> ›</b></button>`:""}</section>`}
+const csvText=rows=>"\ufeff"+rows.map(r=>r.map(v=>{const t=String(v??"");return `"${(typeof v==="string"&&/^[=+\-@\t\r]/.test(t)?"'":"")+t.replace(/"/g,'""')}"`}).join(",")).join("\r\n");
+/* every ringgit is in one column of one row, so the columns can be added up as they are */
+function accountsCsv(k){const a=accounts(k),n=r2,t=(l,i,o,u)=>["",l,"","","","",i,o,u];
+  return csvText([["Date","Type","Student","Details","Receipt","Paid by","Money in (RM)","Money out (RM)","Unpaid (RM)"],
+    ...a.pays.map(x=>[x.date,x.refund?"Given back":x.kind==="Package"?"Package payment":x.kind==="Trial"?"Trial lesson fee":"Lesson fee",x.who,x.what,x.no||"",x.method||"",n(x.amt),"",""]),
+    ...a.ex.slice().sort(byDate).map(x=>[x.date,"Expense","",[x.cat||"Other",x.note].filter(Boolean).join(": "),"","","",n(x.amt),""]),
+    ...a.un.map(x=>[x.date,"Unpaid "+x.kind.toLowerCase(),sName(x.sid),x.what,"","","","",n(x.amt)]),
+    [],t("TOTAL",n(a.total),n(a.out),n(a.unpaid)),t(a.profit<0?"LOSS (money in minus money out)":"PROFIT (money in minus money out)",n(a.profit),"",""),...(a.other?[t("Unpaid from other months","","",n(a.other))]:[])])}
+const saveAccounts=()=>{dl(new Blob([accountsCsv(curKey())],{type:"text/csv"}),`miy-golf-accounts-${curKey()}.csv`);toast("Accounts file saved")};
 const YR=()=>{const out=[];for(let i=11;i>=0;i--){const d=new Date(ym[0],ym[1]-i,1),k=ymKey(d.getFullYear(),d.getMonth());out.push({k,y:d.getFullYear(),n:MONTHS[d.getMonth()].slice(0,3),m:monthData(k),ex:sumAmt(expOf(k))})}return out};
 function moneyOverview(m){
   const k=curKey(),pj=projected(k,m),ex=sumAmt(expOf(k)),pay=(a,b,cls="")=>`<div class="kv ${cls}"><span>${a}</span><b class="mv">${b}</b></div>`;
   const vn={};m.ls.forEach(l=>{const v=l.venue||"No venue";vn[v]=(vn[v]||0)+1});const vs=Object.entries(vn).sort((a,b)=>b[1]-a[1]),top=vs.length?vs[0][1]:1;
   return `<div class="cols"><div><section class="box"><h2>Last 12 months</h2><div class="bar" style="padding:12px 14px 0"><button type="button" class="chip ${chM==="in"?"on":""}" aria-pressed="${chM==="in"}" data-cm="in">Money received</button><button type="button" class="chip ${chM==="us"?"on":""}" aria-pressed="${chM==="us"}" data-cm="us">Usable</button></div><div class="rd" id="chRead" aria-live="polite"></div><div class="ch" id="chBox"></div><div class="key"><span><i style="background:var(--c1)"></i>Packages</span><span><i style="background:var(--c2)"></i>Single &amp; trial</span></div><details class="tbl"><summary>Show as a table</summary><div id="chTbl"></div></details></section></div>
-   <div><section class="box"><h2>${MONTHS[ym[1]]}</h2>${pay("Money received",rm(m.inTotal))}${m.back?pay("…after giving back",rm(m.back)):""}${pay("Usable",rm(m.usable))}${m.cLate?pay("…from earlier single lessons, paid late",rm(r2(m.cLate*m.share/100))):""}${ex?pay("Expenses","− "+rm(ex))+pay("Usable after expenses",rm(r2(m.usable-ex)),"t"):""}${pj?pay(`Usable if all ${pj.n} booked lessons go ahead`,rm(pj.total)):""}${pay("Packages sold",`${m.sold.length} (${rm(m.soldVal)})`)}</section>
+   <div><section class="box"><h2>Usable · ${MONTHS[ym[1]]}</h2>${pay("Usable",rm(m.usable))}${m.cLate?pay("…from earlier single lessons, paid late",rm(r2(m.cLate*m.share/100))):""}${ex?pay("Expenses","− "+rm(ex))+pay("Usable after expenses",rm(r2(m.usable-ex)),"t"):""}${pj?pay(`Usable if all ${pj.n} booked lessons go ahead`,rm(pj.total)):""}${pay("Packages sold",`${m.sold.length} (${rm(m.soldVal)})`)}</section>
    ${vs.length?`<section class="box" style="padding-bottom:8px"><h2>Lessons by venue<span>${m.ls.length}</span></h2>${vs.map(([v,n])=>`<div class="hb"><div><span>${esc(v)}</span><b>${n}</b></div><u style="width:${(n/top*100).toFixed(1)}%"></u></div>`).join("")}</section>`:""}
    <div class="bs" style="margin:14px var(--gx) 0"><button type="button" class="b" id="yrBtn">Yearly summary ${ym[0]}</button></div></div></div>`;
 }
@@ -1053,6 +1080,7 @@ function statementHtml(m){
   ${tr("Prepaid, not coached yet (end of month)",rm2(m.prepaid))}</table>
   <h4>Summary</h4><table>
   ${tr("Money received from packages",rm2(m.inPack))}${tr("Money received from single &amp; trial lessons",rm2(m.inSingle))}${m.back?tr("…after giving back to students",rm2(m.back)):""}${tr("Total money received",rm2(m.inTotal),"tt")}
+  ${tr("Money out (expenses)",rm2(sumAmt(expOf(curKey()))))}${tr("Profit (money in minus money out)",rm2(r2(m.inTotal-sumAmt(expOf(curKey())))),"tt")}
   ${tr("Packages sold (value)",`${m.sold.length} (${rm(m.soldVal)})`)}
   ${tr("Lessons coached: package / single / trial",`${m.lPack} / ${m.lSingle} / ${m.lTrial}`)}${m.lNoShow?tr("…of which no-show / late cancel",m.lNoShow):""}
   ${tr("New students",m.newS.length)}${tr("Converted to a package",m.conv.length,"tt")}${tr("Direct package buyers",m.direct.length)}
@@ -1899,6 +1927,7 @@ document.addEventListener("click",e=>{const at=n=>{const x=e.target.closest(`[da
   if(d=at("day")){calSel=d.day;render();return}
   if(d=at("ls")){lSeg=d.ls;render();return}
   if(d=at("ms")){mSeg=d.ms;render();return}
+  if(e.target.closest("[data-acsv]")){saveAccounts();return}
   if(d=at("cm")){chM=d.cm;render();return}
   if(d=at("cp")){chPick=d.cp;drawChart();return}
   if(d=at("st")){sTab=d.st;renderStudentPage();return}
@@ -1939,13 +1968,11 @@ $("stShare").classList.toggle("hide",!canPdf);$("stShare").onclick=()=>sharePdf(
 $("slipBtn").onclick=openSlip;
 $("waBtn").onclick=()=>{const m=monthData(curKey());const t=`MIY Golf — ${MONTHS[ym[1]]} ${ym[0]}\nMoney received: ${rm(m.inTotal)} (packages ${rm(m.inPack)}, single/trial ${rm(m.inSingle)})\nLessons coached: ${m.ls.length} (package ${m.lPack}, single ${m.lSingle}, trial ${m.lTrial})\nPackages sold: ${m.sold.length} (${rm(m.soldVal)})\nNew students: ${m.newS.length}\nConverted: ${m.conv.length}${m.conv.length?" — "+m.conv.map(x=>x.c.name).join(", "):""}\nStill owed: ${rm(totalOwed())}`;
   wa("",t)};
-$("csvBtn").onclick=()=>{const k=curKey(),q=v=>{const t=String(v??"");return `"${(typeof v==="string"&&/^[=+\-@]/.test(t)?"'":"")+t.replace(/"/g,'""')}"`};
-  const rows=[["Date","Student","Kind","Item","Value (RM)","Status","Receipt","Paid (RM)","Method"]];
-  S.lessons.filter(l=>inYM(l.date,k)).sort(byDate).forEach(l=>rows.push([l.date,sName(l.studentId),l.packId?"Package lesson":l.trial?"Trial":"Single",l.packId?(packOf(l)||{}).name:l.itemName,lessonVal(l),l.status,l.rcp||"",l.paidOn?l.fee:"",l.method||""]));
-  S.packs.forEach(p=>(p.pays||[]).filter(x=>inYM(x.date,k)).forEach(x=>rows.push([x.date,sName(p.studentId),"Package payment",p.name,p.price,"",x.no,x.amt,x.method])));
-  S.packs.forEach(p=>(p.refs||[]).filter(x=>inYM(x.date,k)).forEach(x=>rows.push([x.date,sName(p.studentId),"Given back",p.name,"","",x.no,-x.amt,x.method])));
-  expOf(k).slice().reverse().forEach(x=>rows.push([x.date,"","Expense",[x.cat,x.note].filter(Boolean).join(": "),"","","",-x.amt,""]));
-  dl(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}),`miy-golf-${k}.csv`)};
+$("csvBtn").onclick=saveAccounts;
+/* the lessons of the month with what each one is worth; not money received, so without a paid column */
+$("lcsvBtn").onclick=()=>{const k=curKey(),rows=[["Date","Student","Kind","Item","Status","Lesson value (RM)"]];
+  S.lessons.filter(l=>inYM(l.date,k)).sort(byDate).forEach(l=>rows.push([l.date,sName(l.studentId),l.packId?"Package lesson":l.trial?"Trial":"Single",(l.packId?(packOf(l)||{}).name:l.itemName)||"",l.void?"void":l.status,l.void?0:lessonVal(l)]));
+  dl(new Blob([csvText(rows)],{type:"text/csv"}),`miy-golf-lessons-${k}.csv`)};
 function dl(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 
 /* backup */
@@ -1979,7 +2006,7 @@ try{if(localStorage.getItem("miyPortalPriv")){priv=true;document.body.classList.
 $("filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){filter=b.dataset.f;render()}});
 $("sFilters").addEventListener("click",e=>{const b=e.target.closest("[data-sf]");if(b){sFilter=b.dataset.sf;render()}});
 $("q").addEventListener("input",()=>withIx(renderStudents));$("sSort").addEventListener("change",()=>withIx(renderStudents));
-{let w=innerWidth;addEventListener("resize",()=>{if(innerWidth===w)return;w=innerWidth;if(tab==="Money"&&mSeg==="Overview")drawChart()})}
+{let w=innerWidth;addEventListener("resize",()=>{if(innerWidth===w)return;w=innerWidth;if(tab==="Money"&&mSeg==="Accounts")drawChart()})}
 /* ---- sign in & cloud sync between devices (Supabase, same account and table as Outsource; rows are named portal_*) ---- */
 const SB_URL="https://apbtqdqjlilaixybodiv.supabase.co",SB_KEY="sb_publishable_DVmdMyqcQgC6aL-xbwV9yw_xL20yrUg";
 const SES_KEY="miySbSes",META_KEY="miyPortalSyncMeta",P="portal_";
@@ -2111,7 +2138,7 @@ if("serviceWorker" in navigator){const sw=navigator.serviceWorker,had=!!sw.contr
   /* never reload by itself: a lesson may be half typed */
   sw.addEventListener("controllerchange",()=>{if(had)$("upBar").classList.remove("hide")});
   $("upBar").onclick=()=>location.reload()}
-window.__portal={get S(){return S},monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,addMonths,makePdf,statementHtml,syNow};
+window.__portal={get S(){return S},monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,addMonths,makePdf,statementHtml,syNow,accounts,accountsCsv};
 }
 </script>
 </body>

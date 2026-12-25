@@ -1,6 +1,6 @@
 /* MIY Golf Coach Portal service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-portal-";
-const VERSION = PREFIX + "v6";
+const VERSION = PREFIX + "v7";
 const HOME = "./";
 const CORE = [HOME, "./manifest.webmanifest", "./vendor/html2canvas.min.js", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 /* must match the stylesheet link in index.html */
