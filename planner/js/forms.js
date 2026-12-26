@@ -1,5 +1,5 @@
 /* every "add" and "edit" form */
-import {esc,today,nowT,addDays,r2,rm,rm2,dm,nid,by,dayIn,ymName,num} from "./util.js";
+import {esc,today,nowT,addDays,r2,rm,rm2,dm,nid,by,dayIn,ymName,num,hueOf} from "./util.js";
 import {db,get,put,del,drop,save,filePut,fileGet,fileDel,setCfg} from "./store.js";
 import {form,sheet,toast,ic,btn,tick,go,later} from "./ui.js";
 import {REP,KIND} from "./calendar.js";
@@ -37,9 +37,9 @@ export function task(id,p={}){const w=id&&get("tasks",id);form(w?"Edit task":"Ne
 export function workout(id,p={}){const w=id&&get("workouts",id);form(w?"Edit workout":p.done===false?"Plan a workout":"Log a workout",[{k:"done",t:"seg",o:[["1","Done"],["","Planned"]]},{k:"type",l:"Activity",t:"sel",o:WTYPES.map(x=>[x,x])},{k:"title",l:"Name (optional)"},{k:"date",l:"Date",t:"date",req:1,h:1},{k:"time",l:"Time",t:"time",h:1},{k:"mins",l:"Minutes",t:"num",h:1},{k:"km",l:"Distance (km)",t:"num",h:1},{k:"effort",l:"Effort, 1 easy to 10 hard",t:"sel",o:[["","Not set"],...Array.from({length:10},(_,i)=>[i+1,i+1])]},{k:"note",l:"Note",t:"area"}],{type:"Running",date:today(),mins:"",km:"",effort:"",...(w||p),done:w?(w.done?"1":""):p.done===false?"":"1"},{save:v=>keep("workouts",{...v,done:!!v.done},w),del:w&&(()=>undo("workouts",id))})}
 export function quran(id){const w=id&&get("quran",id),last=S().quran.slice().sort(by("date")).pop();form(w?"Edit reading":"Log Qur'an reading",[{k:"date",l:"Date",t:"date",req:1},{k:"pages",l:"Pages read",t:"num",req:1,h:1},{k:"to",l:"Now at page (1 to 604)",t:"num",h:1,check:v=>v.to>604?"The Qur'an has 604 pages":""}],w||{date:today(),pages:S().cfg.salah.pages||4,to:last?Math.min(604,(+last.to||0)+(+S().cfg.salah.pages||4)):""},{save:v=>keep("quran",v,w),del:w&&(()=>undo("quran",id))})}
 /* ---- family ---- */
-/* the saved codes are the old ones on purpose: tone() in util.js turns them into the black-to-grey steps */
-const COLORS=[["#2f5a3a","Black"],["#a5482a","Grey"],["#b9861f","Charcoal"],["#41647a","Silver grey"],["#7a4358","Ink"],["#74492b","Slate"]];
-export function person(id){const w=id&&get("people",id);form(w?"Edit person":"Add a person",[{k:"name",l:"Name",req:1},{k:"color",l:"Colour",t:"seg",o:COLORS},{k:"rpages",l:"Reading goal, pages a week",t:"num"}],w||{color:COLORS[S().people.length%6][0],rpages:""},{save:v=>keep("people",v,w),del:w&&id!=="me"&&(()=>undo("people",id))})}
+/* the saved codes are the old ones on purpose: tone() and hueOf() in util.js turn them into what is shown */
+const COLORS=[["#2f5a3a","Black"],["#a5482a","Grey"],["#b9861f","Charcoal"],["#41647a","Silver grey"],["#7a4358","Ink"],["#74492b","Slate"]],HUES=["Green","Coral","Gold","Blue","Plum","Brown"].map((n,i)=>[COLORS[i][0],n]);
+export function person(id){const w=id&&get("people",id);form(w?"Edit person":"Add a person",[{k:"name",l:"Name",req:1},{k:"color",l:"Colour",t:"seg",o:HUES,dot:hueOf},{k:"rpages",l:"Reading goal, pages a week",t:"num"}],w||{color:COLORS[S().people.length%6][0],rpages:""},{save:v=>keep("people",v,w),del:w&&id!=="me"&&(()=>undo("people",id))})}
 export function book(id,p={}){const w=id&&get("books",id);form(w?"Edit book":"Add a book",[{k:"title",l:"Title",req:1},{k:"author",l:"Author"},{k:"pages",l:"Pages",t:"num",h:1},{k:"person",l:"Reader",t:"sel",o:who(),h:1},{k:"status",t:"seg",o:[["want","To read"],["now","Reading"],["done","Finished"]]},{k:"done",l:"Finished on",t:"date",show:v=>v.status==="done"},{k:"note",l:"Notes and words",t:"area"}],w||{status:"now",person:"me",pages:"",...p},{save:v=>{if(v.status==="done"&&!v.done)v.done=today();keep("books",v,w)},del:w&&(()=>undo("books",id))})}
 export const bookAt=b=>S().reads.filter(r=>r.book===b.id).reduce((a,r)=>Math.max(a,+r.page||0),0);
 export function read(id,bookId){const w=id&&get("reads",id);const bs=S().books.filter(b=>b.status==="now"||(w&&b.id===w.book));if(!bs.length){toast("Add a book first");book();return}
