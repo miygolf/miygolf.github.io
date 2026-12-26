@@ -1,0 +1,8 @@
+{
+  "name": "miygolf-elevenlabs",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.86.0"
+  }
+}
