@@ -13,7 +13,7 @@ const head = 'mb-1.5 text-xs font-medium uppercase tracking-[0.14em] text-silver
 const chip = (on: boolean) => cx('h-11 rounded-xl border px-2 text-sm font-semibold', on ? 'border-white bg-white text-ink-950' : 'border-white/10 bg-ink-800 text-silver-100 active:bg-ink-700')
 
 /** Everything about one shot, on one sheet. Nothing changes until Save. */
-export default function ShotEditor({ shot, index, units, bag, stats, onSave, onDelete, onInsert, onClose }: { shot: TrackedShot; index: number; units: Units; bag: Club[]; stats?: Map<string, ClubStat>; onSave: (s: TrackedShot) => void; onDelete: () => void; onInsert: () => void; onClose: () => void }) {
+export default function ShotEditor({ shot, index, units, bag, stats, onSave, onDelete, onInsert, onSend, holes, onClose }: { shot: TrackedShot; index: number; units: Units; bag: Club[]; stats?: Map<string, ClubStat>; onSave: (s: TrackedShot) => void; onDelete: () => void; onInsert: () => void; /** Moves this shot and the ones after it to another hole. */ onSend?: (idx: number) => void; /** The holes it can go to. */ holes?: { idx: number; number: number }[]; onClose: () => void }) {
   const show = (m: number | null, l: Lie) => (m == null ? '' : l === 'G' ? toGreenUnit(m, units).toFixed(units === 'yards' ? 0 : 1).replace(/\.0$/, '') : String(Math.round(fromMetres(m, units))))
   const [lie, setLie] = useState<Lie>(shot.lie)
   const [text, setText] = useState(show(shot.dist, shot.lie))
@@ -21,6 +21,7 @@ export default function ShotEditor({ shot, index, units, bag, stats, onSave, onD
   const [pen, setPen] = useState(shot.pen ?? 0)
   const [strike, setStrike] = useState(shot.strike ?? null)
   const [err, setErr] = useState<string | null>(null)
+  const [to, setTo] = useState('')
   const green = lie === 'G'
   const unit = green ? greenUnit(units) : unitShort(units)
   const max = green ? (units === 'yards' ? 200 : 60) : units === 'yards' ? 700 : 640
@@ -31,9 +32,11 @@ export default function ShotEditor({ shot, index, units, bag, stats, onSave, onD
     if (text.trim() && (!Number.isFinite(v) || v <= 0 || v > max)) return setErr(`Enter a distance up to ${max} ${unit}.`)
     const next: TrackedShot = { ...shot, lie, club }
     delete next.guess
+    delete next.todo
     if (typed) {
       next.dist = text.trim() ? Math.round((green ? fromGreenUnit(v, units) : toMetres(v, units)) * 10) / 10 : null
       delete next.auto
+      delete next.kept
     }
     if (pen) next.pen = pen
     else delete next.pen
@@ -78,6 +81,19 @@ export default function ShotEditor({ shot, index, units, bag, stats, onSave, onD
           <Button className="!px-2 text-sm" onClick={onInsert}>Add a shot before</Button>
           <Button variant="danger" className="!px-2 text-sm" onClick={onDelete}><Trash2 className="size-4" aria-hidden /> Delete shot</Button>
         </div>
+        {onSend && !!holes?.length && (
+          <div className="border-t border-white/[0.06] pt-3">
+            <label className={cx(head, 'block')} htmlFor="shot-hole">Played on another hole?</label>
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <select id="shot-hole" className={cx(inputCls, '!h-12')} value={to} onChange={e => setTo(e.target.value)}>
+                <option value="">Choose the hole</option>
+                {holes.map(h => <option key={h.idx} value={h.idx}>Hole {h.number}</option>)}
+              </select>
+              <Button className="!h-12" disabled={!to} onClick={() => onSend(Number(to))}>Move</Button>
+            </div>
+            <p className="mt-1.5 text-xs text-silver-400">Moves shot {index + 1} and every shot after it.</p>
+          </div>
+        )}
       </div>
     </Sheet>
   )

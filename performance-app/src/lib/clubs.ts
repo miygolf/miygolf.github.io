@@ -74,6 +74,21 @@ export interface MeasuredShot {
   shot: number
   /** False when either GPS mark was weaker than MAX_ACCURACY — shown, not averaged. */
   reliable: boolean
+  /** Distance to the hole when it was hit, in metres: how much room there was. Null when not known. */
+  room: number | null
+  /** A chip or part swing: it says nothing about how far the club goes, so it is not averaged. */
+  part: boolean
+}
+
+/** From closer than this (metres) nobody makes a full swing. */
+export const CHIP = 40
+
+/** The full swings among shots with one club: enough room to the hole, going by how far that club usually goes. */
+export function fullSwings<T>(shots: T[], length: (s: T) => number, room: (s: T) => number | null): T[] {
+  const swings = shots.filter(s => (room(s) ?? length(s)) >= CHIP)
+  if (swings.length < 3) return swings
+  const usual = pct(swings.map(length).sort((a, b) => a - b), 0.75)
+  return swings.filter(s => room(s) == null || room(s)! >= usual * 0.8)
 }
 
 /**
@@ -94,9 +109,15 @@ export function measuredShots(rounds: Round[]): MeasuredShot[] {
         if (!s.club || !s.pos || !next.pos || s.pen || s.lie === 'G') continue
         const m = distance(s.pos, next.pos)
         if (m < 1) continue
-        out.push({ club: s.club, metres: m, roundId: r.id, playedAt: r.playedAt, hole: h.number, par: h.par, shot: i + 1, reliable: s.pos.acc <= MAX_ACCURACY && next.pos.acc <= MAX_ACCURACY })
+        out.push({ club: s.club, metres: m, roundId: r.id, playedAt: r.playedAt, hole: h.number, par: h.par, shot: i + 1, reliable: s.pos.acc <= MAX_ACCURACY && next.pos.acc <= MAX_ACCURACY, room: s.dist, part: false })
       }
     }
+  }
+  const by = new Map<string, MeasuredShot[]>()
+  for (const s of out) by.set(s.club, [...(by.get(s.club) ?? []), s])
+  for (const ss of by.values()) {
+    const full = new Set(fullSwings(ss, s => s.metres, s => s.room))
+    for (const s of ss) s.part = !full.has(s)
   }
   return out
 }
@@ -113,7 +134,7 @@ export interface ClubStat {
   high: number
 }
 
-const pct = (xs: number[], p: number) => {
+function pct(xs: number[], p: number) {
   const i = (xs.length - 1) * p
   const lo = Math.floor(i)
   return xs[lo] + (xs[Math.ceil(i)] - xs[lo]) * (i - lo)
@@ -121,7 +142,7 @@ const pct = (xs: number[], p: number) => {
 
 export function clubStats(shots: MeasuredShot[]): Map<string, ClubStat> {
   const by = new Map<string, number[]>()
-  for (const s of shots) if (s.reliable) by.set(s.club, [...(by.get(s.club) ?? []), s.metres])
+  for (const s of shots) if (s.reliable && !s.part) by.set(s.club, [...(by.get(s.club) ?? []), s.metres])
   const out = new Map<string, ClubStat>()
   for (const [club, ds] of by) {
     const xs = [...ds].sort((a, b) => a - b)

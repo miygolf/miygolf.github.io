@@ -69,6 +69,10 @@ export interface TrackedShot {
   auto?: boolean
   /** The lie is the app's assumption: the course map could not tell. */
   guess?: boolean
+  /** Laid out from a score: its club has not been asked yet. */
+  todo?: boolean
+  /** The player kept a typed distance although the shot's place measures another one. */
+  kept?: boolean
   strike?: Strike
   at?: string
 }

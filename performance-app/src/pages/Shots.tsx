@@ -7,7 +7,7 @@ import { useSgBench } from '../hooks/useSgBench'
 import { clubName, MAX_ACCURACY, type ClubStat } from '../lib/clubs'
 import { benchNote, fmtSg, per18, type SgSplit } from '../lib/sg'
 import { shotsOf } from '../lib/shots'
-import { approachBands, clubRows, collect, extremes, focusList, puttBands, shortGame, teeGame, type ClubRow, type Lab, type LabShot } from '../lib/shotlab'
+import { approachBands, clubRows, collect, extremes, focusList, longShots, puttBands, shortGame, teeGame, type ClubRow, type Lab, type LabShot } from '../lib/shotlab'
 import { toHole } from '../lib/shotwords'
 import { loadSampleRounds } from '../lib/sample'
 import { formatDistance, fromMetres, unitShort } from '../lib/units'
@@ -99,7 +99,7 @@ export default function Shots() {
       </div>
 
       {tab === 'focus' && <FocusTab lab={lab} bag={bag} units={units} />}
-      {tab === 'clubs' && <ClubsTab lab={lab} bag={bag} units={units} stats={data.stats} weak={data.shots.filter(s => !s.reliable).length} rounds={data.rounds} />}
+      {tab === 'clubs' && <ClubsTab lab={lab} bag={bag} units={units} stats={data.stats} weak={data.shots.filter(s => !s.reliable).length} part={data.shots.filter(s => s.reliable && s.part).length} rounds={data.rounds} />}
       {tab === 'approach' && <ApproachTab lab={lab} bag={bag} units={units} />}
       {tab === 'short' && <ShortTab lab={lab} bag={bag} units={units} />}
       {tab === 'putting' && <PuttTab lab={lab} bag={bag} units={units} />}
@@ -152,6 +152,7 @@ function FocusTab({ lab, bag, units }: { lab: Lab; bag: Club[]; units: Units }) 
   return (
     <>
       <SectionTitle>Work on this first</SectionTitle>
+      {lab.rounds < 3 && <p className="mb-2 text-sm text-silver-400">Early days: this is from {plural(lab.rounds, 'round')}. Wait for about five before you change your practice.</p>}
       {work.length ? (
         <ol className="space-y-2">
           {work.map((f, i) => <FocusCard key={f.id} f={f} place={i + 1} />)}
@@ -184,7 +185,7 @@ function FocusTab({ lab, bag, units }: { lab: Lab; bag: Club[]; units: Units }) 
   )
 }
 
-function ClubsTab({ lab, bag, units, stats, weak, rounds }: { lab: Lab; bag: Club[]; units: Units; stats: Map<string, ClubStat>; weak: number; rounds: Round[] }) {
+function ClubsTab({ lab, bag, units, stats, weak, part, rounds }: { lab: Lab; bag: Club[]; units: Units; stats: Map<string, ClubStat>; weak: number; part: number; rounds: Round[] }) {
   const [open, setOpen] = useState<string | null>(null)
   const u = (m: number) => Math.round(fromMetres(m, units))
   const unit = unitShort(units)
@@ -205,6 +206,7 @@ function ClubsTab({ lab, bag, units, stats, weak, rounds }: { lab: Lab; bag: Clu
               <Fact k="Strokes gained" v={tee.sg == null ? '—' : fmtSg(tee.sg, 2)} hint="per tee shot" />
               <Fact k="Penalties" v={String(tee.penalties)} hint={`in ${tee.count} tee shots`} />
             </dl>
+            {tee.unchecked > 0 && <p className="mt-3 text-xs text-silver-400">{plural(tee.unchecked, 'drive')} not in the fairway count: check the lie of the second shot first.</p>}
             {tee.left + tee.right >= 3 && <p className="mt-3 border-t border-white/[0.06] pt-3 text-sm text-silver-300">Measured: {tee.left} finished left and {tee.right} right of the line, typically {formatDistance(tee.offLine, units)} off it.</p>}
           </Card>
         </>
@@ -238,14 +240,15 @@ function ClubsTab({ lab, bag, units, stats, weak, rounds }: { lab: Lab; bag: Clu
               )
             })}
           </ul>
-          <p className="mt-4 border-t border-white/[0.06] pt-3 text-xs text-silver-500">Dot = typical distance, from all your rounds. Thick bar = the middle half of your shots. Line = shortest to longest. All clubs use the same scale.</p>
+          <p className="mt-4 border-t border-white/[0.06] pt-3 text-xs text-silver-500">Dot = typical distance of your full shots, from all your rounds. Thick bar = the middle half of your shots. Line = shortest to longest. All clubs use the same scale.</p>
         </Card>
       ) : (
         <Card><p className="text-sm text-silver-400">Pick a club when you add a shot. With GPS or the map its distance is measured too.</p></Card>
       )}
-      {(weak > 0 || unclubbed > 0) && (
+      {(weak > 0 || part > 0 || unclubbed > 0) && (
         <p className="mt-3 text-xs text-silver-400">
           {weak > 0 && `${weak} shot${weak === 1 ? ' is' : 's are'} left out of the distances because the GPS was weaker than ±${MAX_ACCURACY} m. `}
+          {part > 0 && `${part === 1 ? "One chip or part swing is" : `${part} chips and part swings are`} left out${weak > 0 ? ' too' : ''}. `}
           {unclubbed > 0 && `${unclubbed} shot${unclubbed === 1 ? ' has' : 's have'} no club. Add it to count them.`}
         </p>
       )}
@@ -267,6 +270,7 @@ function ClubMore({ row, name, units }: { row?: ClubRow; name: string; units: Un
     <div className="mt-3 rounded-xl bg-ink-800 p-3">
       <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-silver-300">
         {row.sg != null && <span>Strokes gained per shot <b className="tabular text-white">{fmtSg(row.sg, 2)}</b></span>}
+        {row.part > 0 && <span>{plural(row.part, 'part shot')} left out below</span>}
         {row.at > 0 && <span>At the green <b className="tabular text-white">{row.greens} of {row.at}</b> hit it</span>}
       </div>
       {row.spread.length ? <Dispersion row={row} name={name} units={units} /> : <p className="text-xs text-silver-400">Mark where the ball was hit from and where it finished, with GPS or on the map, to see how straight this club goes.</p>}
@@ -288,6 +292,8 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
 function ApproachTab({ lab, bag, units }: { lab: Lab; bag: Club[]; units: Units }) {
   const rows: BandRow[] = approachBands(lab.shots, units).filter(b => b.count).map(b => ({ id: b.id, label: b.label, count: b.count, sg: b.sg, more: behind(b.shots, bag, units), facts: `${plural(b.count, 'shot')} · ${b.greens} on the green${b.leave == null ? '' : ` · usually ${formatDistance(b.leave, units)} left`}.` }))
+  const long = longShots(lab.shots, units)
+  if (long) rows.push({ id: long.id, label: 'Long shots', count: long.count, sg: long.sg, more: behind(long.shots, bag, units), facts: `${plural(long.count, 'shot')}${long.label.replace('Long shots,', '')}, not from the tee${long.leave == null ? '' : ` · usually ${formatDistance(long.leave, units)} left`}${long.penalties ? ` · ${plural(long.penalties, 'penalty stroke')}` : ''}.` })
   return <Bands title="Approach shots by distance" rows={rows} units={units} lab={lab} empty="Shots at the green from more than 30 yards will be listed here by distance." />
 }
 

@@ -1,18 +1,13 @@
 import type { HoleScore, Lie, Round, TrackedShot } from './types'
 
 /**
- * Strokes gained against a typical 8–16 handicap golfer.
+ * Strokes gained: how many strokes a golfer needs from where the ball was, minus how many from where it
+ * finished, minus the stroke itself and any penalty. The same sum for every shot, so a shot is never worth
+ * more or less because of what came after it: moving the ball nowhere always costs exactly 1.
  *
- * Step 1, the tour table: average strokes a PGA Tour player needs to hole out
- * from each lie and distance (yards off the green, feet on it), approximate,
- * after Mark Broadie. The same table the /practice/ app uses.
- * Tour strokes gained for a shot = E(start) − E(where it finished) − 1 − penalties (holed = 0).
- *
- * Step 2, the handicap adjustment: a typical handicap-12 golfer (the middle of
- * 8–16) loses a known number of strokes per 18 holes to the Tour in each part
- * of the game. That loss is shared out over the shots of a typical round and
- * added to each shot's tour value, so a typical 8–16 handicapper scores about 0.
- * Positive means better than that golfer.
+ * BASE is the tour table: average strokes a PGA Tour player needs to hole out from each lie and distance
+ * (yards off the green, feet on it), approximate, after Mark Broadie. The /practice/ app uses the same one.
+ * GAP is what a typical 8–16 handicapper needs on top of that.
  */
 const BASE: Record<Lie, [number, number][]> = {
   T: [[100, 2.92], [120, 2.99], [140, 2.97], [160, 2.99], [180, 3.05], [200, 3.12], [220, 3.17], [240, 3.25], [260, 3.45], [280, 3.65], [300, 3.71], [320, 3.79], [340, 3.86], [360, 3.92], [380, 3.96], [400, 3.99], [420, 4.02], [440, 4.08], [460, 4.17], [480, 4.28], [500, 4.41], [520, 4.54], [540, 4.65], [560, 4.74], [580, 4.79], [600, 4.82]],
@@ -37,25 +32,21 @@ export const benchNote = (b: Bench) =>
 export const benchVs = (b: Bench) => (b === 'hcp' ? 'a typical 8–16 handicapper' : 'the PGA Tour average')
 
 /**
- * Strokes per 18 holes a typical golfer of handicap 12 (the middle of 8–16) loses to the PGA Tour average.
- * Source: Broadie's Golfmetrics amateur data by part of the game against scratch, plus the Tour's
- * edge over scratch (about 5.4 a round, Every Shot Counts, 2014), as published in Shotto's
- * MIT-licensed strokes-gained tables (github.com/shottogolf/strokes-gained). Handicap 12 is
- * interpolated 40% of the way from their handicap-10 row to their handicap-15 row.
+ * Extra strokes a golfer of about handicap 12 (the middle of 8–16) needs to hole out, by lie and distance.
+ * Source: M. Broadie, "Assessing golfer performance using Golfmetrics" (Science and Golf V, 2008), amateurs
+ * scoring 70–83 and 84–97, taken 60% of the way to the second group (an average score of about 85).
+ * On the green: read off its chart of putts by distance. Off it: worked out backwards from its greens hit and
+ * distance left, from the fairway, the rough and sand. Beyond 60 ft and 200 yards it is an estimate.
+ * Check: over a normal par 72 it adds up to about 16 strokes, which is what other tables give handicap 12.
  */
-const at12 = (h10: number, h15: number) => h10 + 0.4 * (h15 - h10)
-const LOSS_PER_18 = {
-  /** Tee shots and approaches. */
-  long: 3.7 + at12(5.2, 8.1),
-  /** Around the green, sand included. */
-  short: 0.9 + 0.15 + at12(1.9, 3.0) + at12(0.4, 0.5),
-  putting: 0.65 + at12(1.4, 2.0),
-}
-/** A typical round's shots in each part (same counts as the source): 14 drives + 24 approaches, 8 short-game shots, 18 putted holes. */
-const ADJ = {
-  long: LOSS_PER_18.long / 38,
-  short: LOSS_PER_18.short / 8,
-  puttedHole: LOSS_PER_18.putting / 18,
+const GAP: Record<Lie, [number, number][]> = {
+  G: [[1, 0], [2, 0.03], [3, 0.155], [4, 0.235], [5, 0.26], [6, 0.25], [8, 0.22], [10, 0.19], [15, 0.135], [20, 0.105], [30, 0.09], [40, 0.105], [60, 0.15], [90, 0.22]],
+  F: [[5, 0.38], [10, 0.46], [20, 0.48], [40, 0.48], [60, 0.5], [80, 0.54], [100, 0.58], [125, 0.63], [150, 0.68], [175, 0.73], [200, 0.78], [250, 0.84], [300, 0.88], [350, 0.93], [400, 1], [500, 1.13], [600, 1.25]],
+  // Thick grass costs amateurs less extra than it costs the Tour.
+  R: [[5, 0.32], [10, 0.38], [20, 0.39], [40, 0.4], [60, 0.41], [80, 0.44], [100, 0.48], [125, 0.52], [150, 0.57], [175, 0.62], [200, 0.68], [250, 0.76], [300, 0.82], [350, 0.88], [400, 0.95], [500, 1.08], [600, 1.2]],
+  S: [[5, 0.55], [10, 0.62], [20, 0.64], [40, 0.66], [60, 0.68], [100, 0.75], [150, 0.82], [200, 0.9], [300, 1], [400, 1.08], [600, 1.3]],
+  X: [[20, 0.5], [60, 0.55], [100, 0.6], [200, 0.75], [300, 0.86], [400, 0.97], [600, 1.22]],
+  T: [[100, 0.55], [150, 0.64], [200, 0.76], [250, 0.79], [300, 0.82], [350, 0.88], [400, 0.97], [450, 1.08], [500, 1.14], [600, 1.25]],
 }
 
 export const LIES: { id: Lie; name: string; short: string }[] = [
@@ -81,11 +72,8 @@ const M_PER_FT = 0.3048
 /** Benchmark units: yards off the green, feet on it. */
 const benchDist = (lie: Lie, m: number) => (lie === 'G' ? m / M_PER_FT : m / M_PER_YD)
 
-/** Average strokes to hole out from this lie and distance (metres). */
-export function expected(lie: Lie, metres: number) {
-  const d = benchDist(lie, metres)
-  if (lie === 'T' && d < 100) lie = 'F'
-  const t = BASE[lie] ?? BASE.F
+/** Straight lines between the points of a table, and on past its last one. */
+function read(t: [number, number][], d: number) {
   if (d <= t[0][0]) return t[0][1]
   for (let i = 1; i < t.length; i++) {
     if (d <= t[i][0]) {
@@ -97,6 +85,14 @@ export function expected(lie: Lie, metres: number) {
   const [x0, y0] = t[t.length - 2]
   const [x1, y1] = t[t.length - 1]
   return y1 + ((y1 - y0) / (x1 - x0)) * (d - x1)
+}
+
+/** Average strokes to hole out from this lie and distance (metres), for a tour player or a typical 8–16 handicapper. */
+export function expected(lie: Lie, metres: number, bench: Bench = 'tour') {
+  const d = benchDist(lie, metres)
+  if (lie === 'T' && d < 100) lie = 'F'
+  const tour = read(BASE[lie] ?? BASE.F, d)
+  return bench === 'tour' ? tour : tour + read(GAP[lie] ?? GAP.F, d)
 }
 
 /** Same rule as /practice/: on the green = putting, tee shot on a par 4/5 = off the tee, within 30 yd = around the green. */
@@ -123,13 +119,11 @@ export function holeSg(h: HoleScore, bench: Bench = 'hcp'): HoleSg | null {
   const track = h.track
   if (!track?.length || h.strokes == null || trackStrokes(track) !== h.strokes || track.some(s => s.dist == null)) return null
   const split = zero()
-  const putts = trackPutts(track)
   const perShot = track.map((s, i) => {
     const next = track[i + 1]
-    const end = next ? expected(next.lie, next.dist!) : 0
+    const end = next ? expected(next.lie, next.dist!, bench) : 0
     const cat = category(s, h.par)
-    const tour = expected(s.lie, s.dist!) - end - 1 - (s.pen ?? 0)
-    const sg = bench === 'tour' ? tour : tour + (cat === 'putt' ? ADJ.puttedHole / putts : cat === 'arg' ? ADJ.short : ADJ.long)
+    const sg = expected(s.lie, s.dist!, bench) - end - 1 - (s.pen ?? 0)
     split[cat] += sg
     split.total += sg
     return { cat, sg }
@@ -139,12 +133,11 @@ export function holeSg(h: HoleScore, bench: Bench = 'hcp'): HoleSg | null {
 
 /** The sum behind one shot's strokes gained, for showing how it works. */
 export interface SgWhy {
-  /** Average strokes a tour player needs from where the ball was, and from where it finished. */
+  bench: Bench
+  /** Average strokes that golfer needs from where the ball was, and from where it finished. */
   before: number
   after: number
   pen: number
-  /** What a typical 8–16 handicapper loses to the Tour on this kind of shot. 0 against the Tour itself. */
-  allowance: number
   sg: number
 }
 export function sgWhy(h: HoleScore, i: number, bench: Bench): SgWhy | null {
@@ -152,10 +145,7 @@ export function sgWhy(h: HoleScore, i: number, bench: Bench): SgWhy | null {
   const s = h.track?.[i]
   if (!sg || !s) return null
   const next = h.track![i + 1]
-  const before = expected(s.lie, s.dist!)
-  const after = next ? expected(next.lie, next.dist!) : 0
-  const pen = s.pen ?? 0
-  return { before, after, pen, allowance: sg.perShot[i].sg - (before - after - 1 - pen), sg: sg.perShot[i].sg }
+  return { bench, before: expected(s.lie, s.dist!, bench), after: next ? expected(next.lie, next.dist!, bench) : 0, pen: s.pen ?? 0, sg: sg.perShot[i].sg }
 }
 
 export interface RoundSg {

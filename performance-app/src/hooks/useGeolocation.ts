@@ -30,6 +30,8 @@ export function useGeolocation() {
   const [fix, setFix] = useState<GeoFix | null>(null)
   const watch = useRef<number | null>(null)
   const paused = useRef(false)
+  /** When the app came back to the screen: a position from before that is where the player was, not is. */
+  const [since, setSince] = useState(0)
 
   const stop = useCallback(() => {
     if (watch.current != null) navigator.geolocation.clearWatch(watch.current)
@@ -88,6 +90,8 @@ export function useGeolocation() {
         }
       } else if (paused.current) {
         paused.current = false
+        // A few seconds of slack: the phone's own clock marks the position.
+        setSince(Date.now() - 3000)
         start()
       }
     }
@@ -103,7 +107,7 @@ export function useGeolocation() {
   }, [])
   /** Seconds since the last position. */
   const age = fix ? Math.max(0, Math.round((now - fix.at) / 1000)) : 0
-  const stale = age > 30
+  const stale = age > 30 || (!!fix && fix.at < since)
 
   // Some phones go quiet after a while. Ask again by itself, every half minute.
   const nudge = stale ? Math.floor(age / 30) : 0
