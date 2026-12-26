@@ -14,7 +14,6 @@ export const sideText = (m: number | null, units: Units) => (m == null || Math.a
 /** The sum behind a shot's strokes gained, in words. */
 export function whyText(w: SgWhy) {
   const n = (x: number) => x.toFixed(2)
-  const tour = w.before - w.after - 1 - w.pen
-  const one = `A tour player needs ${n(w.before)} shots from there on average${w.after ? `, and ${n(w.after)} from where the ball finished` : ', and it went in'}. This took ${w.pen ? `1 shot and ${w.pen} penalty` : '1 shot'}, so it is ${fmtSg(tour, 2)} against the Tour.`
-  return Math.abs(w.allowance) < 0.005 ? one : `${one} A typical 8–16 handicapper loses ${n(w.allowance)} on a shot like this, which makes it ${fmtSg(w.sg, 2)}.`
+  const who = w.bench === 'tour' ? 'A tour player' : 'A typical 8–16 handicapper'
+  return `${who} needs ${n(w.before)} shots from there on average${w.after ? `, and ${n(w.after)} from where the ball finished` : ', and it went in'}. This took ${w.pen ? `1 shot and ${w.pen} penalty` : '1 shot'}, so it is ${fmtSg(w.sg, 2)}.`
 }

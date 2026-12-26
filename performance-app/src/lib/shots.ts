@@ -1,6 +1,6 @@
-import { bearing, distance, greenCenter, lieAt } from './geo'
+import { bearing, distance, distanceToLine, greenCenter, lieAt } from './geo'
 import { holeSg, trackPutts, trackStrokes, type Bench, type SgCat } from './sg'
-import type { Course, CourseHole, FairwayResult, HoleScore, LatLng, Lie, ShotPos, TrackedShot } from './types'
+import type { Course, CourseHole, FairwayResult, HoleScore, LatLng, Lie, Round, ShotPos, TrackedShot } from './types'
 
 /**
  * One list of shots per hole, whatever way they came in: a GPS mark, a tap on the map, or typed.
@@ -21,16 +21,77 @@ export function findHole(course: Course | undefined, h: Pick<HoleScore, 'loop' |
 /** What distances are measured to: the flag of the day, else the middle of the green. */
 export const holeTarget = (h: Pick<HoleScore, 'pin'>, ch?: CourseHole): LatLng | null => h.pin ?? greenCenter(ch?.green)
 
+/** A position worse than this (metres) may be lying in something else than the map says there. */
+const LIE_ACC = 10
+/** Half a normal fairway, in metres: further from the middle of the hole it is more likely rough. */
+const HALF_FAIRWAY = 16
+/** A position may be this far out (metres), or a tenth of the distance, before it says nothing about the distance. */
+const MEASURE_ACC = 20
+const goodFor = (pos: ShotPos, metres: number) => pos.acc <= Math.max(MEASURE_ACC, metres * 0.1)
+
+/** This close to the mapped tee, a player is on it (metres). */
+export const ON_TEE = 40
+/** How much longer a hole is to play than straight from its tee to its green: a dogleg goes round the bends. */
+function detour(ch?: CourseHole) {
+  const end = greenCenter(ch?.green)
+  if (!end || !ch?.line || ch.line.length < 3) return 0
+  const path = [...ch.line.slice(0, -1), end]
+  return path.slice(1).reduce((n, p, i) => n + distance(path[i], p), 0) - distance(path[0], end)
+}
+
+/** Distance from a place to the hole, or null when it cannot be measured honestly. */
+function measured(pos: ShotPos, lie: Lie, h: Pick<HoleScore, 'pin'>, ch?: CourseHole): number | null {
+  const target = holeTarget(h, ch)
+  // On the green the middle is not the flag, and a phone is metres out: a putt's length is asked.
+  if (!target || (lie === 'G' && !(h.pin && pos.by === 'map'))) return null
+  const d = distance(pos, target) + (lie === 'T' && ch?.line && distance(pos, ch.line[0]) <= ON_TEE ? detour(ch) : 0)
+  return goodFor(pos, d) ? round1(d) : null
+}
+
 /** Lie and distance for a position, as far as the map can tell. */
 export function readSpot(pos: ShotPos, index: number, h: Pick<HoleScore, 'pin'>, ch?: CourseHole): Pick<TrackedShot, 'lie' | 'guess' | 'dist' | 'auto'> {
   const seen = lieAt(pos, ch?.green, ch?.features)
   const mapped = ch?.features?.some(f => f.kind === 'fairway')
-  const lie: Lie = index === 0 ? 'T' : seen && seen !== 'T' ? seen : mapped ? 'R' : 'F'
-  const guess = index > 0 && (!seen || seen === 'T')
+  const wide = !!ch?.line && ch.line.length > 1 && distanceToLine(pos, ch.line) > HALF_FAIRWAY
+  const lie: Lie = index === 0 ? 'T' : seen && seen !== 'T' ? seen : mapped || wide ? 'R' : 'F'
+  const guess = index > 0 && (!seen || seen === 'T' || pos.acc > LIE_ACC)
+  const dist = measured(pos, lie, h, ch)
+  return { lie, ...(guess ? { guess } : {}), dist, ...(dist != null ? { auto: true } : {}) }
+}
+
+/** A shot whose distance comes by itself: its place is known, only the green is not on the map yet. */
+export const waits = (s: TrackedShot, h: Pick<HoleScore, 'pin'>, ch?: CourseHole) => s.dist == null && !!s.pos && s.lie !== 'G' && !holeTarget(h, ch)
+
+/**
+ * Fills distances that were waiting for the green. Without a green or flag, the first putt's place will do for
+ * shots from further out: it is off by no more than the length of the putt.
+ */
+export function measure(h: Pick<HoleScore, 'pin'>, track: TrackedShot[], ch?: CourseHole): TrackedShot[] {
+  const putt = holeTarget(h, ch) ? undefined : track.find(s => s.lie === 'G' && s.pos && s.pos.acc <= MEASURE_ACC)?.pos
+  return track.map(s => {
+    if (s.dist != null || !s.pos || s.lie === 'G') return s
+    const d = putt ? distance(s.pos, putt) : 0
+    const dist = putt ? (d > 40 && goodFor(s.pos, d) ? round1(d) : null) : measured(s.pos, s.lie, h, ch)
+    return dist == null ? s : { ...s, dist, auto: true }
+  })
+}
+
+/** The green has just been put on the map: distances that were measured, or waiting for it, follow. */
+export function greenSet(h: HoleScore, ch?: CourseHole): HoleScore {
+  const track = movePin(h, h.pin ?? null, ch).track
+  return track ? { ...h, ...withShots(h, track, ch) } : h
+}
+
+/**
+ * The phone's own position, taken along with a shot that was typed in. Only when it fits what was typed: the
+ * player really is at the ball. On the green the ball may be a putt's length away, which is added to the error.
+ */
+export function placeFor(live: { lat: number; lng: number; accuracy: number } | null, lie: Lie, metres: number | null, h: Pick<HoleScore, 'pin'>, ch?: CourseHole): ShotPos | null {
   const target = holeTarget(h, ch)
-  // On the green the middle is not the flag, and a phone is metres out: a putt's length is asked.
-  const known = target && (lie !== 'G' || (h.pin && pos.by === 'map'))
-  return { lie, ...(guess ? { guess } : {}), dist: known ? round1(distance(pos, target)) : null, ...(known ? { auto: true } : {}) }
+  if (!live || !target || metres == null || live.accuracy > MEASURE_ACC) return null
+  const d = distance(live, target)
+  const fits = lie === 'G' ? d <= 25 : Math.abs(d - metres) <= Math.max(10, metres * 0.08)
+  return fits ? { lat: live.lat, lng: live.lng, acc: Math.round(live.accuracy + (lie === 'G' ? Math.min(metres, 30) : 0)), by: 'gps' } : null
 }
 
 export function shotAt(pos: ShotPos, index: number, h: Pick<HoleScore, 'pin'>, ch?: CourseHole): TrackedShot {
@@ -75,7 +136,8 @@ function fairwayOf(h: HoleScore, track: TrackedShot[], ch?: CourseHole): Fairway
  * Saves a changed list of shots. Old marks move into it, and a score that came from the shots
  * follows them; a score the player tapped in is left alone.
  */
-export function withShots(h: HoleScore, track: TrackedShot[], ch?: CourseHole): Partial<HoleScore> {
+export function withShots(h: HoleScore, shots: TrackedShot[], ch?: CourseHole): Partial<HoleScore> {
+  const track = measure(h, shots, ch)
   const follows = !!h.holed && h.strokes === trackStrokes(shotsOf(h, ch))
   return {
     track,
@@ -88,7 +150,7 @@ export function withShots(h: HoleScore, track: TrackedShot[], ch?: CourseHole): 
 
 /** The last shot went in: the score, putts, penalties, fairway and green come from the shots. */
 export function holeOut(h: HoleScore, ch?: CourseHole): Partial<HoleScore> {
-  const track = shotsOf(h, ch)
+  const track = measure(h, shotsOf(h, ch), ch)
   return { track, shots: [], ...cardFrom(h, track, ch), holed: true }
 }
 
@@ -98,7 +160,7 @@ export function movePin(h: HoleScore, pin: LatLng | null, ch?: CourseHole): Part
   const track = shotsOf(h, ch).map((s, i) => {
     if (!s.pos || (!s.auto && s.dist != null)) return s
     const spot = readSpot(s.pos, i, next, ch)
-    const dist = s.lie === 'G' && !(pin && s.pos.by === 'map') ? null : holeTarget(next, ch) ? round1(distance(s.pos, holeTarget(next, ch)!)) : null
+    const dist = measured(s.pos, s.lie, next, ch)
     const out: TrackedShot = { ...s, dist, auto: dist != null }
     if (s.guess) Object.assign(out, { lie: spot.lie, guess: spot.guess })
     if (!out.auto) delete out.auto
@@ -107,13 +169,61 @@ export function movePin(h: HoleScore, pin: LatLng | null, ch?: CourseHole): Part
   return { pin: pin ?? undefined, ...(track.length ? { track, shots: [] } : {}) }
 }
 
-/** A ball put somewhere else on the map: lie and distance are read again. */
+/** A small correction on the map, in metres: not a different spot. */
+const NUDGE = 15
+
+/**
+ * A ball put somewhere else on the map: lie and distance are read again. What the player said stays when the
+ * ball is only nudged: a lie the map did not know there, and a distance that was typed.
+ */
 export function moveShot(track: TrackedShot[], i: number, pos: ShotPos, h: HoleScore, ch?: CourseHole): TrackedShot[] {
   return track.map((s, k) => {
     if (k !== i) return s
     const { guess: _g, auto: _a, ...rest } = s
-    return { ...rest, pos, ...readSpot(pos, i, h, ch) }
+    const spot = readSpot(pos, i, h, ch)
+    if (!s.pos || distance(s.pos, pos) > NUDGE) return { ...rest, pos, ...spot }
+    const was = readSpot(s.pos, i, h, ch)
+    const said = !s.guess && (was.guess || was.lie !== s.lie)
+    const lie = said ? s.lie : spot.lie
+    const typed = s.dist != null && !s.auto && (lie === 'G') === (s.lie === 'G')
+    const dist = typed ? s.dist : measured(pos, lie, h, ch)
+    return { ...rest, pos, lie, ...(!said && spot.guess ? { guess: true } : {}), dist, ...(!typed && dist != null ? { auto: true } : {}) }
   })
+}
+
+/** Another lie for a shot. A length to the green is no putt length and the other way round, so it is read or asked again. */
+export function relie(s: TrackedShot, lie: Lie, h: Pick<HoleScore, 'pin'>, ch?: CourseHole): TrackedShot {
+  const { guess: _g, ...rest } = s
+  if ((lie === 'G') === (s.lie === 'G')) return { ...rest, lie }
+  const { auto: _a, club, ...clean } = rest
+  const dist = s.pos ? measured(s.pos, lie, h, ch) : null
+  const next = lie === 'G' ? 'PT' : club === 'PT' ? undefined : club
+  return { ...clean, lie, dist, ...(dist != null ? { auto: true } : {}), ...(next ? { club: next } : {}) }
+}
+
+/** Which shot the next tap on the map is for: one already on the card without a place, else a new one. -1 when the hole is done. */
+export function toPlace(h: HoleScore, track: TrackedShot[]) {
+  if (h.strokes == null || h.strokes !== trackStrokes(track)) return track.length
+  return track.findIndex(s => !s.pos && (s.lie !== 'G' || s.dist == null))
+}
+/** Puts a shot on the map. What the player already said about it stays. */
+export function placeShot(track: TrackedShot[], i: number, pos: ShotPos, h: HoleScore, ch?: CourseHole): TrackedShot[] {
+  const s = track[i]
+  if (!s) return [...track, shotAt(pos, i, h, ch)]
+  const spot = readSpot(pos, i, h, ch)
+  const { guess, auto, ...rest } = s
+  const lie = guess ? spot.lie : s.lie
+  const typed = s.dist != null && !auto
+  const dist = typed ? s.dist : measured(pos, lie, h, ch)
+  return track.map((x, k) => (k === i ? { ...rest, pos, lie, ...(guess && spot.guess ? { guess } : {}), dist, ...(!typed && dist != null ? { auto: true } : {}) } : x))
+}
+
+/** A typed distance that the shot's own place says is wrong: what it should be, in metres. */
+export function wrongDistance(s: TrackedShot, h: Pick<HoleScore, 'pin'>, ch?: CourseHole): number | null {
+  // A tee shot is typed from the card, which counts the bends.
+  if (!s.pos || s.auto || s.kept || s.dist == null || s.lie === 'G' || s.lie === 'T') return null
+  const d = measured(s.pos, s.lie, h, ch)
+  return d != null && Math.abs(d - s.dist) > Math.max(15, d * 0.12) ? d : null
 }
 
 /** Out of bounds or lost: a penalty stroke, and the next shot from the same spot. */
@@ -122,6 +232,40 @@ export function replayFrom(track: TrackedShot[]): TrackedShot[] {
   if (!last) return track
   const { pen: _p, strike: _s, at: _a, ...same } = last
   return [...track.slice(0, -1), { ...last, pen: 1 }, { ...same, at: new Date().toISOString() }]
+}
+
+/** Takes the last shot back. The shot that follows an OB goes together with its penalty stroke. */
+export function dropLast(track: TrackedShot[]): TrackedShot[] {
+  const last = track[track.length - 1]
+  const prev = track[track.length - 2]
+  if (!prev?.pen || !last || prev.lie !== last.lie || prev.dist !== last.dist || prev.pos?.lat !== last.pos?.lat) return track.slice(0, -1)
+  const { pen: _p, ...rest } = prev
+  return [...track.slice(0, -2), rest]
+}
+
+/** Shots logged on the wrong hole: this one and the ones after it move to where they were played. */
+export function sendShots(r: Round, from: number, i: number, to: number, course?: Course): Round {
+  const a = r.holes[from]
+  const b = r.holes[to]
+  const cb = findHole(course, b)
+  const moved = shotsOf(a, findHole(course, a)).slice(i)
+  if (from === to || !moved.length) return r
+  const there = shotsOf(b, cb)
+  const landed = moved.map((s, k) => {
+    const n = there.length + k
+    const { auto, guess, ...rest } = s
+    // Distances that were measured belonged to the other green. Typed ones were the player's own.
+    const dist = auto ? null : s.dist
+    if (!s.pos) return { ...rest, lie: n === 0 && s.lie !== 'G' ? ('T' as const) : s.lie, dist, ...(guess && n ? { guess } : {}) }
+    const spot = readSpot(s.pos, n, b, cb)
+    const lie = n === 0 || guess || auto ? spot.lie : s.lie
+    const d = dist ?? measured(s.pos, lie, b, cb)
+    return { ...rest, lie, dist: d, ...(dist == null && d != null ? { auto: true } : {}), ...(n && spot.guess && lie === spot.lie ? { guess: true } : {}) }
+  })
+  return {
+    ...r,
+    holes: r.holes.map((h, k) => (k === from ? { ...h, ...withShots(h, shotsOf(h, findHole(course, h)).slice(0, i), findHole(course, h)) } : k === to ? { ...h, ...withShots(h, [...there, ...landed], cb) } : h)),
+  }
 }
 
 /**
@@ -139,15 +283,24 @@ export function fromCard(h: HoleScore, length: number | null, ch?: CourseHole): 
   for (let k = 0; k < missing; k++) {
     const i = track.length
     if (k >= missing - putts) track.push({ lie: 'G', dist: null, club: 'PT' })
-    else if (i === 0) track.push({ lie: 'T', dist: length == null ? null : round1(length), ...(length == null ? {} : { auto: true }) })
+    else if (i === 0) track.push({ lie: 'T', dist: length == null ? null : round1(length), ...(length == null ? {} : { auto: true }), todo: true })
     else if (i === 1 && h.par > 3 && h.fairway === 'hit') track.push({ lie: 'F', dist: null })
     else track.push({ lie: i === 1 && (h.fairway === 'left' || h.fairway === 'right') ? 'R' : 'F', dist: null, guess: true })
   }
   return track
 }
 
-/** First shot with something still to fill in, or -1. */
+/** First shot without a distance, or -1. */
 export const firstGap = (track: TrackedShot[]) => track.findIndex(s => s.dist == null)
+
+/**
+ * The shot to ask about next, or -1. A shot that only waits for the green to be on the map never holds up
+ * the next one: it is asked last, once the score says that the hole is over.
+ */
+export function nextGap(h: HoleScore, track: TrackedShot[], ch?: CourseHole) {
+  const ask = track.findIndex(s => (s.dist == null && !waits(s, h, ch)) || (s.todo && !s.club))
+  return ask >= 0 || h.strokes == null || trackStrokes(track) !== h.strokes ? ask : firstGap(track)
+}
 
 export interface Leg {
   /** Metres from this ball to the next, measured on the ground. Null unless both places are known. */

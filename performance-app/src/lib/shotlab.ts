@@ -1,6 +1,6 @@
 import { findHole, readHole } from './shots'
 import { holeSg, trackStrokes, type Bench, type SgCat } from './sg'
-import { MAX_ACCURACY } from './clubs'
+import { fullSwings, MAX_ACCURACY } from './clubs'
 import type { Course, Lie, Round, Units } from './types'
 
 /** One shot with everything known about it, ready to be counted. */
@@ -21,6 +21,8 @@ export interface LabShot {
   /** Distance to the hole afterwards; 0 = holed. Null when not known. */
   left: number | null
   endLie: Lie | 'hole' | null
+  /** The app assumed where the ball finished, and the player has not checked it. */
+  endGuess: boolean
   /** Strokes from here until the ball was in the hole, this one included. Null on holes that don't add up. */
   toGo: number | null
   /** First shot of its part of the game on this hole (first putt, first chip). */
@@ -67,7 +69,7 @@ export function collect(rounds: Round[], bench: Bench, courses: Course[] = []): 
         shots.push({
           roundId: r.id, playedAt: r.playedAt, courseName: r.courseName, hole: h.number, par: h.par, n: i + 1,
           lie: x.shot.lie, dist: x.shot.dist, club: x.shot.club ?? null, cat, sg: x.sg, pen: x.shot.pen ?? 0,
-          left: x.left, endLie: x.holed ? 'hole' : (next?.lie ?? null),
+          left: x.left, endLie: x.holed ? 'hole' : (next?.lie ?? null), endGuess: !!next?.guess,
           toGo: full ? trackStrokes(track.slice(i)) : null,
           first: !seen.has(cat),
           length: x.leg?.length ?? null, reliable: !!x.leg?.reliable && (x.shot.pos?.acc ?? 99) <= MAX_ACCURACY,
@@ -90,6 +92,10 @@ export const median = (xs: number[]) => {
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 const known = (ss: LabShot[]) => ss.filter(s => s.sg != null)
 const avgSg = (ss: LabShot[]) => (known(ss).length ? sum(known(ss).map(s => s.sg!)) / known(ss).length : null)
+/** From further than this nobody expects to hit the green: the job is to move the ball up and keep it in play. */
+const LONG: Record<Units, number> = { yards: 200, metres: 183 }
+/** A long shot that is not a tee shot, usually the second on a par 5. */
+const isLong = (s: LabShot, units: Units) => s.cat === 'app' && s.lie !== 'T' && s.dist / (units === 'yards' ? YD : 1) > LONG[units]
 const onGreen = (s: LabShot) => (s.endLie === 'G' || s.endLie === 'hole') && !s.pen
 
 export interface Band {
@@ -121,9 +127,17 @@ function bands(steps: number[], unit: string, low?: string) {
   return [...steps.map((hi, i) => ({ lo: i ? steps[i - 1] : 0, hi, label: i ? `${steps[i - 1]}–${hi} ${unit}` : (low ?? `Up to ${hi} ${unit}`) })), { lo: steps[steps.length - 1], hi: Infinity, label: `Over ${steps[steps.length - 1]} ${unit}` }]
 }
 
+/** Long second shots and the like. Null when there are none. */
+export function longShots(shots: LabShot[], units: Units) {
+  const ss = shots.filter(s => isLong(s, units))
+  if (!ss.length) return null
+  return { id: 'long', label: `Long shots, over ${LONG[units]} ${units === 'yards' ? 'yd' : 'm'}`, count: ss.length, sg: avgSg(ss), shots: ss, leave: median(ss.filter(s => s.left != null && !s.pen).map(s => s.left!)), penalties: sum(ss.map(s => s.pen)) }
+}
+
+/** Shots at a green, by distance. Long shots that cannot reach it are not counted as missed greens. */
 export function approachBands(shots: LabShot[], units: Units): ApproachBand[] {
   const k = units === 'yards' ? YD : 1
-  const app = shots.filter(s => s.cat === 'app')
+  const app = shots.filter(s => s.cat === 'app' && !isLong(s, units))
   return bands(APP_STEPS, units === 'yards' ? 'yd' : 'm').map(b => {
     const ss = app.filter(s => s.dist / k > b.lo && s.dist / k <= b.hi)
     return { id: `app-${b.hi}`, label: b.label, count: ss.length, sg: avgSg(ss), shots: ss, greens: ss.filter(onGreen).length, leave: median(ss.filter(s => s.left != null && !s.pen).map(s => s.left!)) }
@@ -162,6 +176,8 @@ export interface TeeGame {
   sg: number | null
   fairways: number
   of: number
+  /** Drives whose finish the app only assumed. They are not in the fairway count. */
+  unchecked: number
   penalties: number
   /** Measured drives that finished left or right of the line, and typical distance off it. */
   left: number
@@ -170,10 +186,10 @@ export interface TeeGame {
 }
 export function teeGame(shots: LabShot[]): TeeGame {
   const tee = shots.filter(s => s.cat === 'ott')
-  const placed = tee.filter(s => s.endLie && s.endLie !== 'T')
+  const placed = tee.filter(s => s.endLie && s.endLie !== 'T' && !s.endGuess)
   const sides = tee.filter(s => s.side != null && s.reliable).map(s => s.side!)
   return {
-    count: tee.length, sg: avgSg(tee), fairways: placed.filter(s => (s.endLie === 'F' || s.endLie === 'G' || s.endLie === 'hole') && !s.pen).length, of: placed.length,
+    count: tee.length, sg: avgSg(tee), fairways: placed.filter(s => (s.endLie === 'F' || s.endLie === 'G' || s.endLie === 'hole') && !s.pen).length, of: placed.length, unchecked: tee.filter(s => s.endGuess).length,
     penalties: sum(tee.map(s => s.pen)), left: sides.filter(x => x < 0).length, right: sides.filter(x => x > 0).length, offLine: median(sides.map(Math.abs)),
   }
 }
@@ -185,7 +201,9 @@ export interface ClubRow {
   greens: number
   /** Shots at a green with this club. */
   at: number
-  /** Measured shots: metres long, metres off line. */
+  /** Chips and part swings, left out of the length and direction below. */
+  part: number
+  /** Measured full shots: metres long, metres off line. */
   spread: { length: number; side: number; shot: LabShot }[]
   /** Average metres right (+) or left (−) of the line. */
   bias: number | null
@@ -196,11 +214,13 @@ export function clubRows(shots: LabShot[]): ClubRow[] {
   const by = new Map<string, LabShot[]>()
   for (const s of shots) if (s.club && s.cat !== 'putt') by.set(s.club, [...(by.get(s.club) ?? []), s])
   return [...by].map(([club, ss]) => {
-    const spread = ss.filter(s => s.reliable && s.length != null && s.side != null).map(s => ({ length: s.length!, side: s.side!, shot: s }))
+    const measured = ss.filter(s => s.reliable && s.length != null && s.side != null)
+    const full = fullSwings(measured, s => s.length!, s => s.dist)
+    const spread = full.map(s => ({ length: s.length!, side: s.side!, shot: s }))
     const bias = spread.length ? sum(spread.map(x => x.side)) / spread.length : null
     const wide = spread.length >= 5 ? Math.sqrt(sum(spread.map(x => (x.side - bias!) ** 2)) / (spread.length - 1)) : null
-    const app = ss.filter(s => s.cat === 'app')
-    return { club, count: ss.length, sg: avgSg(ss), greens: app.filter(onGreen).length, at: app.length, spread, bias, wide }
+    const app = ss.filter(s => s.cat === 'app' && !isLong(s, 'yards'))
+    return { club, part: measured.length - full.length, count: ss.length, sg: avgSg(ss), greens: app.filter(onGreen).length, at: app.length, spread, bias, wide }
   })
 }
 
@@ -231,8 +251,10 @@ export function focusList(lab: Lab, units: Units): Focus[] {
   }
   const tee = teeGame(lab.shots)
   const sideWord = tee.left + tee.right >= 5 && Math.max(tee.left, tee.right) / (tee.left + tee.right) >= 0.65 ? `, ${Math.max(tee.left, tee.right)} of ${tee.left + tee.right} measured drives went ${tee.left > tee.right ? 'left' : 'right'}` : ''
-  add('ott', 'Tee shots', lab.shots.filter(s => s.cat === 'ott'), `${tee.fairways} of ${tee.of} on the fairway${tee.penalties ? `, ${tee.penalties} penalty stroke${tee.penalties === 1 ? '' : 's'}` : ''}${sideWord}.`, 'Pick two markers a fairway apart on the range. Hit 10 and count how many stay between them, then do the same with a shorter club.')
+  add('ott', 'Tee shots', lab.shots.filter(s => s.cat === 'ott'), `${tee.of ? `${tee.fairways} of ${tee.of} on the fairway` : `${tee.count} tee shots`}${tee.penalties ? `, ${tee.penalties} penalty stroke${tee.penalties === 1 ? '' : 's'}` : ''}${sideWord}.`, 'Pick two markers a fairway apart on the range. Hit 10 and count how many stay between them, then do the same with a shorter club.')
   for (const b of approachBands(lab.shots, units)) add(b.id, `Approaches ${b.label.charAt(0).toLowerCase()}${b.label.slice(1)}`, b.shots, `${b.greens} of ${b.count} on the green${b.leave == null ? '' : `, usually ${len(b.leave)} from the hole after`}.`, `Hit 10 balls to a target ${b.label.replace(/^(Up|Over)/, x => x.toLowerCase())} away and count how many would be on a green. Write down the number and beat it next time.`)
+  const long = longShots(lab.shots, units)
+  if (long) add('long', long.label, long.shots, `${long.leave == null ? `${long.count} shots` : `Usually ${len(long.leave)} left after it`}${long.penalties ? `, ${long.penalties} penalty stroke${long.penalties === 1 ? '' : 's'}` : ''}.`, 'You do not need to reach the green. Pick the club you hit straightest, choose the distance you like for the next shot, and count how many of 10 stay between two markers.')
   for (const g of shortGame(lab.shots)) add(g.id, `Short game from ${g.label.charAt(0).toLowerCase()}${g.label.slice(1)}`, g.shots, `${g.leave == null ? `${g.count} shots` : `Usually ${len(g.leave, true)} left after the shot`}${g.of ? `, down in two ${g.saved} of ${g.of} times` : ''}.`, g.id === 'arg-S' ? 'Hit 10 bunker shots and count how many are out and on the green. Distance control comes after that.' : 'Chip 10 balls from different spots to one hole and putt each one out. Count how many take two strokes.')
   const p = puttBands(lab.shots, units)
   const group = (id: string, title: string, bs: PuttBand[], idea: string, long = false) => {

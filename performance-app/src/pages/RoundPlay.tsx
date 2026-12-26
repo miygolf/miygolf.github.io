@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, ChevronLeft, ChevronRight, MapPin, Minus, Plus, Trophy, Settings2, Sun } from 'lucide-react'
 import { db, mutateCourse, mutateRound } from '../lib/db'
-import { findCourseHole, openHole, rememberHole, toNine, withStrokeIndex } from '../lib/rounds'
+import { findCourseHole, openHole, otherHole, playingOrder, rememberHole, saveGreen, toNine, withStrokeIndex } from '../lib/rounds'
+import { sendShots } from '../lib/shots'
 import { fmt, holeDone, holeGir, roundTotals } from '../lib/stats'
 import { gameName, standing } from '../lib/games'
 import { holeHistory } from '../lib/insights'
@@ -13,6 +14,7 @@ import { useBag, useClubData } from '../hooks/useBag'
 import { useShotMode } from '../hooks/useShotMode'
 import { useWakeLock, wakeLockSupported } from '../hooks/useWakeLock'
 import { exact, useGeolocation } from '../hooks/useGeolocation'
+import HoleHint from '../components/HoleHint'
 import ShotLog from '../components/ShotLog'
 import HoleScoring, { strokesOn } from '../components/HoleScore'
 import FinishSheet, { readyToFinish } from '../components/FinishSheet'
@@ -53,6 +55,7 @@ export default function RoundPlay() {
   const chips = useRef<HTMLDivElement>(null)
   const [saving, setSaving] = useState(false)
   const [sheet, setSheet] = useState<'board' | 'edit' | 'finish' | null>(null)
+  const [skipHole, setSkipHole] = useState<number | null>(null)
   const round = saved && withStrokeIndex(saved, course)
 
   const idxParam = params.get('hole')
@@ -117,6 +120,10 @@ export default function RoundPlay() {
   const n = (m: number | null) => (m == null ? '–' : Math.round(fromMetres(m, units)))
   const near = far && far.middle != null && far.middle < 700 ? far : null
 
+  // Only while playing: at home afterwards the phone's position says nothing about the hole.
+  const playing = round.status !== 'complete'
+  const other = playing ? otherHole(live, playingOrder(round, course ?? undefined, idx), idx) : null
+
   const finish = async (nine?: 0 | 9) => {
     setSaving(true)
     await mutateRound(round.id, r => {
@@ -134,8 +141,12 @@ export default function RoundPlay() {
       bag={bag}
       stats={clubData?.stats}
       course={courseHole}
-      live={live}
+      live={playing ? live : null}
+      gps={playing ? gps : undefined}
       onChange={update}
+      onGreen={course && courseHole ? p => void saveGreen(course, hole.loop, hole.ref, { middle: p }, round) : undefined}
+      onSend={(i, to) => void mutateRound(round.id, r => sendShots(r, idx, i, to, course ?? undefined)).then(() => goto(to))}
+      holes={round.holes.flatMap((h, i) => (i === idx ? [] : [{ idx: i, number: h.number }]))}
       replay={`/rounds/${round.id}/shots?hole=${idx + 1}`}
       mapLink={round.courseId ? `/gps?round=${round.id}&hole=${idx + 1}&place=1` : undefined}
     />
@@ -176,6 +187,8 @@ export default function RoundPlay() {
         ))}
       </div>
 
+      {other != null && other !== skipHole && <HoleHint className="mt-1.5" hole={round.holes[other].number} onGo={() => goto(other)} onStay={() => setSkipHole(other)} />}
+
       {(partners.length > 0 || game !== 'stroke') && (
         <button type="button" onClick={() => setSheet('board')} className="mt-1.5 flex h-10 w-full items-center gap-2.5 rounded-xl border border-white/10 bg-ink-900 px-3 text-left active:bg-ink-800">
           <Trophy className="size-4 shrink-0 text-silver-300" aria-hidden />
@@ -204,7 +217,7 @@ export default function RoundPlay() {
               {near ? (
                 <span className="tabular leading-none">
                   <b className="text-lg leading-none" data-testid="pill">{n(near.middle)}</b> <span className="text-xs text-silver-400">{unitShort(units)}</span>
-                  <span className="mt-0.5 block text-[10px] text-silver-400">{live!.accuracy > 25 ? `±${n(live!.accuracy)}, GPS weak` : `F ${n(near.front)} · B ${n(near.back)}`}</span>
+                  <span className="mt-0.5 block text-[10px] text-silver-400">{live!.accuracy > 25 ? `±${n(live!.accuracy)}, GPS weak` : near.front == null && near.back == null ? 'to the middle' : `F ${n(near.front)} · B ${n(near.back)}`}</span>
                 </span>
               ) : (
                 <b className="text-sm">Map</b>

@@ -241,13 +241,16 @@ step('a score that is already in can be laid out as shots', async () => {
   let h = await holeOf(s, sid, 2)
   assert.equal(h.strokes, 4)
   assert.deepEqual(h.track.map(t => [t.lie, t.dist == null]).slice(1), [['F', true], ['G', true], ['G', true]])
+  await s.getByText('Tee shot: which club?').waitFor()
+  await s.getByRole('button', { name: 'Driver' }).click()
+  await s.getByText('Shot 2: fairway, how far from the hole?').waitFor()
   await s.getByLabel('Distance to the hole in yards', { exact: true }).fill('30')
   await s.getByRole('button', { name: /wedge/i }).first().click()
   await s.getByRole('button', { name: '10 feet' }).click()
   await s.getByRole('button', { name: '1 foot' }).or(s.getByRole('button', { name: '1 feet' })).first().click()
   await s.getByText(/strokes gained against/).waitFor()
   h = await holeOf(s, sid, 2)
-  assert.deepEqual([h.strokes, h.track.every(t => t.dist > 0)], [4, true])
+  assert.deepEqual([h.strokes, h.track.every(t => t.dist > 0), h.track[0].club, 'todo' in h.track[0]], [4, true, 'D', false])
 })
 step('shots placed by tapping the map; the flag and a ball can be moved', async () => {
   await s.goto(`${B}/gps?round=${sid}&hole=4&place=1`)
@@ -342,6 +345,142 @@ step('shots marked by GPS in an older version are kept and can be changed', asyn
   assert.deepEqual([h.track.length, h.track[0].club, h.shots], [1, 'D', []])
   await s.context().close()
 })
+lane = 'walk'
+/** A player walking: the phone goes along. */
+let w, wid, wcourse
+const M = 111195.08
+const walkTo = (north, east = 0, accuracy = 5) => w.context().setGeolocation({ latitude: 3.135 + north / M, longitude: 101.642 + east / (M * Math.cos((3.135 * Math.PI) / 180)), accuracy })
+step('walking a course with no green on the map: every shot is a few taps, distances follow', async browser => {
+  w = await open(browser)
+  w.setDefaultTimeout(8000)
+  await w.goto(B + '/courses')
+  await w.getByRole('heading', { name: 'Courses' }).waitFor()
+  wcourse = 'dddddddd-0000-4000-8000-000000000002'
+  await idb(w, "async (d, q, id) => q(d.transaction('courses', 'readwrite').objectStore('courses').put({ id, name: 'Outline Only', source: 'osm', osm: { type: 'way', id: 1 }, center: { lat: 3.135, lng: 101.642 }, loops: [], detail: 2, updatedAt: '2026-12-01T00:00:00.000Z' }))", wcourse)
+  await walkTo(0)
+  await w.goto(`${B}/round/new?course=${wcourse}`)
+  await w.getByRole('button', { name: 'Start round' }).click()
+  await w.waitForURL(/play/)
+  wid = w.url().match(/rounds\/([^/]+)/)[1]
+  await w.getByRole('radio', { name: 'Shot by shot' }).click()
+  await w.getByRole('button', { name: 'Use GPS' }).click()
+  await w.getByRole('button', { name: 'I’m on the tee' }).click()
+  await w.getByRole('button', { name: 'Driver' }).click()
+  await w.getByText('distance follows').waitFor()
+  await walkTo(205, 8)
+  await w.waitForTimeout(300)
+  await w.getByRole('button', { name: 'I’m at my ball' }).click()
+  await w.getByRole('radio', { name: 'Fairway' }).click()
+  await w.getByRole('button', { name: '7 iron' }).click()
+  await walkTo(345, 2)
+  await w.waitForTimeout(300)
+  await w.getByRole('button', { name: 'I’m at my ball' }).click()
+  await w.getByRole('radio', { name: 'Green' }).click()
+  await w.getByRole('button', { name: '10 feet' }).click()
+  await w.getByRole('button', { name: /^It went in: score 3$/ }).click()
+  await w.getByText(/strokes gained against/).waitFor()
+  const h = await holeOf(w, wid, 0)
+  assert.deepEqual([h.strokes, h.track.length], [3, 3])
+  assert.ok(Math.abs(h.track[0].dist - 345) < 3 && Math.abs(h.track[1].dist - 140) < 3, JSON.stringify(h.track.map(t => t.dist)))
+})
+step('standing on a green the map does not have puts it on the map and fills the waiting distances', async () => {
+  await w.goto(`${B}/rounds/${wid}/play?hole=2`)
+  await walkTo(500)
+  await w.getByRole('button', { name: 'I’m on the tee' }).click()
+  await w.getByRole('button', { name: 'Driver' }).click()
+  await w.getByText('distance follows').waitFor()
+  await walkTo(850)
+  await w.getByRole('radio', { name: 'Green' }).click()
+  await w.getByRole('button', { name: '5 feet', exact: true }).click()
+  await w.getByText('One distance is waiting: this green is not on the map yet.').waitFor()
+  await w.getByRole('button', { name: 'I’m on the green now' }).click()
+  await w.getByText('distance follows').waitFor({ state: 'detached' })
+  const h = await holeOf(w, wid, 1)
+  assert.ok(Math.abs(h.track[0].dist - 350) < 3, `${h.track[0].dist}`)
+  const [c] = await idb(w, "(d, q) => q(d.transaction('courses').objectStore('courses').getAll())")
+  assert.ok(c.loops[0].holes[1].green.middle)
+})
+step('a double tap adds one shot, never two and never a score', async () => {
+  await w.goto(`${B}/rounds/${wid}/play?hole=3`)
+  await w.getByLabel('Distance to the hole in yards', { exact: true }).fill('380')
+  /** Two taps on the same spot, as a nervous thumb does it. */
+  const twice = async (l, ms) => {
+    await l.evaluate(e => e.scrollIntoView({ block: 'center' }))
+    const b = await l.boundingBox()
+    await w.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    await w.waitForTimeout(ms)
+    await w.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    await w.waitForTimeout(600)
+  }
+  await twice(w.getByRole('button', { name: 'Driver' }), 40)
+  assert.equal((await holeOf(w, wid, 2)).track.length, 1)
+  await twice(w.getByRole('button', { name: 'OB or lost +1' }), 180)
+  let h = await holeOf(w, wid, 2)
+  assert.deepEqual(h.track.map(t => t.pen ?? 0), [1, 0])
+  await w.getByRole('radio', { name: 'Green' }).click()
+  for (const ms of [30, 200]) await twice(w.getByRole('button', { name: '3 feet', exact: true }), ms)
+  h = await holeOf(w, wid, 2)
+  assert.deepEqual([h.track.length, h.strokes], [4, null])
+  await twice(w.getByRole('button', { name: 'Remove shot 4' }), 180)
+  assert.equal((await holeOf(w, wid, 2)).track.length, 3)
+})
+step('a long shot that went in is asked about first', async () => {
+  await w.goto(`${B}/rounds/${wid}/play?hole=4`)
+  await w.getByLabel('Distance to the hole in yards', { exact: true }).fill('150')
+  await w.getByRole('button', { name: '8 iron' }).click()
+  await w.getByRole('button', { name: 'Shot 1 went in the hole' }).click()
+  await w.getByText('Holed from 150 yd?').waitFor()
+  await w.getByRole('group', { name: 'Did shot 1 go in?' }).getByRole('button', { name: 'No' }).click()
+  assert.equal((await holeOf(w, wid, 3)).strokes, null)
+  // Further away than the last shot: a slip, or another hole.
+  await w.getByRole('radio', { name: 'Fairway' }).click()
+  await w.getByLabel('Distance to the hole in yards', { exact: true }).fill('400')
+  await w.getByRole('button', { name: 'Driver' }).click()
+  await w.getByText(/^Further from the hole than shot 1/).waitFor()
+  assert.equal((await holeOf(w, wid, 3)).track.length, 1)
+  await w.getByRole('button', { name: 'Driver' }).click()
+  await w.getByRole('button', { name: 'Change shot 2' }).waitFor()
+})
+step('shots logged on the wrong hole can be moved to the right one', async () => {
+  await w.getByRole('button', { name: 'Change shot 2' }).click()
+  await w.getByLabel('Played on another hole?').selectOption({ label: 'Hole 5' })
+  await w.getByRole('dialog').getByRole('button', { name: 'Move', exact: true }).click()
+  await w.getByText('Hole 5 · Par').waitFor()
+  await w.getByRole('button', { name: 'Change shot 1' }).waitFor()
+  const [a, b] = [await holeOf(w, wid, 3), await holeOf(w, wid, 4)]
+  assert.deepEqual([a.track.length, b.track.map(t => [t.lie, t.club])], [1, [['T', 'D']]])
+})
+step('the scorecard says when the player is on another hole; a lie nobody checked is asked at the end', async () => {
+  await w.goto(B + '/courses')
+  await w.getByRole('button', { name: 'Courses near me' }).click()
+  await w.getByText('Kelab Golf Perkhidmatan Awam').click()
+  await w.waitForURL(/courses\/[0-9a-f-]{36}/)
+  await w.goto(`${B}/round/new?course=${w.url().split('/').pop()}`)
+  await w.getByRole('button', { name: 'Start round' }).click()
+  await w.waitForURL(/play/)
+  const id = w.url().match(/rounds\/([^/]+)/)[1]
+  await w.context().setGeolocation({ latitude: 3.13914, longitude: 101.63431, accuracy: 4 })
+  await w.getByText('You look to be on hole 5.').waitFor()
+  await w.getByRole('button', { name: 'Go there' }).click()
+  await w.getByText('Hole 5 · Par').waitFor()
+  await w.getByText('You look to be on').waitFor({ state: 'detached' })
+  // Typing the yardage where the ball lies is enough: the place comes along, so the club gets its distance.
+  await w.getByRole('button', { name: 'Driver' }).click()
+  await w.getByRole('radio', { name: 'Fairway' }).click()
+  const to = await w.getByTestId('pill').textContent()
+  await w.getByLabel('Distance to the hole in yards', { exact: true }).fill(to)
+  await w.getByRole('group', { name: 'Club for shot 2' }).getByRole('button').first().click()
+  await w.getByRole('button', { name: 'Change shot 2' }).waitFor()
+  const typed = (await holeOf(w, id, 4)).track
+  assert.deepEqual([typed[1].pos?.by, typed[1].pos?.acc], ['gps', 4], JSON.stringify(typed))
+  await idb(w, "async (d, q, id) => { const st = d.transaction('rounds', 'readwrite').objectStore('rounds'); const v = await q(st.get(id)); Object.assign(v.holes[4], { strokes: 4, putts: 2, holed: true, track: [{ lie: 'T', dist: 340, club: 'D' }, { lie: 'F', dist: 140, club: '7i', guess: true }, { lie: 'G', dist: 5 }, { lie: 'G', dist: 1 }] }); await q(st.put(v)) }", id)
+  await w.goto(`${B}/rounds/${id}/play?hole=5`)
+  await w.getByRole('radiogroup', { name: 'Shot 2 was lying in' }).getByRole('radio', { name: 'Rough' }).click()
+  await w.getByText('What was shot 2 lying in?').waitFor({ state: 'detached' })
+  const h = await holeOf(w, id, 4)
+  assert.deepEqual([h.track[1].lie, h.track[1].guess, h.track[1].dist, h.strokes], ['R', undefined, 140, 4])
+  await w.context().close()
+})
 lane = 'match'
 own('lost or rough GPS never shows a made-up yardage', async browser => {
   const q = await open(browser)
@@ -386,6 +525,19 @@ step('finishing with holes empty says what is missing; nine holes can be kept as
   await p.getByRole('button', { name: 'You: go to hole 5' }).click()
   await p.getByRole('button', { name: 'Pick up' }).click()
   await p.getByRole('button', { name: 'Finish round now' }).click()
+  // Hole 10 was started. Nine holes would throw those shots away, so the sheet says so.
+  const spare = track => idb(p, "async (d, q, [id, track]) => { const st = d.transaction('rounds', 'readwrite').objectStore('rounds'); const v = await q(st.get(id)); v.holes[9].track = track; await q(st.put(v)) }", [id, track])
+  await p.getByRole('button', { name: 'Finish as 9 holes' }).waitFor()
+  await spare([{ lie: 'T', dist: 350, club: 'D' }, { lie: 'F', dist: 140, club: '7i' }])
+  await p.goto(`${B}/rounds/${id}/play?hole=9`)
+  await p.getByRole('button', { name: 'Finish round now' }).click()
+  await p.getByText('Hole 10 has 2 shots but no score').waitFor()
+  await p.getByRole('button', { name: 'Finish as 9 holes, delete 2 shots' }).waitFor()
+  await p.getByRole('button', { name: 'Shots but no score: go to hole 10' }).click()
+  await p.getByText('Hole 10 · Par').waitFor()
+  await spare([])
+  await p.goto(`${B}/rounds/${id}/play?hole=9`)
+  await p.getByRole('button', { name: 'Finish round now' }).click()
   await p.getByRole('button', { name: 'Finish as 9 holes' }).click()
   await p.waitForURL(new RegExp(id + '$'))
   const r = (await rounds(p)).find(x => x.id === id)
@@ -425,7 +577,7 @@ own('a course with no holes on the map can be played, and keeps pars and greens'
   const [r] = await rounds(q)
   await q.goto(`${B}/rounds/${r.id}/play?hole=2&shots=1`)
   await q.getByRole('button', { name: 'Driver' }).click()
-  await q.getByText('Set how far it is to the hole first.').waitFor()
+  await q.getByText(/^Set how far it is to the hole/).waitFor()
   await q.getByLabel('Distance to the hole in yards', { exact: true }).fill('390')
   await q.getByRole('button', { name: 'Driver' }).click()
   await q.getByRole('button', { name: 'Change shot 1' }).waitFor()
@@ -550,20 +702,22 @@ own('offline: screens never opened before still load, and a round can be scored'
 ;(async () => {
   const srv = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--outDir', process.env.OUT_DIR || 'dist'], { cwd: path.join(__dirname, '../..'), stdio: 'ignore', detached: true })
   let failed = 0
+  // LANES=walk,own runs only those.
+  const lanes = process.env.LANES?.split(',') ?? ['match', 'shots', 'walk', 'own']
   const browser = await chromium.launch()
   try {
     for (let i = 0; i < 40; i++) if (await fetch(B).then(r => r.ok, () => false)) break; else await new Promise(r => setTimeout(r, 250))
     p = await open(browser)
     p.setDefaultTimeout(8000)
-    await Promise.all(['match', 'shots', 'own'].map(async l => {
+    await Promise.all(lanes.map(async l => {
       for (const [name, fn] of steps.filter(s => s[2] === l)) {
         try {
           await fn(browser)
           console.log('ok   ', name)
         } catch (e) {
           failed++
-          console.log('FAIL ', name, '\n      ', String(e.message).split('\n').slice(0, 4).join('\n       '))
-          if (process.env.SHOTS) await (l === 'shots' ? s : p).screenshot({ path: path.join(process.env.SHOTS, `fail-${failed}.png`) }).catch(() => {})
+          console.log('FAIL ', name, '\n      ', String(e.message).split('\n').slice(0, 14).join('\n       '))
+          if (process.env.SHOTS) await (l === 'shots' ? s : l === 'walk' ? w : p).screenshot({ path: path.join(process.env.SHOTS, `fail-${failed}.png`) }).catch(() => {})
         }
       }
     }))
@@ -575,6 +729,6 @@ own('offline: screens never opened before still load, and a round can be scored'
     await browser.close()
     try { process.kill(-srv.pid) } catch {}
   }
-  console.log(failed ? `${failed} failed` : `all ${steps.length} passed`)
+  console.log(failed ? `${failed} failed` : `all ${steps.filter(x => lanes.includes(x[2])).length} passed`)
   process.exit(failed ? 1 : 0)
 })()

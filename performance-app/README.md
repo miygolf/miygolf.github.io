@@ -30,6 +30,8 @@ player is signed in and online.
 | 12 | Google Calendar: busy times are never offered to students | **Done** |
 | 13 | Version 1.0 for players: hole maps, games with a flight, handicap, insights, share pictures, dark look | **Done** |
 | 14 | Version 1.1: scoring fixed after an outside review | **Done** |
+| 15 | Version 1.2: shot by shot, Shot Tracker, replay | **Done** |
+| 16 | Version 1.3: shots go in while walking, honest strokes gained | **Done** |
 
 ## Run it on your computer
 
@@ -103,6 +105,27 @@ No SQL is needed: everything is stored inside the round (`HoleScore.track`, `pin
 - **Coaches** see where a student's strokes go, replay their rounds and comment on a hole.
 - What the app only assumes is marked: a lie the map cannot tell says *Check the lie*, and a distance nobody measured
   stays empty and is asked. A putt marked by GPS is always asked, because a phone is metres out.
+
+## What version 1.3 changed: after a fresh review of 1.2
+
+No SQL is needed. Strokes gained against the 8–16 handicapper is worked out in a new way, so numbers of past rounds move.
+
+- **Courses with no green on the map:** a place is enough. *I'm at my ball* and a club add the shot, and its distance
+  follows once the green is known: from the place of the first putt, from *I'm on the green now*, or from the map. Only
+  what is still empty when the hole is over is asked.
+- **The phone comes along:** a typed distance also saves where the player stands, but only when GPS is good (±20 m) and
+  agrees with it (`placeFor`). The scorecard has its own *Use GPS* button and says when GPS is too weak.
+- **Wrong hole:** the scorecard, like the map, says *You look to be on hole N*. A shot that ends much further from the
+  hole than the last one is asked about, and shots can be moved to another hole from the shot's sheet.
+- **Double taps** never add a second shot, a second OB or a false score: a new question takes no taps for the first
+  0.45 seconds (`useSettle`). A long shot that *went in* is confirmed first.
+- **Finish as 9 holes** names holes that have shots but no score, and says how many shots it would delete.
+- **Weak or old positions:** worse than ±10 m the lie is asked; worse than ±20 m (or a tenth of the distance) the
+  distance is asked. A position from before the phone was locked is not used.
+- **What the player said stays** when a ball is nudged on the map by less than 15 m. A typed distance that does not fit
+  its place is shown next to the measured one, to choose.
+- **Lies nobody checked** are asked at the end of the hole and are not in the fairway count.
+- **Long second shots** (over 200 yards, not from the tee) have their own line instead of counting as missed greens.
 
 ## Set up Supabase (accounts + cloud sync)
 
@@ -332,7 +355,8 @@ online (on reconnect, every 5 minutes, and with **Sync now**).
 - **Shot distances** are measured, never estimated: from where a shot was hit to where the next one was played, by GPS
   (*Mark shot* on the GPS screen, *I'm at my ball* on the scorecard) or tapped on the map. The last shot of a hole, a
   shot before a drop, and putts have no club distance.
-- Marks with GPS weaker than ±20 m are shown but left out of club averages.
+- Marks with GPS weaker than ±20 m are left out of club averages. So are chips and part swings: shots from within 40 m of
+  the hole, or with less room to it than 80% of how far that club usually goes. The Clubs tab says how many.
 - The Clubs tab shows each club's typical (median) distance, the middle half of your shots, and shortest–longest. Tap a
   club to see where the shots finished left and right of the line. With 3 or more tracked shots you can copy the tracked
   distance into My Bag.
@@ -369,22 +393,16 @@ online (on reconnect, every 5 minutes, and with **Sync now**).
   the device and applies everywhere, including the hole-by-hole entry.
 - 8–16 handicap means a **typical 8–16 handicap golfer** (handicap 12, the
   middle of the band): 0 means you played like one, plus is better. PGA Tour
-  is Step 1 below on its own, so most club golfers are below 0.
-  - Step 1: tour strokes gained for each shot = expected strokes from where it
-    started − expected strokes from where it finished − 1 − penalties
-    (holed = 0), using the approximate PGA Tour table after Mark Broadie (the
-    same table as the /practice/ app).
-  - Step 2: a handicap-12 golfer loses about 10.1 strokes per 18 to the Tour
-    on tee shots and approaches, 3.8 around the green (sand included) and 2.3
-    putting. That is shared over a typical round's shots (38 long shots,
-    8 short-game shots, 18 putted holes) and added to each shot: about +0.26
-    per tee shot or approach, +0.48 per shot around the green and +0.13 per
-    putted hole.
-  - Source of the handicap numbers: Broadie's Golfmetrics amateur data plus the
-    Tour's edge over scratch (*Every Shot Counts*, 2014), as published in
-    Shotto's MIT-licensed tables (github.com/shottogolf/strokes-gained);
-    handicap 12 is interpolated between their 10 and 15 rows. They are
-    averages, so treat single holes as a rough guide.
+  compares with a tour player, so most club golfers are below 0.
+  - The same sum for every shot: expected strokes from where it started − expected strokes from where it finished − 1 −
+    penalties (holed = 0). So a ball that goes nowhere costs exactly 1, and out of bounds exactly 2, whoever you
+    compare with. What happens after a shot never changes what it was worth.
+  - Expected strokes for the Tour: the approximate table after Mark Broadie (the same table as the /practice/ app).
+  - Expected strokes for the 8–16 handicapper: the Tour's plus a gap that depends on lie and distance (`GAP` in
+    `lib/sg.ts`). Source: M. Broadie, *Assessing Golfer Performance Using Golfmetrics* (Science and Golf V, 2008),
+    amateurs scoring 70–83 and 84–97, taken 60% of the way to the second group. Putts are read off its chart; other
+    shots are worked out from its greens hit and distance left. Beyond 60 ft and 200 yards it is an estimate.
+  - Over a normal par 72 the gap adds up to about 16 strokes. These are averages, so treat single holes as a rough guide.
   - Categories: on the green = putting; tee shot on a par 4/5 = off the tee;
     within 30 yards = around the green; anything else = approach.
 - Shown on the round page (totals and each hole), in **Performance** (per 18

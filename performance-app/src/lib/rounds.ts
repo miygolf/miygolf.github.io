@@ -1,6 +1,8 @@
-import { db, mutateCourse, putRound, uid } from './db'
+import { db, mutateCourse, mutateRound, putRound, uid } from './db'
 import { holeDone } from './stats'
-import type { Course, CourseHole, GameId, HoleScore, Partner, Round } from './types'
+import { distanceToLine, nearestHole } from './geo'
+import { firstGap, greenSet, shotsOf } from './shots'
+import type { Course, CourseHole, GameId, GreenGeo, HoleScore, LatLng, Partner, Round } from './types'
 
 /** Standard par-72 layout used for a quick round with no course. */
 export const DEFAULT_PARS = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 4, 3, 5, 4, 4, 3, 4, 5]
@@ -134,7 +136,38 @@ export function openHole(r: Round) {
   return nextHoleIndex(r)
 }
 
-/** Which nine holds everything when the other nine was never started, or null. */
+/** The course holes of a round in playing order, seen from the hole on screen, for finding where the player is. */
+export function playingOrder(r: Round, course: Course | undefined, idx: number): (CourseHole | undefined)[] {
+  // Nine holes played twice: only the nearest of the two in playing order counts, or they would hide each other.
+  return r.holes.map((h, i) => (r.holes.some((x, j) => j !== i && x.ref === h.ref && x.loop === h.loop && Math.abs(j - idx) < Math.abs(i - idx)) ? undefined : findCourseHole(course, h.loop, h.ref)))
+}
+/** The hole the player is clearly on when that is not the one on screen, else null. */
+export function otherHole(live: LatLng | null, order: (CourseHole | undefined)[], idx: number): number | null {
+  if (!live) return null
+  const i = nearestHole(live, order.map(h => ({ line: h?.line })))
+  const line = order[idx]?.line
+  return i != null && i !== idx && (!line || distanceToLine(live, line) > 60) ? i : null
+}
+
+/** Saves where a green is. `null` removes the player's own points. Shots that were waiting for it get their distance. */
+export async function saveGreen(course: Course, loop: string | undefined, ref: number | undefined, patch: Partial<GreenGeo> | null, round?: Round) {
+  const own = course.loops.find(l => l.name === (loop ?? 'Main')) ?? course.loops[0]
+  const saved = await mutateCourse(course.id, c => ({
+    ...c,
+    loops: c.loops.map(l => (l.name !== own?.name ? l : { ...l, holes: l.holes.map(h => (h.ref !== ref ? h : { ...h, green: patch === null ? (h.green?.polygon ? { polygon: h.green.polygon } : undefined) : { ...h.green, ...patch } })) })),
+  }))
+  if (!saved) return
+  // The round being played follows the green. Older rounds only get the distances they never had.
+  const same = (h: HoleScore) => h.ref === ref && findCourseHole(saved, h.loop, h.ref) === findCourseHole(saved, own.name, ref)
+  const waiting = (h: HoleScore) => same(h) && firstGap(shotsOf(h).filter(s => s.pos && s.lie !== 'G')) >= 0
+  const rounds = await db.rounds.filter(r => r.courseId === course.id && !r.deleted && r.holes.some(r.id === round?.id ? h => same(h) && shotsOf(h).length > 0 : waiting)).toArray()
+  for (const r of rounds) await mutateRound(r.id, x => ({ ...x, holes: x.holes.map(h => ((x.id === round?.id ? same(h) : waiting(h)) ? greenSet(h, findCourseHole(saved, h.loop, h.ref)) : h)) }))
+}
+
+/** Holes that have shots but no score: played, and not finished on the card. */
+export const openShots = (r: Round) => r.holes.flatMap((h, i) => (!holeDone(h) && shotsOf(h).length ? [{ i, number: h.number, shots: shotsOf(h).length }] : []))
+
+/** Which nine holds every score when the other nine has none, or null. The other nine may still have shots: see openShots. */
 export function onlyNine(r: Round): 0 | 9 | null {
   if (r.holesCount !== 18) return null
   const used = (from: number) => r.holes.slice(from, from + 9).some((h, i) => holeDone(h) || (r.partners ?? []).some(p => p.strokes[from + i] != null || p.picked?.includes(from + i)))
