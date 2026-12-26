@@ -1,23 +1,23 @@
 {
-  "name": "MIY Planner",
+  "name": "Nusa Planner",
   "short_name": "Planner",
   "description": "Yearly goal, calendar, prayer times, habits, family, money, zakat and Malaysian tax in one planner.",
   "id": "/planner/",
   "start_url": "/planner/",
   "scope": "/planner/",
   "display": "standalone",
-  "background_color": "#24361f",
-  "theme_color": "#24361f",
+  "background_color": "#0a0a0b",
+  "theme_color": "#0a0a0b",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/nusa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/nusa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/nusa-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "share_target": { "action": "/planner/", "method": "GET", "params": { "title": "title", "text": "text" } },
   "shortcuts": [
-    { "name": "Quick add", "url": "/planner/?add=quick", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Add spending", "url": "/planner/?add=exp", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Qibla", "url": "/planner/#/life/prayer/qibla", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Add event", "url": "/planner/?add=events", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Quick add", "url": "/planner/?add=quick", "icons": [{ "src": "icons/nusa-192.png", "sizes": "192x192" }] },
+    { "name": "Add spending", "url": "/planner/?add=exp", "icons": [{ "src": "icons/nusa-192.png", "sizes": "192x192" }] },
+    { "name": "Qibla", "url": "/planner/#/life/prayer/qibla", "icons": [{ "src": "icons/nusa-192.png", "sizes": "192x192" }] },
+    { "name": "Add event", "url": "/planner/?add=events", "icons": [{ "src": "icons/nusa-192.png", "sizes": "192x192" }] }
   ]
 }

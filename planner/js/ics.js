@@ -6,7 +6,7 @@ const fold=l=>{const e=new TextEncoder();if(e.encode(l).length<=74)return l;let 
 const D=d=>d.replace(/-/g,""),DT=(d,t)=>D(d)+"T"+t.replace(":","")+"00";
 export const plusMin=(d,t,m)=>{const a=+t.slice(0,2)*60+ +t.slice(3)+m,n=Math.floor(a/1440),r=((a%1440)+1440)%1440;return [n?addDays(d,n):d,pad(Math.floor(r/60))+":"+pad(r%60)]};
 /* items: {uid,title,date,time,end,last(all-day last day),place,note,rule:{freq,interval,byday,until,date,last},skip:[],alarm:[minutes before]} */
-export function makeIcs(items,name="MIY Planner"){const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,""),L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MIY Golf//MIY Planner//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:"+txt(name),"X-WR-TIMEZONE:"+TZ,"BEGIN:VTIMEZONE","TZID:"+TZ,"BEGIN:STANDARD","DTSTART:19700101T000000","TZOFFSETFROM:+0800","TZOFFSETTO:+0800","TZNAME:+08","END:STANDARD","END:VTIMEZONE"];
+export function makeIcs(items,name="Nusa Planner"){const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,""),L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Nusa Golf//Nusa Planner//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:"+txt(name),"X-WR-TIMEZONE:"+TZ,"BEGIN:VTIMEZONE","TZID:"+TZ,"BEGIN:STANDARD","DTSTART:19700101T000000","TZOFFSETFROM:+0800","TZOFFSETTO:+0800","TZNAME:+08","END:STANDARD","END:VTIMEZONE"];
   for(const x of items){L.push("BEGIN:VEVENT","UID:"+x.uid+"@miyplanner","DTSTAMP:"+stamp,"SUMMARY:"+txt(x.title));
     if(x.time){let [e,t]=x.end?[x.end<=x.time?addDays(x.date,1):x.date,x.end]:plusMin(x.date,x.time,x.mins||60);L.push(`DTSTART;TZID=${TZ}:${DT(x.date,x.time)}`,`DTEND;TZID=${TZ}:${DT(e,t)}`)}
     else L.push("DTSTART;VALUE=DATE:"+D(x.date),"DTEND;VALUE=DATE:"+D(addDays(x.last||x.date,1)),"TRANSP:TRANSPARENT");

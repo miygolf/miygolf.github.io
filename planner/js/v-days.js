@@ -1,5 +1,5 @@
 /* habits, fasting, notes and the review of a week, month or year */
-import {esc,today,addDays,parse,DOW,MON,MONTHS,dm,ddm,dmy,mondayOf,ym,ymAdd,ymEnd,ymName,hm,rm,pct,by,range,diff} from "./util.js";
+import {esc,today,addDays,parse,DOW,MON,MONTHS,dm,ddm,dmy,mondayOf,ym,ymAdd,ymEnd,ymName,hm,rm,pct,by,range,diff,tone} from "./util.js";
 import {db,get,put,del,save,setCfg} from "./store.js";
 import {ic,btn,chip,bar,tick,empty,tile,form,toast} from "./ui.js";
 import {hidden} from "./calendar.js";
@@ -7,7 +7,7 @@ import * as P from "./prayer.js";
 import * as G from "./goal.js";
 import {streak,rate,dueOn,doneOn,review} from "./insight.js";
 export const V={per:"w",at:""};
-const colr=c=>/^#[0-9a-f]{6}$/i.test(c)?c:"#2f5a3a";
+
 /* ---- habits ---- */
 export const active=()=>db.S.habits.filter(h=>!h.off);
 export function tapHabit(id,d){d=d||today();const h=get("habits",id);if(!h||d>today())return;const k=id+"_"+d;if(get("hlogs",k))del("hlogs",k);else{put("hlogs",{id:k,h:id,date:d});if(navigator.vibrate)navigator.vibrate(10)}save()}
@@ -15,7 +15,7 @@ export const habitRow=h=>{const t=today(),s=streak(h),on=doneOn(h,t);return `<di
 const IDEAS=["Putting drill, 15 minutes","Swing in front of the mirror","Read 10 pages","Drink 2 litres of water","Sleep before 11","Call my parents"];
 export function habits(){const t=today(),hs=active(),old=db.S.habits.filter(h=>h.off),mon=mondayOf(addDays(t,-28)),days=Array.from({length:35},(_,i)=>addDays(mon,i)),due=hs.filter(h=>dueOn(h,t)),dn=due.filter(h=>doneOn(h,t));
   return `<div class="head"><div><h1>Habits</h1><p>${due.length?`${dn.length} of ${due.length} done today`:"Small things, every day"}</p></div>${btn("add","Habit",{x:"habits",i:"plus",c:"p"})}</div>${hs.length?`<section class="card"><h2>Today</h2>${due.map(habitRow).join("")||empty("Nothing due today. Enjoy the rest.")}</section>
-  <div class="g2">${hs.map(h=>{const s=streak(h),r=rate(h,addDays(t,-29),t);return `<section class="card" style="--h:${colr(h.color)}"><div class="ch"><h2>${esc(h.name)}</h2>${btn("open","Edit",{x:"habits",y:h.id,c:"s"})}</div><div class="hg">${["M","T","W","T","F","S","S"].map(x=>`<span>${x}</span>`).join("")}${days.map(d=>{const on=doneOn(h,d),u=dueOn(h,d);return `<button type="button" data-a="habitDay" data-x="${esc(h.id)}" data-y="${d}" class="${on?"on":""}${u?"":" no"}${d===t?" td":""}"${d>t?" disabled":""} aria-pressed="${on}" aria-label="${ddm(d)}: ${on?"done":"not done"}">${+d.slice(8)}</button>`}).join("")}</div><p class="sm soft" style="margin-top:10px">${s.n} ${s.unit} in a row, best ${s.best}. ${Math.round(r.p)}% in 30 days.</p></section>`}).join("")}</div>`:`<section class="card stk"><h2>What do you want to do more often?</h2><p class="soft">Pick one to start, or write your own. Tick it each day and watch the row grow.</p><div class="chips wrap">${IDEAS.map(x=>chip("habitIdea",x,x)).join("")}</div></section>`}
+  <div class="g2">${hs.map(h=>{const s=streak(h),r=rate(h,addDays(t,-29),t);return `<section class="card" style="--h:${tone(h.color)}"><div class="ch"><h2>${esc(h.name)}</h2>${btn("open","Edit",{x:"habits",y:h.id,c:"s"})}</div><div class="hg">${["M","T","W","T","F","S","S"].map(x=>`<span>${x}</span>`).join("")}${days.map(d=>{const on=doneOn(h,d),u=dueOn(h,d);return `<button type="button" data-a="habitDay" data-x="${esc(h.id)}" data-y="${d}" class="${on?"on":""}${u?"":" no"}${d===t?" td":""}"${d>t?" disabled":""} aria-pressed="${on}" aria-label="${ddm(d)}: ${on?"done":"not done"}">${+d.slice(8)}</button>`}).join("")}</div><p class="sm soft" style="margin-top:10px">${s.n} ${s.unit} in a row, best ${s.best}. ${Math.round(r.p)}% in 30 days.</p></section>`}).join("")}</div>`:`<section class="card stk"><h2>What do you want to do more often?</h2><p class="soft">Pick one to start, or write your own. Tick it each day and watch the row grow.</p><div class="chips wrap">${IDEAS.map(x=>chip("habitIdea",x,x)).join("")}</div></section>`}
   ${old.length?`<section class="card"><h2>Stopped</h2>${old.map(h=>`<button type="button" class="row" data-a="open" data-x="habits" data-y="${esc(h.id)}"><span class="m"><b>${esc(h.name)}</b><span>Until ${dmy(h.off)}, best ${streak(h).best}</span></span></button>`).join("")}</section>`:""}`}
 /* ---- fasting ---- */
 const FK={ramadan:"Ramadan",qada:"Ganti",sunat:"Sunat",miss:"Missed"};

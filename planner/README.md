@@ -1,4 +1,4 @@
-# MIY Planner
+# Nusa Planner
 
 Yearly goal, calendar, prayer times, habits, family, money, zakat and Malaysian tax in one app: `/planner/`.
 Static files only, no build step. Works offline after the first visit.
