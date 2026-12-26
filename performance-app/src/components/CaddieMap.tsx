@@ -1,13 +1,23 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Crosshair, Flag, Layers, LocateFixed, Minus, Plus } from 'lucide-react'
-import type { CourseHole, LatLng, Shot, Units } from '../lib/types'
+import type { CourseHole, LatLng, Units } from '../lib/types'
 import { bearing, distance, greenCenter } from '../lib/geo'
 import { fit, fromScreen, metresPerPixel, tilesFor, toScreen, turn, unworld, world, type Pt, type View } from '../lib/view'
 import { fromMetres } from '../lib/units'
 import { cx } from './ui'
 
 export type MapLayer = 'satellite' | 'book'
-export type PlaceMode = 'front' | 'middle' | 'back' | null
+export type PlaceMode = 'front' | 'middle' | 'back' | 'shot' | 'pin' | null
+
+/** A ball on the map, and the shot played from it. */
+export interface MapShot extends LatLng {
+  /** Position in the hole's list of shots. */
+  i: number
+  putt: boolean
+  /** Club, or anything else worth a word beside the line. */
+  label?: string
+  tone?: string
+}
 
 const SAT = (z: number, x: number, y: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
 const LAYER_KEY = 'ng.mapLayer'
@@ -28,7 +38,22 @@ interface Props {
   from: LatLng | null
   target: LatLng | null
   onTarget: (p: LatLng | null) => void
-  shots: Shot[]
+  shots: MapShot[]
+  /** Where the ball went in, to draw the last shot. */
+  holedAt?: LatLng | null
+  /** Where the flag is today, when the player has put it somewhere. */
+  pin?: LatLng | null
+  /** Balls and the flag can be dragged. */
+  onShotMove?: (i: number, p: LatLng) => void
+  onShotTap?: (i: number) => void
+  onPinMove?: (p: LatLng) => void
+  picked?: number | null
+  /** Replay: this many shots drawn, with a part for the one in the air. */
+  upTo?: number
+  /** Looking back at a hole: no measuring, no rings, and the shots decide what is in view. */
+  review?: boolean
+  /** Replay: close in on these points (the green, for the putts), and back out when gone. */
+  focus?: LatLng[] | null
   placeMode: PlaceMode
   onPlace: (p: LatLng) => void
   center?: LatLng
@@ -44,7 +69,7 @@ const PAD = { top: 28, right: 28, bottom: 28, left: 28 }
  * The hole, always playing up the screen, on satellite imagery or as a drawn yardage book (which
  * needs no signal). Tap to measure, drag the target to fine-tune, pinch or drag to look around.
  */
-export default function CaddieMap({ hole, units, player, old, close, from, target, onTarget, shots, placeMode, onPlace, center, className, pad = PAD, children }: Props) {
+export default function CaddieMap({ hole, units, player, old, close, from, target, onTarget, shots, placeMode, onPlace, center, className, pad = PAD, children, holedAt, pin, onShotMove, onShotTap, onPinMove, picked, upTo, review, focus }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [view, setView] = useState<View | null>(null)
@@ -63,8 +88,9 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
 
   const green = greenCenter(hole?.green)
   const line = hole?.line
-  const start = line?.[0]
-  const end = green ?? line?.[line.length - 1] ?? null
+  const first = review && shots.length ? shots[0] : undefined
+  const start = first ?? line?.[0]
+  const end = pin ?? green ?? (first && !line ? (holedAt ?? shots[shots.length - 1]) : null) ?? line?.[line.length - 1] ?? null
   const up = start && end && distance(start, end) > 5 ? bearing(start, end) : 0
 
   // Well past the tee, show only the part still to play. In steps, so the map does not creep with every step walked.
@@ -79,18 +105,42 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
   const holeView = useMemo(() => {
     if (!size.w || !size.h) return null
     if (zone != null && player && end) return fit([player, end, ...(hole?.green?.polygon ?? [])], bearing(player, end), size.w, size.h, pad, 19.5)
-    const pts = [...(line ?? []), ...(hole?.green?.polygon ?? []), ...(green ? [green] : [])]
+    const pts = [...(line ?? []), ...(hole?.green?.polygon ?? []), ...(green ? [green] : []), ...(review ? shots : []), ...(review && holedAt ? [holedAt] : [])]
     if (pts.length > 1) return fit(pts, up, size.w, size.h, pad)
     if (here && player) return { center: { lat: player.lat, lng: player.lng }, zoom: 17, up: 0 }
     const only = pts[0] ?? center ?? player
     return only ? { center: { lat: only.lat, lng: only.lng }, zoom: pts.length ? 17.5 : 16, up: 0 } : null
     // The player is only a last resort for a course with no map at all.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size.w, size.h, hole, up, zone, pad.top, pad.right, pad.bottom, pad.left, center, !player, here])
+  }, [size.w, size.h, hole, up, zone, pad.top, pad.right, pad.bottom, pad.left, center, !player, here, review && shots])
 
   // A new hole starts at the whole-hole view.
   useEffect(() => setMoved(false), [hole])
   const v = (moved && view) || holeView
+
+  // Replay glides between the whole hole and the green instead of jumping.
+  const focusKey = focus?.length ? focus.map(p => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`).join(' ') : ''
+  const glided = useRef('')
+  useEffect(() => {
+    if (!holeView || glided.current === focusKey) return
+    glided.current = focusKey
+    const a = v ?? holeView
+    const b = focusKey ? fit(focus!, up, size.w, size.h, pad, 21.8) : holeView
+    const show = (x: View) => (setMoved(true), setView(x))
+    const arrive = () => (focusKey ? show(b) : setMoved(false))
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return arrive()
+    const t0 = performance.now()
+    let id = requestAnimationFrame(function glide(now) {
+      const k = Math.min(1, (now - t0) / 450)
+      if (k >= 1) return arrive()
+      const e = k * k * (3 - 2 * k)
+      show({ up: a.up, zoom: a.zoom + (b.zoom - a.zoom) * e, center: { lat: a.center.lat + (b.center.lat - a.center.lat) * e, lng: a.center.lng + (b.center.lng - a.center.lng) * e } })
+      id = requestAnimationFrame(glide)
+    })
+    return () => cancelAnimationFrame(id)
+    // Only a new focus starts a glide.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, !holeView])
   const look = (next: View) => {
     setMoved(true)
     setView({ ...next, zoom: Math.min(20.5, Math.max(13, next.zoom)) })
@@ -103,7 +153,9 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
   }
 
   // --- Fingers: one drags the map (or the target), two pinch. A short press is a tap.
-  const g = useRef({ pts: new Map<number, Pt>(), start: null as Pt | null, view: null as View | null, dist: 0, mid: null as Pt | null, dragging: false, onTarget: false, multi: false })
+  const g = useRef({ pts: new Map<number, Pt>(), start: null as Pt | null, view: null as View | null, dist: 0, mid: null as Pt | null, dragging: false, onTarget: false, multi: false, held: null as { i: number | 'pin'; at: Pt } | null })
+  /** A ball or the flag on its way to a new place. Saved when the finger lifts. */
+  const [drag, setDrag] = useState<{ i: number | 'pin'; p: LatLng } | null>(null)
   const local = (e: PointerEvent): Pt => {
     const r = box.current!.getBoundingClientRect()
     return { x: e.clientX - r.left, y: e.clientY - r.top }
@@ -129,9 +181,21 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
       const t = target && v && toScreen(v, size.w, size.h)(target)
       const p = local(e)
       s.onTarget = !placeMode && !!t && Math.hypot(t.x - p.x, t.y - p.y) < 30
+      s.held = null
+      if (v && (onShotMove || onShotTap || onPinMove)) {
+        const on = toScreen(v, size.w, size.h)
+        const near = [...(onShotMove || onShotTap ? shots.map(x => ({ i: x.i as number | 'pin', at: on(x) })) : []), ...(onPinMove && end ? [{ i: 'pin' as const, at: { x: on(end).x, y: on(end).y - 12 } }] : [])]
+          .map(x => ({ ...x, d: Math.hypot(x.at.x - p.x, x.at.y - p.y) }))
+          .sort((a, b) => a.d - b.d)[0]
+        // Placing a new ball beside an old one must stay possible.
+        if (near && near.d < (placeMode === 'shot' && near.i !== 'pin' ? 17 : 24)) s.held = { i: near.i, at: near.i === 'pin' ? on(end!) : near.at }
+        if (s.held) s.onTarget = false
+      }
     } else {
       s.multi = true
       s.onTarget = false
+      s.held = null
+      setDrag(null)
     }
     grab()
   }
@@ -154,6 +218,10 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
     const p = ps[0]
     if (!s.dragging && Math.hypot(p.x - s.start.x, p.y - s.start.y) < 8) return
     s.dragging = true
+    if (s.held && (s.held.i === 'pin' ? onPinMove : onShotMove)) {
+      // The ball keeps its distance from the finger, so it can be seen while it moves.
+      return setDrag({ i: s.held.i, p: fromScreen(s.view, size.w, size.h, { x: s.held.at.x + p.x - s.start.x, y: s.held.at.y + p.y - s.start.y }) })
+    }
     if (s.onTarget) return onTarget(fromScreen(s.view, size.w, size.h, p))
     const off = turn({ x: p.x - s.start.x, y: p.y - s.start.y }, s.view.up)
     const c = world(s.view.center, s.view.zoom)
@@ -163,10 +231,20 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
     const s = g.current
     if (!s.pts.delete(e.pointerId)) return
     if (s.pts.size) return grab()
+    const held = s.held
+    s.held = null
+    if (drag) {
+      setDrag(null)
+      if (!cancelled) drag.i === 'pin' ? onPinMove?.(drag.p) : onShotMove?.(drag.i, drag.p)
+      return
+    }
+    if (held && !cancelled && !s.dragging && !s.multi) {
+      if (held.i !== 'pin') return onShotTap?.(held.i)
+    }
     if (cancelled || s.dragging || s.multi || !v) return
     const p = fromScreen(v, size.w, size.h, local(e))
     if (placeMode) onPlace(p)
-    else onTarget(s.onTarget ? null : p)
+    else if (!review) onTarget(s.onTarget ? null : p)
   }
 
   useEffect(() => {
@@ -199,6 +277,9 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
     const q = at!(b)
     return { m, x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, long: Math.hypot(p.x - q.x, p.y - q.y) > 46 }
   }
+  const balls = shots.map(b => (drag?.i === b.i ? { ...b, ...drag.p } : b))
+  // Without a green or a flag on record there is nothing to put a flag in.
+  const flag = drag?.i === 'pin' ? drag.p : review && !pin && !green ? null : (end ?? null)
   const legs = at && target ? [from && seg(from, target), end && seg(target, end)].filter(x => !!x) : []
 
   return (
@@ -210,7 +291,7 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
       onPointerUp={e => release(e)}
       onPointerCancel={e => release(e, true)}
       role="application"
-      aria-label="Map of the hole. Tap to measure a distance."
+      aria-label={review ? 'Map of the hole with your shots' : 'Map of the hole. Tap to measure a distance.'}
       data-testid="caddie-map"
     >
       {tiles && (
@@ -250,6 +331,7 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
 
           {end &&
             !placeMode &&
+            !review &&
             RINGS.map(r => {
               const c = at(end)
               const px = (r * toMetre) / mpp
@@ -267,21 +349,49 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
               )
             })}
 
-          {shots.length > 1 && <path d={path(shots)} fill="none" stroke="#f5c76b" strokeWidth={2} />}
-          {shots.map((s, i) => {
-            const p = at(s)
+          {balls.map((b, k) => {
+            const to = balls[k + 1] ?? (holedAt ? flag : null)
+            if (!to) return null
+            const part = upTo == null ? 1 : Math.min(1, Math.max(0, upTo - k))
+            if (!part) return null
+            const p = at(b)
+            const q = at(to)
+            const c = bow(p, q, b.putt)
+            const long = Math.hypot(p.x - q.x, p.y - q.y)
+            const m = distance(b, to)
+            const mid = along(p, c, q, 0.5)
+            const text = [b.label, b.putt || m < 1 ? '' : num(m)].filter(Boolean).join(' · ')
             return (
-              <g key={s.id}>
-                <circle cx={p.x} cy={p.y} r={10} fill="#f5c76b" stroke="#0a0a0b" strokeWidth={2} />
+              <g key={b.i}>
+                <path d={`M${p.x},${p.y}Q${c.x},${c.y} ${q.x},${q.y}`} pathLength={1} strokeDasharray={part < 1 ? `${part} 2` : undefined} fill="none" stroke="#0a0a0b" strokeOpacity={0.55} strokeWidth={5} strokeLinecap="round" />
+                <path d={`M${p.x},${p.y}Q${c.x},${c.y} ${q.x},${q.y}`} pathLength={1} strokeDasharray={part < 1 ? `${part} 2` : undefined} fill="none" stroke={b.tone ?? GOLD} strokeWidth={2.6} strokeLinecap="round" />
+                {part < 1 && <circle cx={along(p, c, q, part).x} cy={along(p, c, q, part).y} r={5.5 + 3 * Math.sin(Math.PI * part)} fill="#fff" stroke="#0a0a0b" strokeWidth={1.5} />}
+                {part === 1 && long > 64 && text && !target && (
+                  <g transform={`translate(${mid.x},${mid.y})`}>
+                    <rect x={-text.length * 3.4 - 8} y={-10} width={text.length * 6.8 + 16} height={20} rx={10} fill="#0a0a0b" fillOpacity={0.82} />
+                    <text y={4} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="#fff" style={{ fontVariantNumeric: 'tabular-nums' }}>{text}</text>
+                  </g>
+                )}
+              </g>
+            )
+          })}
+          {balls.map((b, k) => {
+            if (upTo != null && k > upTo) return null
+            const p = at(b)
+            const on = picked === b.i || drag?.i === b.i
+            return (
+              <g key={b.i}>
+                {onShotMove && <circle cx={p.x} cy={p.y} r={16} fill="#fff" fillOpacity={0.18} stroke="#fff" strokeOpacity={0.7} strokeDasharray="3 3" />}
+                <circle cx={p.x} cy={p.y} r={on ? 13 : 10} fill={on ? '#fff' : (b.tone ?? GOLD)} stroke="#0a0a0b" strokeWidth={2} />
                 <text x={p.x} y={p.y + 3.8} fontSize={11} fontWeight={700} textAnchor="middle" fill="#0a0a0b">
-                  {i + 1}
+                  {b.i + 1}
                 </text>
               </g>
             )
           })}
 
           {[hole?.green?.front, hole?.green?.back].map((p, i) => p && <circle key={i} cx={at(p).x} cy={at(p).y} r={4} fill="#c7c9ce" stroke="#0a0a0b" strokeWidth={1.5} />)}
-          {end && <FlagMark p={at(end)} />}
+          {flag && <FlagMark p={at(flag)} held={!!onPinMove} />}
 
           {player && (
             <>
@@ -359,11 +469,17 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
   )
 }
 
+const GOLD = '#f5c76b'
+/** A shot leaves the line a little, so it reads as a flight and not as a path walked. Putts run straight. */
+const bow = (p: Pt, q: Pt, putt: boolean): Pt => ({ x: (p.x + q.x) / 2 + (putt ? 0 : (p.y - q.y) * 0.16), y: (p.y + q.y) / 2 + (putt ? 0 : (q.x - p.x) * 0.16) })
+const along = (p: Pt, c: Pt, q: Pt, t: number): Pt => ({ x: (1 - t) ** 2 * p.x + 2 * (1 - t) * t * c.x + t * t * q.x, y: (1 - t) ** 2 * p.y + 2 * (1 - t) * t * c.y + t * t * q.y })
+
 const ORDER = { fairway: 0, water: 1, tee: 2, bunker: 3 }
 
-function FlagMark({ p }: { p: Pt }) {
+function FlagMark({ p, held }: { p: Pt; held?: boolean }) {
   return (
     <g transform={`translate(${p.x},${p.y})`}>
+      {held && <circle cy={-12} r={18} fill="#fff" fillOpacity={0.16} stroke="#fff" strokeOpacity={0.7} strokeDasharray="3 3" />}
       <ellipse rx={3.5} ry={2} fill="#0a0a0b" fillOpacity={0.7} />
       <path d="M0,0V-24" stroke="#fff" strokeWidth={2} />
       <path d="M0,-24L14,-19L0,-14Z" fill="#ff5a4e" stroke="#fff" strokeWidth={0.8} />

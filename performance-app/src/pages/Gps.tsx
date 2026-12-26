@@ -1,23 +1,28 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Crosshair, Download, MapPin, Maximize2, Minimize2, Sun, Undo2, Wind as WindIcon, X } from 'lucide-react'
-import { db, mutateCourse, mutateRound, uid } from '../lib/db'
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Check, Crosshair, Download, Flag, MapPin, Maximize2, Minimize2, Sun, Undo2, Wind as WindIcon, X } from 'lucide-react'
+import { db, mutateCourse, mutateRound } from '../lib/db'
 import { activeRound, findCourseHole, openHole, rememberHole } from '../lib/rounds'
 import { bearing, distance, distanceToLine, greenCenter, greenDistances, hasGreen, hazardsAhead, nearestHole } from '../lib/geo'
 import { COURSE_DETAIL, refreshOsmCourse } from '../lib/osm'
 import { formatDistance, fromMetres, unitShort } from '../lib/units'
-import type { CourseHole, GreenGeo, LatLng } from '../lib/types'
+import { firstGap, holeOut, moveShot, movePin, shotAt, shotsOf, TAP_ACC, withShots } from '../lib/shots'
+import { showDist } from '../lib/shotwords'
+import { fromGreenUnit, lieName, trackStrokes } from '../lib/sg'
+import type { CourseHole, GreenGeo, HoleScore, LatLng, Lie, TrackedShot } from '../lib/types'
 import { useProfile } from '../hooks/useData'
 import { useBag, useClubData } from '../hooks/useBag'
 import { useOnline } from '../hooks/useOnline'
 import { useWakeLock, wakeLockSupported } from '../hooks/useWakeLock'
-import { clubShort, suggestClub } from '../lib/clubs'
+import { clubLabel, suggestClub } from '../lib/clubs'
 import { loadWind, playsLike, saveWind, type Wind } from '../lib/wind'
 import { ROUGH, WEAK, exact, useGeolocation } from '../hooks/useGeolocation'
 import AddHoles from '../components/AddHoles'
 import CaddieMap, { type PlaceMode } from '../components/CaddieMap'
 import CoursePicker from '../components/CoursePicker'
+import ShotLog, { MARK } from '../components/ShotLog'
+import { ClubRow, LiePicker, PuttChips, likelyClubs } from '../components/ShotFields'
 import WindSheet from '../components/WindSheet'
 import HoleScoring from '../components/HoleScore'
 import Sheet from '../components/Sheet'
@@ -29,9 +34,10 @@ const LAST = 'miy.gpsCourse'
 const ON_HOLE = 350
 /** How long the last position is still shown (marked as old) when the GPS signal is lost, in seconds. */
 const KEEP = 300
-/** A shot mark worse than this (metres) would give a wrong distance. */
-const MARK = 50
 const MAP_PAD = { top: 44, right: 66, bottom: 104, left: 96 }
+const PLACE_PAD = { top: 44, right: 66, bottom: 84, left: 30 }
+/** Placing shots: the panel keeps its height, so the map does not move between two taps. */
+const PANEL = 'min-h-[10.9rem]'
 
 export default function Gps() {
   const [params, setParams] = useSearchParams()
@@ -44,7 +50,8 @@ export default function Gps() {
   const course = useLiveQuery(async () => (courseId ? (await db.courses.get(courseId)) ?? null : null), [courseId])
   const [placeMode, setPlaceMode] = useState<PlaceMode>(null)
   const [msg, setMsg] = useState<string | null>(null)
-  const [pickFor, setPickFor] = useState<string | null>(null)
+  /** The shot that was just added, waiting for its club. */
+  const [pickFor, setPickFor] = useState<number | null>(null)
   const [target, setTarget] = useState<LatLng | null>(null)
   const [full, setFull] = useState(false)
   const [wind, setWindState] = useState<Wind | null>(loadWind)
@@ -52,6 +59,7 @@ export default function Gps() {
   const [keepOn, setKeepOn] = useWakeLock()
   const [refresh, setRefresh] = useState<{ busy?: boolean; error?: string }>({})
   const [scoring, setScoring] = useState(false)
+  const [offGreen, setOffGreen] = useState(false)
   const [skipHole, setSkipHole] = useState<number | null>(null)
   const bag = useBag()
   const clubData = useClubData()
@@ -106,7 +114,7 @@ export default function Gps() {
 
   const ch: CourseHole | undefined = sel ? findCourseHole(course ?? undefined, sel.loop, sel.ref) : undefined
   const roundHole = round && sel ? round.holes[sel.idx] : undefined
-  const shots = roundHole?.shots ?? []
+  const shots = roundHole ? shotsOf(roundHole, ch) : []
 
   /** Fresh and good enough to measure from. */
   const live = exact(gps)
@@ -129,8 +137,26 @@ export default function Gps() {
       ),
     }))
   }
+  /** The flag of the day. A slip of the finger beside the green would spoil every distance, so it stays on it. */
+  const setPin = (p: LatLng) => {
+    const c = greenCenter(ch?.green)
+    const off = !!c && distance(c, p) > 40
+    setOffGreen(off)
+    if (off) return
+    void patchHole(h => movePin(h, p, ch))
+    setPlaceMode('shot')
+  }
   const place = async (p: LatLng) => {
     if (!placeMode) return
+    if (placeMode === 'shot') {
+      setOffGreen(false)
+      // The ball is in the hole: a stray tap must not change the score.
+      if (roundHole?.strokes != null && roundHole.strokes === trackStrokes(shots) && firstGap(shots) < 0) return setPickFor(null)
+      await changeShots((t, h) => [...t, shotAt({ ...p, acc: TAP_ACC, by: 'map' }, t.length, h, ch)])
+      setPickFor(shots.length)
+      return
+    }
+    if (placeMode === 'pin') return setPin(p)
     await saveGreen({ [placeMode]: p })
     setMsg(`Green ${placeMode} saved.`)
     setPlaceMode(null)
@@ -142,25 +168,23 @@ export default function Gps() {
     await saveGreen({ middle: { lat: gps.fix.lat, lng: gps.fix.lng } })
     setMsg('Green middle saved from your position.')
   }
+  const patchHole = (fn: (h: HoleScore) => Partial<HoleScore>) => {
+    if (!round || !sel) return
+    const i = sel.idx
+    return mutateRound(round.id, r => ({ ...r, holes: r.holes.map((h, j) => (j === i ? { ...h, ...fn(h) } : h)) }))
+  }
+  const changeShots = (fn: (t: TrackedShot[], h: HoleScore) => TrackedShot[]) => patchHole(h => withShots(h, fn(shotsOf(h, ch), h), ch))
   const markShot = async () => {
-    if (!round || !roundHole || !live || live.accuracy > MARK) return
-    const shot = { id: uid(), lat: live.lat, lng: live.lng, accuracy: Math.round(live.accuracy), at: new Date().toISOString(), club: null }
-    const i = sel!.idx
-    await mutateRound(round.id, r => ({ ...r, holes: r.holes.map((h, j) => (j === i ? { ...h, shots: [...(h.shots ?? []), shot] } : h)) }))
+    if (!live || live.accuracy > MARK) return
+    const pos = { lat: live.lat, lng: live.lng, acc: Math.round(live.accuracy), by: 'gps' as const }
+    await changeShots((t, h) => [...t, shotAt(pos, t.length, h, ch)])
     navigator.vibrate?.(30)
-    setPickFor(shot.id)
+    setPickFor(shots.length)
     setTarget(null)
   }
-  const setClub = async (shotId: string, club: string) => {
-    if (!round) return
-    await mutateRound(round.id, r => ({ ...r, holes: r.holes.map(h => ({ ...h, shots: h.shots?.map(x => (x.id === shotId ? { ...x, club } : x)) })) }))
-    setPickFor(null)
-  }
-  const undoShot = async () => {
-    if (!round || !roundHole?.shots?.length) return
-    const i = sel!.idx
-    setPickFor(null)
-    await mutateRound(round.id, r => ({ ...r, holes: r.holes.map((h, j) => (j === i ? { ...h, shots: (h.shots ?? []).slice(0, -1) } : h)) }))
+  const setShot = (i: number, patch: Partial<TrackedShot>, done = false) => {
+    void changeShots(t => t.map((s, k) => (k === i ? { ...s, ...patch } : s)))
+    if (done) setPickFor(null)
   }
   const getDetail = async () => {
     if (!course) return
@@ -173,6 +197,15 @@ export default function Gps() {
       setRefresh({ error: e instanceof Error ? e.message : 'Could not update the course map. Please try again.' })
     }
   }
+
+  // "Place on the map" on the scorecard opens straight into placing.
+  const wantPlace = params.get('place') === '1' && !!roundReady
+  useEffect(() => {
+    if (!wantPlace) return
+    setPlaceMode('shot')
+    setFull(true)
+    setParams(p => (p.delete('place'), p), { replace: true })
+  }, [wantPlace, setParams])
 
   // Full-screen map: the page behind must not scroll, and Esc closes it.
   useEffect(() => {
@@ -233,19 +266,20 @@ export default function Gps() {
   }
 
   // The shot being looked at: to the tapped target, else to the middle of the green.
-  const aim = target ?? mid
+  const flag = roundHole?.pin ?? null
+  const goal = flag ?? mid
+  const aim = target ?? goal
   const shotLen = from && aim ? distance(from, aim) : null
   const plays = shotLen != null && from && aim ? playsLike(shotLen, wind, bearing(from, aim)) : null
   const windy = plays != null && shotLen != null && Math.abs(fromMetres(plays - shotLen, units)) >= 1
   const suggestion = plays != null && plays > 5 && clubData ? suggestClub(bag, clubData.stats, plays, tee ? distance(from!, tee) < 40 : !shots.length) : null
-  const leave = target && mid ? distance(target, mid) : null
+  const leave = target && goal ? distance(target, goal) : null
   const hazards = from ? hazardsAhead(from, mid, ch?.features, ch?.line) : []
   // Walked to another hole? Offer to switch, never switch by itself.
   const nearest = live ? nearestHole(live, order.map(h => ({ line: h?.line }))) : null
   const switchTo = live && nearest != null && nearest !== sel.idx && nearest !== skipHole && (!ch?.line || distanceToLine(live, ch.line) > 60) ? nearest : null
 
-  const clubName = (id: string | null) => (id ? bag.find(c => c.id === id)?.name ?? id : null)
-  const lastShot = shots[shots.length - 1]
+  const lastShot = shots[shots.length - 1]?.pos
   const sinceLast = lastShot && live ? distance(lastShot, live) : null
   const far = pos && !onHole
   const canMark = !!live && live.accuracy <= MARK
@@ -280,17 +314,63 @@ export default function Gps() {
     </div>
   )
 
-  const clubPick = pickFor && (
-    <div className="rounded-xl border border-white/10 bg-ink-850 p-3">
-      <div className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-silver-400">Club for shot {shots.findIndex(x => x.id === pickFor) + 1}</div>
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Club">
-        {bag.filter(c => c.inBag).map(c => (
-          <button key={c.id} type="button" role="radio" aria-checked={shots.find(x => x.id === pickFor)?.club === c.id} aria-label={c.name} onClick={() => void setClub(pickFor, c.id)} className={cx('h-10 min-w-12 rounded-lg border px-2.5 text-sm font-semibold', shots.find(x => x.id === pickFor)?.club === c.id ? 'border-white bg-white text-ink-950' : 'border-white/10 bg-ink-800 text-silver-100')}>
-            {clubShort(c)}
-          </button>
-        ))}
+  const placing = placeMode === 'shot' || placeMode === 'pin'
+  const strokes = trackStrokes(shots)
+  const holeDoneByShots = !!roundHole && roundHole.strokes != null && roundHole.strokes === strokes && firstGap(shots) < 0
+  const last = shots[shots.length - 1]
+  const nearHole = !!last && (last.lie === 'G' || (last.dist != null && last.dist < 40))
+  // Once a ball is near the green the map closes in, so chips and putts can be told apart.
+  const firstNear = placing && goal ? shots.find(x => x.pos && (x.lie === 'G' || distance(x.pos, goal) < 45))?.pos : undefined
+  const closeUp = goal && placeMode === 'pin' ? [goal, ...(ch?.green?.polygon ?? [])] : firstNear && goal ? [firstNear, goal, ...(ch?.green?.polygon ?? [])] : null
+  const stopPlacing = () => {
+    setPlaceMode(null)
+    setPickFor(null)
+  }
+  const picked = pickFor != null ? shots[pickFor] : undefined
+  const setLie = (lie: Lie) => {
+    if (pickFor == null || !picked) return
+    const green = lie === 'G'
+    // Length to the middle of the green is no putt length: ask for it.
+    const redo = green !== (picked.lie === 'G') && !(flag && picked.pos?.by === 'map')
+    setShot(pickFor, { lie, guess: undefined, ...(green ? { club: 'PT' } : picked.club === 'PT' ? { club: undefined } : {}), ...(redo ? { dist: green || !picked.pos || !goal ? null : Math.round(distance(picked.pos, goal) * 10) / 10, auto: !green && !!goal } : {}) })
+  }
+  /** What is still to be said about the shot just added. */
+  const askShot = picked && pickFor != null && (
+    <div className={cx('space-y-2 rounded-2xl border border-white/10 bg-ink-850 p-3', placing && PANEL)} role="group" aria-label={`Shot ${pickFor + 1}`}>
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white">
+          Shot {pickFor + 1} · {lieName(picked.lie)}{picked.dist != null ? ` · ${showDist(picked, units)}` : ''}
+          {picked.lie === 'G' && picked.dist == null && <span className="font-medium text-warn"> · how many {units === 'yards' ? 'feet' : 'metres'}?</span>}
+          {picked.guess && <span className="font-medium text-warn"> · right lie?</span>}
+        </span>
+        <button type="button" onClick={() => (setPickFor(null), void changeShots(t => t.filter((_, i) => i !== pickFor)))} className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-silver-300 active:bg-white/5"><Undo2 className="size-3.5" aria-hidden /> Undo</button>
+        {!placing && <button type="button" onClick={() => setPickFor(null)} className="h-9 rounded-lg bg-ink-700 px-3 text-xs font-semibold text-white">Done</button>}
       </div>
-      <button type="button" className="mt-2 h-8 text-xs text-silver-400 underline underline-offset-2" onClick={() => setPickFor(null)}>Skip — no club</button>
+      {pickFor > 0 && <LiePicker tee={false} value={picked.guess ? null : picked.lie} onChange={setLie} label={`Shot ${pickFor + 1} lie`} />}
+      {picked.lie === 'G' ? (
+        picked.dist == null && <PuttChips row units={units} onPick={n => setShot(pickFor, { dist: Math.round(fromGreenUnit(n, units) * 10) / 10, guess: undefined }, !placing)} />
+      ) : (
+        <div className="overflow-hidden"><ClubRow clubs={likelyClubs(bag, clubData?.stats, picked.dist, pickFor === 0)} value={picked.club} label="Club" onPick={id => setShot(pickFor, { club: id }, !placing && !picked.guess)} /></div>
+      )}
+    </div>
+  )
+  /** Placing the shots of a hole by hand: on the course without GPS, or at home afterwards. */
+  const placePanel = placing && round && (
+    <div className="space-y-2">
+      {askShot || (
+        <div className={cx(PANEL, 'grid place-content-center rounded-2xl border border-white/10 bg-ink-850 p-3 text-center text-sm text-silver-300')}>
+          {placeMode === 'pin' ? 'Tap where the flag was, or drag it. Distances follow it.' : shots.length ? 'Drag a ball to move it. Tap a ball to change it.' : 'Tap where you hit your tee shot from. Then tap each spot you played from, putts too.'}
+        </div>
+      )}
+      <div className="grid grid-cols-[auto_1fr_auto] gap-2">
+        <Button className={cx('!h-11 !px-3 text-sm', placeMode === 'pin' && 'border-warn text-warn')} aria-pressed={placeMode === 'pin'} onClick={() => (setOffGreen(false), setPickFor(null), setPlaceMode(placeMode === 'pin' ? 'shot' : 'pin'))}><Flag className="size-4" aria-hidden /> Flag</Button>
+        {shots.length > 0 && !holeDoneByShots && nearHole ? (
+          <Button className="!h-11 !px-2 text-sm" onClick={() => (setPickFor(null), void patchHole(h => holeOut(h, ch)))}><Check className="size-4" aria-hidden /> It went in: score {strokes}</Button>
+        ) : sel.idx < sel.count - 1 ? (
+          <Button className="!h-11 !px-2 text-sm" onClick={() => (goHole(sel.idx + 1), setPlaceMode('shot'))}>Hole {sel.idx + 2} <ChevronRight className="size-4" aria-hidden /></Button>
+        ) : <span />}
+        <Button variant="primary" className="!h-11 !px-4 text-sm" onClick={() => (stopPlacing(), setFull(false))}>Done</Button>
+      </div>
     </div>
   )
 
@@ -324,15 +404,22 @@ export default function Gps() {
       from={from}
       target={target}
       onTarget={setTarget}
-      shots={shots}
+      shots={shots.flatMap((x, i) => (x.pos ? [{ i, lat: x.pos.lat, lng: x.pos.lng, putt: x.lie === 'G', label: x.lie === 'G' ? (x.dist == null ? 'Putt' : showDist(x, units)) : x.club ? clubLabel(bag, x.club) : undefined }] : []))}
+      holedAt={holeDoneByShots && goal ? goal : null}
+      pin={flag}
+      picked={placing ? pickFor : null}
+      onShotMove={placing ? (i, p) => (setPickFor(i), void changeShots((t, h) => moveShot(t, i, { ...p, acc: TAP_ACC, by: 'map' }, h, ch))) : undefined}
+      onShotTap={round ? i => setPickFor(i) : undefined}
+      onPinMove={placing && goal ? setPin : undefined}
+      focus={closeUp}
       placeMode={placeMode}
       onPlace={place}
       center={course.center}
-      pad={MAP_PAD}
+      pad={placing ? PLACE_PAD : MAP_PAD}
       className={full ? 'min-h-0 flex-1' : 'h-[56dvh] min-h-[340px] rounded-2xl'}
     >
       {/* Green distances */}
-      <div className="pointer-events-none absolute left-2 top-2 flex w-[82px] flex-col gap-1.5">
+      {!placing && <div className="pointer-events-none absolute left-2 top-2 flex w-[82px] flex-col gap-1.5">
       <div data-panel className="rounded-2xl bg-ink-950/80 py-2 text-center text-white backdrop-blur" aria-live="polite" aria-label="Green distances">
         <div className="text-[9px] font-semibold uppercase tracking-[0.12em] text-silver-400">Back</div>
         <div className="tabular text-xl font-bold leading-tight">{n(greenD.back)}</div>
@@ -357,12 +444,12 @@ export default function Gps() {
           </>
         )}
       </button>}
-      </div>
+      </div>}
 
       {/* What the shot is */}
       <div data-panel className="absolute inset-x-2 bottom-5 rounded-2xl bg-ink-950/85 px-3.5 py-2.5 text-white backdrop-blur">
         {placeMode ? (
-          <p className="text-center text-sm font-semibold text-warn">Tap the map to place the {placeMode} of the green</p>
+          <p className="text-center text-sm font-semibold text-warn">{placeMode === 'shot' && holeDoneByShots ? `Hole done: ${strokes}. Drag a ball or the flag to change it.` : placeMode === 'shot' && !offGreen ? `Tap where you played shot ${shots.length + 1} from` : placeMode === 'pin' || offGreen ? (offGreen ? 'The flag has to be on the green' : 'Tap where the flag was') : `Tap the map to place the ${placeMode} of the green`}</p>
         ) : (
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
@@ -371,7 +458,7 @@ export default function Gps() {
               ) : (
                 <>
                   <div className="tabular text-[15px] font-bold leading-tight">
-                    {n(shotLen)} {unitShort(units)} {target ? 'to target' : 'to middle'}
+                    {n(shotLen)} {unitShort(units)} {target ? 'to target' : flag ? 'to the flag' : 'to middle'}
                     {leave != null && <span className="font-medium text-silver-300"> · leaves {n(leave)}</span>}
                   </div>
                   <div className="truncate text-xs text-silver-300">
@@ -436,7 +523,7 @@ export default function Gps() {
           {map}
           {round && (
             <div className="space-y-2 px-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] pt-3">
-              {clubPick || actions}
+              {placePanel || askShot || actions}
             </div>
           )}
         </div>
@@ -445,7 +532,7 @@ export default function Gps() {
       )}
 
       <div className="mt-3 space-y-2">
-        {!full && (clubPick || actions)}
+        {!full && (placePanel || askShot || actions)}
         <GpsStatus status={gps.status} stale={gps.stale} fix={gps.fix} onStart={gps.start} />
         {far && tee && <p className="text-xs text-warn">You are {(distance(pos, mid ?? tee) / 1000).toFixed(1)} km from this hole, so distances are measured from the tee.</p>}
         {ch && !hasGreen(ch.green) && (
@@ -503,48 +590,20 @@ export default function Gps() {
 
       {/* Shots */}
       <SectionTitle>Shots on this hole</SectionTitle>
-      {round ? (
-        <Card className="space-y-3">
-          {!canMark ? (
-            <p className="text-xs text-silver-400">{gps.fix && !gps.stale ? `Marking needs GPS better than ±${MARK} m. Now: ±${Math.round(gps.fix.accuracy)} m.` : 'Turn on GPS to mark where you hit from.'}</p>
-          ) : (
-            !shots.length && <p className="text-xs text-silver-400">Tap “Mark shot” under the map where you hit from, then again at your next ball.</p>
-          )}
-          {sinceLast != null && sinceLast < 1000 && (
-            <div className="flex items-baseline justify-between rounded-xl bg-ink-850 px-3.5 py-2.5">
+      {round && roundHole ? (
+        <Card className="space-y-3 !p-3">
+          {sinceLast != null && sinceLast < 1000 && !holeDoneByShots && (
+            <div className="flex items-baseline justify-between rounded-xl bg-ink-800 px-3.5 py-2.5">
               <span className="text-sm text-silver-400">From shot {shots.length} to you</span>
               <span className="tabular text-xl font-bold text-white">{formatDistance(sinceLast, units)}</span>
             </div>
           )}
-          {shots.length > 0 && (
-            <ol className="space-y-1.5 text-sm">
-              {shots.map((s, i) => {
-                const next = shots[i + 1]
-                return (
-                  <li key={s.id} className="flex items-center justify-between gap-2 text-silver-300">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="inline-grid size-5 shrink-0 place-items-center rounded-full bg-warn text-[11px] font-bold text-ink-950">{i + 1}</span>
-                      <button type="button" onClick={() => setPickFor(s.id)} className={cx('min-h-9 truncate rounded-md px-2 font-medium', s.club ? 'bg-white/[0.08] text-white' : 'border border-dashed border-white/20 text-silver-400')} aria-label={`Shot ${i + 1} club: ${clubName(s.club) ?? 'none'}. Change`}>
-                        {clubName(s.club) ?? 'Add club'}
-                      </button>
-                      <span className="shrink-0 text-xs text-silver-500">±{s.accuracy} m</span>
-                    </span>
-                    <span className="tabular shrink-0 font-semibold text-white">{next ? formatDistance(distance(s, next), units) : ''}</span>
-                  </li>
-                )
-              })}
-            </ol>
-          )}
-          {shots.length > 1 && <p className="text-xs text-silver-500">Each distance is from that mark to the next one.</p>}
-          {shots.length > 0 && (
-            <Button variant="ghost" className="h-10 w-full" onClick={undoShot}>
-              <Undo2 className="size-4" aria-hidden /> Remove last shot
-            </Button>
-          )}
+          {!canMark && !shots.length && <p className="text-xs text-silver-400">{gps.fix && !gps.stale ? `Marking needs GPS better than ±${MARK} m. Now: ±${Math.round(gps.fix.accuracy)} m.` : 'Turn on GPS to mark where you hit from, or place the shots on the map.'}</p>}
+          <ShotLog key={sel.idx} bare hole={roundHole} units={units} bag={bag} stats={clubData?.stats} course={ch} live={live} onChange={fn => void patchHole(fn)} replay={`/rounds/${round.id}/shots?hole=${sel.idx + 1}`} mapLink={`/gps?round=${round.id}&hole=${sel.idx + 1}&place=1`} />
         </Card>
       ) : (
         <Card className="flex items-center justify-between gap-3">
-          <p className="text-sm text-silver-400">Start a round on this course to mark your shots.</p>
+          <p className="text-sm text-silver-400">Start a round on this course to log your shots.</p>
           <ButtonLink to={`/round/new?course=${course.id}`} variant="primary" className="h-10 shrink-0 px-3.5">Start</ButtonLink>
         </Card>
       )}

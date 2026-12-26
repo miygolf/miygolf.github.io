@@ -1,9 +1,14 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardList, Copy, Dumbbell, FileText, GraduationCap, KeyRound, MessageSquare, Pause, Pencil, Play, Plus, RefreshCw, Share2, Trash2, TrendingUp, UserMinus, Users, X } from 'lucide-react'
 import { setSample, useCoachApi, useRemote } from '../hooks/useCoach'
 import { markSeen, notesSeenAt, useNotices } from '../lib/notices'
-import { useProfile, useRounds } from '../hooks/useData'
+import { useCourses, useProfile, useRounds } from '../hooks/useData'
+import { defaultBag } from '../lib/clubs'
+import { loggedHole, shotsOf } from '../lib/shots'
+import { collect, focusList } from '../lib/shotlab'
+import RoundReplay from '../components/RoundReplay'
+import FocusCard from '../components/FocusCard'
 import { listBookings } from '../lib/bookings'
 import { useOnline } from '../hooks/useOnline'
 import { analyse, improvement, type RangeKey } from '../lib/analytics'
@@ -1130,6 +1135,7 @@ export function CoachStudent() {
               <SgScale />
             </Card>
           )}
+          <StudentFocus rounds={student.rounds} bench={bench} />
           <SectionTitle>Student</SectionTitle>
           {!api.sample && (
             <Button variant="secondary" className="mb-2 w-full" onClick={pause} disabled={!canWrite}>
@@ -1337,6 +1343,9 @@ export function CoachStudent() {
                           </div>
                         )}
                         {p.sgHoles > 0 && <RoundSgLine round={r} bench={bench} />}
+                        {r.holes.some(h => shotsOf(h).length) && (
+                          <ButtonLink to={`/coaching/students/${student.id}/rounds/${r.id}/shots`} className="mt-3 w-full"><Play className="size-4" aria-hidden /> Replay shot by shot</ButtonLink>
+                        )}
                         {rc.length > 0 && (
                           <div className="mt-3">
                             <NoteList notes={rc} onDelete={delNote} />
@@ -1445,6 +1454,63 @@ export function CoachReport() {
   )
 }
 
+
+/** What to work on with this student, from the shots in their last ten rounds with any. */
+function StudentFocus({ rounds, bench }: { rounds: Student['rounds']; bench: Bench }) {
+  const { units } = useProfile()
+  const list = useMemo(() => {
+    const used = rounds.filter(r => r.holes.some(h => shotsOf(h).length)).sort((x, y) => y.playedAt.localeCompare(x.playedAt)).slice(0, 10)
+    return focusList(collect(used, bench), units).filter(x => x.per18 <= -0.1).slice(0, 3)
+  }, [rounds, bench, units])
+  if (!list.length) return null
+  return (
+    <>
+      <SectionTitle>Where the strokes go</SectionTitle>
+      <ol className="space-y-2">
+        {list.map((f, i) => <FocusCard key={f.id} f={f} place={i + 1} />)}
+      </ol>
+    </>
+  )
+}
+
+/** Coach: a student's round, shot by shot, with a comment on the hole being looked at. */
+export function CoachRoundShots() {
+  const { id = '', rid = '' } = useParams()
+  const [params, setParams] = useSearchParams()
+  const { api, reason } = useCoachApi()
+  const { students, file, student } = useStudent(api, id)
+  const { units } = useProfile()
+  const [bench] = useSgBench()
+  const courses = useCourses()
+  const canWrite = useOnline() || !!api?.sample
+  const [form, setForm] = useState<NoteDraft | null>(null)
+  if (!api) return <NeedsApi reason={reason}>{null}</NeedsApi>
+  if (students.data === undefined || !courses) return <Spinner />
+  const round = student?.rounds.find(r => r.id === rid)
+  const up = back(`/coaching/students/${id}?tab=rounds`, student?.name ?? 'Student')
+  if (!student || !round) return <>{up}<EmptyState icon={<FileText className="size-5" />} title="Round not found" body="It may have been deleted, or the student stopped sharing with you." /></>
+  const hole = loggedHole(round.holes, (Number(params.get('hole')) || 1) - 1)
+  // The coach may have the same course saved: then its greens and bunkers are drawn too.
+  const course = courses.find(c => c.id === round.courseId) ?? courses.find(c => c.name === round.courseName && c.loops.length > 0)
+  const mine = (file.data ?? EMPTY).notes.filter(n => n.kind === 'comment' && n.roundId === round.id)
+  return (
+    <>
+      {api.sample && <SampleBanner />}
+      <PageHeader title="Shot by shot" subtitle={`${student.name} · ${round.courseName} · ${shortDate(round.playedAt)}`} back={up} />
+      <RoundReplay round={round} course={course} bag={STUDENT_BAG} units={units} bench={bench} hole={hole} onHole={i => (setForm(null), setParams({ hole: String(i + 1) }, { replace: true }))} />
+      <div className="mt-3">
+        {form ? (
+          <Card><NoteForm draft={form} onSave={async d => (await api.saveNote(d), setForm(null), file.reload())} onCancel={() => setForm(null)} disabled={!canWrite} /></Card>
+        ) : (
+          <Button className="w-full" onClick={() => setForm({ ...blankNote(student.id, 'comment', round.id), body: `Hole ${round.holes[hole].number}: ` })}><MessageSquare className="size-4" aria-hidden /> Comment on this hole</Button>
+        )}
+      </div>
+      {mine.length > 0 && <><SectionTitle>Your comments on this round</SectionTitle><NoteList notes={mine} onDelete={n => void (confirm('Delete this comment? The student will no longer see it.') && api.deleteNote(n.id).then(() => file.reload()))} /></>}
+      <SgBenchSwitch className="mt-6" />
+    </>
+  )
+}
+const STUDENT_BAG = defaultBag()
 
 function RoundSgLine({ round, bench }: { round: Student['rounds'][number]; bench: Bench }) {
   const sg = roundSg(round, bench)

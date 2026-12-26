@@ -1,4 +1,5 @@
 import { distance } from './geo'
+import { shotsOf } from './shots'
 import type { Club, ClubType, Round } from './types'
 
 /** Every common club. The ones marked `true` start in a new player's bag (14 clubs). */
@@ -50,6 +51,15 @@ export const sortClubs = (cs: Club[]) => {
 /** Short label for chips, e.g. "7i", "PW", "52°". */
 export const clubShort = (c: Club) => (c.id.startsWith('c-') ? c.name.slice(0, 6) : c.id === 'PT' ? 'Putt' : c.id)
 
+/** The same, from a club's id. Clubs no longer in the bag keep their id. */
+export const clubLabel = (bag: Club[], id: string) => {
+  const c = bag.find(x => x.id === id)
+  return c ? clubShort(c) : id.startsWith('c-') ? '' : id
+}
+
+/** Full name for a club id; null when the shot has no club. */
+export const clubName = (bag: Club[], id: string | null | undefined) => (id ? bag.find(c => c.id === id)?.name ?? (id.startsWith('c-') ? 'Club' : (CATALOG.find(c => c[0] === id)?.[1] ?? id)) : null)
+
 /** A GPS mark worse than this is left out of club averages. */
 export const MAX_ACCURACY = 20
 
@@ -67,23 +77,24 @@ export interface MeasuredShot {
 }
 
 /**
- * A shot's distance is from where it was hit (its mark) to the next mark on
- * the same hole — both real GPS positions. The last shot on a hole has no
- * next mark, so it has no distance.
+ * A shot's distance is from where it was hit to where the next one was played: both real places, by GPS or
+ * tapped on the map. The last shot on a hole has no next place, a shot into a penalty was dropped somewhere
+ * else, and putts say nothing about a club, so those have no distance.
  */
 export function measuredShots(rounds: Round[]): MeasuredShot[] {
   const out: MeasuredShot[] = []
   for (const r of rounds) {
     if (r.deleted) continue
     for (const h of r.holes) {
-      const shots = h.shots ?? []
-      for (let i = 0; i < shots.length - 1; i++) {
-        const a = shots[i]
-        const b = shots[i + 1]
-        if (!a.club) continue
-        const m = distance(a, b)
+      if (!h.shots?.length && !h.track?.some(s => s.pos)) continue
+      const track = shotsOf(h)
+      for (let i = 0; i < track.length - 1; i++) {
+        const s = track[i]
+        const next = track[i + 1]
+        if (!s.club || !s.pos || !next.pos || s.pen || s.lie === 'G') continue
+        const m = distance(s.pos, next.pos)
         if (m < 1) continue
-        out.push({ club: a.club, metres: m, roundId: r.id, playedAt: r.playedAt, hole: h.number, par: h.par, shot: i + 1, reliable: a.accuracy <= MAX_ACCURACY && b.accuracy <= MAX_ACCURACY })
+        out.push({ club: s.club, metres: m, roundId: r.id, playedAt: r.playedAt, hole: h.number, par: h.par, shot: i + 1, reliable: s.pos.acc <= MAX_ACCURACY && next.pos.acc <= MAX_ACCURACY })
       }
     }
   }

@@ -1,12 +1,13 @@
 import { NineTable } from '../components/ScoreTable'
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, Pencil, Settings2, Share2, Trash2 } from 'lucide-react'
+import { ChevronLeft, Pencil, Play, Settings2, Share2, Trash2 } from 'lucide-react'
 import { db, deleteRound } from '../lib/db'
-import { distance } from '../lib/geo'
-import { formatDistance } from '../lib/units'
-import { useProfile, useRounds } from '../hooks/useData'
+import { useCourses, useProfile, useRounds } from '../hooks/useData'
+import { shotsOf } from '../lib/shots'
+import { collect, extremes } from '../lib/shotlab'
+import ShotList from '../components/ShotList'
 import { roundInsights } from '../lib/insights'
 import { gameName, lines, system36 } from '../lib/games'
 import InsightList from '../components/Insights'
@@ -21,7 +22,7 @@ import { useSgBench } from '../hooks/useSgBench'
 import SgBars, { SgBenchSwitch, SgScale } from '../components/SgBars'
 import { withStrokeIndex } from '../lib/rounds'
 import { shortDate } from '../components/RoundList'
-import type { Round } from '../lib/types'
+import type { Round, Units } from '../lib/types'
 import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, SectionTitle, Spinner, StatTile } from '../components/ui'
 
 const back = (
@@ -41,12 +42,6 @@ export default function RoundDetail() {
   const rounds = useRounds()
   const insights = useMemo(() => (round && rounds ? roundInsights(round, rounds) : []), [round, rounds])
   const [sheet, setSheet] = useState<'share' | 'edit' | null>(null)
-  const bag = useBag()
-  const { hash } = useLocation()
-  const loaded = !!round
-  useEffect(() => {
-    if (loaded && hash === '#shots') document.getElementById('shots')?.scrollIntoView({ block: 'start' })
-  }, [loaded, hash])
 
   if (round === undefined) return <Spinner />
   if (round === null || round.deleted)
@@ -133,34 +128,12 @@ export default function RoundDetail() {
           {extras.length % 2 === 1 && <div className="bg-ink-900" aria-hidden />}
         </dl>
       )}
+      <RoundShotsCard round={round} units={units} />
+      {round.holes.some(h => h.track?.length) && <RoundSgCard round={round} />}
       {!round.sample && (
         <>
           <SectionTitle>Notes</SectionTitle>
           <RoundNotes key={round.id} round={round} />
-        </>
-      )}
-      {round.holes.some(h => h.track?.length) && <RoundSgCard round={round} />}
-      {round.holes.some(h => h.shots?.length) && (
-        <>
-          <SectionTitle><span id="shots">Marked shots</span></SectionTitle>
-          <Card className="space-y-3">
-            {round.holes.filter(h => h.shots?.length).map(h => (
-              <div key={h.number}>
-                <div className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-silver-400">Hole {h.number} · par {h.par}</div>
-                <ol className="space-y-1 text-sm">
-                  {h.shots!.map((s, i) => {
-                    const next = h.shots![i + 1]
-                    return (
-                      <li key={s.id} className="flex justify-between text-silver-300">
-                        <span>{i + 1}. {s.club ? bag.find(c => c.id === s.club)?.name ?? s.club : 'No club'}</span>
-                        <span className="tabular font-semibold text-white">{next ? formatDistance(distance(s, next), units) : '—'}</span>
-                      </li>
-                    )
-                  })}
-                </ol>
-              </div>
-            ))}
-          </Card>
         </>
       )}
       <div className="mt-6 flex flex-wrap gap-3">
@@ -175,6 +148,37 @@ export default function RoundDetail() {
       </div>
       {sheet === 'share' && <ShareSheet round={round} player={fullName} onClose={() => setSheet(null)} />}
       {sheet === 'edit' && <RoundEdit round={round} onClose={() => setSheet(null)} />}
+    </>
+  )
+}
+
+/** The way into the replay, with the shots that decided the round. Without shots: how to add them now. */
+function RoundShotsCard({ round, units }: { round: Round; units: Units }) {
+  const [bench] = useSgBench()
+  const bag = useBag()
+  const courses = useCourses()
+  const holes = round.holes.filter(h => shotsOf(h).length)
+  const { worst, best } = useMemo(() => extremes(collect([round], bench, courses ?? []).shots, 3), [round, bench, courses])
+  if (!holes.length && (round.sample || round.status !== 'complete')) return null
+  const n = holes.reduce((s, h) => s + shotsOf(h).length, 0)
+  return (
+    <>
+      <SectionTitle>Shot by shot</SectionTitle>
+      {holes.length ? (
+        <>
+          <Card>
+            <p className="text-sm text-silver-300">{n} shot{n === 1 ? '' : 's'} on {holes.length === round.holesCount ? 'every hole' : `${holes.length} of ${round.holesCount} holes`}. See each one again and what it was worth.</p>
+            <ButtonLink to={`/rounds/${round.id}/shots`} variant="primary" className="mt-3 w-full"><Play className="size-4" aria-hidden /> Replay the round</ButtonLink>
+          </Card>
+          {worst.length > 0 && <><h3 className="mb-2 mt-4 text-sm font-semibold text-silver-300">Cost you most</h3><ShotList shots={worst} bag={bag} units={units} course={false} /></>}
+          {best.length > 0 && <><h3 className="mb-2 mt-4 text-sm font-semibold text-silver-300">Best shots</h3><ShotList shots={best} bag={bag} units={units} course={false} /></>}
+        </>
+      ) : (
+        <Card>
+          <p className="text-sm text-silver-300">Still remember the round? Lay the shots out from your score, add the distances, and see where the strokes went.</p>
+          <ButtonLink to={`/rounds/${round.id}/play?hole=1&shots=1`} className="mt-3 w-full">Add my shots</ButtonLink>
+        </Card>
+      )}
     </>
   )
 }
@@ -197,9 +201,9 @@ function RoundSgCard({ round }: { round: Round }) {
             <SgScale />
             <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Strokes gained by hole">
               {counted.map(h => (
-                <span key={h.number} className="tabular rounded-lg bg-ink-850 px-2 py-1 text-xs text-silver-300">
+                <Link key={h.number} to={`/rounds/${round.id}/shots?hole=${h.number}`} className="tabular inline-flex h-9 items-center gap-1 rounded-lg bg-ink-800 px-2.5 text-xs text-silver-300 active:bg-ink-700">
                   Hole {h.number} <b className="text-white">{fmtSg(holeSg(h, bench)!.split.total)}</b>
-                </span>
+                </Link>
               ))}
             </div>
           </>

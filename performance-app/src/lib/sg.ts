@@ -103,7 +103,7 @@ export function expected(lie: Lie, metres: number) {
 export function category(s: TrackedShot, par: number): SgCat {
   if (s.lie === 'G') return 'putt'
   if (s.lie === 'T' && par >= 4) return 'ott'
-  return s.dist / M_PER_YD <= 30 ? 'arg' : 'app'
+  return (s.dist ?? Infinity) / M_PER_YD <= 30 ? 'arg' : 'app'
 }
 
 export const trackStrokes = (track: TrackedShot[]) => track.reduce((n, s) => n + 1 + (s.pen ?? 0), 0)
@@ -121,14 +121,14 @@ export interface HoleSg {
 /** Strokes gained for one hole, or null unless the shots entered add up to the hole's score. */
 export function holeSg(h: HoleScore, bench: Bench = 'hcp'): HoleSg | null {
   const track = h.track
-  if (!track?.length || h.strokes == null || trackStrokes(track) !== h.strokes) return null
+  if (!track?.length || h.strokes == null || trackStrokes(track) !== h.strokes || track.some(s => s.dist == null)) return null
   const split = zero()
   const putts = trackPutts(track)
   const perShot = track.map((s, i) => {
     const next = track[i + 1]
-    const end = next ? expected(next.lie, next.dist) : 0
+    const end = next ? expected(next.lie, next.dist!) : 0
     const cat = category(s, h.par)
-    const tour = expected(s.lie, s.dist) - end - 1 - (s.pen ?? 0)
+    const tour = expected(s.lie, s.dist!) - end - 1 - (s.pen ?? 0)
     const sg = bench === 'tour' ? tour : tour + (cat === 'putt' ? ADJ.puttedHole / putts : cat === 'arg' ? ADJ.short : ADJ.long)
     split[cat] += sg
     split.total += sg
@@ -137,11 +137,32 @@ export function holeSg(h: HoleScore, bench: Bench = 'hcp'): HoleSg | null {
   return { split, perShot }
 }
 
+/** The sum behind one shot's strokes gained, for showing how it works. */
+export interface SgWhy {
+  /** Average strokes a tour player needs from where the ball was, and from where it finished. */
+  before: number
+  after: number
+  pen: number
+  /** What a typical 8–16 handicapper loses to the Tour on this kind of shot. 0 against the Tour itself. */
+  allowance: number
+  sg: number
+}
+export function sgWhy(h: HoleScore, i: number, bench: Bench): SgWhy | null {
+  const sg = holeSg(h, bench)
+  const s = h.track?.[i]
+  if (!sg || !s) return null
+  const next = h.track![i + 1]
+  const before = expected(s.lie, s.dist!)
+  const after = next ? expected(next.lie, next.dist!) : 0
+  const pen = s.pen ?? 0
+  return { before, after, pen, allowance: sg.perShot[i].sg - (before - after - 1 - pen), sg: sg.perShot[i].sg }
+}
+
 export interface RoundSg {
   /** Holes that count (shots match the score). */
   holes: number
   split: SgSplit
-  /** Holes with shots entered that don't add up to the score yet. */
+  /** Holes with shots entered that don't add up to the score yet, or miss a distance. */
   unmatched: number
 }
 

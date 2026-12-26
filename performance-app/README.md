@@ -52,7 +52,7 @@ Other commands:
 | `npm run build` | Production build into `dist/` (for Vercel) |
 | `npm run build:pages` | Build into `../performance/` for the GitHub Pages preview |
 | `npm run typecheck` | Type-check only |
-| `npm run test:player` | Rules behind the player's screens: handicap, games, map, wind, backup |
+| `npm run test:player` | Rules behind the player's screens: handicap, games, map, wind, backup, shot by shot |
 | `npm run test:player:e2e` | The player's screens in a real browser, offline included (needs Playwright) |
 | `npm run icons` | Re-make the PNG icons from `brand/logo.svg` |
 
@@ -83,6 +83,26 @@ No SQL is needed: the new fields are stored inside the round and the course.
 - **Courses with only an outline on the map** (1.1.1) can be played: `fillHoles` adds numbered holes with no par, and the
   scorecard and GPS page fill in the pars and greens.
 - **Sync** never deletes a refused round unless the cloud shows it belongs to someone else.
+
+## What version 1.2 added: shot by shot
+
+No SQL is needed: everything is stored inside the round (`HoleScore.track`, `pin`, `holed`).
+
+- **One list of shots per hole** (`lib/shots.ts`), whatever way they came in: a GPS mark, a tap on the map, or typed.
+  GPS marks from older versions (`HoleScore.shots`) are read in and move to the list on the first change.
+- **Score only / Shot by shot** switch on the scorecard. Shot by shot asks one thing at a time: where the ball is, how
+  far, which club. *It went in* fills in the score, putts, penalties and fairway, and the score then follows the shots.
+  A score typed by hand is never changed by them.
+- **Drop** and **OB or lost** add the penalty stroke; OB also puts the next shot on the same spot. A card that already
+  has a score can be laid out as shots, so only distances are left to fill in.
+- **Place on the map:** tap where each shot was played, drag a ball or the flag. Measured distances follow.
+- **Replay** (`/rounds/:id/shots`): each hole plays shot by shot, with what every shot gained or lost and why.
+- **Shot Tracker** (`/shots`) has five tabs: Focus (what costs most, with a drill), Clubs (distance and spread), Approach,
+  Chipping, Putting.
+- **Share a hole** as a story, post or see-through video layer in earth tones (`lib/holecard.ts`).
+- **Coaches** see where a student's strokes go, replay their rounds and comment on a hole.
+- What the app only assumes is marked: a lie the map cannot tell says *Check the lie*, and a distance nobody measured
+  stays empty and is asked. A putt marked by GPS is always asked, because a phone is metres out.
 
 ## Set up Supabase (accounts + cloud sync)
 
@@ -309,14 +329,14 @@ online (on reconnect, every 5 minutes, and with **Sync now**).
 - **My Bag** starts with a usual 14-club set (driver, 3 and 5 wood, 4 hybrid,
   5–9 iron, PW, GW, SW, LW, putter). Tick clubs in or out, add your own (e.g.
   "52° wedge"), and type your usual carry distance for each.
-- **Shot distances** are measured, never estimated: on the GPS screen tap
-  *Mark shot here* where you hit from and pick the club; the shot's distance is
-  from that mark to your next mark on the same hole. The last mark on a hole
-  has no distance.
+- **Shot distances** are measured, never estimated: from where a shot was hit to where the next one was played, by GPS
+  (*Mark shot* on the GPS screen, *I'm at my ball* on the scorecard) or tapped on the map. The last shot of a hole, a
+  shot before a drop, and putts have no club distance.
 - Marks with GPS weaker than ±20 m are shown but left out of club averages.
-- The Shot Tracker shows each club's typical (median) distance, the middle
-  half of your shots, and shortest–longest. With 3 or more tracked shots you can
-  copy the tracked distance into My Bag.
+- The Clubs tab shows each club's typical (median) distance, the middle half of your shots, and shortest–longest. Tap a
+  club to see where the shots finished left and right of the line. With 3 or more tracked shots you can copy the tracked
+  distance into My Bag.
+- The Focus tab ranks parts of the game by strokes lost per 18 holes. A part needs at least 5 shots to be listed.
 - On the GPS screen the app suggests the club for the middle of the green from
   *your own* distances (typed in, or tracked with 3+ shots).
 
@@ -339,16 +359,10 @@ online (on reconnect, every 5 minutes, and with **Sync now**).
 
 ## Strokes gained
 
-- While scoring a hole, open **Shot by shot** and add each shot: where it was
-  played from (Tee, Fairway, Rough, Sand, Trouble, Green) and its distance to
-  the hole (yards or metres off the green, feet or metres on it), plus any
-  penalty stroke. The last shot entered is the one holed.
-- A hole counts once its shots plus penalties equal the hole's score. If they
-  don't, the hole says so and offers a one-tap fix (use the shots as the score,
-  or fill in putts). Holes without shot-by-shot entry are simply left out.
-- Distances are only ever typed by the player or measured from real data:
-  a GPS mark on the GPS screen to the green middle, or for the tee shot the
-  hole line from OpenStreetMap. Both are filled in for the player to check.
+- A hole counts once it has a score, its shots plus penalties equal that score, and every shot has a distance. If not,
+  the hole says what is missing and offers a one-tap fix. Holes without shots are simply left out.
+- Distances are only ever typed by the player or measured from real data: a position to the flag (or the middle of the
+  green when the flag was not placed), or for the tee shot the hole line from OpenStreetMap.
 - **Compare with:** a switch on every strokes gained screen (round page,
   Performance, report, coach's student page) chooses the benchmark:
   **8–16 handicap** (the default) or **PGA Tour**. The choice is remembered on
