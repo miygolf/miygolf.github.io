@@ -225,8 +225,14 @@ function NextShot({ hole, track, gap, units, bag, stats, course, live, gps, chan
   /** The player has been asked whether a shot that ends further away is meant, or whether a long one went in. */
   const [sure, setSure] = useState(false)
   const [longOne, setLongOne] = useState(false)
-  /** One tap saves one shot, however fast the second one comes. */
-  const sent = useRef(0)
+  /** One tap saves one shot, however fast the second one comes: a sent question is closed until the next one is here. */
+  const [sent, setSent] = useState(false)
+  useEffect(() => {
+    if (!sent) return
+    // Still here after a second: the save did not work, so it can be tried again.
+    const t = setTimeout(() => setSent(false), 1000)
+    return () => clearTimeout(t)
+  }, [sent])
   const [pos, setPos] = useState<ShotPos | null>(null)
   const known = i === 0 ? lineLength(course?.line) : null
   const [text, setText] = useState(now?.dist != null ? asText(now.dist, units) : known ? asText(known, units) : '')
@@ -270,7 +276,7 @@ function NextShot({ hole, track, gap, units, bag, stats, course, live, gps, chan
     setErr(null)
   }
   const commit = (m: number | null, club: string | null) => {
-    if (Date.now() - sent.current < 900) return
+    if (sent) return
     // Where the phone is comes along by itself when it fits: on the tee, or as far from the hole as the player says.
     const onTee = i === 0 && live && tee && live.accuracy <= MARK && distance(live, tee) <= ON_TEE
     const place = pos ?? now?.pos ?? (filling ? null : onTee ? ({ lat: live.lat, lng: live.lng, acc: Math.round(live.accuracy), by: 'gps' } as ShotPos) : i > 0 && prev?.lie !== 'G' ? placeFor(live, lie, m, hole, course) : null)
@@ -280,7 +286,7 @@ function NextShot({ hole, track, gap, units, bag, stats, course, live, gps, chan
       setSure(true)
       return setErr(`Further from the hole than shot ${i}? If this is another hole, go to that one first. Tap again to keep it.`)
     }
-    sent.current = Date.now()
+    setSent(true)
     const s: TrackedShot = { ...now, lie, dist: m == null ? null : Math.round(m * 10) / 10, at: now?.at ?? new Date().toISOString() }
     delete s.guess
     delete s.auto
@@ -318,7 +324,7 @@ function NextShot({ hole, track, gap, units, bag, stats, course, live, gps, chan
   )
 
   return (
-    <div className="space-y-3 rounded-2xl border border-white/10 bg-ink-850 p-3" role="group" aria-label={i === 0 ? 'Tee shot' : `Shot ${i + 1}`}>
+    <div className={cx('space-y-3 rounded-2xl border border-white/10 bg-ink-850 p-3', sent && 'pointer-events-none')} role="group" aria-label={i === 0 ? 'Tee shot' : `Shot ${i + 1}`}>
       {canHole && close && (
         <Button variant="primary" className="w-full" onClick={onHoled}>
           <Check className="size-4" aria-hidden /> It went in: score {trackStrokes(track)}
