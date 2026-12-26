@@ -1,5 +1,5 @@
 @font-face{font-family:Hanken;src:url(fonts/hanken.woff2) format("woff2");font-weight:100 900;font-display:swap}
-/* --work to --leave are the calendar's soft colours, --p1 to --p6 the family members'; everything else is black, white and silver */
+/* --work to --leave are the calendar's soft colours, --p1 to --p6 the family members'; the drawn pictures have their own colours in js; everything else is black, white and silver */
 :root{color-scheme:light;--bg:#f6f7f8;--card:#fff;--sunk:#eceef1;--ink:#0a0a0b;--soft:#5b6068;--line:#dde0e5;--in:#b0b6bf;
 --moss:#0a0a0b;--moss-ink:#fff;--mossbg:#e4e7eb;--ok:#1d7a52;--ok-ink:#fff;--loam:#0a0a0b;--loam2:#2c2f35;--clay:#b4321f;--claybg:#fbe9e6;--ochre:#945808;--ochrebg:#fbf1e2;--gold:#868c95;
 --work:#3f5a87;--goal:#2f7358;--plan:#d3d7dd;--plan-ink:#0a0a0b;--leave:#e2bf74;--fit:#5f7a22;--fam:#ad5a2c;--golf:#8d680c;--read:#7561a8;--trip:#1c7c90;--appt:#a84e7c;--bill:#9c3438;--task:#5b6068;--hol:#b4321f;--late:#b9bec7;
