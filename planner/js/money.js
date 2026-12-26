@@ -3,6 +3,7 @@
    st "plan" = expected, not yet paid or received. */
 import {r2,sum,ym,ymAdd,dayIn,by,today,parse} from "./util.js";
 import {db,get} from "./store.js";
+import {reliefOf} from "./rules.js";
 import {coachMonth,hasCoach} from "./coach.js";
 export const LOANCAT="Loan repayments",SAVECAT="Savings";
 export const inK=(d,k)=>!!d&&d.slice(0,k.length)===k;
@@ -20,13 +21,15 @@ export const billsOf=k=>regs(k,false),incomesOf=k=>regs(k,true);
 /* bills paid by standing instruction are recorded on their due day. The id is fixed, so two phones never record it twice. */
 /* unticking one of those must not bring it back the next day */
 export function stopAuto(t){if(!String(t.id).startsWith("ap-"))return;const b=get("bills",t.bill);if(b&&!(b.noAuto||[]).includes(t.for))db.S.bills[db.S.bills.indexOf(b)]={...b,noAuto:[...(b.noAuto||[]),t.for]}}
-export function autopay(){const t=today(),k=t.slice(0,7),out=[];for(const m of [ymAdd(k,-1),k])for(const x of [...billsOf(m),...incomesOf(m)]){const b=x.b,id=`ap-${b.id}-${m}`;if(!b.auto||x.paid||x.due>t||x.due<(b.autoFrom||t)||(b.noAuto||[]).includes(m)||get("tx",id))continue;const c=(db.S.cfg.cats.list.find(q=>q.n===b.cat)||{}).r;out.push({id,kind:b.income?"inc":"exp",date:x.due,amt:+b.amt,desc:b.name,st:"done",bill:b.id,for:m,...(b.acc?{acc:b.acc}:{}),...(b.income?{tax:b.tax||"biz"}:{cat:b.cat,...(b.who?{who:b.who}:{}),...(c?{relief:{c,ok:false}}:{})})})}db.S.tx.push(...out);return out}
+export function autopay(){const t=today(),k=t.slice(0,7),out=[];for(const m of [ymAdd(k,-1),k])for(const x of [...billsOf(m),...incomesOf(m)]){const b=x.b,id=`ap-${b.id}-${m}`;if(!b.auto||x.paid||x.due>t||x.due<(b.autoFrom||t)||(b.noAuto||[]).includes(m)||get("tx",id))continue;const c=reliefOf(b.name,b.cat);out.push({id,kind:b.income?"inc":"exp",date:x.due,amt:+b.amt,desc:b.name,st:"done",bill:b.id,for:m,...(b.acc?{acc:b.acc}:{}),...(b.income?{tax:b.tax||"biz"}:{cat:b.cat,...(b.who?{who:b.who}:{}),...(c?{relief:{c,ok:false}}:{})})})}db.S.tx.push(...out);return out}
 /* loans */
 export const loanPaid=l=>r2((+l.paid0||0)+sum(db.S.tx.filter(x=>x.loan===l.id&&x.st!=="plan"),x=>x.amt));
 export const loanLeft=l=>Math.max(0,r2((+l.total||0)-loanPaid(l)));
 export function loansOf(k){return db.S.loans.filter(l=>!l.lent&&+l.monthly>0&&l.start.slice(0,7)<=k&&(!l.end||l.end.slice(0,7)>=k)).map(l=>{const ps=db.S.tx.filter(x=>x.loan===l.id&&x.st!=="plan"&&inK(x.date,k)),p=sum(ps,x=>x.amt),need=Math.min(+l.monthly,r2(loanLeft(l)+p));return {l,due:dayIn(k,l.start.slice(8)),paid:p,left:Math.max(0,r2(need-p))}}).filter(x=>x.left>0||x.paid>0).sort((a,b)=>a.due.localeCompare(b.due))}
 export const coachMode=()=>hasCoach()?db.S.cfg.app.coach||"off":"off";
 export function coachIn(k){const m=coachMode();if(m==="off")return 0;const c=coachMonth(k);return m==="received"?c.received:c.usable}
+/* a refund or money moved from an own account comes in, but is not income: not for the totals, zakat or goals */
+export const isInc=x=>x.kind==="inc"&&x.tax!=="own";
 export function month(k){const T=db.S.tx.filter(x=>inK(x.date,k)),done=T.filter(x=>x.st!=="plan"),plan=T.filter(x=>x.st==="plan");
   const exp=done.filter(x=>x.kind==="exp"),loan=done.filter(x=>x.kind==="loan"),save=done.filter(x=>x.kind==="save"),inc=done.filter(x=>x.kind==="inc");
   const B=budgetOf(k),cats={};for(const c of budgetCats())cats[c]={budget:+B.cats[c]||0,used:0,plan:0};
@@ -35,11 +38,11 @@ export function month(k){const T=db.S.tx.filter(x=>inK(x.date,k)),done=T.filter(
   for(const x of plan)if(x.kind==="exp")at(x.cat||"Other").plan+=+x.amt;
   const bills=billsOf(k),loans=loansOf(k),regular=incomesOf(k);for(const x of bills)if(!x.paid)at(x.b.cat||"Utilities").plan+=x.amt;for(const x of loans)at(LOANCAT).plan+=x.left;
   for(const c in cats){cats[c].used=r2(cats[c].used);cats[c].plan=r2(cats[c].plan);cats[c].left=r2(cats[c].budget-cats[c].used)}
-  const coach=coachIn(k),budget=sum(Object.values(cats),c=>c.budget),spent=r2(sum(exp,x=>x.amt)+sum(loan,x=>x.amt)),saved=sum(save,x=>x.amt),income=r2(sum(inc,x=>x.amt)+coach),planned=sum(Object.values(cats),c=>c.plan);
-  return {k,cats,budget,from:B.from,spent,saved,used:r2(spent+saved),income,coach,expected:r2(sum(plan.filter(x=>x.kind==="inc"),x=>x.amt)+sum(regular.filter(x=>!x.paid),x=>x.amt)),regular,planned,left:r2(budget-spent-saved),over:r2(income-spent-saved),bills,loans,exp,inc,save,loan,plan}}
+  const coach=coachIn(k),budget=sum(Object.values(cats),c=>c.budget),spent=r2(sum(exp,x=>x.amt)+sum(loan,x=>x.amt)),saved=sum(save,x=>x.amt),income=r2(sum(inc.filter(isInc),x=>x.amt)+coach),planned=sum(Object.values(cats),c=>c.plan);
+  return {k,cats,budget,from:B.from,spent,saved,used:r2(spent+saved),income,coach,expected:r2(sum(plan.filter(isInc),x=>x.amt)+sum(regular.filter(x=>!x.paid),x=>x.amt)),regular,planned,left:r2(budget-spent-saved),over:r2(income-spent-saved),bills,loans,exp,inc,save,loan,plan}}
 export const yearMonths=y=>Array.from({length:12},(_,m)=>month(ym(y,m)));
 /* accounts: opening balance, then everything recorded from that day on */
-export function balance(a){let b=+a.open||0;const from=a.on||"0000";for(const x of db.S.tx){if(x.st==="plan"||x.date<from)continue;const v=+x.amt||0;
+export function balance(a,to){let b=+a.open||0;const from=a.on||"0000";for(const x of db.S.tx){if(x.st==="plan"||x.date<from||(to&&x.date>to))continue;const v=+x.amt||0;
     if(x.acc===a.id)b+=x.kind==="inc"||x.kind==="back"?v:-v;if(x.acc2===a.id&&(x.kind==="xfer"||x.kind==="save"))b+=v}return r2(b)}
 export const totalCash=()=>sum(db.S.accts.filter(a=>!a.closed),balance);
 export const savedIn=s=>r2((+s.start||0)+sum(db.S.tx.filter(x=>x.sav===s.id&&x.st!=="plan"),x=>x.amt));

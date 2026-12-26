@@ -1,7 +1,9 @@
 /* sign in and sync between devices. Same account and table as the coach portal (outsource/supabase_setup.sql); planner rows are named pln_*, so the other apps leave them alone.
-   The newest edit of a row wins, on the phone and on the server. */
+   The newest edit of a row wins, on the phone and on the server. Records that two phones edit on the same day (the prayers of a day, budgets, settings) are joined field by field instead; for those m.b keeps the last shared version and m.q the edit that was sent but not yet seen back. */
 import {db,LISTS,persist,canon,defCfg,fileGet,filePut,fileKeys} from "./store.js";
 import * as Coach from "./coach.js";
+import {merge3,copy} from "./merge.js";
+const joins=k=>/^(cfg|salah|buds)\//.test(k);
 const URL_="https://apbtqdqjlilaixybodiv.supabase.co",KEY="sb_publishable_DVmdMyqcQgC6aL-xbwV9yw_xL20yrUg",SES="miyPlannerSes",META="miyPlannerSync",P="pln_";
 export const Y={ses:null,uid:"",meta:{},last:"",at:0,state:"",err:"",full:false,busy:false,again:false,on:()=>{}};
 let timer=null;
@@ -19,12 +21,15 @@ export function signOut(){Y.ses=null;Y.state="";localStorage.removeItem(SES);Coa
 const rowsNow=()=>{const r={};for(const l of LISTS)for(const x of db.S[l])r[l+"/"+x.id]=x;for(const k in db.S.cfg)r["cfg/"+k]=db.S.cfg[k];return r};
 /* note what changed here since the last sync; untouched settings never overwrite settings from another device */
 export function stamp(){const cur=rowsNow(),first=Y.last==="",now=Date.now(),M=Y.meta,D=defCfg();
-  for(const k in cur){const h=H(cur[k]),m=M[k];if(!m){const plain=k.startsWith("cfg/")&&H(D[k.slice(4)]??null)===h;M[k]={h,u:plain||first?0:now,d:plain?0:1}}else if(m.h!==h||m.x)M[k]={h,u:Math.max(now,m.u+1),d:1}}
+  for(const k in cur){const h=H(cur[k]),m=M[k];if(!m){const plain=k.startsWith("cfg/")&&H(D[k.slice(4)]??null)===h;M[k]={h,u:plain||first?0:now,d:plain?0:1};if(k.startsWith("cfg/"))M[k].b=copy(D[k.slice(4)]??{})}else if(m.h!==h||m.x)M[k]={h,u:Math.max(now,m.u+1),d:1,...(m.b&&!m.x?{b:m.b}:{}),...(m.q?{q:m.q}:{})};else if(!m.d&&!m.b&&joins(k))m.b=copy(cur[k])}
   for(const k in M)if(!(k in cur)&&!M[k].x&&!k.startsWith("cfg/"))M[k]={h:"",u:Math.max(now,M[k].u+1),d:1,x:1}}
 export function apply(rows){let ch=false;stamp();
-  for(const r of rows){const l=r.col.slice(P.length),k=l+"/"+r.id,m=Y.meta[k];if(l!=="cfg"&&!LISTS.includes(l))continue;if(m&&m.u>=r.u)continue;
-    if(l==="cfg"){if(!r.data)continue;db.S.cfg[r.id]={...(defCfg()[r.id]||{}),...r.data};Y.meta[k]={h:H(db.S.cfg[r.id]),u:r.u,d:0}}
-    else{const a=db.S[l],i=a.findIndex(x=>x.id===r.id);if(r.deleted){if(i>=0)a.splice(i,1);Y.meta[k]={h:"",u:r.u,d:0,x:1}}else if(r.data){if(i>=0)a[i]=r.data;else a.push(r.data);Y.meta[k]={h:H(r.data),u:r.u,d:0}}else continue}
+  for(const r of rows){const l=r.col.slice(P.length),k=l+"/"+r.id,m=Y.meta[k];if(l!=="cfg"&&!LISTS.includes(l))continue;
+    if(joins(k)&&r.data&&m&&!m.x){const def=l==="cfg"?defCfg()[r.id]||{}:{},their={...def,...r.data};if(m.q===r.u){m.b=copy(their);delete m.q}else{const a=db.S[l],i=l==="cfg"?-1:a.findIndex(x=>x.id===r.id),mine=l==="cfg"?a[r.id]:a[i];
+      if(mine&&H(their)!==H(m.b??null)){const v=merge3(m.b,mine,their,m.u>r.u),h=H(v);if(l==="cfg")a[r.id]=v;else a[i]=v;const same=h===H(their);Y.meta[k]={h,u:same?r.u:Math.max(Date.now(),m.u+1,r.u+1),d:same?0:1,b:copy(their)};ch=true;continue}}}
+    if(m&&m.u>=r.u)continue;
+    if(l==="cfg"){if(!r.data)continue;db.S.cfg[r.id]={...(defCfg()[r.id]||{}),...r.data};Y.meta[k]={h:H(db.S.cfg[r.id]),u:r.u,d:0,b:copy(db.S.cfg[r.id])}}
+    else{const a=db.S[l],i=a.findIndex(x=>x.id===r.id);if(r.deleted){if(i>=0)a.splice(i,1);Y.meta[k]={h:"",u:r.u,d:0,x:1}}else if(r.data){if(i>=0)a[i]=r.data;else a.push(r.data);Y.meta[k]={h:H(r.data),u:r.u,d:0,...(joins(k)?{b:copy(r.data)}:{})}}else continue}
     ch=true}
   if(ch){db.S.savedAt=Math.max(Date.now(),db.S.savedAt+1);persist()}return ch}
 const back=t=>t?new Date(Date.parse(t)-15000).toISOString():"";
@@ -35,7 +40,7 @@ export async function syncNow(){if(!Y.ses||db.demo)return;if(Y.busy){Y.again=tru
     for(;;){const rows=await page("col=like."+P+"*",last)||[];if(!rows.length)break;changed=apply(rows)||changed;last=top=rows[rows.length-1].srv_at;if(rows.length<500)break}
     const cur=rowsNow(),out=[];for(const k in Y.meta){const m=Y.meta[k];if(!m.d)continue;const i=k.indexOf("/");if(!m.x&&cur[k]===undefined)continue;if(!m.u)m.u=Date.now();out.push({k,row:{col:P+k.slice(0,i),id:k.slice(i+1),data:m.x?null:cur[k],deleted:!!m.x,u:m.u}})}
     for(let i=0;i<out.length;i+=200)await rest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(out.slice(i,i+200).map(o=>o.row))});
-    for(const o of out){const m=Y.meta[o.k];if(m&&m.u===o.row.u)m.d=0}
+    for(const o of out){const m=Y.meta[o.k];if(m&&joins(o.k)&&!m.x)m.q=o.row.u;if(m&&m.u===o.row.u)m.d=0}
     Y.full=false;Y.last=top||new Date(0).toISOString();Y.at=Date.now();Y.state="ok";keep();
     /* the coach portal's rows, read only */
     if((db.S.cfg.app.hide||[]).indexOf("coach")<0){const st=Coach.loadCloud();let l=back(st.last),n=0;for(;;){const rows=await page("col=in.("+Coach.COLS.join(",")+")",l)||[];if(!rows.length)break;Coach.takeRows(st,rows);n+=rows.length;l=st.last=rows[rows.length-1].srv_at;if(rows.length<500)break}

@@ -1,9 +1,9 @@
 /* MIY Planner service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-planner-";
-const VERSION = PREFIX + "v2";
+const VERSION = PREFIX + "v3";
 const CORE = ["./", "./app.css", "./manifest.webmanifest", "./fonts/hanken.woff2", "./vendor/jspdf.umd.min.js",
   "./icons/logo-240.jpg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png",
-  ...["app", "ui", "util", "store", "coach", "calendar", "money", "tax", "prayer", "goal", "sync", "report", "importer", "sample", "forms", "v-home", "v-plan", "v-life", "v-family", "v-money", "v-tax", "v-settings", "holidays", "quick", "rules", "ics", "bank", "insight", "share", "v-week", "v-days", "v-more", "v-quick"].map(n => `./js/${n}.js`)];
+  ...["app", "ui", "util", "store", "coach", "calendar", "money", "tax", "prayer", "goal", "sync", "report", "importer", "sample", "forms", "v-home", "v-plan", "v-life", "v-family", "v-money", "v-tax", "v-settings", "holidays", "quick", "rules", "ics", "bank", "insight", "share", "v-week", "v-days", "v-more", "v-quick", "compass", "v-qibla", "merge"].map(n => `./js/${n}.js`)];
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {

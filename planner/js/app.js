@@ -21,6 +21,7 @@ import * as Tax from "./v-tax.js";
 import * as Set_ from "./v-settings.js";
 import * as Week from "./v-week.js";
 import * as Days from "./v-days.js";
+import * as Qi from "./v-qibla.js";
 import * as More from "./v-more.js";
 import * as Q from "./v-quick.js";
 import * as Sh from "./share.js";
@@ -32,7 +33,7 @@ import {hm,dayIn,rm2} from "./util.js";
 const NAV=[["home","Overview","home",[]],["plan","Plan","plan",[["year","Year"],["month","Month"],["week","Week"],["goal","Goal"],["tasks","Tasks"],["notes","Notes"],["review","Review"]]],["life","Life","life",[["prayer","Prayer"],["habits","Habits"],["fitness","Fitness"]]],["family","Family","family",[["shopping","Shopping"],["reading","Reading"],["travel","Travel"],["things","Things"],["people","People"]]],["money","Money","money",[["finance","Finance"],["invest","Invest"],["zakat","Zakat"],["tax","Tax"]]]];
 const nav=()=>NAV.map(([a,b,c,d])=>[a,b,c,d.filter(x=>!hidden(x[0]))]).filter(x=>x[0]==="home"||x[3].length);
 const VIEW={home,week:Week.week,notes:Days.notes,review:Days.review_,habits:Days.habits,shopping:More.shopping,things:More.things,zakat:More.zakat,year:Plan.year,month:Plan.month,goal:Plan.goal,tasks:Plan.tasks,prayer:Life.prayer,fitness:Life.fitness,reading:Fam.reading,travel:Fam.travel,people:Fam.family,finance:Mon.finance,invest:Mon.invest,tax:Tax.tax,settings:Set_.settings};
-function route(){const p=location.hash.replace(/^#\/?/,"").split("/").filter(Boolean),n=nav();if(p[0]==="settings")return {a:"settings",v:"settings"};const s=n.find(x=>x[0]===p[0])||n[0];if(s[0]==="home")return {a:"home",v:"home"};const c=s[3].find(x=>x[0]===p[1])||s[3][0];if(c[0]==="finance"&&Mon.TABS.some(t=>t[0]===p[2]))Mon.V.tab=p[2];return {a:s[0],v:c[0],id:p[2]?decodeURIComponent(p[2]):""}}
+function route(){const p=location.hash.replace(/^#\/?/,"").split("/").filter(Boolean),n=nav();if(p[0]==="settings")return {a:"settings",v:"settings"};const s=n.find(x=>x[0]===p[0])||n[0];if(s[0]==="home")return {a:"home",v:"home"};const c=s[3].find(x=>x[0]===p[1])||s[3][0];if(c[0]==="finance"&&Mon.TABS.some(t=>t[0]===p[2]))Mon.V.tab=p[2];if(c[0]==="prayer"&&Life.TABS.some(t=>t[0]===p[2]))Life.V.tab=p[2];return {a:s[0],v:c[0],id:p[2]?decodeURIComponent(p[2]):""}}
 const last={};let wkTop=0,R=null,lastDay=today(),fresh=false;
 const key=e=>e&&e.dataset?e.dataset.fk||(e.dataset.a?`${e.dataset.a}|${e.dataset.x||""}|${e.dataset.y||""}`:""):"";
 export function render(){const r=route(),same=R&&R.v===r.v&&R.id===r.id,n=nav(),main=$("#main"),ae=document.activeElement,fk=same&&main.contains(ae)?key(ae):"",sel=fk&&ae.matches("input")?[ae.value,ae.selectionStart]:null;
@@ -48,6 +49,7 @@ export function render(){const r=route(),same=R&&R.v===r.v&&R.id===r.id,n=nav(),
   if(r.v==="year"){Plan.yearDrag(main);if(!same){const y=main.querySelector(".yr"),t=main.querySelector(".td");if(y&&t&&y.scrollWidth>y.clientWidth)y.scrollLeft=Math.max(0,t.offsetLeft-120)}}
   if(r.v==="week"){Week.bind(main);const w=main.querySelector(".wks");if(w&&(!same||fresh)){const td=w.querySelector(".wc.tod"),f=w.querySelector(".wg"),now=main.querySelector(".wn");w.scrollLeft=td?Math.max(0,td.offsetLeft-58):0;w.scrollTop=now?Math.max(0,now.offsetTop-90):60}else if(w&&wkTop)w.scrollTop=wkTop;if(w)w.onscroll=()=>{wkTop=w.scrollTop};fresh=false}
   if(r.v==="goal")Plan.goalChart(main);if(r.v==="finance")Mon.bind(main);if(r.v==="prayer"){const t=main.querySelector("#hm");if(t&&(!same||fresh))t.scrollLeft=9999;fresh=false}
+  const qb=r.v==="prayer"&&Life.V.tab==="qibla";document.body.classList.toggle("nofab",qb);if(qb)Qi.bind();else Qi.off();
   if(fk){const e=[...main.querySelectorAll("[data-fk],[data-a]")].find(x=>key(x)===fk);if(e){e.focus({preventScroll:true});if(sel&&e.matches("input")){e.value=sel[0];try{e.setSelectionRange(sel[1],sel[1])}catch(_){}}}}
   document.title=(r.v==="home"?"":(({settings:"Settings"})[r.v]||(s[3].find(x=>x[0]===r.v)||[])[1]||"")+" · ")+"MIY Planner"}
 let raf=0;const again=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;render()})};
@@ -63,7 +65,7 @@ function search(){const s=sheet("Search",`<input type="search" autofocus placeho
     o.innerHTML=xs.map(r=>`<button type="button" class="row" data-l="${r.l}" data-id="${esc(r.x.id)}"><span class="m"><b>${esc(r.t)}</b><span>${esc([r.n,r.d].filter(Boolean).join(" · "))}</span></span></button>`).join("")||`<p class="empty">${q?"Nothing found.":"Type to search everything in the planner."}</p>`};
   i.oninput=run;run();o.onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;s.close();later(()=>open_(b.dataset.l,b.dataset.id))}}
 const open_=(l,id,z)=>{const m={bills:"bill",loans:"loan"}[l]||l;if(m==="titems"){const t=get("titems",id);if(t){Fam.V.ttab=t.kind;go("#/family/travel/"+t.trip)}}else if(m==="tripEdit")F.trip(id);else if(m==="people")F.person(id);else if(m==="quran")F.quran(id);else F.openItem(m,id,z)};
-function zone(){const c=db.S.cfg.salah;form("Prayer times",[{k:"zone",l:"JAKIM zone",t:"sel",o:Life.zoneOpts()},{k:"pages",l:"Qur'an goal, pages a day",t:"num",req:1}],{zone:c.zone,pages:c.pages},{save:v=>{Life.V.lat=0;setCfg("salah",v);prayerData()}})}
+function zone(){const c=db.S.cfg.salah;form("Prayer times",[{k:"zone",l:"JAKIM zone",t:"sel",o:Life.zoneOpts()},{k:"pages",l:"Qur'an goal, pages a day",t:"num",req:1}],{zone:c.zone,pages:c.pages},{save:v=>{setCfg("salah",v);prayerData()}})}
 async function prayerData(){if(!navigator.onLine||hidden("prayer"))return;const z=db.S.cfg.salah.zone,y=+today().slice(0,4),ys=new Set([y]);if(today().slice(5,7)==="12")ys.add(y+1);if(Life.V.ptm)ys.add(+Life.V.ptm.slice(0,4));for(const a of ys)if(!P.hasYear(z,String(a))){const ok=await P.fetchYear(z,String(a)).catch(()=>false);if(ok)again()}}
 /* ---- every tap ---- */
 const A={
@@ -71,7 +73,7 @@ const A={
   habit:x=>Days.tapHabit(x),habitDay:(x,y)=>Days.tapHabit(x,y),habitIdea:x=>F.habit("",{name:x}),fast:x=>Days.tapFast(today(),x),fastDay:x=>Days.tapFast(x,"cycle"),qada:()=>Days.qadaForm(),
   revPer:x=>{Days.V.per=x;again()},revAt:x=>{Days.step(+x);again()},revNote:()=>Days.reviewForm(),shareReview:()=>shareReview(),shareGoal:x=>shareGoal(x),
   shopTick:x=>{const i=get("shop",x);put("shop",{...i,done:!i.done});save()},shopAdd:()=>{const i=$("[data-shop]");if(!i.value.trim()){i.focus();return}const v=i.value;i.value="";More.shopAdd(v);i.focus()},shopClear:()=>More.shopClear(),shopSend:()=>More.shopSend(),shopPay:()=>F.tx("",{kind:"exp",desc:"Groceries",cat:"Groceries"}),
-  zakatY:x=>{More.V.zy=+x;again()},zakatSet:()=>More.zakatForm(),zakatPay:x=>F.tx("",{kind:"exp",desc:"Zakat",cat:"Zakat & donations",amt:x,rel:"zakat"}),fcDays:x=>More.setFc({days:+x}),fcOn:x=>More.setFc({[x]:(db.S.cfg.app.fc||{})[x]===false}),
+  zakatY:x=>{More.V.zy=+x;again()},zakatSet:()=>More.zakatForm(),zakatLink:()=>More.zakatLink(),zakatPay:x=>F.tx("",{kind:"exp",desc:"Zakat",cat:"Zakat & donations",amt:x,rel:"zakat"}),fcDays:x=>More.setFc({days:+x}),fcOn:x=>More.setFc({[x]:(db.S.cfg.app.fc||{})[x]===false}),
   tripOn:(x,y)=>F.trip("",{start:x,end:y}),brAll:()=>{Fam.V.all=true;again()},calOut:()=>Q.calOut(),calIn:()=>Q.calIn(),bankIn:()=>Q.bankIn(),
   blur:()=>{const on=!document.documentElement.dataset.blur;Set_.setBlur(on);again()},homeSet:()=>form("What the Overview shows",[{k:"on",t:"multi",o:CARDS},{k:"_",t:"note",l:"Whole sections, such as Fitness or Zakat, are switched on and off under Settings."}],{on:CARDS.map(c=>c[0]).filter(k=>!off(k))},{save:v=>setCfg("app",{home:CARDS.map(c=>c[0]).filter(k=>!v.on.includes(k))})}),
   state:x=>Set_.pickState(x),school:()=>setCfg("app",{school:db.S.cfg.app.school===false}),rcloud:()=>Set_.receiptSync(),snaps:()=>Set_.snaps(),
@@ -81,7 +83,7 @@ const A={
   woDone:x=>{const w=get("workouts",x);put("workouts",{...w,done:true});save();toast("Workout done",["Undo",()=>{put("workouts",w);save()}],["Details",()=>F.workout(x)])},
   payBill:(x,y)=>F.payBill(x,y||today().slice(0,7)),payLoan:(x,y)=>F.tx("",{kind:"loan",loan:x,amt:y||"",desc:"",lock:1}),
   yr:x=>{Plan.V.year=Plan.curYear()+ +x;again()},mo:x=>{Plan.V.month=ymAdd(Plan.V.month,+x);again()},goMonth:x=>{Plan.V.month=x;Plan.V.day="";R.v==="month"?again():go("#/plan/month")},goDay:x=>{Plan.V.month=x.slice(0,7);Plan.V.day=x;go("#/plan/month")},pickDay:x=>{Plan.V.day=x;again()},
-  ltab:x=>{Life.V.tab=x;fresh=true;again()},salah:(x,y)=>Life.cycle(x,y),ptm:x=>{Life.V.ptm=ymAdd(Life.V.ptm,+x);again();prayerData()},zone,compass:()=>Life.compass(),locate:()=>{if(!navigator.geolocation){toast("Location is not available");return}navigator.geolocation.getCurrentPosition(p=>{Life.V.lat=p.coords.latitude;Life.V.lng=p.coords.longitude;again()},()=>toast("Location is not allowed on this device"))},
+  ltab:x=>{Life.V.tab=x;history.replaceState(null,"","#/life/prayer"+(x==="today"?"":"/"+x));fresh=true;again()},salah:(x,y)=>Life.cycle(x,y),ptm:x=>{Life.V.ptm=ymAdd(Life.V.ptm,+x);again();prayerData()},zone,compass:()=>Qi.compass(),locate:()=>Qi.locate(),setZone:x=>{Qi.setZone(x);prayerData()},
   fm:x=>{Life.V.fm=ymAdd(Life.V.fm,+x);again()},fitGoal:()=>form("Weekly goal",[{k:"days",l:"Active days",t:"num",req:1},{k:"mins",l:"Minutes",t:"num",req:1,h:1},{k:"km",l:"Distance (km)",t:"num",h:1}],{...db.S.cfg.fit},{save:v=>setCfg("fit",v)}),
   strava:()=>F.pickFile(".csv,.gpx,text/csv,application/gpx+xml",async f=>{try{const t=await f.text(),xs=/^\s*</.test(t)?[gpx(t)]:strava(t),neu=xs.filter(x=>!get("workouts",x.id));for(const x of neu)put("workouts",x);save();if(neu.length)Life.V.fm=neu.map(x=>x.date).sort().pop().slice(0,7);again();toast(neu.length?`${neu.length} activities added${xs.length>neu.length?`, ${xs.length-neu.length} were already here`:""}`:"These activities are already here",...(neu.length?[["Undo",()=>{for(const x of neu)db.S.workouts=db.S.workouts.filter(w=>w.id!==x.id);save()}]]:[]))}catch(e){toast(e.message)}}),
   rtab:x=>{Fam.V.rtab=x;again()},readBook:x=>F.read("",x),ttab:x=>{Fam.V.ttab=x;again()},titem:x=>F.titem((get("titems",x)||{}).trip,"",x),titemNew:(x,y)=>F.titem(x,y),tcheck:x=>{const t=get("titems",x);put("titems",{...t,done:!t.done});save()},
@@ -99,6 +101,7 @@ function shareGoal(id){const g=get("goals",id);if(!g)return;const p=G.progress(g
 function daily(){if(db.demo)return;const n=autopay();if(n.length){save();toast(n.length===1?`${n[0].desc}: ${rm(n[0].amt)} recorded by itself`:`${n.length} regular payments recorded by themselves`,["See",()=>go("#/money/finance/history")])}snapNet();snapshot(today())}
 F.onAuto(()=>{if(!Sync.Y.ses||Sync.Y.state==="ok")daily()});
 const badge=()=>{if(!navigator.setAppBadge||db.demo)return;const t=today(),n=db.S.tasks.filter(x=>!x.done&&x.due&&x.due<=t).length+overdue().length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})};
+Qi.onPlace(()=>again());
 const reset=()=>{Week.V.w="";Days.V.per="w";Days.V.at="";More.V.zy=0;fresh=true;Plan.V.year=0;Plan.V.flown=-1;Mon.V.cat="";Mon.V.inv=""};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled||b.tagName==="SELECT")return;const f=A[b.dataset.a];if(!f)return;f(b.dataset.x||(b.dataset.a==="addMenu"?undefined:""),b.dataset.y,b.dataset.z)});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.a==="per"){Mon.V.per=t.value;return}if(t.dataset.bud!=null){const v=num(t.value);if(v<0||(t.value.trim()&&!/\d/.test(t.value))){toast("Enter an amount");return}setBudget(Mon.V.k,t.dataset.bud,v);delete t.dataset.typing;save()}});
@@ -113,9 +116,9 @@ addEventListener("resize",(()=>{let w=innerWidth;return()=>{if(innerWidth!==w){w
 db.subs.push(()=>{again();badge();Sync.soon()});
 Sync.Y.on=ch=>{if(Sync.Y.state==="ok"&&!Sync.Y.busy)daily();const m=$("#main").contains(document.activeElement)&&document.activeElement.matches("input,textarea");if(ch&&!m)again();else{const d=$("#top .dot");if(d)d.className="dot "+(!Sync.Y.ses?"":{ok:"ok",busy:"busy",err:"err",setup:"err"}[Sync.Y.state]||"");if(R&&R.v==="settings")again()}};
 addEventListener("storage",e=>{if(e.key==="miyPlanner.mode"){load();again()}else if(e.key&&e.key.startsWith("miyPlanner.")){if(takeOther())again()}else if(e.key==="miyPortal2"&&Coach.fromDevice())again()});
-const wake=()=>{if(document.hidden)return;if(takeOther())again();Coach.fromDevice();if(today()!==lastDay){lastDay=today();Plan.V.day="";again();prayerData();if(!Sync.Y.ses)daily()}else if(["home","prayer"].includes(R.v))again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>60000)Sync.syncNow()};
+const wake=()=>{if(document.hidden){Qi.sleep();return}if(takeOther())again();Coach.fromDevice();if(today()!==lastDay){lastDay=today();Plan.V.day="";again();prayerData();if(!Sync.Y.ses)daily()}else if(["home","prayer"].includes(R.v))again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>60000)Sync.syncNow()};
 document.addEventListener("visibilitychange",wake);addEventListener("online",()=>{prayerData();if(Sync.Y.ses)Sync.syncNow()});
-setInterval(()=>{if(document.hidden)return;if(today()!==lastDay)return wake();if(["home","prayer"].includes(R.v)&&!sheetOpen())again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>300000)Sync.syncNow()},60000);
+setInterval(()=>{if(document.hidden)return;if(today()!==lastDay)return wake();if(["home","prayer"].includes(R.v)&&!sheetOpen()&&!Qi.on())again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>300000)Sync.syncNow()},60000);
 /* ---- start ---- */
 $("#tabs").insertAdjacentHTML("afterend",`<button type="button" id="fab" data-a="addMenu" aria-label="Add">${ic("plus")}</button>`);
 load();Sync.loadSync();if(!Coach.fromDevice()){const c=Coach.loadCloud();if(c&&Object.keys(c.rows).length)Coach.useCloud(c)}

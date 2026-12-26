@@ -1,6 +1,6 @@
 /* Official JAKIM times are fetched once a year per zone (e-Solat) and kept. Without them, a calculation on the device stands in and is labelled as an estimate. */
 import {pad,parse,iso,diff} from "./util.js";
-/* code: [name, latitude, longitude] of the main town, used for the estimate and the Qibla */
+/* code: [name, latitude, longitude] of the main town, used for the estimate and, until the user gives a location, for the qibla */
 export const ZONES={SGR01:["Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor, Shah Alam",3.07,101.52],SGR02:["Kuala Selangor, Sabak Bernam",3.34,101.25],SGR03:["Klang, Kuala Langat",3.03,101.44],WLY01:["Kuala Lumpur, Putrajaya",3.139,101.687],WLY02:["Labuan",5.28,115.24],
 JHR01:["Pulau Aur, Pulau Pemanggil",2.45,104.52],JHR02:["Johor Bahru, Kota Tinggi, Mersing, Kulai",1.49,103.74],JHR03:["Kluang, Pontian",2.03,103.32],JHR04:["Batu Pahat, Muar, Segamat, Gemas, Tangkak",1.85,102.93],
 KDH01:["Kota Setar, Kubang Pasu, Pokok Sena",6.12,100.37],KDH02:["Kuala Muda, Yan, Pendang",5.65,100.49],KDH03:["Padang Terap, Sik",6.11,100.74],KDH04:["Baling",5.68,100.92],KDH05:["Bandar Baharu, Kulim",5.37,100.56],KDH06:["Langkawi",6.32,99.85],KDH07:["Puncak Gunung Jerai",5.79,100.43],
@@ -15,12 +15,12 @@ export const STATES={SGR:"Selangor",WLY:"Wilayah Persekutuan",JHR:"Johor",KDH:"K
 export const PR=[["fajr","Subuh","Fajr"],["syuruk","Syuruk","Sunrise"],["dhuhr","Zohor","Dhuhr"],["asr","Asar","Asr"],["maghrib","Maghrib","Maghrib"],["isha","Isyak","Isha"]];
 const D=Math.PI/180,sin=x=>Math.sin(x*D),cos=x=>Math.cos(x*D),tan=x=>Math.tan(x*D),fix=(a,b)=>((a%b)+b)%b;
 function sun(jd){const d=jd-2451545,g=fix(357.529+.98560028*d,360),q=fix(280.459+.98564736*d,360),L=fix(q+1.915*sin(g)+.02*sin(2*g),360),e=23.439-.00000036*d;const ra=fix(Math.atan2(cos(e)*sin(L),cos(L))/D/15,24);return {dec:Math.asin(sin(e)*sin(L))/D,eq:q/15-ra}}
-/* Fajr and Isha at 18 degrees, Asr shadow 1 (Shafi'i), rounded up plus the usual safety minutes, GMT+8 */
+/* Fajr and Isha at 18 degrees, Asr shadow 1 (Shafi'i), GMT+8. JAKIM's own times are for a whole zone, so a point calculation is up to 3 minutes off either way. The minutes added here put the end of Subuh never later, and Zohor, Asar, Maghrib and Isyak never earlier, than the official times of 2026 and 2027 for Selangor and Kuala Lumpur. Subuh itself can be 3 minutes off both ways, which the screen says. */
 export function calc(date,lat,lng){const p=parse(date),jd=Date.UTC(p.getFullYear(),p.getMonth(),p.getDate())/864e5+2440587.5-lng/360;
   const noon=h=>{const s=sun(jd+h/24);return fix(12-s.eq,24)},ang=(a,h,dir)=>{const s=sun(jd+h/24),x=(-sin(a)-sin(s.dec)*sin(lat))/(cos(s.dec)*cos(lat));return noon(h)+dir*Math.acos(Math.max(-1,Math.min(1,x)))/D/15};
   const asr=h=>{const s=sun(jd+h/24),a=Math.atan(1/(1+tan(Math.abs(lat-s.dec))))/D;return ang(-a,h,1)};
   const f=(t,add)=>{let m=Math.ceil((t+8-lng/15)*60)+add;return pad(Math.floor(m/60)%24)+":"+pad(m%60)};
-  return {fajr:f(ang(18,5,-1),1),syuruk:f(ang(.833,6,-1),-1),dhuhr:f(noon(12),1),asr:f(asr(15),1),maghrib:f(ang(.833,18,1),1),isha:f(ang(18,19,1),1),est:true}}
+  return {fajr:f(ang(18,5,-1),0),syuruk:f(ang(.833,6,-1),-3),dhuhr:f(noon(12),3),asr:f(asr(15),3),maghrib:f(ang(.833,18,1),3),isha:f(ang(18,19,1),3),est:true}}
 const KEY=(z,y)=>`miyPlanner.solat.${z}.${y}`,mem={};
 /* stored as one compact line a day: hijri,fajr,syuruk,dhuhr,asr,maghrib,isha */
 export function pack(json){const M={Jan:1,Feb:2,Mac:3,Mar:3,Apr:4,Mei:5,May:5,Jun:6,Jul:7,Ogos:8,Ogo:8,Aug:8,Sep:9,Okt:10,Oct:10,Nov:11,Dis:12,Dec:12},o={};
@@ -41,4 +41,3 @@ export const hasYear=(z,y)=>!!yearData(z,y);
 export function next(zone,date,now){const t=times(date,zone);for(const [k,n] of PR)if(k!=="syuruk"&&t[k]>now)return {k,name:n,at:t[k],mins:toM(t[k])-toM(now)};
   const d=parse(date);d.setDate(d.getDate()+1);const u=times(iso(d),zone);return {k:"fajr",name:"Subuh",at:u.fajr,mins:1440-toM(now)+toM(u.fajr),tomorrow:true}}
 const toM=t=>+t.slice(0,2)*60+ +t.slice(3);
-export function qibla(lat,lng){const a=21.4225,b=39.8262;return fix(Math.atan2(sin(b-lng),cos(lat)*tan(a)-sin(lat)*cos(b-lng))/D,360)}
