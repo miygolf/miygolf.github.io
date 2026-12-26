@@ -1,0 +1,44 @@
+/* Sums, tax, prayer times and dates. Run: node planner/tests/engine.test.mjs */
+import assert from "node:assert/strict";import {readFileSync,existsSync} from "node:fs";
+const mem={};globalThis.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=String(v)},removeItem:k=>{delete mem[k]}};
+const U=await import("../js/util.js"),St=await import("../js/store.js"),M=await import("../js/money.js"),T=await import("../js/tax.js"),P=await import("../js/prayer.js"),Cal=await import("../js/calendar.js"),C=await import("../js/coach.js"),G=await import("../js/goal.js");
+let n=0;const t=(name,f)=>{try{f();n++;console.log("ok  "+name)}catch(e){console.log("FAIL "+name+"\n  "+e.message);process.exitCode=1}};
+const S=()=>St.db.S,reset=()=>{St.db.S=St.blank()};
+
+t("tax bands match published worked examples",()=>{const b=(x,r)=>T.banded(x,T.RULES[r].bands).tax;
+  assert.equal(b(50000,"b27"),1500);assert.equal(b(120000,"b27"),13900);assert.equal(b(150000,"b27"),21100);assert.equal(b(1e6,"b27"),247600);
+  assert.equal(b(120000,"old"),14400);assert.equal(b(150000,"old"),21900);assert.equal(b(1e6,"old"),248400);assert.equal(b(2e6,"old"),528400)});
+t("tax estimate: reliefs, rebate, zakat, already paid",()=>{const d={rules:"b27",status:"single",kids:{},house:"",paid:100};
+  let e=T.estimate(d,{biz:60000,bizExp:10000},{life:3000,med_dental:1500,med:500,sspn:2000});
+  assert.equal(e.aggregate,50000);assert.equal(e.autoSum,12000);assert.equal(e.claimSum,2500+1500+2000);assert.equal(e.chargeable,32000);assert.equal(e.tax,510);assert.equal(e.rebate,400);assert.equal(e.payable,110);assert.equal(e.due,10);
+  e=T.estimate({...d,paid:0},{biz:60000,bizExp:10000},{zakat:900});assert.equal(e.chargeable,38000);assert.equal(e.rebate,0);assert.equal(e.tax,780);assert.equal(e.zakat,780);assert.equal(e.payable,0);
+  e=T.estimate({...d,status:"spouse",kids:{u18:2,uni:1}},{emp:100000},{don:50000});assert.equal(e.don,10000);assert.equal(e.autoSum,12000+4000+4000+8000);
+  e=T.estimate(d,{biz:1000,bizExp:5000,rent:10000},{});assert.equal(e.aggregate,6000);assert.equal(e.loss,4000)});
+t("prayer estimate stays within 3 minutes of JAKIM (WLY01, when the file is there)",()=>{const f=process.env.SOLAT;if(!f||!existsSync(f))return;const o=P.pack(JSON.parse(readFileSync(f)));assert.equal(Object.keys(o).length,365);let worst=0;
+  for(const d in o){const a=o[d].split(","),c=P.calc(d,3.139,101.687);["fajr","syuruk","dhuhr","asr","maghrib","isha"].forEach((k,i)=>{const m=x=>+x.slice(0,2)*60+ +x.slice(3),e=Math.abs(m(a[i+1])-m(c[k]));if(e>worst)worst=e;assert(e<=3,`${d} ${k} ${a[i+1]} vs ${c[k]}`)})}console.log("    worst "+worst+" min")});
+t("qibla from Kuala Lumpur is about 292.5 degrees",()=>assert(Math.abs(P.qibla(3.139,101.687)-292.5)<.6));
+t("next prayer rolls over to Subuh tomorrow",()=>{const x=P.next("WLY01","2027-12-31","23:30");assert.equal(x.k,"fajr");assert(x.tomorrow&&x.mins>300&&x.mins<430)});
+t("repeats: monthly on the 31st, leap day, weekdays, skip",()=>{const o=(e,d)=>Cal.occurs(e,d);
+  assert(o({date:"2027-01-31",rep:"monthly"},"2027-02-28"));assert(!o({date:"2027-01-31",rep:"monthly"},"2027-03-30"));assert(o({date:"2027-01-31",rep:"monthly"},"2027-04-30"));
+  assert(o({date:"2028-02-29",rep:"yearly"},"2029-02-28"));assert(!o({date:"2028-02-29",rep:"yearly"},"2032-02-28"));assert(!o({date:"2027-01-04",rep:"weekdays"},"2027-01-09"));assert(!o({date:"2027-01-04",rep:"weekly",skip:["2027-01-11"]},"2027-01-11"));assert(!o({date:"2027-01-04",rep:"daily",until:"2027-01-05"},"2027-01-06"))});
+t("month sums: budget carries on, bills and loans are planned until paid, savings use the budget",()=>{reset();
+  M.setBudget("2027-01","Utilities",300);M.setBudget("2027-01","Groceries",800);M.setBudget("2027-03","Groceries",900);
+  assert.equal(M.budgetOf("2027-02").cats.Groceries,800);assert.equal(M.budgetOf("2027-04").cats.Groceries,900);assert.equal(M.budgetOf("2027-04").cats.Utilities,300);assert.deepEqual(M.budgetOf("2026-12").cats,{});
+  St.put("bills",{id:"b1",name:"Water",cat:"Utilities",amt:30,start:"2027-01-31",freq:"monthly"});St.put("bills",{id:"b2",name:"Road tax",cat:"Transport",amt:90,start:"2027-02-10",freq:"yearly"});
+  St.put("loans",{id:"l1",name:"Car",total:1000,paid0:300,monthly:250,start:"2027-01-05"});St.put("savs",{id:"s1",name:"Fund",target:500,start:50});
+  St.put("tx",{id:"1",kind:"exp",date:"2027-02-02",amt:120.35,cat:"Groceries"});St.put("tx",{id:"2",kind:"save",date:"2027-02-03",amt:100,sav:"s1"});St.put("tx",{id:"3",kind:"inc",date:"2027-02-01",amt:2000});St.put("tx",{id:"4",kind:"inc",st:"plan",date:"2027-02-20",amt:500});St.put("tx",{id:"5",kind:"loan",loan:"l1",date:"2027-02-05",amt:200});
+  let m=M.month("2027-02");assert.equal(m.bills.length,2);assert.equal(m.bills.find(x=>x.b.id==="b1").due,"2027-02-28");assert.equal(m.spent,320.35);assert.equal(m.saved,100);assert.equal(m.income,2000);assert.equal(m.expected,500);assert.equal(m.over,1579.65);assert.equal(m.planned,30+90+50);assert.equal(m.loans[0].left,50);
+  St.put("tx",{id:"6",kind:"exp",bill:"b1",for:"2027-02",date:"2027-03-01",amt:31,cat:"Utilities"});m=M.month("2027-02");assert(m.bills.find(x=>x.b.id==="b1").paid);assert.equal(M.savedIn(St.get("savs","s1")),150);assert.equal(M.loanLeft(St.get("loans","l1")),500);
+  assert.equal(M.loansOf("2027-06").length,1);St.put("tx",{id:"7",kind:"loan",loan:"l1",date:"2027-03-05",amt:500});assert.equal(M.loansOf("2027-06").length,0)});
+t("accounts: opening balance, transfer, saving into an account, planned rows ignored",()=>{reset();St.put("accts",{id:"a",open:1000,on:"2027-01-01"});St.put("accts",{id:"b",open:0});
+  St.put("tx",{id:"0",kind:"exp",acc:"a",date:"2026-12-30",amt:99});St.put("tx",{id:"1",kind:"exp",acc:"a",date:"2027-01-02",amt:50});St.put("tx",{id:"2",kind:"xfer",acc:"a",acc2:"b",date:"2027-01-02",amt:200});St.put("tx",{id:"3",kind:"save",acc:"a",acc2:"b",sav:"s",date:"2027-01-03",amt:100});St.put("tx",{id:"4",kind:"inc",acc:"a",st:"plan",date:"2027-01-04",amt:7});St.put("tx",{id:"5",kind:"back",acc:"a",loan:"q",date:"2027-01-04",amt:10});
+  assert.equal(M.balance(St.get("accts","a")),660);assert.equal(M.balance(St.get("accts","b")),300);assert.equal(M.totalCash(),960)});
+t("investments: units x price, dividends, fees",()=>{reset();St.put("inv",{id:"i",units:100,price:6});St.put("invtx",{id:"1",inv:"i",kind:"in",amt:500});St.put("invtx",{id:"2",inv:"i",kind:"div",amt:20});St.put("invtx",{id:"3",inv:"i",kind:"fee",amt:5});const x=M.invSum(St.get("inv","i"));assert.equal(x.val,600);assert.equal(x.gain,115)});
+t("coaching figures equal the portal's own test (usable 329 in Dec 2026)",()=>{const L=(id,s,d,o={})=>({id,studentId:s,date:d,time:"10:00",mins:60,units:1,status:"done",packId:"",fee:250,paidOn:"",...o});
+  const st=C.takeRows({rows:{}},[{col:"portal_students",id:"a",data:{id:"a",name:"Aida",phone:"0123"}},{col:"portal_packs",id:"p1",data:{id:"p1",studentId:"a",size:5,price:1100,pays:[{date:"2026-11-20",amt:550}]}},
+   ...[L("l1","a","2026-11-21",{packId:"p1",fee:0}),L("l2","a","2026-12-05",{packId:"p1",fee:0}),L("s1","b","2026-12-12",{paidOn:"2026-12-12"}),L("v1","b","2026-12-09",{void:true}),L("bk","b","2026-12-23",{status:"booked"})].map(x=>({col:"portal_lessons",id:x.id,data:x})),{col:"portal_cfg",id:"biz",data:{share:70}}]);
+  C.useCloud(st);assert(!JSON.stringify(st).includes("0123"),"phone numbers are left out");const m=C.coachMonth("2026-12");assert.equal(m.usable,329);assert.equal(m.received,250);assert.equal(m.value,470);assert.equal(C.lessonsOn("2026-12-23").length,1);assert.equal(C.lessonsOn("2026-12-09").length,0);C.clearCoach()});
+t("goal: plan line, latest result, progress",()=>{reset();const g=St.put("goals",{id:"g",main:true,unit:"RM",start:0,target:365,from:"2027-01-01",by:"2028-01-01"});St.put("glogs",{id:"1",goal:"g",date:"2027-02-01",val:73});assert.equal(G.planAt(g,"2027-01-31"),30);assert.equal(G.progress(g),20);assert.equal(G.valueAt(g,"2027-01-15"),0)});
+t("removing a trip takes its items, undo brings them back; backup round trip",()=>{reset();St.put("trips",{id:"t",title:"x"});St.put("titems",{id:"i",trip:"t"});const u=St.drop("trips","t");assert.equal(S().titems.length,0);u();assert.equal(S().titems.length,1);const j=St.exportJson();reset();St.importJson(j);assert.equal(S().trips.length,1);assert.throws(()=>St.importJson('{"app":"x"}'))});
+t("holiday weekdays agree with the calendar",()=>{for(const [d,w] of [["2027-02-06",6],["2027-03-10",3],["2027-05-17",1],["2027-06-06",0],["2027-10-28",4],["2027-12-11",6]]){assert(Cal.HOL[d]);assert.equal(U.parse(d).getDay(),w)}});
+console.log(n+" passed");
