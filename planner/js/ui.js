@@ -35,7 +35,7 @@ export function form(title,fields,val,o){const v={...val},fid="f"+Math.random().
   const one=f=>{const id=fid+f.k,x=v[f.k]??"",lab=f.l?`<label for="${id}">${esc(f.l)}</label>`:"",at=`id="${id}" data-k="${f.k}"${f.ph?` placeholder="${esc(f.ph)}"`:""}`;let c="";
     if(f.t==="note")return `<div class="note g">${esc(f.l)}</div>`;if(f.t==="html")return `<div>${f.html(v)}</div>`;
     if(f.t==="sel")c=lab+`<select ${at}>${f.o.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(x)?" selected":""}>${esc(b)}</option>`).join("")}</select>`;
-    else if(f.t==="seg")c=(f.l?`<span class="fl">${esc(f.l)}</span>`:"")+`<div class="seg" role="group" data-k="${f.k}">${f.o.map(([a,b])=>`<button type="button" data-v="${esc(a)}" aria-pressed="${String(a)===String(x)}">${esc(b)}</button>`).join("")}</div>`;
+    else if(f.t==="seg")c=(f.l?`<span class="fl">${esc(f.l)}</span>`:"")+`<div class="seg${f.k==="color"?" by3":""}" role="group" data-k="${f.k}">${f.o.map(([a,b])=>`<button type="button" data-v="${esc(a)}" aria-pressed="${String(a)===String(x)}">${f.dot?`<i class="dotc in" style="background:${f.dot(a)}"></i>`:""}${esc(b)}</button>`).join("")}</div>`;
     else if(f.t==="multi")c=(f.l?`<span class="fl">${esc(f.l)}</span>`:"")+`<div class="chips wrap" role="group" data-mk="${f.k}">${f.o.map(([a,b])=>`<button type="button" class="chip" data-v="${esc(a)}" aria-pressed="${(v[f.k]||[]).includes(a)}">${esc(b)}</button>`).join("")}</div>`;
     else if(f.t==="chk")c=`<label class="tg"><input type="checkbox" ${at}${x?" checked":""}><span>${esc(f.l)}</span></label>`;
     else if(f.t==="area")c=lab+`<textarea ${at}>${esc(x)}</textarea>`;

@@ -19,7 +19,7 @@ export function home(){const t=today(),d=parse(t),S=db.S,y=+t.slice(0,4);const g
   const z=S.cfg.salah.zone,pr=!hidden("prayer"),pt=pr?P.times(t,z):null,nx=pr?P.next(z,t,nowT()):null;
   const items=[...dayItems(t,{noReads:true}),...M.duesOn(t)],late=M.overdue(),open=S.tasks.filter(x=>!x.done&&x.due!==t&&((x.due&&x.due<t)||(!x.due&&(x.month||"")<=t.slice(0,7))));
   const heads=off("heads")?[]:notices(),hb=hidden("habits")?[]:active().filter(h=>dueOn(h,t)),shop=S.shop.filter(x=>!x.done).length;const days=[];for(let i=1;i<=7;i++){const k=addDays(t,i),xs=[...dayItems(k,{noReads:true}),...M.duesOn(k)];if(xs.length)days.push([k,xs])}
-  const m=M.month(t.slice(0,7)),sg=S.goals.filter(x=>!x.main&&x.from<=t&&x.by>=t.slice(0,4));
+  const m=M.month(t.slice(0,7)),sg=S.goals.filter(x=>x!==g&&x.from<=t&&x.by>=t.slice(0,4));
   const done=pr?P.PR.filter(x=>x[0]!=="syuruk"&&((S.salah.find(s=>s.id===t)||{})[x[0]])).length:0;
   return `<div class="head"><div><h1>${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${y}</h1><p>${pr&&pt.hijri&&!pt.est?esc(P.hijriText(pt.hijri)):`Day ${diff(y+"-01-01",t)+1} of ${y}`}</p></div>${btn("blur",document.documentElement.dataset.blur?"Show amounts":"Hide amounts",{i:"eye",c:"s"})}${btn("homeSet","Customise",{i:"gear",c:"s"})}</div>
   ${isEmpty()?welcome():""}${heads.length?`<section class="card hd"><h2>Worth knowing</h2>${heads.slice(0,4).map(n=>`<button type="button" class="row" data-a="${n.go}" data-x="${esc(n.x)}"><i class="pt p${Math.min(3,n.p)}"></i><span class="m${/RM/.test(n.text)?" mv":""}">${esc(n.text)}</span>${ic("right")}</button>`).join("")}</section>`:""}
