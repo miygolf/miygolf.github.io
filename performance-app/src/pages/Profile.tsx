@@ -51,19 +51,19 @@ function PlayerForm() {
   const [role, setRole] = useState<Role>('player')
   const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const loadedAt = p.updatedAt
-  // Set once the player edits a field, so a sync arriving mid-edit never wipes what they typed.
-  const dirty = useRef(false)
-  const edit = <T,>(set: (v: T) => void) => (v: T) => {
-    dirty.current = true
+  // The fields the player edited: a sync arriving mid-edit never wipes them, and only they are saved.
+  const dirty = useRef(new Set<'fullName' | 'handicap' | 'homeClub' | 'role'>())
+  const edit = <T,>(field: 'fullName' | 'handicap' | 'homeClub' | 'role', set: (v: T) => void) => (v: T) => {
+    dirty.current.add(field)
     set(v)
   }
 
   useEffect(() => {
-    if (dirty.current) return
-    setName(p.fullName)
-    setHcp(formatHandicap(p.handicap))
-    setClub(p.homeClub)
-    setRole(p.role)
+    const own = dirty.current
+    if (!own.has('fullName')) setName(p.fullName)
+    if (!own.has('handicap')) setHcp(formatHandicap(p.handicap))
+    if (!own.has('homeClub')) setClub(p.homeClub)
+    if (!own.has('role')) setRole(p.role)
     // Refill only when the stored profile changes (e.g. after a sync).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadedAt])
@@ -77,8 +77,9 @@ function PlayerForm() {
       if (!Number.isFinite(n) || n < -10 || n > 54) return setMsg({ tone: 'error', text: 'Handicap must be a number between +10 and 54.' })
       handicap = Math.round(n * 10) / 10
     }
-    await saveProfile({ fullName: name.trim().slice(0, 80), handicap, homeClub: club.trim().slice(0, 80), role })
-    dirty.current = false
+    const all = { fullName: name.trim().slice(0, 80), handicap, homeClub: club.trim().slice(0, 80), role }
+    await saveProfile(Object.fromEntries(Object.entries(all).filter(([k]) => dirty.current.has(k as keyof typeof all))))
+    dirty.current.clear()
     setMsg({ tone: 'success', text: 'Profile saved.' })
   }
 
@@ -87,18 +88,18 @@ function PlayerForm() {
       <form onSubmit={submit} className="space-y-4" noValidate>
         <h2 className="font-semibold text-white">Player profile</h2>
         <Field label="Name">
-          <input className={inputCls} value={name} onChange={e => edit(setName)(e.target.value)} autoComplete="name" placeholder="Your name" maxLength={80} />
+          <input className={inputCls} value={name} onChange={e => edit('fullName', setName)(e.target.value)} autoComplete="name" placeholder="Your name" maxLength={80} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Handicap" hint="Plus handicap: use + (e.g. +2)">
-            <input className={inputCls} value={hcp} onChange={e => edit(setHcp)(e.target.value)} inputMode="decimal" placeholder="e.g. 12.4" />
+            <input className={inputCls} value={hcp} onChange={e => edit('handicap', setHcp)(e.target.value)} inputMode="decimal" placeholder="e.g. 12.4" />
           </Field>
           <Field label="Home club">
-            <input className={inputCls} value={club} onChange={e => edit(setClub)(e.target.value)} placeholder="Optional" maxLength={80} />
+            <input className={inputCls} value={club} onChange={e => edit('homeClub', setClub)(e.target.value)} placeholder="Optional" maxLength={80} />
           </Field>
         </div>
         <Field label="I use the app as" group>
-          <Segmented<Role> label="Role" value={role} onChange={edit(setRole)} options={[{ value: 'player', label: 'Player' }, { value: 'coach', label: 'Coach' }]} />
+          <Segmented<Role> label="Role" value={role} onChange={edit('role', setRole)} options={[{ value: 'player', label: 'Player' }, { value: 'coach', label: 'Coach' }]} />
         </Field>
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
         <Button type="submit" variant="primary" className="w-full">

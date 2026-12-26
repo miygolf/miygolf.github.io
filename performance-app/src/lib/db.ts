@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
-import type { Club, Course, Meta, OutboxItem, Profile, Round } from './types'
+import type { BaseItem, Club, Course, Meta, OutboxItem, Profile, Round } from './types'
 import { bagOf } from './clubs'
+import { same } from './same'
 
 /**
  * Everything is stored on the device first (IndexedDB), so the app works
@@ -13,6 +14,7 @@ class MiyDB extends Dexie {
   courses!: Table<Course, string>
   outbox!: Table<OutboxItem, number>
   meta!: Table<Meta, string>
+  base!: Table<BaseItem, [string, string]>
 
   constructor() {
     super('miy-golf-performance')
@@ -27,6 +29,9 @@ class MiyDB extends Dexie {
     })
     this.version(3).stores({
       outbox: '++id, table, key, [table+key]',
+    })
+    this.version(4).stores({
+      base: '[table+key], table',
     })
   }
 }
@@ -109,12 +114,17 @@ export async function deleteCourse(id: string) {
   if (c) await putCourse({ ...c, deleted: true })
 }
 
+/** Notes when a hole was changed, for the day two devices change the same one. */
+const stamp = (was: Round, r: Round, now: string): Round =>
+  r.holes.length !== was.holes.length ? r : { ...r, holes: r.holes.map((h, i) => (h === was.holes[i] || same(h, was.holes[i]) ? h : { ...h, at: now })) }
+
 /** Changes a round from its latest saved copy, so quick taps never lose an update. */
 export async function mutateRound(id: string, fn: (r: Round) => Round) {
   return db.transaction('rw', db.rounds, db.outbox, async () => {
     const cur = await db.rounds.get(id)
     if (!cur) return undefined
-    const next = { ...fn(cur), updatedAt: new Date().toISOString() }
+    const now = new Date().toISOString()
+    const next = { ...stamp(cur, fn(cur), now), updatedAt: now }
     await db.rounds.put(next)
     if (!next.sample) await queue('rounds', 'upsert', next.id)
     return next

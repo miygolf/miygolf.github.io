@@ -184,6 +184,7 @@ export function toNine(r: Round, from: 0 | 9): Round {
     holes: r.holes.slice(from, from + 9).map((h, i) => ({ ...h, number: i + 1 })),
     ...(r.playing != null ? { playing: half(r.playing) } : {}),
     ...(r.partners ? { partners: r.partners.map(p => ({ ...p, hcp: half(p.hcp) ?? null, strokes: p.strokes.slice(from, from + 9), ...(p.picked ? { picked: p.picked.filter(i => i >= from && i < from + 9).map(i => i - from) } : {}) })) } : {}),
+    ...(r.clash ? { clash: r.clash.filter(c => c.hole >= from && c.hole < from + 9).map(c => ({ ...c, hole: c.hole - from })) } : {}),
   }
 }
 

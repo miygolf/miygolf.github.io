@@ -1,7 +1,7 @@
 {
   "name": "miy-golf-performance",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,7 @@
     "test:db": "bash supabase/tests/run_local.sh",
     "test:e2e": "bash tests/e2e/run.sh",
     "test:unit": "node --test tests/unit/calendar.test.mjs",
-    "test:player": "node --test tests/unit/player.test.mjs tests/unit/shots.test.mjs",
+    "test:player": "node --test tests/unit/player.test.mjs tests/unit/shots.test.mjs tests/unit/merge.test.mjs",
     "test:player:e2e": "vite build && NODE_PATH=$(npm root -g) node tests/e2e/player.e2e.cjs"
   },
   "dependencies": {

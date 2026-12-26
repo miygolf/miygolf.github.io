@@ -1,0 +1,1 @@
+import{Ur as e}from"./index-ZoG82TNj.js";var t={name:`minus`,size:24,node:[[`path`,{d:`M5 12h14`,key:`1ays0h`}]]};t.node;var n=e(t);export{n as t};
