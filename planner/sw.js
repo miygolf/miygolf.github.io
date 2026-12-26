@@ -1,6 +1,6 @@
 /* Nusa Planner service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-planner-";
-const VERSION = PREFIX + "v4";
+const VERSION = PREFIX + "v5";
 const CORE = ["./", "./app.css", "./manifest.webmanifest", "./fonts/hanken.woff2", "./vendor/jspdf.umd.min.js",
   "./icons/nusa-240.jpg", "./icons/nusa-192.png", "./icons/nusa-512.png", "./icons/nusa-maskable-512.png", "./icons/nusa-touch-180.png",
   ...["app", "ui", "util", "store", "coach", "calendar", "money", "tax", "prayer", "goal", "sync", "report", "importer", "sample", "forms", "v-home", "v-plan", "v-life", "v-family", "v-money", "v-tax", "v-settings", "holidays", "quick", "rules", "ics", "bank", "insight", "share", "v-week", "v-days", "v-more", "v-quick", "compass", "v-qibla", "merge"].map(n => `./js/${n}.js`)];
