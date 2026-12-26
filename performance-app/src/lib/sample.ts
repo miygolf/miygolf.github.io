@@ -18,6 +18,10 @@ function rng(seed: number) {
 const YD = 0.9144
 const FT = 0.3048
 
+/** The club a mid-handicapper would take for the distance (yards), for the sample shots. */
+const CLUBS: [number, string][] = [[70, 'SW'], [95, 'GW'], [112, 'PW'], [125, '9i'], [137, '8i'], [149, '7i'], [161, '6i'], [172, '5i'], [185, '4H'], [205, '5W']]
+const sampleClub = (yd: number, tee: boolean) => CLUBS.find(c => yd <= c[0])?.[1] ?? (tee ? 'D' : '3W')
+
 /** Made-up shot-by-shot entries that add up to the sample hole's score, so strokes gained can be tried. */
 function sampleTrack(seed: number, par: number, strokes: number, putts: number): TrackedShot[] {
   const r = rng(seed)
@@ -26,7 +30,7 @@ function sampleTrack(seed: number, par: number, strokes: number, putts: number):
   const out: TrackedShot[] = []
   for (let k = 0; k < toGreen; k++) {
     const lie: Lie = k === 0 ? 'T' : d <= 40 && r() < 0.35 ? 'S' : r() < 0.6 ? 'F' : d > 120 && r() < 0.1 ? 'X' : 'R'
-    out.push({ lie, dist: Math.round(d * YD * 10) / 10 })
+    out.push({ lie, dist: Math.round(d * YD * 10) / 10, club: sampleClub(d, k === 0) })
     const left = toGreen - k - 1
     if (left === 0) break
     d = d > 300 ? d - (200 + r() * 60) : left === 1 ? 8 + r() * 25 : d * (0.15 + r() * 0.25)
@@ -35,7 +39,7 @@ function sampleTrack(seed: number, par: number, strokes: number, putts: number):
   const first = putts === 1 ? 3 + r() * 12 : putts === 2 ? 15 + r() * 30 : 30 + r() * 30
   for (let k = 0; k < putts; k++) {
     const ft = k === 0 ? first : k === putts - 1 ? 1 + r() * 5 : 4 + r() * 6
-    out.push({ lie: 'G', dist: Math.round(ft * FT * 10) / 10 })
+    out.push({ lie: 'G', dist: Math.round(ft * FT * 10) / 10, club: 'PT' })
   }
   return out
 }

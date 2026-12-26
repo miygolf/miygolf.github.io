@@ -36,7 +36,10 @@ const idb = (p, fn, arg) => p.evaluate(`(async () => {
 const rounds = p => idb(p, "(d, q) => q(d.transaction('rounds').objectStore('rounds').getAll())")
 
 const steps = []
-const step = (name, fn) => steps.push([name, fn])
+/** Steps of one lane follow each other; lanes share nothing, so they run at the same time. */
+let lane = 'match'
+const step = (name, fn) => steps.push([name, fn, lane])
+const own = (name, fn) => steps.push([name, fn, 'own'])
 let p, course, rid
 
 step('download a course and add a tee', async () => {
@@ -90,7 +93,7 @@ step('start a match with a partner', async () => {
 step('hole map: distances, tap to measure, wind, mark a shot', async () => {
   await p.goto(`${B}/gps?round=${rid}&hole=1`)
   await p.getByRole('button', { name: 'Turn on GPS' }).click()
-  await p.getByText('from you').waitFor()
+  await p.getByText('from you', { exact: true }).waitFor()
   const mid = Number(await p.getByTestId('mid').textContent())
   assert.ok(mid > 355 && mid < 385, `middle ${mid}`)
   await p.evaluate(() => scrollTo(0, 0))
@@ -107,11 +110,12 @@ step('hole map: distances, tap to measure, wind, mark a shot', async () => {
   assert.ok(Number((await p.getByText(/Plays like/).textContent()).match(/\d+/)[0]) > mid)
   await p.getByRole('button', { name: 'Full screen' }).click()
   await p.getByRole('button', { name: 'Mark shot' }).click()
-  await p.getByRole('radio', { name: 'Driver' }).click()
+  await p.getByRole('dialog').getByRole('button', { name: 'Driver' }).click()
   await p.getByRole('button', { name: 'Close full screen' }).click()
   const [r] = await rounds(p)
-  assert.equal(r.holes[0].shots.length, 1)
-  assert.ok(r.holes[0].shots[0].club)
+  assert.equal(r.holes[0].track.length, 1)
+  assert.equal(r.holes[0].track[0].lie, 'T')
+  assert.ok(r.holes[0].track[0].club && r.holes[0].track[0].pos && r.holes[0].track[0].dist > 300)
 })
 step('walking to another hole offers to switch, and never switches by itself', async () => {
   await p.context().setGeolocation({ latitude: 3.13914, longitude: 101.63431, accuracy: 4 })
@@ -155,7 +159,191 @@ step('GPS tab and scorecard stay on the same hole; scoring over the map', async 
   await p.getByRole('link', { name: 'Continue round' }).click()
   await p.getByText('Hole 7 · Par 3').waitFor()
 })
-step('lost or rough GPS never shows a made-up yardage', async browser => {
+lane = 'shots'
+// ---- shot by shot, in its own browser so the match above stays as it is ----
+let s, sid
+const YD = 1.09361
+const holeOf = async (page, id, i) => (await rounds(page)).find(r => r.id === id).holes[i]
+const shortTrack = h => h.track.map(t => [t.lie, t.dist == null ? null : Math.round(t.dist * YD), t.club ?? null])
+/** Where the flag is drawn: the map turns with the hole. */
+const flagAt = page => page.evaluate(() => {
+  const g = [...document.querySelectorAll('[data-testid=caddie-map] svg g')].find(g => g.querySelector('path[d^="M0,0V-24"]'))
+  const m = g.getAttribute('transform').match(/([\d.-]+),([\d.-]+)/), r = document.querySelector('[data-testid=caddie-map]').getBoundingClientRect()
+  return [r.x + +m[1], r.y + +m[2]]
+})
+step('shot by shot: tee to hole with a few taps, and the score follows', async browser => {
+  s = await open(browser)
+  s.setDefaultTimeout(8000)
+  await s.goto(B + '/courses')
+  await s.getByRole('button', { name: 'Courses near me' }).click()
+  await s.getByText('Kelab Golf Perkhidmatan Awam').click()
+  await s.waitForURL(/courses\/[0-9a-f-]{36}/)
+  await s.goto(`${B}/round/new?course=${s.url().split('/').pop()}`)
+  await s.getByRole('button', { name: 'Start round' }).click()
+  await s.waitForURL(/rounds\/.+\/play/)
+  sid = s.url().match(/rounds\/([^/]+)/)[1]
+  await s.getByRole('radio', { name: 'Shot by shot' }).click()
+  await s.getByRole('button', { name: 'Driver' }).click()
+  await s.getByRole('radio', { name: 'Rough' }).click()
+  await s.getByLabel('Distance to the hole in yards', { exact: true }).fill('165')
+  await s.getByRole('button', { name: '6 iron' }).click()
+  await s.getByRole('radio', { name: 'Green' }).click()
+  await s.getByRole('button', { name: '20 feet' }).click()
+  await s.getByRole('button', { name: '3 feet', exact: true }).click()
+  let h = await holeOf(s, sid, 0)
+  assert.equal(h.strokes, null, 'no score before the ball is in')
+  await s.getByRole('button', { name: /^It went in: score 4$/ }).click()
+  await s.getByText(/strokes gained against/).waitFor()
+  h = await holeOf(s, sid, 0)
+  assert.deepEqual([h.strokes, h.putts, h.pen, h.track.length], [4, 2, 0, 4])
+  assert.deepEqual(shortTrack(h).slice(1), [['R', 165, '6i'], ['G', 7, 'PT'], ['G', 1, 'PT']])
+})
+step('a shot can be changed, and one added or removed moves the score', async () => {
+  await s.getByRole('button', { name: 'Change shot 2' }).click()
+  const d = s.getByRole('dialog')
+  await d.getByRole('radio', { name: 'Sand' }).click()
+  await d.getByLabel(/Distance to the hole/).first().fill('150')
+  await d.getByRole('button', { name: 'Save shot' }).click()
+  await d.waitFor({ state: 'detached' })
+  let h = await holeOf(s, sid, 0)
+  assert.deepEqual([shortTrack(h)[1], h.strokes], [['S', 150, '6i'], 4])
+  await s.getByRole('button', { name: 'Remove shot 4' }).click()
+  await s.waitForTimeout(200)
+  h = await holeOf(s, sid, 0)
+  assert.deepEqual([h.track.length, h.strokes, h.putts], [3, 3, 1])
+  await s.reload()
+  await s.getByRole('button', { name: 'Change shot 3' }).waitFor()
+})
+step('out of bounds and drops cost what they cost', async () => {
+  await s.goto(`${B}/rounds/${sid}/play?hole=2`)
+  await s.getByRole('button', { name: 'Driver' }).click()
+  await s.getByRole('button', { name: 'OB or lost +1' }).click()
+  await s.waitForTimeout(200)
+  let h = await holeOf(s, sid, 1)
+  assert.deepEqual([h.track.length, h.track[0].pen, h.track[1].lie], [2, 1, 'T'])
+  await s.getByRole('button', { name: 'Drop +1' }).click()
+  await s.getByText('Shot 2 has a penalty stroke.').waitFor()
+  await s.getByRole('radio', { name: 'Green' }).click()
+  await s.getByRole('button', { name: '5 feet', exact: true }).click()
+  await s.getByRole('button', { name: /^It went in: score 5$/ }).click()
+  await s.waitForTimeout(200)
+  h = await holeOf(s, sid, 1)
+  assert.deepEqual([h.strokes, h.pen, h.putts], [5, 2, 1])
+})
+step('a score that is already in can be laid out as shots', async () => {
+  await s.goto(`${B}/rounds/${sid}/play?hole=3`)
+  await s.getByRole('radio', { name: 'Score only' }).click()
+  await s.getByRole('button', { name: /^Score 4,/ }).click()
+  await s.getByRole('button', { name: '2 putts' }).or(s.getByRole('radio', { name: '2 putts' })).first().click()
+  await s.getByRole('radio', { name: 'Shot by shot' }).click()
+  await s.getByRole('button', { name: 'Lay out 4 shots from my score' }).click()
+  await s.waitForTimeout(200)
+  let h = await holeOf(s, sid, 2)
+  assert.equal(h.strokes, 4)
+  assert.deepEqual(h.track.map(t => [t.lie, t.dist == null]).slice(1), [['F', true], ['G', true], ['G', true]])
+  await s.getByLabel('Distance to the hole in yards', { exact: true }).fill('30')
+  await s.getByRole('button', { name: /wedge/i }).first().click()
+  await s.getByRole('button', { name: '10 feet' }).click()
+  await s.getByRole('button', { name: '1 foot' }).or(s.getByRole('button', { name: '1 feet' })).first().click()
+  await s.getByText(/strokes gained against/).waitFor()
+  h = await holeOf(s, sid, 2)
+  assert.deepEqual([h.strokes, h.track.every(t => t.dist > 0)], [4, true])
+})
+step('shots placed by tapping the map; the flag and a ball can be moved', async () => {
+  await s.goto(`${B}/gps?round=${sid}&hole=4&place=1`)
+  await s.getByText('Tap where you played shot 1 from').waitFor()
+  await s.waitForTimeout(500)
+  const dlg = s.getByRole('dialog')
+  const tap = async (x, y) => { await s.touchscreen.tap(x, y); await s.waitForTimeout(700) }
+  const m = await s.getByTestId('caddie-map').boundingBox()
+  await tap(195, m.y + m.height - 90)
+  await dlg.getByRole('button', { name: 'Driver' }).click()
+  await tap(190, m.y + 260)
+  await dlg.getByRole('radio', { name: 'Fairway' }).click()
+  await dlg.getByRole('button', { name: /iron|wood|hybrid/i }).first().click()
+  let f = await flagAt(s)
+  await tap(f[0] + 4, f[1] + 12)
+  let h = await holeOf(s, sid, 3)
+  assert.equal(h.track.length, 3)
+  assert.deepEqual([h.track[0].lie, h.track[1].lie, h.track[2].lie], ['T', 'F', 'G'])
+  assert.ok(h.track.every(t => t.pos) && h.track[0].dist > h.track[1].dist)
+  const was = h.track[1].dist
+  await dlg.getByRole('button', { name: 'Flag', exact: true }).click()
+  await s.waitForTimeout(700)
+  f = await flagAt(s)
+  await tap(f[0] + 14, f[1] - 20)
+  h = await holeOf(s, sid, 3)
+  assert.ok(h.pin, 'the flag of the day is kept')
+  assert.notEqual(h.track[1].dist, was, 'measured distances follow the flag')
+  // Grab a ball where it is drawn and let go 50 pixels to the left.
+  const drag = async i => {
+    const [x, y] = await s.evaluate(n => {
+      const c = [...document.querySelectorAll('[data-testid=caddie-map] svg text')].find(t => t.textContent.trim() === n).getBoundingClientRect()
+      return [c.x + c.width / 2, c.y + c.height / 2]
+    }, String(i + 1))
+    const was = (await holeOf(s, sid, 3)).track[i]
+    await s.mouse.move(x, y)
+    await s.mouse.down()
+    await s.mouse.move(x - 25, y, { steps: 4 })
+    await s.mouse.move(x - 50, y, { steps: 4 })
+    await s.mouse.up()
+    await s.waitForTimeout(500)
+    const { track } = await holeOf(s, sid, 3)
+    assert.equal(track.length, 3, 'dragging adds no shot')
+    assert.notDeepEqual([track[i].pos.lat, track[i].pos.lng], [was.pos.lat, was.pos.lng], `ball ${i + 1} moved`)
+    assert.notEqual(track[i].dist, was.dist, 'and its distance with it')
+  }
+  await drag(2)
+  for (let k = 0; k < 6; k++) await dlg.getByRole('button', { name: 'Zoom out' }).click()
+  await s.waitForTimeout(300)
+  await drag(1)
+  await dlg.getByRole('button', { name: /^It went in: score 3$/ }).click()
+  await s.waitForTimeout(300)
+  h = await holeOf(s, sid, 3)
+  assert.deepEqual([h.strokes, h.putts], [3, 1])
+  await dlg.getByRole('button', { name: 'Done' }).click()
+  await dlg.waitFor({ state: 'detached' })
+})
+step('replay: plays shot after shot, explains each, and shares a hole as a picture', async () => {
+  await s.goto(`${B}/rounds/${sid}/shots?hole=4`)
+  await s.getByRole('button', { name: 'Play the hole' }).click()
+  await s.getByRole('button', { name: /Pause/ }).waitFor()
+  await s.goto(`${B}/rounds/${sid}/shots?hole=1&shot=2`)
+  await s.getByText(/on average/).first().waitFor()
+  assert.equal(await s.getByText(/NaN|undefined|null/).count(), 0)
+  await s.getByRole('button', { name: 'Share hole' }).click()
+  await s.waitForTimeout(500)
+  const px = await s.evaluate(() => { const c = document.querySelector('dialog canvas, [role=dialog] canvas'); return [c.width, c.height, c.getContext('2d').getImageData(20, 20, 1, 1).data[3]] })
+  assert.deepEqual(px, [1080, 1920, 255])
+  const href = decodeURIComponent(await s.getByRole('link', { name: 'WhatsApp' }).getAttribute('href'))
+  assert.match(href, /hole 1, par 4: 3 \(birdie\)/)
+  assert.match(href, /2\. 6 iron, 150 yd/)
+  await s.getByRole('button', { name: 'Close' }).click()
+})
+step('shot analysis: every tab, real rounds instead of samples', async () => {
+  for (const tab of ['', '?tab=clubs', '?tab=approach', '?tab=short', '?tab=putting']) {
+    await s.goto(`${B}/shots${tab}`)
+    await s.getByText('4 shots', { exact: false }).or(s.getByText(/\d+ shots, 1 round/)).first().waitFor()
+    assert.equal(await s.getByText(/NaN|undefined/).count(), 0, tab)
+    assert.ok((await s.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${tab} is too wide`)
+  }
+})
+step('shots marked by GPS in an older version are kept and can be changed', async () => {
+  const id = 'eeeeeeee-0000-4000-8000-000000000001'
+  await idb(s, `async (d, q, [id, sid]) => { const st = d.transaction('rounds', 'readwrite').objectStore('rounds'); const v = await q(st.get(sid))
+    const [a, b] = v.holes[3].track.map(t => t.pos)
+    await q(st.put({ ...v, id, playedAt: '2026-11-01T00:00:00.000Z', holes: v.holes.map((h, i) => ({ number: h.number, par: h.par, strokes: null, putts: null, fairway: null, gir: null, loop: h.loop, ref: h.ref, ...(i === 3 ? { shots: [{ id: 'x', lat: a.lat, lng: a.lng, accuracy: 6, club: 'D', at: '2026-11-01T00:00:00.000Z' }, { id: 'y', lat: b.lat, lng: b.lng, accuracy: 6, club: '5i', at: '2026-11-01T00:05:00.000Z' }] } : {}) })) })) }`, [id, sid])
+  await s.goto(`${B}/rounds/${id}/shots?hole=4`)
+  await s.getByText('5 iron').first().waitFor()
+  await s.goto(`${B}/rounds/${id}/play?hole=4&shots=1`)
+  await s.getByRole('button', { name: 'Remove shot 2' }).click()
+  await s.waitForTimeout(200)
+  const h = await holeOf(s, id, 3)
+  assert.deepEqual([h.track.length, h.track[0].club, h.shots], [1, 'D', []])
+  await s.context().close()
+})
+lane = 'match'
+own('lost or rough GPS never shows a made-up yardage', async browser => {
   const q = await open(browser)
   await q.addInitScript(() => {
     const g = { watchPosition: ok => ((window.fix = (lat, lng, accuracy, age = 0) => ok({ coords: { latitude: lat, longitude: lng, accuracy }, timestamp: Date.now() - age * 1000 })), 1), clearWatch() {}, getCurrentPosition: ok => ok({ coords: { latitude: 3.13105, longitude: 101.6429, accuracy: 4 }, timestamp: Date.now() }) }
@@ -166,13 +354,13 @@ step('lost or rough GPS never shows a made-up yardage', async browser => {
   await q.getByText('Kelab Golf Perkhidmatan Awam').click()
   await q.waitForURL(/courses\/[0-9a-f-]{36}/)
   await q.goto(`${B}/gps?course=${q.url().split('/').pop()}&loop=Hills&hole=1`)
-  const g = course && fx.features.find(e => e.tags?.golf === 'hole' && e.tags.ref === '1' && e.tags['golf:course:name'] === 'Hills').geometry
+  const g = fx.features.find(e => e.tags?.golf === 'hole' && e.tags.ref === '1' && e.tags['golf:course:name'] === 'Hills').geometry
   const a = g[0], z = g[g.length - 1], half = [a.lat + (z.lat - a.lat) * 0.6, a.lon + (z.lon - a.lon) * 0.6]
   const mid = async () => q.getByTestId('mid').textContent()
   const tee = Number(await mid())
   await q.getByRole('button', { name: 'Turn on GPS' }).click()
   await q.evaluate(([x, y]) => window.fix(x, y, 5), half)
-  await q.getByText('from you').waitFor()
+  await q.getByText('from you', { exact: true }).waitFor()
   const near = Number(await mid())
   assert.ok(near < tee * 0.55, `${near} of ${tee}`)
   await q.evaluate(([x, y]) => window.fix(x, y, 5, 50), half)
@@ -206,7 +394,7 @@ step('finishing with holes empty says what is missing; nine holes can be kept as
   await p.getByRole('button', { name: 'Delete round' }).click()
   await p.waitForURL(/scorecard/)
 })
-step('a course with no holes on the map can be played, and keeps pars and greens', async browser => {
+own('a course with no holes on the map can be played, and keeps pars and greens', async browser => {
   const q = await open(browser)
   await q.goto(B + '/courses')
   await q.getByRole('heading', { name: 'Courses' }).waitFor()
@@ -222,7 +410,7 @@ step('a course with no holes on the map can be played, and keeps pars and greens
   await q.locator('nav').getByRole('link', { name: 'GPS' }).last().click()
   await q.getByText('Where is this green?').waitFor()
   await q.getByRole('button', { name: 'Turn on GPS' }).click()
-  await q.getByText('from you').waitFor()
+  await q.getByText('from you', { exact: true }).waitFor()
   await q.getByRole('button', { name: 'Tap it on the map' }).click()
   await q.waitForTimeout(500)
   const map = await q.getByTestId('caddie-map').boundingBox()
@@ -234,6 +422,17 @@ step('a course with no holes on the map can be played, and keeps pars and greens
   assert.deepEqual([c.loops.length, c.loops[0].holes.length, c.loops[0].holes[0].par, !!c.loops[0].holes[0].green?.middle], [1, 18, 5, true])
   await q.goto(`${B}/round/new?course=${id}`)
   await q.getByText('The map has no par for 17 of these holes').waitFor()
+  const [r] = await rounds(q)
+  await q.goto(`${B}/rounds/${r.id}/play?hole=2&shots=1`)
+  await q.getByRole('button', { name: 'Driver' }).click()
+  await q.getByText('Set how far it is to the hole first.').waitFor()
+  await q.getByLabel('Distance to the hole in yards', { exact: true }).fill('390')
+  await q.getByRole('button', { name: 'Driver' }).click()
+  await q.getByRole('button', { name: 'Change shot 1' }).waitFor()
+  await q.goto(`${B}/rounds/${r.id}/shots?hole=2`)
+  await q.getByText('Hole 2', { exact: true }).waitFor()
+  await q.goto(`${B}/gps?round=${r.id}&hole=3&place=1`)
+  await q.getByText('Where is this green?').waitFor()
   await q.context().close()
 })
 step('finished round: insights, match, notes, share picture and text', async () => {
@@ -276,7 +475,7 @@ step('rounds saved by an older version still work everywhere; index appears afte
   await idb(p, `async (d, q) => { const st = d.transaction('rounds', 'readwrite').objectStore('rounds')
     for (let k = 0; k < 3; k++) await q(st.put({ id: 'aaaaaaaa-0000-4000-8000-00000000000' + k, courseName: 'Old Course', courseId: null, holesCount: 18, playedAt: '2026-0' + (k + 1) + '-10T00:00:00.000Z', status: 'complete', updatedAt: '2026-01-10T00:00:00.000Z',
       holes: [4,4,3,5,4,4,3,4,5,4,4,3,5,4,4,3,4,5].map((par, i) => ({ number: i + 1, par, strokes: par + (i % (2 + k) ? 1 : 0), putts: 2, fairway: null, gir: null })) })) }`)
-  for (const u of ['/', '/scorecard', '/performance', '/handicap', '/report', '/shots', '/bag', '/more', '/coaching', '/profile', '/rounds/aaaaaaaa-0000-4000-8000-000000000000', '/rounds/aaaaaaaa-0000-4000-8000-000000000000/play']) {
+  for (const u of ['/', '/scorecard', '/performance', '/handicap', '/report', '/shots', '/shots?tab=clubs', '/bag', '/more', '/coaching', '/profile', '/rounds/aaaaaaaa-0000-4000-8000-000000000000', '/rounds/aaaaaaaa-0000-4000-8000-000000000000/play', '/rounds/aaaaaaaa-0000-4000-8000-000000000000/shots']) {
     await p.goto(B + u)
     await p.locator('main h1, main h2').first().waitFor({ timeout: 4000 }).catch(() => assert.fail(`${u} shows nothing`))
     assert.equal(await p.getByText('This screen had a problem').count(), 0, u)
@@ -324,7 +523,7 @@ step('dark look is kept after a reload', async () => {
   await p.getByRole('radio', { name: 'Light' }).click()
   assert.equal(await p.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(246, 247, 248)')
 })
-step('offline: screens never opened before still load, and a round can be scored', async browser => {
+own('offline: screens never opened before still load, and a round can be scored', async browser => {
   const q = await open(browser, { serviceWorkers: 'allow' })
   await q.goto(B + '/')
   await q.evaluate(() => navigator.serviceWorker.ready)
@@ -339,6 +538,12 @@ step('offline: screens never opened before still load, and a round can be scored
   await q.getByRole('button', { name: 'Start round' }).click()
   await q.waitForURL(/play/)
   await q.getByText('Hole 1 · Par 4').waitFor()
+  await q.getByRole('radio', { name: 'Shot by shot' }).click()
+  await q.getByLabel('Distance to the hole in yards', { exact: true }).fill('380')
+  await q.getByRole('button', { name: 'Driver' }).click()
+  await q.getByRole('button', { name: 'Change shot 1' }).waitFor()
+  await q.goto(q.url().replace(/play.*/, 'shots'))
+  await q.getByText('Hole 1', { exact: true }).waitFor()
   await q.context().close()
 })
 
@@ -350,16 +555,18 @@ step('offline: screens never opened before still load, and a round can be scored
     for (let i = 0; i < 40; i++) if (await fetch(B).then(r => r.ok, () => false)) break; else await new Promise(r => setTimeout(r, 250))
     p = await open(browser)
     p.setDefaultTimeout(8000)
-    for (const [name, fn] of steps) {
-      try {
-        await fn(browser)
-        console.log('ok   ', name)
-      } catch (e) {
-        failed++
-        console.log('FAIL ', name, '\n      ', String(e.message).split('\n').slice(0, 4).join('\n       '))
-        if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `fail-${failed}.png`) }).catch(() => {})
+    await Promise.all(['match', 'shots', 'own'].map(async l => {
+      for (const [name, fn] of steps.filter(s => s[2] === l)) {
+        try {
+          await fn(browser)
+          console.log('ok   ', name)
+        } catch (e) {
+          failed++
+          console.log('FAIL ', name, '\n      ', String(e.message).split('\n').slice(0, 4).join('\n       '))
+          if (process.env.SHOTS) await (l === 'shots' ? s : p).screenshot({ path: path.join(process.env.SHOTS, `fail-${failed}.png`) }).catch(() => {})
+        }
       }
-    }
+    }))
     if (errors.length) {
       failed++
       console.log('FAIL  errors in the browser:\n', [...new Set(errors)].join('\n '))

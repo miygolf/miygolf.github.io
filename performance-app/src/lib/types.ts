@@ -46,13 +46,31 @@ export interface Shot {
 /** Where a shot was played from: Tee, Fairway, Rough, Sand, Trees / trouble, Green. */
 export type Lie = 'T' | 'F' | 'R' | 'S' | 'X' | 'G'
 
-/** One stroke entered shot by shot, for strokes gained. */
+/** Where a shot was played from on the map: a GPS position, or a spot the player tapped. */
+export interface ShotPos extends LatLng {
+  /** Accuracy in metres. */
+  acc: number
+  by: 'gps' | 'map'
+}
+
+/** How the ball was hit, when the player notes it. */
+export type Strike = 'pure' | 'thin' | 'fat' | 'left' | 'right'
+
+/** One stroke: the ball's place before it was hit. Where it finished is the next stroke's place. */
 export interface TrackedShot {
   lie: Lie
-  /** Distance to the hole in metres, as entered (or taken from a real GPS mark / course map). */
-  dist: number
+  /** Distance to the hole in metres. Null while nobody has said: it is asked, never made up. */
+  dist: number | null
   /** Penalty strokes taken after this shot (e.g. 1 for water). */
   pen?: number
+  club?: string | null
+  pos?: ShotPos
+  /** `dist` was measured from `pos`, so it follows when the ball or the flag is moved. */
+  auto?: boolean
+  /** The lie is the app's assumption: the course map could not tell. */
+  guess?: boolean
+  strike?: Strike
+  at?: string
 }
 
 export interface HoleScore {
@@ -66,9 +84,14 @@ export interface HoleScore {
   /** Which course hole this is, for GPS: loop name + hole number on that loop. */
   loop?: string
   ref?: number
+  /** GPS marks saved before version 1.2. Read together with `track` (see shotsOf), and moved into it on the first change. */
   shots?: Shot[]
-  /** Shot by shot, for strokes gained. Counts once its strokes match the hole's score. */
+  /** Shot by shot. Counts for strokes gained once its strokes match the hole's score. */
   track?: TrackedShot[]
+  /** The score was filled in from the shots, so it follows when a shot is changed. */
+  holed?: boolean
+  /** Where the flag was that day. Without it, distances are to the middle of the green. */
+  pin?: LatLng
   /** Stroke index (1 = hardest), copied from the course when the round starts. */
   si?: number
   /** Penalty strokes taken on this hole (already included in `strokes`). */

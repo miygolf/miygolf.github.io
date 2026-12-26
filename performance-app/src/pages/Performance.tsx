@@ -360,16 +360,16 @@ export default function Performance() {
                     </span>
                   </div>
                   <p className="mt-3 border-t border-white/[0.06] pt-3 text-xs text-silver-500">
-                    Measured from your tee mark to your next shot mark on par 4s and 5s.
+                    Measured from your tee shot to where you played the next one, on par 4s and 5s.
                     {a.driving.weak > 0 && ` ${a.driving.weak} drive${a.driving.weak === 1 ? '' : 's'} left out (weak GPS).`}{' '}
-                    <Link to="/shots" className="font-semibold text-silver-300 underline-offset-2 hover:underline">
+                    <Link to="/shots?tab=clubs" className="font-semibold text-silver-300 underline-offset-2 hover:underline">
                       All clubs
                     </Link>
                   </p>
                 </>
               ) : (
                 <p className="text-sm text-silver-400">
-                  No tracked drives in these rounds{a.driving.weak > 0 ? ` (${a.driving.weak} left out for weak GPS)` : ''}. On the GPS screen, tap “Mark shot here” on the tee, pick Driver, then mark your next shot. Only real GPS marks are used.
+                  No tracked drives in these rounds{a.driving.weak > 0 ? ` (${a.driving.weak} left out for weak GPS)` : ''}. On the hole map, tap “Mark shot” on the tee, pick Driver, then mark your next shot. Shots placed on the map count too.
                 </p>
               )}
             </Card>
@@ -407,7 +407,7 @@ function StrokesGained({ a, tip, bench }: { a: NonNullable<ReturnType<typeof ana
     return (
       <Card>
         <p className="text-sm text-silver-400">
-          No holes entered shot by shot in these rounds. While you score a hole, open <b className="text-silver-200">Shot by shot</b> and add each shot: where you played it from and how far from the hole. Strokes gained then shows where you gain or lose shots: off the tee, approach, around the green and putting.
+          No holes entered shot by shot in these rounds. On the scorecard, choose <b className="text-silver-200">Shot by shot</b> and add each shot, on the course or afterwards. Strokes gained then shows where you gain or lose shots: off the tee, approach, around the green and putting.
         </p>
       </Card>
     )
@@ -437,6 +437,7 @@ function StrokesGained({ a, tip, bench }: { a: NonNullable<ReturnType<typeof ana
           )}
           <p className="text-xs text-silver-500">{benchNote(bench)}</p>
         </div>
+        <ButtonLink to="/shots" className="mt-3 w-full !h-11 text-sm">See which shots cost you</ButtonLink>
       </Card>
       {pts.length >= 2 ? (
         <TrendChart title="Strokes gained total, per 18 holes" note={`Rounds with at least ${SG_MIN_HOLES} holes entered shot by shot. Higher is better.`} points={pts} format={v => fmtSg(v)} average={pts.reduce((q, p) => q + p.y!, 0) / pts.length} column="SG / 18" />

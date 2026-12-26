@@ -122,3 +122,12 @@ dialog.sheet[open] { animation: sheet .22s cubic-bezier(.2, .8, .2, 1); }
   .report .sg-neg { background: #b4473d !important; }
   .report .sg-mid { background: #999 !important; }
 }
+
+/* The distance slider while logging a shot: a thumb big enough for a glove. */
+.shot-range { appearance: none; height: 32px; background: transparent; touch-action: pan-y; }
+.shot-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--color-ink-600); }
+.shot-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--color-ink-600); }
+.shot-range::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: var(--color-white); border: 3px solid var(--color-ink-900); box-shadow: 0 1px 4px rgb(0 0 0 / .35); }
+.shot-range::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--color-white); border: 3px solid var(--color-ink-900); }
+.shot-range[data-empty]::-webkit-slider-thumb { background: var(--color-silver-600); }
+.shot-range[data-empty]::-moz-range-thumb { background: var(--color-silver-600); }

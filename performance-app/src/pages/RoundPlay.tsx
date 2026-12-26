@@ -9,17 +9,19 @@ import { gameName, standing } from '../lib/games'
 import { holeHistory } from '../lib/insights'
 import type { FairwayResult, HoleScore } from '../lib/types'
 import { useProfile, useRounds } from '../hooks/useData'
+import { useBag, useClubData } from '../hooks/useBag'
+import { useShotMode } from '../hooks/useShotMode'
 import { useWakeLock, wakeLockSupported } from '../hooks/useWakeLock'
 import { exact, useGeolocation } from '../hooks/useGeolocation'
-import ShotTracker from '../components/ShotTracker'
+import ShotLog from '../components/ShotLog'
 import HoleScoring, { strokesOn } from '../components/HoleScore'
 import FinishSheet, { readyToFinish } from '../components/FinishSheet'
 import Leaderboard from '../components/Leaderboard'
 import RoundEdit from '../components/RoundEdit'
 import Sheet from '../components/Sheet'
-import { greenCenter, greenDistances } from '../lib/geo'
+import { greenDistances } from '../lib/geo'
 import { fromMetres, unitShort } from '../lib/units'
-import { Button, ButtonLink, Card, EmptyState, Spinner, cx } from '../components/ui'
+import { Button, ButtonLink, Card, EmptyState, Segmented, Spinner, cx } from '../components/ui'
 
 const head = 'text-xs font-medium uppercase tracking-[0.14em] text-silver-400'
 
@@ -44,6 +46,9 @@ export default function RoundPlay() {
   const course = useLiveQuery(() => (saved?.courseId ? db.courses.get(saved.courseId) : undefined), [saved?.courseId])
   const rounds = useRounds()
   const gps = useGeolocation()
+  const bag = useBag()
+  const clubData = useClubData()
+  const [mode, setMode] = useShotMode()
   const [keepOn, setKeepOn] = useWakeLock()
   const chips = useRef<HTMLDivElement>(null)
   const [saving, setSaving] = useState(false)
@@ -59,6 +64,14 @@ export default function RoundPlay() {
     if (ready && !idxParam) setParams({ hole: String(idx + 1) }, { replace: true })
     if (ready && idxParam) rememberHole(id, idx)
   }, [ready, id, idxParam, idx, setParams])
+
+  // "Change these shots" and "Add shots" open the card with every shot showing.
+  const wantShots = params.get('shots') === '1'
+  useEffect(() => {
+    if (!wantShots) return
+    setMode('shots')
+    setParams(p => (p.delete('shots'), p), { replace: true })
+  }, [wantShots, setMode, setParams])
 
   useEffect(() => {
     chips.current?.querySelector<HTMLElement>('[aria-current="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
@@ -112,6 +125,21 @@ export default function RoundPlay() {
     })
     nav(`/rounds/${round.id}`, { replace: true })
   }
+  const shotLog = (bare: boolean) => (
+    <ShotLog
+      key={hole.number}
+      bare={bare}
+      hole={hole}
+      units={units}
+      bag={bag}
+      stats={clubData?.stats}
+      course={courseHole}
+      live={live}
+      onChange={update}
+      replay={`/rounds/${round.id}/shots?hole=${idx + 1}`}
+      mapLink={round.courseId ? `/gps?round=${round.id}&hole=${idx + 1}&place=1` : undefined}
+    />
+  )
   const askFinish = () => (round.status === 'complete' || readyToFinish(round) ? void finish() : setSheet('finish'))
 
   return (
@@ -194,8 +222,15 @@ export default function RoundPlay() {
           </div>
         )}
 
+        <div className="mb-3">
+          <Segmented label="How to score" value={mode} onChange={setMode} options={[{ value: 'score', label: 'Score only' }, { value: 'shots', label: 'Shot by shot' }]} />
+        </div>
+
+        {mode === 'shots' && <div className="mb-4">{shotLog(true)}</div>}
         <HoleScoring round={round} idx={idx} />
       </Card>
+
+      {mode === 'score' && <div className="mt-3">{shotLog(false)}</div>}
 
       <Card className="mt-3 space-y-4">
         {hole.par > 3 && (
@@ -229,12 +264,8 @@ export default function RoundPlay() {
             />
           </div>
         </div>
-        <p className="text-xs text-silver-500">{hole.gir === null && gir !== null ? 'Green worked out from score and putts. ' : ''}Penalties are already part of your score; noting them shows what they cost.</p>
+        <p className="text-xs text-silver-500">{hole.gir === null && gir !== null ? 'Green worked out from score and putts. ' : ''}Penalties are already part of your score; noting them shows what they cost.{hole.holed ? ' Filled in from your shots.' : ''}</p>
       </Card>
-
-      <div className="mt-3">
-        <ShotTracker key={hole.number} hole={hole} units={units} green={greenCenter(courseHole?.green)} line={courseHole?.line} course={courseHole} onChange={update} />
-      </div>
 
       <Card className="mt-3 divide-y divide-white/[0.06] !py-1">
         <div className="flex items-center gap-2 py-2">
