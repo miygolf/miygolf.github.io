@@ -1,0 +1,29 @@
+import {esc,today,nowT,addDays,parse,DAYS,MONTHS,dm,ddm,rm,pct,hm,diff,t12,by} from "./util.js";
+import {db,get,isEmpty} from "./store.js";
+import {ic,btn,bar,tick,empty,tile} from "./ui.js";
+import {dayItems,hidden} from "./calendar.js";
+import * as M from "./money.js";
+import * as G from "./goal.js";
+import * as P from "./prayer.js";
+export const itemRow=(x,o={})=>{const tk=x.t==="tasks"?tick("task",x.id,x.done,"Done: "+x.title):x.t==="bill"?tick("payBill",x.id,x.done,"Paid: "+x.title,x.for):x.t==="workouts"&&!x.done?tick("woDone",x.id,false,"Done: "+x.title):`<span class="dotc c-${x.cls}"></span>`;
+  const open=x.t==="hol"?"":x.t==="loan"&&!x.done?` data-a="payLoan" data-x="${esc(x.id)}" data-y="${x.amt}"`:` data-a="open" data-x="${x.t}" data-y="${esc(x.id)}"${x.date?` data-z="${x.date}"`:""}`;
+  return `<div class="row ${x.done?"done":""}">${tk}<${open?"button type=\"button\"":"div"} class="m"${open}><b>${esc(x.title)}</b><span>${esc([x.time?t12(x.time):"",x.sub].filter(Boolean).join(" · "))}</span></${open?"button":"div"}>${x.amt?`<span class="amt mv">${rm(x.amt)}</span>`:""}</div>`};
+const welcome=()=>`<section class="card stk"><h2>Start your planner</h2><p class="soft">Set a goal for the year, then add what comes up. Everything is saved on this device; sign in under Settings to have it on all your devices.</p><div class="chips wrap">${btn("newGoal","Set my main goal",{c:"p",i:"flag",x:"main"})}${btn("addMenu","Add something",{i:"plus"})}${btn("demoOn","Look around with sample data",{i:"eye"})}</div><p class="soft sm">Used the planner on another phone? <button type="button" class="lk" data-a="go" data-x="#/settings">Sign in</button></p></section>`;
+export function goalBits(g){const v=G.valueAt(g),p=G.progress(g);return `<button type="button" class="row" data-a="glog" data-x="${esc(g.id)}" style="display:block"><span style="display:flex;gap:10px;margin-bottom:6px"><b style="flex:1;font-weight:600">${esc(g.title)}</b><span class="soft sm nw mv">${esc(G.fmt(g,v))} / ${esc(G.fmt(g,g.target))}</span></span>${bar(p)}</button>`}
+export function home(){const t=today(),d=parse(t),S=db.S,y=+t.slice(0,4);const g=G.mainGoal(y)||G.mainGoal(y+1);
+  const z=S.cfg.salah.zone,pr=!hidden("prayer"),pt=pr?P.times(t,z):null,nx=pr?P.next(z,t,nowT()):null;
+  const items=[...dayItems(t,{noReads:true}),...M.duesOn(t)],late=M.overdue(),open=S.tasks.filter(x=>!x.done&&x.due!==t&&((x.due&&x.due<t)||(!x.due&&(x.month||"")<=t.slice(0,7))));
+  const days=[];for(let i=1;i<=7;i++){const k=addDays(t,i),xs=[...dayItems(k,{noReads:true}),...M.duesOn(k)];if(xs.length)days.push([k,xs])}
+  const m=M.month(t.slice(0,7)),sg=S.goals.filter(x=>!x.main&&x.from<=t&&x.by>=t.slice(0,4));
+  const done=pr?P.PR.filter(x=>x[0]!=="syuruk"&&((S.salah.find(s=>s.id===t)||{})[x[0]])).length:0;
+  return `<div class="head"><div><h1>${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${y}</h1><p>${pr&&pt.hijri&&!pt.est?esc(P.hijriText(pt.hijri)):`Day ${diff(y+"-01-01",t)+1} of ${y}`}</p></div>${btn("go","Customise",{x:"#/settings",i:"gear",c:"s"})}</div>
+  ${isEmpty()?welcome():""}
+  <div class="g3"><div class="stk">
+   ${nx?`<button type="button" class="next" data-a="go" data-x="#/life/prayer" style="width:100%"><div><span>${nx.tomorrow?"Tomorrow":"Next prayer"}</span><b>${nx.name} ${t12(nx.at)}</b></div><span>in ${hm(nx.mins)}<br>${done} of 5 today</span></button>`:""}
+   <section class="card"><div class="ch"><h2>Goal progress</h2>${g?btn("glog","Log result",{x:g.id,c:"s"}):""}</div>${g?`<b style="font-size:27px" class="mv">${esc(G.fmt(g,G.valueAt(g)))}</b><p class="soft sm" style="margin:2px 0 8px">${Math.round(G.progress(g))}% of ${esc(g.title)}</p>${bar(G.progress(g))}`:isEmpty()?`<p class="soft">No goal yet.</p>`:`<p class="soft">No main goal for this year yet.</p><p style="margin-top:10px">${btn("newGoal","Set my main goal",{x:"main",i:"flag",c:"p"})}</p>`}${sg.length?`<div style="margin-top:12px">${sg.map(goalBits).join("")}</div>`:""}${g?`<button type="button" class="lk" data-a="go" data-x="#/plan/goal">Open goal</button>`:""}</section></div>
+   <section class="card"><div class="ch"><h2>Today</h2>${btn("addMenu","Add",{i:"plus",c:"s"})}</div>
+    ${late.map(x=>`<div class="row">${x.t==="bill"?tick("payBill",x.id,false,"Paid: "+x.title,x.for):`<span class="dotc c-bill"></span>`}<button type="button" class="m" data-a="${x.t==="loan"?"payLoan":"open"}" data-x="${x.t==="loan"?esc(x.id):"bill"}" data-y="${x.t==="loan"?x.left||x.amt:esc(x.id)}"><b>${esc(x.title)}</b><span class="bad">Was due ${dm(x.due)}</span></button><span class="amt mv">${rm(x.amt)}</span></div>`).join("")}
+    ${items.map(x=>itemRow(x)).join("")||(late.length?"":empty("Nothing planned for today."))}
+    ${open.length?`<h3 style="margin-top:14px">Open tasks</h3>${open.sort(by("due")).map(x=>itemRow({t:"tasks",id:x.id,title:x.title,sub:x.due?"Was due "+dm(x.due):(get("people",x.who)||{}).name||"",cls:"task"})).join("")}`:""}</section>
+   <div class="stk"><section class="card"><div class="ch"><h2>Coming up</h2><span class="soft sm">Next 7 days</span></div>${days.map(([k,xs])=>`<h3 style="margin-top:10px"><button type="button" class="lk" style="padding:4px 0" data-a="goDay" data-x="${k}">${ddm(k)}</button></h3>${xs.map(x=>itemRow(x)).join("")}`).join("")||empty("The next 7 days are free.")}</section></div></div>
+  <section class="card"><div class="ch"><h2>Money in ${MONTHS[d.getMonth()]}</h2>${btn("add","Spending",{x:"exp",i:"plus",c:"s"})}${btn("go","Open",{x:"#/money/finance/overview",c:"s"})}</div><div class="tiles">${tile("Income received",rm(m.income),m.coach?`${rm(m.coach)} from coaching`:"")}${tile("Spent",rm(m.spent),m.planned?`${rm(m.planned)} still planned`:"")}${tile("Saved",rm(m.saved))}${tile(m.budget?"Left in budget":"Left after spending",rm(m.budget?m.left:m.over),m.budget?`of ${rm(m.budget)}`:"","k")}</div></section>`}

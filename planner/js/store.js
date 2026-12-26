@@ -1,0 +1,43 @@
+/* everything the planner remembers. One list per kind of record, so that sync can move single rows. */
+import {nid,canon} from "./util.js";
+export const LISTS=["goals","glogs","plans","events","tasks","workouts","people","books","reads","trips","titems","salah","quran","accts","tx","bills","loans","savs","buds","inv","invtx"];
+export const DEF_CATS=[["Groceries",""],["Food & drinks",""],["Housing",""],["Utilities",""],["Phone & internet","life"],["Transport",""],["Fuel",""],["Tolls",""],["Childcare","childcare"],["Health","med"],["Education",""],["Books & devices","life"],["Sports","sport"],["Entertainment",""],["Family & gifts",""],["Zakat & donations",""],["Golf business",""],["Other",""]].map(([n,r])=>({n,r}));
+export const defCfg=()=>({
+  app:{name:"",biz:"",reg:"",hide:[],coach:"usable"},
+  cats:{list:DEF_CATS.map(x=>({...x}))},
+  salah:{zone:"SGR01",pages:4},
+  fit:{days:4,mins:150,km:20},
+  tax:{rules:"b27",status:"single",kids:{u18:0,preu:0,uni:0,dis:0},house:"",coach:true,y:{}}
+});
+export const blank=()=>({...Object.fromEntries(LISTS.map(l=>[l,[]])),cfg:defCfg(),savedAt:0,backupAt:0});
+const KEY="miyPlanner.v1",DEMO="miyPlanner.demo";
+export const db={S:blank(),demo:false,bad:false,subs:[]};
+const fill=v=>{const b=blank();for(const l of LISTS)b[l]=Array.isArray(v&&v[l])?v[l].filter(x=>x&&typeof x==="object"&&x.id!=null):[];
+  const d=defCfg();for(const k in d)b.cfg[k]={...d[k],...((v&&v.cfg&&v.cfg[k])||{})};b.savedAt=+(v&&v.savedAt)||0;b.backupAt=+(v&&v.backupAt)||0;return b};
+export function load(){let v=null;try{db.demo=localStorage.getItem("miyPlanner.mode")==="demo";v=JSON.parse(localStorage.getItem(db.demo?DEMO:KEY)||"null")}catch(e){}db.S=fill(v)}
+export function setDemo(on,data){db.demo=!!on;try{on?localStorage.setItem("miyPlanner.mode","demo"):localStorage.removeItem("miyPlanner.mode");if(!on)localStorage.removeItem(DEMO)}catch(e){}
+  if(on){db.S=fill(data);persist()}else load()}
+export function persist(){try{localStorage.setItem(db.demo?DEMO:KEY,JSON.stringify(db.S));db.bad=false;return true}catch(e){db.bad=true;return false}}
+export function save(quiet){db.S.savedAt=Math.max(Date.now(),db.S.savedAt+1);persist();if(!quiet)for(const f of db.subs)f()}
+/* another tab or window saved something newer */
+export function takeOther(){try{const v=JSON.parse(localStorage.getItem(db.demo?DEMO:KEY)||"null");if(v&&v.savedAt>db.S.savedAt){db.S=fill(v);return true}}catch(e){}return false}
+export const get=(l,id)=>db.S[l].find(x=>x.id===id);
+export function put(l,row){if(!row.id)row.id=nid();const a=db.S[l],i=a.findIndex(x=>x.id===row.id);if(i>=0)a[i]=row;else a.push(row);return row}
+export function del(l,id){const a=db.S[l],i=a.findIndex(x=>x.id===id);return i>=0?a.splice(i,1)[0]:null}
+/* removing something takes the rows that only make sense with it; returns a function that puts all of it back */
+export function drop(l,id){const back=[],S=db.S;const take=(k,f)=>{for(const x of S[k].filter(f)){del(k,x.id);back.push([k,x])}};
+  take(l,x=>x.id===id);
+  if(l==="goals")take("glogs",x=>x.goal===id);if(l==="books")take("reads",x=>x.book===id);if(l==="trips")take("titems",x=>x.trip===id);if(l==="inv")take("invtx",x=>x.inv===id);
+  save();return ()=>{for(const [k,x] of back)put(k,x);save()}}
+export function setCfg(k,patch){db.S.cfg[k]={...db.S.cfg[k],...patch};save()}
+export function exportJson(){return JSON.stringify({app:"miy-planner",v:1,at:new Date().toISOString(),data:db.S})}
+export function importJson(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a MIY Planner backup");db.S=fill(v.data);save()}
+export const isEmpty=()=>LISTS.every(l=>!db.S[l].length);
+/* ---- files (receipts) stay on this device, in IndexedDB ---- */
+let idb;const open=()=>idb||(idb=new Promise((ok,no)=>{const q=indexedDB.open("miyPlanner",1);q.onupgradeneeded=()=>q.result.createObjectStore("files");q.onsuccess=()=>ok(q.result);q.onerror=()=>{idb=null;no(q.error)}}));
+const run=async(mode,f)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction("files",mode),q=f(t.objectStore("files"));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})};
+export const fileGet=k=>run("readonly",s=>s.get(k)).catch(()=>null);
+export const filePut=(k,v)=>run("readwrite",s=>s.put(v,k));
+export const fileDel=k=>run("readwrite",s=>s.delete(k)).catch(()=>{});
+export const fileKeys=()=>run("readonly",s=>s.getAllKeys()).catch(()=>[]);
+export {canon};
