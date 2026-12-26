@@ -36,3 +36,6 @@ export const pct=(a,b)=>b>0?Math.max(0,Math.min(100,a/b*100)):0;
 export const by=(...ks)=>(a,b)=>{for(const k of ks){const x=String(a[k]??""),y=String(b[k]??"");if(x!==y)return x<y?-1:1}return 0};
 export const mondayOf=s=>addDays(s,-((parse(s).getDay()+6)%7));
 export const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(x[kk]===undefined||(o[kk]=x[kk]),o),{}):x);
+/* a person's or habit's saved colour code, shown as one of six steps from black to grey (--c1 to --c6 in app.css) */
+const TONES=["#2f5a3a","#a5482a","#b9861f","#41647a","#7a4358","#74492b"];
+export const tone=c=>`var(--c${Math.max(0,TONES.indexOf(c))+1})`;

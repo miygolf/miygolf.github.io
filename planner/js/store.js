@@ -32,9 +32,9 @@ export function drop(l,id){const back=[],S=db.S;const take=(k,f)=>{for(const x o
   save();return ()=>{for(const [k,x] of back)put(k,x);save()}}
 export function setCfg(k,patch){db.S.cfg[k]={...db.S.cfg[k],...patch};save()}
 export function exportJson(){return JSON.stringify({app:"miy-planner",v:1,at:new Date().toISOString(),data:db.S})}
-export function importJson(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a MIY Planner backup");db.S=fill(v.data);save()}
+export function importJson(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a Nusa Planner backup");db.S=fill(v.data);save()}
 /* how a backup differs from what is here: rows only in the backup, rows only here, rows that differ */
-export function compare(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a MIY Planner backup");const d=fill(v.data),miss=[];let neu=0,dif=0;for(const l of LISTS){const A=new Map(db.S[l].map(x=>[x.id,x])),B=new Set(d[l].map(x=>x.id));for(const x of d[l]){const o=A.get(x.id);if(!o)miss.push([l,x]);else if(canon(o)!==canon(x))dif++}for(const k of A.keys())if(!B.has(k))neu++}return {miss,neu,dif}}
+export function compare(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a Nusa Planner backup");const d=fill(v.data),miss=[];let neu=0,dif=0;for(const l of LISTS){const A=new Map(db.S[l].map(x=>[x.id,x])),B=new Set(d[l].map(x=>x.id));for(const x of d[l]){const o=A.get(x.id);if(!o)miss.push([l,x]);else if(canon(o)!==canon(x))dif++}for(const k of A.keys())if(!B.has(k))neu++}return {miss,neu,dif}}
 export function addMissing(miss){for(const [l,x] of miss)if(!get(l,x.id))put(l,x);save()}
 export const isEmpty=()=>LISTS.every(l=>!db.S[l].length);
 /* ---- files (receipts) stay on this device, in IndexedDB ---- */
