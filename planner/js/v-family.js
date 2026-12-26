@@ -1,6 +1,7 @@
 import {esc,today,addDays,parse,dm,dmy,ddm,range,rm,sum,by,mondayOf,diff,t12,pct,hm} from "./util.js";
 import {db,get} from "./store.js";
 import {ic,btn,chip,bar,tick,empty,tile} from "./ui.js";
+import {longWeekends,states,STATE} from "./holidays.js";
 import {people,bookAt,TK,SCENES} from "./forms.js";
 export const V={rtab:"now",ttab:"itin"};
 const HUE=["#2f5a3a","#a5482a","#41647a","#8a6510","#7a4358","#23706d"],hue=s=>HUE[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%6];
@@ -19,7 +20,7 @@ kampung:`<rect width="800" height="170" fill="#e2b776"/><path d="M0 100q220-40 4
 const mapUrl=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 export function travel(id){const S=db.S,t=today(),ts=S.trips.slice().sort(by("start")),x=ts.find(a=>a.id===id)||ts.find(a=>a.end>=t)||ts[ts.length-1];
   const head=`<div class="head"><div><h1>Travel</h1><p>Itinerary, packing, bookings and costs</p></div>${btn("add","New trip",{x:"trips",i:"plus",c:"p"})}</div>`;
-  if(!x)return head+`<section class="card">${empty("No trips yet. Trip days also show in the calendar.")}</section>`;
+  if(!x)return head+`<section class="card">${empty("No trips yet. Trip days also show in the calendar.")}</section>${breaks()}`;
   const I=S.titems.filter(i=>i.trip===x.id),of=k=>I.filter(i=>i.kind===k),ck=of("check"),co=of("cost"),spent=sum(co.filter(c=>c.st!=="plan"),c=>c.amt),plan=sum(co.filter(c=>c.st==="plan"),c=>c.amt),k=V.ttab,row=(i,s,r="")=>`<button type="button" class="m" data-a="titem" data-x="${esc(i.id)}"><b>${esc(i.title)}</b>${s?`<span>${esc(s)}</span>`:""}</button>${r}`;let b="";
   if(k==="itin"){const ds=[...new Set(of("itin").map(i=>i.date))].sort();b=ds.map(d=>`<h3 style="margin-top:12px">${d>=x.start&&d<=x.end?`Day ${diff(x.start,d)+1}, `:""}${ddm(d)}</h3>${of("itin").filter(i=>i.date===d).sort(by("time")).map(i=>`<div class="row"><b class="nw sm" style="width:62px">${t12(i.time)||"–"}</b>${row(i,[i.place,i.ok?"confirmed":""].filter(Boolean).join(" · "))}${i.place?`<a class="btn s" href="${esc(mapUrl(i.place+(x.place?", "+x.place:"")))}" target="_blank" rel="noopener">Map</a>`:""}</div>`).join("")}`).join("")}
   else if(k==="check")b=ck.slice().sort((a,c)=>!!a.done-!!c.done).map(i=>`<div class="row ${i.done?"done":""}">${tick("tcheck",i.id,i.done,"Done: "+i.title)}${row(i,"")}</div>`).join("");
@@ -32,5 +33,7 @@ export function travel(id){const S=db.S,t=today(),ts=S.trips.slice().sort(by("st
   <div class="chips wrap">${btn("open","Edit trip",{x:"tripEdit",y:x.id,i:"edit",c:"s"})}${x.place?`<a class="btn s" href="${esc(mapUrl(x.place))}" target="_blank" rel="noopener">${ic("link")}Map</a>`:""}${(x.who||[]).map(w=>get("people",w)).filter(Boolean).map(p=>`<span class="tag" style="align-self:center">${esc(p.name)}</span>`).join("")}</div>
   <div class="tiles">${tile("Budget",rm(x.budget))}${tile("Spent",rm(spent),plan?`${rm(plan)} still planned`:"")}${tile("Remaining",rm((+x.budget||0)-spent),"","k")}${tile("Checklist",`${ck.filter(c=>c.done).length} of ${ck.length}`)}</div>
   <div class="chips">${Object.entries(TK).map(([a,n])=>chip("ttab",a,n,k===a,of(a).length||"")).join("")}</div>
-  <section class="card"><div class="ch"><h2>${TK[k]}</h2>${btn("titemNew","Add",{x:x.id,y:k,i:"plus",c:"s"})}</div>${b||empty("Nothing here yet.")}</section>`}
+  <section class="card"><div class="ch"><h2>${TK[k]}</h2>${btn("titemNew","Add",{x:x.id,y:k,i:"plus",c:"s"})}</div>${b||empty("Nothing here yet.")}</section>${breaks()}`}
+/* long weekends still to come this year */
+function breaks(){const t=today(),st=states()[0],y=+t.slice(0,4),xs=[...longWeekends(st,y,t),...(t.slice(5,7)>"10"?longWeekends(st,y+1,""):[])].filter(x=>!db.S.trips.some(a=>a.start<=x.b&&a.end>=x.a)).slice(0,V.all?40:5);return xs.length?`<section class="card"><h2>Long weekends in ${esc(STATE[st])}</h2><p class="soft sm">Rest days and public holidays in a row, and where a day of leave makes it longer.</p>${xs.map(x=>`<div class="row"><span class="m"><b>${range(x.a,x.b)}${+x.a.slice(0,4)!==y?" "+x.a.slice(0,4):""}, ${x.n} days</b><span>${esc(x.why.join(", "))}${x.leave.length?`. Leave: ${x.leave.map(ddm).join(", ")}`:". No leave needed"}</span></span>${btn("tripOn","Plan",{x:x.a,y:x.b,c:"s"})}</div>`).join("")}${V.all?"":`<button type="button" class="lk" data-a="brAll">Show all</button>`}</section>`:""}
 export function family(){return `<div class="head"><div><h1>People</h1><p>Used for events, tasks, reading and trips</p></div>${btn("add","Person",{x:"people",i:"plus",c:"p"})}</div><section class="card">${people().map(p=>`<button type="button" class="row" data-a="edit" data-x="people" data-y="${esc(p.id)}"><span class="dotc" style="background:${esc(/^#[0-9a-f]{6}$/i.test(p.color)?p.color:"#2f5a3a")}"></span><span class="m"><b>${esc(p.name)}</b><span>${db.S.tasks.filter(x=>x.who===p.id&&!x.done).length} open tasks${+p.rpages?`, reads ${p.rpages} pages a week`:""}</span></span>${ic("right")}</button>`).join("")}</section>`}

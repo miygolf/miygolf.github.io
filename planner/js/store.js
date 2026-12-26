@@ -1,13 +1,14 @@
 /* everything the planner remembers. One list per kind of record, so that sync can move single rows. */
 import {nid,canon} from "./util.js";
-export const LISTS=["goals","glogs","plans","events","tasks","workouts","people","books","reads","trips","titems","salah","quran","accts","tx","bills","loans","savs","buds","inv","invtx"];
+export const LISTS=["goals","glogs","plans","events","tasks","workouts","people","books","reads","trips","titems","salah","quran","accts","tx","bills","loans","savs","buds","inv","invtx","habits","hlogs","fasts","notes","shop","things","nets","revs"];
 export const DEF_CATS=[["Groceries",""],["Food & drinks",""],["Housing",""],["Utilities",""],["Phone & internet","life"],["Transport",""],["Fuel",""],["Tolls",""],["Childcare","childcare"],["Health","med"],["Education",""],["Books & devices","life"],["Sports","sport"],["Entertainment",""],["Family & gifts",""],["Zakat & donations",""],["Golf business",""],["Other",""]].map(([n,r])=>({n,r}));
 export const defCfg=()=>({
-  app:{name:"",biz:"",reg:"",hide:[],coach:"usable"},
-  cats:{list:DEF_CATS.map(x=>({...x}))},
-  salah:{zone:"SGR01",pages:4},
+  app:{name:"",biz:"",reg:"",hide:[],coach:"usable",states:[],school:true,home:[],rcloud:false,fc:{days:60,spend:true,coach:true}},
+  cats:{list:DEF_CATS.map(x=>({...x})),rules:{}},
+  salah:{zone:"SGR01",pages:4,qada:0,qfrom:""},
   fit:{days:4,mins:150,km:20},
-  tax:{rules:"b27",status:"single",kids:{u18:0,preu:0,uni:0,dis:0},house:"",coach:true,y:{}}
+  tax:{rules:"b27",status:"single",kids:{u18:0,preu:0,uni:0,dis:0},house:"",coach:true,y:{}},
+  zakat:{nisab:"",method:"gross",y:{}}
 });
 export const blank=()=>({...Object.fromEntries(LISTS.map(l=>[l,[]])),cfg:defCfg(),savedAt:0,backupAt:0});
 const KEY="miyPlanner.v1",DEMO="miyPlanner.demo";
@@ -27,7 +28,7 @@ export function del(l,id){const a=db.S[l],i=a.findIndex(x=>x.id===id);return i>=
 /* removing something takes the rows that only make sense with it; returns a function that puts all of it back */
 export function drop(l,id){const back=[],S=db.S;const take=(k,f)=>{for(const x of S[k].filter(f)){del(k,x.id);back.push([k,x])}};
   take(l,x=>x.id===id);
-  if(l==="goals")take("glogs",x=>x.goal===id);if(l==="books")take("reads",x=>x.book===id);if(l==="trips")take("titems",x=>x.trip===id);if(l==="inv")take("invtx",x=>x.inv===id);
+  if(l==="goals")take("glogs",x=>x.goal===id);if(l==="books")take("reads",x=>x.book===id);if(l==="trips")take("titems",x=>x.trip===id);if(l==="inv")take("invtx",x=>x.inv===id);if(l==="habits")take("hlogs",x=>x.h===id);
   save();return ()=>{for(const [k,x] of back)put(k,x);save()}}
 export function setCfg(k,patch){db.S.cfg[k]={...db.S.cfg[k],...patch};save()}
 export function exportJson(){return JSON.stringify({app:"miy-planner",v:1,at:new Date().toISOString(),data:db.S})}
@@ -39,5 +40,9 @@ const run=async(mode,f)=>{const d=await open();return new Promise((ok,no)=>{cons
 export const fileGet=k=>run("readonly",s=>s.get(k)).catch(()=>null);
 export const filePut=(k,v)=>run("readwrite",s=>s.put(v,k));
 export const fileDel=k=>run("readwrite",s=>s.delete(k)).catch(()=>{});
-export const fileKeys=()=>run("readonly",s=>s.getAllKeys()).catch(()=>[]);
+const keys=()=>run("readonly",s=>s.getAllKeys()).catch(()=>[]);
+export const fileKeys=()=>keys().then(a=>a.filter(k=>!String(k).startsWith("snap-")));
+/* ---- a copy of everything, once a day, kept on this device for two weeks ---- */
+export const snapKeys=()=>keys().then(a=>a.filter(k=>String(k).startsWith("snap-")).sort().reverse());
+export async function snapshot(day){if(db.demo||isEmpty())return;const ks=await snapKeys(),k="snap-"+day;if(ks.includes(k))return;try{await filePut(k,{json:exportJson(),n:LISTS.reduce((a,l)=>a+db.S[l].length,0)});for(const o of ks.slice(13))await fileDel(o)}catch(e){}}
 export {canon};
