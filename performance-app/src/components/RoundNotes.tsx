@@ -19,6 +19,12 @@ export default function RoundNotes({ round }: { round: Round }) {
     })
     setState('saved')
   }
+  // Notes that arrive from another device show up, unless something is being typed here.
+  const [shown, setShown] = useState(round.notes)
+  if (round.notes !== shown && latest.current == null) {
+    setShown(round.notes)
+    setText(round.notes ?? '')
+  }
   const saver = useRef(save)
   saver.current = save
   useEffect(() => {

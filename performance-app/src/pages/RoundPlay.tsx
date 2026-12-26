@@ -14,6 +14,7 @@ import { useBag, useClubData } from '../hooks/useBag'
 import { useShotMode } from '../hooks/useShotMode'
 import { useWakeLock, wakeLockSupported } from '../hooks/useWakeLock'
 import { exact, useGeolocation } from '../hooks/useGeolocation'
+import ClashCard from '../components/ClashCard'
 import HoleHint from '../components/HoleHint'
 import ShotLog from '../components/ShotLog'
 import HoleScoring, { strokesOn } from '../components/HoleScore'
@@ -188,6 +189,8 @@ export default function RoundPlay() {
       </div>
 
       {other != null && other !== skipHole && <HoleHint className="mt-1.5" hole={round.holes[other].number} onGo={() => goto(other)} onStay={() => setSkipHole(other)} />}
+
+      <ClashCard round={round} className="mt-1.5" />
 
       {(partners.length > 0 || game !== 'stroke') && (
         <button type="button" onClick={() => setSheet('board')} className="mt-1.5 flex h-10 w-full items-center gap-2.5 rounded-xl border border-white/10 bg-ink-900 px-3 text-left active:bg-ink-800">

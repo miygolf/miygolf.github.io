@@ -19,6 +19,8 @@ export default function RoundEdit({ round, onClose }: { round: Round; onClose: (
   const [game, setGame] = useState<GameId>(round.game ?? 'stroke')
   const [players, setPlayers] = useState((round.partners ?? []).map(draftOf))
   const [err, setErr] = useState<string | null>(null)
+  // As it was when this opened: only what was changed here is saved, so a sync meanwhile is not undone.
+  const [was] = useState({ round, tee, players })
   const { index, from } = useIndex()
   const par = round.holes.reduce((s, h) => s + h.par, 0)
   const suggested = suggestHcp(index, tee, par, round.holesCount)
@@ -42,15 +44,15 @@ export default function RoundEdit({ round, onClose }: { round: Round; onClose: (
       if (date && localDay(r.playedAt) !== date) at.setFullYear(y, m - 1, d)
       const next: Round = {
         ...r,
-        courseName: name.trim().slice(0, 80),
-        playedAt: at.toISOString(),
-        playing: mine,
-        game,
-        partners: flight.list.map(p => ({ ...p, strokes: r.holes.map(() => null), ...keep(r.partners?.find(x => x.id === p.id)) })),
+        courseName: name === was.round.courseName ? r.courseName : name.trim().slice(0, 80),
+        playedAt: date === localDay(was.round.playedAt) ? r.playedAt : at.toISOString(),
+        playing: hcp === showHcp(was.round.playing) ? r.playing : mine,
+        game: game === (was.round.game ?? 'stroke') ? r.game : game,
+        partners: players === was.players ? r.partners : flight.list.map(p => ({ ...p, strokes: r.holes.map(() => null), ...keep(r.partners?.find(x => x.id === p.id)) })),
       }
-      if (tee) next.tee = tee
-      else delete next.tee
-      if (!next.partners!.length) delete next.partners
+      if (tee !== was.tee) next.tee = tee
+      if (!next.tee) delete next.tee
+      if (!next.partners?.length) delete next.partners
       return next
     })
     onClose()

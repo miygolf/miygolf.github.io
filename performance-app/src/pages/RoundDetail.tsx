@@ -14,6 +14,7 @@ import InsightList from '../components/Insights'
 import Leaderboard from '../components/Leaderboard'
 import RoundEdit from '../components/RoundEdit'
 import RoundNotes from '../components/RoundNotes'
+import ClashCard from '../components/ClashCard'
 import ShareSheet from '../components/ShareSheet'
 import { useBag } from '../hooks/useBag'
 import { fmt, holeDone, roundTotals } from '../lib/stats'
@@ -82,6 +83,7 @@ export default function RoundDetail() {
         <Button disabled={!!round.sample} onClick={() => setSheet('edit')}><Settings2 className="size-4" aria-hidden /> Details</Button>
       </div>
 
+      <ClashCard round={round} className="mt-3" />
       {round.status === 'complete' && !round.sample && empty.length > 0 && t.holesPlayed > 0 && (
         <div className="mt-3 rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm">
           <p className="font-semibold text-white">Not counted for your handicap or averages</p>

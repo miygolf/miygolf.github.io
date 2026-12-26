@@ -104,7 +104,21 @@ export interface HoleScore {
   picked?: boolean
   /** The par is a stock one, because the course map has none and the player has not checked it yet. */
   guess?: boolean
+  /** When this hole was last changed. Decides which device counts when both changed it. */
+  at?: string
 }
+
+/** Two devices entered something different on the same hole. The round shows one, this is the other, until the player chooses. */
+export interface Clash {
+  /** Position in the round's holes. */
+  hole: number
+  /** A partner's id. Without it, the player's own hole. */
+  who?: string
+  card: Partial<HoleScore>
+}
+
+/** How often each device has sent this record, so a device knows its own earlier version when it sees it. */
+export type Rev = Record<string, number>
 
 /** Green location. Only ever from real data: OpenStreetMap or the player's own GPS / map taps. */
 export interface GreenGeo {
@@ -158,6 +172,7 @@ export interface Course {
   tees?: CourseTee[]
   /** 2 = downloaded with bunkers, water, fairways and tees. */
   detail?: number
+  rev?: Rev
   deleted?: boolean
   updatedAt: string
 }
@@ -192,6 +207,9 @@ export interface Round {
   game?: GameId
   partners?: Partner[]
   notes?: string
+  /** Holes that two devices filled in differently. */
+  clash?: Clash[]
+  rev?: Rev
   /** True for rounds added by "Load sample rounds" — never synced. */
   sample?: boolean
   deleted?: boolean
@@ -211,4 +229,15 @@ export interface OutboxItem {
 export interface Meta {
   key: string
   value: unknown
+}
+
+/** The version of a record this device last had in common with the cloud. */
+export interface BaseItem {
+  table: OutboxItem['table']
+  key: string
+  /** The cloud's own mark of that version. Null while the record was never seen there. */
+  v: string | null
+  data: unknown
+  /** On its way to the cloud. Still here when the answer never came back, for example with a weak signal. */
+  sent?: unknown
 }
