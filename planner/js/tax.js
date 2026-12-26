@@ -18,7 +18,7 @@ export function reliefs(rules,house){const n=rules==="b27";return [
   ...(n?[]:[R("med_breast","Breastfeeding equipment","Child 2 and under, once every 2 years",1000)]),
   R("parents","Parents and grandparents",n?"Medical and care costs":"Medical, special needs and carer costs",8000,[["par_check","Full check-up and vaccination",1000]]),
   R("edu","Education fees (yourself)","Approved course at a recognised institution",7000,n?[["edu_tvet","Technical and vocational (TVET)",3000],["edu_other","Other courses, children's tuition or classes",2000]]:[["edu_other","Upskilling courses",2000]]),
-  R("childcare","Childcare","Registered centre or kindergarten, child 6 and under",3000),
+  R("childcare","Childcare","Registered centre or kindergarten, child 6 and under. From 2026 also a registered day care or transit centre, child 12 and under",3000),
   R("sspn","SSPN savings","Net deposits in the year",8000),
   R("epf","EPF","Approved scheme contributions",4000),
   R("lifeins","Life insurance, takaful or extra EPF","",3000),

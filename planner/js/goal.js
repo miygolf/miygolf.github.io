@@ -8,7 +8,7 @@ export const SRC=[["","I log it myself"],["sav","A savings goal"],["income","Inc
 const tot=(xs,f)=>r2(xs.reduce((a,x)=>a+(+f(x)||0),0));
 function count(g,d){const S=db.S,In=x=>x>=g.from&&x<=d,done=S.workouts.filter(w=>w.done&&In(w.date)),T=k=>S.tx.filter(x=>x.kind===k&&x.st!=="plan"&&In(x.date));
   const coach=()=>{let a=0;for(let k=g.from.slice(0,7);k<=d.slice(0,7);k=ymAdd(k,1))a+=M.coachIn(k);return a};
-  switch(g.src){case"sav":{const s=get("savs",g.ref);return s?r2((+s.start||0)+tot(S.tx.filter(x=>x.sav===s.id&&x.st!=="plan"&&x.date<=d),x=>x.amt)):0}case"income":return r2(tot(T("inc"),x=>x.amt)+coach());case"coach":return r2(coach());case"saved":return tot(T("save"),x=>x.amt);
+  switch(g.src){case"sav":{const s=get("savs",g.ref);return s?r2((+s.start||0)+tot(S.tx.filter(x=>x.sav===s.id&&x.st!=="plan"&&x.date<=d),x=>x.amt)):0}case"income":return r2(tot(T("inc").filter(M.isInc),x=>x.amt)+coach());case"coach":return r2(coach());case"saved":return tot(T("save"),x=>x.amt);
     case"rounds":return done.filter(w=>w.type==="Golf round").length;case"golf":return Math.round(tot(done.filter(w=>w.type==="Golf practice"),w=>w.mins)/6)/10;case"workouts":return done.length;case"km":return tot(done,w=>w.km);case"books":return S.books.filter(b=>b.status==="done"&&b.done&&In(b.done)).length;case"quran":return tot(S.quran.filter(q=>In(q.date)),q=>q.pages);case"habit":return S.hlogs.filter(x=>x.h===g.ref&&In(x.date)).length}return 0}
 let memo={k:"",v:{}};
 function autoLogs(g){const t=today(),k=db.S.savedAt+t+db.S.tx.length;if(memo.k!==k)memo={k,v:{}};const id=g.id+g.src+g.ref+g.from+g.start+M.coachMode();if(memo.v[id])return memo.v[id];const out=[],end=t<g.by?t:g.by,st=g.src==="sav"?0:+g.start||0;
