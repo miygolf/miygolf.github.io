@@ -1,8 +1,14 @@
 /* yearly goal: a straight line from the first number to the target, and what was really logged */
-import {by,diff,r2,pct,rm,ymEnd,ymAdd,today} from "./util.js";
+import {by,diff,r2,pct,rm,ymEnd,ymAdd,today,dm,dmy} from "./util.js";
 import {db,get} from "./store.js";
 import * as M from "./money.js";
-export const mainGoal=y=>{const g=db.S.goals.filter(x=>x.main);return g.find(x=>String(x.by).slice(0,4)===String(y))||null};
+/* the main goal of a year: the one that ends in it, else a longer one that runs through it (the one ending soonest) */
+export const mainGoal=y=>{const k=String(y),g=db.S.goals.filter(x=>x.main&&String(x.from).slice(0,4)<=k&&String(x.by).slice(0,4)>=k).sort(by("by"));return g.find(x=>String(x.by).slice(0,4)===k)||g[0]||null};
+/* a goal over more than one calendar year needs years with its dates */
+export const long=g=>String(g.from).slice(0,4)!==String(g.by).slice(0,4);
+export const gday=(g,d)=>long(g)?dmy(d):dm(d);
+/* "Save 100k by Dec 2029" that ends in 2027: the later year in the name, or "" */
+export const nameYear=g=>{const n=Math.max(0,...(String(g.title).match(/\b20\d\d\b/g)||[]).map(Number));return n>+String(g.by).slice(0,4)?String(n):""};
 /* goals that count by themselves, from what is already in the planner */
 export const SRC=[["","I log it myself"],["sav","A savings goal"],["income","Income received (RM)"],["coach","Coaching income (RM)"],["saved","Money saved (RM)"],["rounds","Golf rounds"],["golf","Golf practice (hours)"],["workouts","Workouts done"],["km","Distance (km)"],["books","Books finished"],["quran","Qur'an pages"],["habit","A habit (times done)"]];
 const tot=(xs,f)=>r2(xs.reduce((a,x)=>a+(+f(x)||0),0));
