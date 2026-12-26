@@ -759,7 +759,7 @@ async function syNow(){if(!SY.ses)return;if(SY.busy){SY.again=true;return}SY.bus
   try{
     syStamp();
     let last=SY.last,top=last;
-    for(;;){const q="outsource_records?select=col,id,data,deleted,u,srv_at&order=srv_at.asc&limit=500&col=not.like.claim_*"+(last?"&srv_at=gt."+encodeURIComponent(last):"");const rows=await sbRest(q)||[];if(!rows.length)break;syApply(rows);last=top=rows[rows.length-1].srv_at;if(rows.length<500)break}
+    for(;;){const q="outsource_records?select=col,id,data,deleted,u,srv_at&order=srv_at.asc&limit=500&col=not.like.claim_*&col=not.like.pln_*&col=not.like.plf_*"+(last?"&srv_at=gt."+encodeURIComponent(last):"");const rows=await sbRest(q)||[];if(!rows.length)break;syApply(rows);last=top=rows[rows.length-1].srv_at;if(rows.length<500)break}
     const out=[];for(const k in SY.meta){const m=SY.meta[k];if(!m.d)continue;const i=k.indexOf("/"),col=k.slice(0,i),id=k.slice(i+1);let data=null;if(!m.x){const cur=syCur()[k];if(cur===undefined)continue;data=cur}if(!m.u)m.u=Date.now();out.push({col,id,data,deleted:!!m.x,u:m.u})}
     for(let i=0;i<out.length;i+=200)await sbRest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(out.slice(i,i+200))});
     for(const o of out){const m=SY.meta[o.col+"/"+o.id];if(m&&m.u===o.u)m.d=0}

@@ -1,7 +1,7 @@
 {
   "name": "MIY Planner",
   "short_name": "Planner",
-  "description": "Yearly goal, calendar, prayer times, fitness, family, money and Malaysian tax in one planner.",
+  "description": "Yearly goal, calendar, prayer times, habits, family, money, zakat and Malaysian tax in one planner.",
   "id": "/planner/",
   "start_url": "/planner/",
   "scope": "/planner/",
@@ -13,7 +13,9 @@
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "share_target": { "action": "/planner/", "method": "GET", "params": { "title": "title", "text": "text" } },
   "shortcuts": [
+    { "name": "Quick add", "url": "/planner/?add=quick", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Add spending", "url": "/planner/?add=exp", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Add event", "url": "/planner/?add=events", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
