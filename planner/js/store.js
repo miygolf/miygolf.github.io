@@ -37,7 +37,8 @@ export function importJson(text){const v=JSON.parse(text);if(!v||v.app!=="miy-pl
 export function compare(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a Nusa Planner backup");const d=fill(v.data),miss=[];let neu=0,dif=0;for(const l of LISTS){const A=new Map(db.S[l].map(x=>[x.id,x])),B=new Set(d[l].map(x=>x.id));for(const x of d[l]){const o=A.get(x.id);if(!o)miss.push([l,x]);else if(canon(o)!==canon(x))dif++}for(const k of A.keys())if(!B.has(k))neu++}return {miss,neu,dif}}
 export function addMissing(miss){for(const [l,x] of miss)if(!get(l,x.id))put(l,x);save()}
 export const isEmpty=()=>LISTS.every(l=>!db.S[l].length);
-/* ---- files (receipts) stay on this device, in IndexedDB ---- */
+/* ---- files (receipts) stay on this device, in IndexedDB. A record holds the key of the first page in receipt and of further pages in more ---- */
+export const papers=x=>[x.receipt,...(x.more||[])].filter(Boolean);
 let idb;const open=()=>idb||(idb=new Promise((ok,no)=>{const q=indexedDB.open("miyPlanner",1);q.onupgradeneeded=()=>q.result.createObjectStore("files");q.onsuccess=()=>ok(q.result);q.onerror=()=>{idb=null;no(q.error)}}));
 const run=async(mode,f)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction("files",mode),q=f(t.objectStore("files"));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})};
 export const fileGet=k=>run("readonly",s=>s.get(k)).catch(()=>null);

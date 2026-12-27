@@ -10,6 +10,7 @@ Static files only, no build step. Works offline after the first visit.
 - **Tax** rules are in `js/tax.js` (YA 2026 and Budget 2027, checked 26 Dec 2026). Update `RULES`, `reliefs` and `CHECKED` when LHDN changes them.
 - **Holidays** for 2027 (every state, with replacement days and school holidays) are in `js/holidays.js`. Add each new year there; `complete(year)` says whether a year is in the list.
 - **Zakat** nisab is `NISAB` in `js/insight.js` (Selangor, July to December 2026). Add the new figure and year when the zakat office publishes it. Users can enter their own per year under Zakat, Amounts.
+- **Scanning** receipts and invoices: `js/v-scan.js` (screens, filling the spending form) and `scan.js` (finds and straightens the paper, reads shop, date, total and number; reading files in `vendor/scan/`, about 9 MB, loaded at the first scan). Everything is read on the device. The picture part and `vendor/scan/` are copies of the ones in `portal/`. A spending keeps its first page in `receipt`, further pages in `more` and the paper's number in `rno`.
 - **Receipt photos** stay on the device. If the user switches it on, they go to the same table as `plf_receipt`, which normal syncing never downloads.
 - **Daily copies** (`snap-*` in IndexedDB) are kept for two weeks on each device.
 - **Quick add** (`js/quick.js`) turns one typed line, English or Malay, into a record. `js/ics.js` reads and writes calendar files, `js/bank.js` reads statements.
