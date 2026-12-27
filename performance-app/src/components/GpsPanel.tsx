@@ -4,6 +4,9 @@ import { ROUGH, WEAK } from '../hooks/useGeolocation'
 import { installed, isIOS } from '../lib/platform'
 import { Button, cx } from './ui'
 
+/** On an iPhone every browser has its own line in the settings. */
+const IOS_PLACE = `Settings → Privacy & Security → Location Services → ${/CriOS/.test(navigator.userAgent) ? 'Chrome' : 'Safari Websites'}`
+
 /** Explains the GPS state and how to fix it. Returns null when GPS is working. */
 export function GpsStatus({ status, stale, fix, onStart }: { status: GeoStatus; stale: boolean; fix: GeoFix | null; onStart: () => void }) {
   if (status === 'active' && fix && !stale) {
@@ -11,7 +14,7 @@ export function GpsStatus({ status, stale, fix, onStart }: { status: GeoStatus; 
       return (
         <div className="rounded-xl border border-warn/40 bg-warn/10 p-3.5 text-sm" role="status">
           <p className="font-semibold text-white">Your position is only accurate to ±{Math.round(fix.accuracy)} m</p>
-          <p className="mt-0.5 text-silver-300">Too rough for yardages. {isIOS ? 'Settings → Privacy & Security → Location Services → Safari Websites → turn on Precise Location.' : 'Phone Settings → Apps → Chrome → Permissions → Location → turn on “Use precise location”.'} Under trees or indoors, wait a moment in the open.</p>
+          <p className="mt-0.5 text-silver-300">Too rough for yardages. {isIOS ? `${IOS_PLACE} → turn on Precise Location.` : 'Phone Settings → Apps → Chrome → Permissions → Location → turn on “Use precise location”.'} Under trees or indoors, wait a moment in the open.</p>
         </div>
       )
     const weak = fix.accuracy > WEAK
@@ -37,14 +40,14 @@ export function GpsStatus({ status, stale, fix, onStart }: { status: GeoStatus; 
   const startBtn = (label: string) => <Button variant="primary" className="h-10" onClick={onStart}><LocateFixed className="size-4" aria-hidden /> {label}</Button>
   switch (status) {
     case 'idle':
-      return box(<LocateFixed className="size-5" />, 'Turn on GPS', 'Distances use your phone’s location. It is only used on this phone while the app is open.', startBtn('Turn on GPS'))
+      return box(<LocateFixed className="size-5" />, 'Turn on GPS', 'Until then the distances are from the tee, not from you. Your location is only used while the app is open.', startBtn('Turn on GPS'))
     case 'asking':
       return box(<LocateFixed className="size-5 animate-pulse" />, 'Finding your position…', 'If your phone asks, tap Allow. Outdoors with a clear sky works best.')
     case 'denied':
-      return box(<LocateOff className="size-5" />, 'Location is blocked', isIOS ? 'On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App. Then try again.' : installed() ? 'Hold the NGShot icon on your home screen → App info → Permissions → Location → Allow. If it is not there: Chrome → ⋮ → Settings → Site settings → Location. Then try again.' : 'In Chrome tap the icon next to the address (or ⋮ → Settings → Site settings → Location) and allow this site. Then try again.', startBtn('Try again'))
+      return box(<LocateOff className="size-5" />, 'Location is blocked', isIOS ? `On iPhone: ${IOS_PLACE} → While Using the App. Then try again.` : installed() ? 'Hold the NGShot icon on your home screen → App info → Permissions → Location → Allow. If it is not there: Chrome → ⋮ → Settings → Site settings → Location. Then try again.' : 'In Chrome tap the icon next to the address (or ⋮ → Settings → Site settings → Location) and allow this site. Then try again.', startBtn('Try again'))
     case 'timeout':
     case 'unavailable':
-      return box(<AlertTriangle className="size-5" />, 'No GPS signal yet', 'Make sure Location is on in your phone settings and move to open sky.', startBtn('Try again'))
+      return box(<AlertTriangle className="size-5" />, 'No GPS signal yet', isIOS ? `Check that Location Services is on and allowed (${IOS_PLACE}), and move to open sky.` : 'Make sure Location is on in your phone settings and move to open sky.', startBtn('Try again'))
     case 'unsupported':
       return box(<LocateOff className="size-5" />, 'GPS not available', 'This browser cannot share your location. Use Chrome or Safari on your phone.')
     case 'insecure':

@@ -4,7 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Check, Crosshair, Download, Flag, MapPin, Maximize2, Minimize2, Sun, Undo2, Wind as WindIcon, X } from 'lucide-react'
 import { db, mutateCourse, mutateRound } from '../lib/db'
 import { activeRound, findCourseHole, openHole, otherHole, playingOrder, rememberHole, saveGreen as keepGreen } from '../lib/rounds'
-import { bearing, distance, distanceToLine, greenCenter, greenDistances, hasGreen, hazardsAhead } from '../lib/geo'
+import { loadPin, savePin } from '../lib/pins'
+import { bearing, distance, distanceToLine, greenCenter, greenDistances, hasGreen, hazardsAhead, nearestHole } from '../lib/geo'
 import { COURSE_DETAIL, refreshOsmCourse } from '../lib/osm'
 import { formatDistance, fromMetres, unitShort } from '../lib/units'
 import { holeOut, moveShot, movePin, placeShot, relie, sendShots, shotAt, shotsOf, TAP_ACC, toPlace, withShots } from '../lib/shots'
@@ -44,13 +45,18 @@ const PANEL = 'min-h-[10.9rem]'
 export default function Gps() {
   const [params, setParams] = useSearchParams()
   const { units } = useProfile()
-  const gps = useGeolocation()
   const online = useOnline()
   const roundId = params.get('round')
   const round = useLiveQuery(async () => (roundId ? (await db.rounds.get(roundId)) ?? null : null), [roundId])
   const courseId = round?.courseId ?? params.get('course') ?? null
   const course = useLiveQuery(async () => (courseId ? (await db.courses.get(courseId)) ?? null : null), [courseId])
+  // This page is about where the player is, so it asks by itself. A finished round is looked at from home.
+  const gps = useGeolocation(!!course && round?.status !== 'complete')
   const [placeMode, setPlaceMode] = useState<PlaceMode>(null)
+  /** Only today's pin is being set, for the distance to it: not the shots of the hole. */
+  const [justPin, setJustPin] = useState(false)
+  /** Pins set without a round changed: read them again. */
+  const [, setPinCount] = useState(0)
   const [msg, setMsg] = useState<string | null>(null)
   /** The shot that was just added, waiting for its club. */
   const [pickFor, setPickFor] = useState<number | null>(null)
@@ -62,7 +68,7 @@ export default function Gps() {
   const [refresh, setRefresh] = useState<{ busy?: boolean; error?: string }>({})
   const [scoring, setScoring] = useState(false)
   const [offGreen, setOffGreen] = useState(false)
-  const [skipHole, setSkipHole] = useState<number | null>(null)
+  const [skipHole, setSkipHole] = useState<string | null>(null)
   const bag = useBag()
   const clubData = useClubData()
 
@@ -125,9 +131,10 @@ export default function Gps() {
   /** Fresh and good enough to measure from. */
   const live = exact(gps)
 
-  const goHole = (i: number) => {
+  const goHole = (i: number, loop?: string) => {
     const next = new URLSearchParams(params)
     next.set('hole', String(i + 1))
+    if (loop) next.set('loop', loop)
     setParams(next, { replace: true })
     setPlaceMode(null)
     setTarget(null)
@@ -137,14 +144,20 @@ export default function Gps() {
   const saveGreen = async (patch: Partial<GreenGeo> | null) => {
     if (course && sel) await keepGreen(course, sel.loop, sel.ref, patch, round ?? undefined)
   }
-  /** The flag of the day. A slip of the finger beside the green would spoil every distance, so it stays on it. */
+  const putPin = (p: LatLng | null) => {
+    if (round) return void patchHole(h => movePin(h, p, ch))
+    if (!course || !sel) return
+    savePin(course.id, sel.loop, sel.ref, p)
+    setPinCount(c => c + 1)
+  }
+  /** The pin of the day. A slip of the finger beside the green would spoil every distance, so it stays on it. */
   const setPin = (p: LatLng) => {
     const c = greenCenter(ch?.green)
     const off = !!c && distance(c, p) > 40
     setOffGreen(off)
     if (off) return
-    void patchHole(h => movePin(h, p, ch))
-    setPlaceMode('shot')
+    putPin(p)
+    setPlaceMode(justPin ? null : 'shot')
   }
   const place = async (p: LatLng) => {
     if (!placeMode) return
@@ -269,7 +282,7 @@ export default function Gps() {
   }
 
   // The shot being looked at: to the tapped target, else to the middle of the green.
-  const flag = roundHole?.pin ?? null
+  const flag = roundHole ? (roundHole.pin ?? null) : loadPin(course.id, sel.loop, sel.ref)
   const goal = flag ?? mid
   const aim = target ?? goal
   const shotLen = from && aim ? distance(from, aim) : null
@@ -280,14 +293,24 @@ export default function Gps() {
   const hazards = from ? hazardsAhead(from, mid, ch?.features, ch?.line) : []
   // Walked to another hole? Offer to switch, never switch by itself.
   const nearest = otherHole(live, order, sel.idx)
-  const switchTo = nearest === skipHole ? null : nearest
+  // Without a round the player may just as well be on another nine of the club.
+  const all = !round && nearest == null && live && !(ch?.line && distanceToLine(live, ch.line) <= 60) ? course.loops.flatMap(l => l.holes.map((h, i) => ({ loop: l.name, i, h, line: h.line }))) : []
+  const other = live && all.length ? all[nearestHole(live, all) ?? -1] : undefined
+  const hint = nearest != null
+    ? { key: `${sel.loop}-${nearest}`, loop: undefined, no: round ? round.holes[nearest].number : order[nearest]?.ref, go: () => goHole(nearest) }
+    : other && other.loop !== sel.loop
+      ? { key: `${other.loop}-${other.i}`, loop: other.loop, no: other.h.ref, go: () => goHole(other.i, other.loop) }
+      : null
+  const switchTo = hint && hint.key !== skipHole ? hint : null
 
   const lastShot = shots[shots.length - 1]?.pos
   const sinceLast = lastShot && live ? distance(lastShot, live) : null
   const far = pos && !onHole
   const canMark = !!live && live.accuracy <= MARK
   const secs = gps.age < 90 ? `${gps.age} s` : `${Math.round(gps.age / 60)} min`
-  const source: [string, string] = !from
+  const source: [string, string] = !pos && !rough && gps.status === 'asking'
+    ? ['finding you…', 'text-warn']
+    : !from
     ? [rough ? 'GPS too rough' : 'no position', 'text-warn']
     : !onHole
       ? ['from the tee', 'text-warn']
@@ -317,13 +340,30 @@ export default function Gps() {
     </div>
   )
 
-  const placing = placeMode === 'shot' || placeMode === 'pin'
+  // Anything that keeps the distances from following the player is said above the map, where it is seen.
+  const noFix = !pos && gps.status !== 'asking' && round?.status !== 'complete'
+  const status = <GpsStatus status={gps.status} stale={gps.stale} fix={gps.fix} onStart={gps.start} />
+  const away = far && tee ? distance(pos, mid ?? tee) : null
+  const hints = !placeMode && (switchTo || noFix || away != null) && (
+    <div className="mt-3">
+      {switchTo ? (
+        <HoleHint hole={switchTo.no} loop={switchTo.loop} onGo={switchTo.go} onStay={() => setSkipHole(switchTo.key)} />
+      ) : noFix ? status : (
+        <p className="rounded-xl border border-warn/30 bg-ink-900 px-3.5 py-2.5 text-sm text-silver-200" role="status">
+          GPS is on. You are <b className="text-white">{away! < 1000 ? formatDistance(away!, units) : `${(away! / 1000).toFixed(1)} km`}</b> from this hole, so distances are from the tee. On the hole they follow you.
+        </p>
+      )}
+    </div>
+  )
+
+  const setting = placeMode === 'pin' && justPin
+  const placing = placeMode === 'shot' || (placeMode === 'pin' && !justPin)
   const strokes = trackStrokes(shots)
   const holeDoneByShots = !!roundHole && roundHole.strokes != null && nextUp < 0
   const last = shots[shots.length - 1]
   const nearHole = !!last && (last.lie === 'G' || (last.dist != null && last.dist < 40))
   // Once a ball is near the green the map closes in, so chips and putts can be told apart.
-  const firstNear = placing && goal ? shots.find(x => x.pos && (x.lie === 'G' || distance(x.pos, goal) < 45))?.pos : undefined
+  const firstNear = placeMode === 'shot' && goal ? shots.find(x => x.pos && (x.lie === 'G' || distance(x.pos, goal) < 45))?.pos : undefined
   const closeUp = goal && placeMode === 'pin' ? [goal, ...(ch?.green?.polygon ?? [])] : firstNear && goal ? [firstNear, goal, ...(ch?.green?.polygon ?? [])] : null
   const stopPlacing = () => {
     setPlaceMode(null)
@@ -359,11 +399,11 @@ export default function Gps() {
     <div className="space-y-2">
       {askShot || (
         <div className={cx(PANEL, 'grid place-content-center rounded-2xl border border-white/10 bg-ink-850 p-3 text-center text-sm text-silver-300')}>
-          {placeMode === 'pin' ? 'Tap where the flag was, or drag it. Distances follow it.' : shots.length ? 'Drag a ball to move it. Tap a ball to change it.' : 'Tap where you hit your tee shot from. Then tap each spot you played from, putts too.'}
+          {placeMode === 'pin' ? 'Tap where the pin was, or drag it. Distances follow it.' : shots.length ? 'Drag a ball to move it. Tap a ball to change it.' : 'Tap where you hit your tee shot from. Then tap each spot you played from, putts too.'}
         </div>
       )}
       <div className="grid grid-cols-[auto_1fr_auto] gap-2">
-        <Button className={cx('!h-11 !px-3 text-sm', placeMode === 'pin' && 'border-warn text-warn')} aria-pressed={placeMode === 'pin'} onClick={() => (setOffGreen(false), setPickFor(null), setPlaceMode(placeMode === 'pin' ? 'shot' : 'pin'))}><Flag className="size-4" aria-hidden /> Flag</Button>
+        <Button className={cx('!h-11 !px-3 text-sm', placeMode === 'pin' && 'border-warn text-warn')} aria-pressed={placeMode === 'pin'} onClick={() => (setOffGreen(false), setPickFor(null), setJustPin(false), setPlaceMode(placeMode === 'pin' ? 'shot' : 'pin'))}><Flag className="size-4" aria-hidden /> Pin</Button>
         {shots.length > 0 && !holeDoneByShots && nearHole ? (
           <Button className="!h-11 !px-2 text-sm" onClick={() => (setPickFor(null), void patchHole(h => holeOut(h, ch)))}><Check className="size-4" aria-hidden /> It went in: score {strokes}</Button>
         ) : sel.idx < sel.count - 1 ? (
@@ -410,7 +450,8 @@ export default function Gps() {
       picked={placing ? pickFor : null}
       onShotMove={placing ? (i, p) => (setPickFor(i), void changeShots((t, h) => moveShot(t, i, { ...p, acc: TAP_ACC, by: 'map' }, h, ch))) : undefined}
       onShotTap={round ? i => setPickFor(i) : undefined}
-      onPinMove={placing && goal ? setPin : undefined}
+      onPinMove={(placing || setting) && goal ? setPin : undefined}
+      onLocate={gps.status === 'unsupported' || gps.status === 'insecure' ? undefined : gps.start}
       focus={closeUp}
       placeMode={placeMode}
       onPlace={place}
@@ -420,12 +461,12 @@ export default function Gps() {
     >
       {/* Green distances */}
       {!placing && <div className="pointer-events-none absolute left-2 top-2 flex w-[82px] flex-col gap-1.5">
-      <div data-panel className="rounded-2xl bg-ink-950/80 py-2 text-center text-white backdrop-blur" aria-live="polite" aria-label="Green distances">
+      <div data-panel className="rounded-2xl bg-ink-950/80 py-2 text-center text-white backdrop-blur" aria-live="polite" aria-label={flag ? 'Distances to the pin and the green' : 'Green distances'}>
         <div className="text-[9px] font-semibold uppercase tracking-[0.12em] text-silver-400">Back</div>
         <div className="tabular text-xl font-bold leading-tight">{n(greenD.back)}</div>
         <div className="my-1 border-y border-white/15 py-1">
-          <div className="text-[9px] font-semibold uppercase tracking-[0.12em] text-silver-400">Middle</div>
-          <div className="tabular text-[34px] font-bold leading-none" data-testid="mid">{n(greenD.middle)}</div>
+          <div className="text-[9px] font-semibold uppercase tracking-[0.12em] text-silver-400">{flag ? 'Pin' : 'Middle'}</div>
+          <div className="tabular text-[34px] font-bold leading-none" data-testid="mid">{n(flag && from ? distance(from, flag) : greenD.middle)}</div>
         </div>
         <div className="tabular text-xl font-bold leading-tight">{n(greenD.front)}</div>
         <div className="text-[9px] font-semibold uppercase tracking-[0.12em] text-silver-400">Front</div>
@@ -448,8 +489,14 @@ export default function Gps() {
 
       {/* What the shot is */}
       <div data-panel className="absolute inset-x-2 bottom-5 rounded-2xl bg-ink-950/85 px-3.5 py-2.5 text-white backdrop-blur">
-        {placeMode ? (
-          <p className="text-center text-sm font-semibold text-warn">{placeMode === 'shot' && holeDoneByShots ? `Hole done: ${strokes}. Drag a ball or the flag to change it.` : placeMode === 'shot' && !offGreen ? `Tap where you played shot ${nextUp + 1} from` : placeMode === 'pin' || offGreen ? (offGreen ? 'The flag has to be on the green' : 'Tap where the flag was') : `Tap the map to place the ${placeMode} of the green`}</p>
+        {setting ? (
+          <div className="flex items-center gap-2">
+            <p className="min-w-0 flex-1 text-sm font-semibold text-warn">{offGreen ? 'The pin has to be on the green' : 'Tap where the pin is today'}</p>
+            {flag && <button type="button" onClick={() => (putPin(null), setOffGreen(false), setPlaceMode(null))} className="h-10 rounded-xl bg-white/10 px-3 text-xs font-semibold">Use middle</button>}
+            <button type="button" onClick={() => (setOffGreen(false), setPlaceMode(null))} className="h-10 rounded-xl bg-white/10 px-3 text-xs font-semibold">Cancel</button>
+          </div>
+        ) : placeMode ? (
+          <p className="text-center text-sm font-semibold text-warn">{placeMode === 'shot' && holeDoneByShots ? `Hole done: ${strokes}. Drag a ball or the pin to change it.` : placeMode === 'shot' && !offGreen ? `Tap where you played shot ${nextUp + 1} from` : placeMode === 'pin' || offGreen ? (offGreen ? 'The pin has to be on the green' : 'Tap where the pin was') : `Tap the map to place the ${placeMode} of the green`}</p>
         ) : (
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
@@ -458,16 +505,19 @@ export default function Gps() {
               ) : (
                 <>
                   <div className="tabular text-[15px] font-bold leading-tight">
-                    {n(shotLen)} {unitShort(units)} {target ? 'to target' : flag ? 'to the flag' : 'to middle'}
+                    {n(shotLen)} {unitShort(units)} {target ? 'to target' : flag ? 'to the pin' : 'to middle'}
                     {leave != null && <span className="font-medium text-silver-300"> · leaves {n(leave)}</span>}
                   </div>
                   <div className="truncate text-xs text-silver-300">
                     {windy && <b className="text-warn">Plays like {n(plays)}{suggestion ? ' · ' : ''}</b>}
-                    {suggestion ? `${suggestion.club.name} (your ${formatDistance(suggestion.d, units)})` : !windy && (target ? 'Drag the circle to fine-tune' : 'Tap the map to measure any spot')}
+                    {suggestion ? `${suggestion.club.name} (your ${formatDistance(suggestion.d, units)})` : !windy && (target ? 'Drag the circle to fine-tune' : 'Tap the map to measure')}
                   </div>
                 </>
               )}
             </div>
+            {mid && !target && (
+              <button type="button" onClick={() => (setOffGreen(false), setPickFor(null), setJustPin(true), setPlaceMode('pin'))} className="h-10 shrink-0 rounded-xl bg-white/10 px-3 text-xs font-semibold">{flag ? 'Move pin' : 'Set pin'}</button>
+            )}
             {target && (
               <button type="button" aria-label="Clear the target" onClick={() => setTarget(null)} className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10">
                 <X className="size-4" />
@@ -509,13 +559,11 @@ export default function Gps() {
 
       {!full && holeNav}
 
-      {switchTo != null && (
-        <HoleHint className="mt-3" hole={round ? round.holes[switchTo].number : order[switchTo]?.ref} onGo={() => goHole(switchTo)} onStay={() => setSkipHole(switchTo)} />
-      )}
+      {!full && hints}
 
       {full ? (
         <div className="fixed inset-0 z-50 flex flex-col bg-ink-950 pt-safe" role="dialog" aria-modal="true" aria-label="Full screen map">
-          <div className="px-3 py-2">{holeNav}</div>
+          <div className="px-3 py-2">{holeNav}{hints}</div>
           {map}
           {round && (
             <div className="space-y-2 px-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] pt-3">
@@ -529,8 +577,7 @@ export default function Gps() {
 
       <div className="mt-3 space-y-2">
         {!full && (placePanel || askShot || actions)}
-        <GpsStatus status={gps.status} stale={gps.stale} fix={gps.fix} onStart={gps.start} />
-        {far && tee && <p className="text-xs text-warn">You are {(distance(pos, mid ?? tee) / 1000).toFixed(1)} km from this hole, so distances are measured from the tee.</p>}
+        {(!noFix || !!placeMode) && status}
         {ch && !hasGreen(ch.green) && (
           <div className="rounded-2xl border border-white/[0.08] bg-ink-900 p-3.5">
             <p className="text-sm font-medium text-white">Where is this green?</p>

@@ -9,7 +9,10 @@ export interface GeoFix {
   at: number
 }
 
+/** '1' = the player had GPS on, '0' = the player said no: then it is not asked again by itself. */
 const KEY = 'miy.gpsOn'
+/** Some phones never answer at all. After this long the screen says so (milliseconds). */
+const PATIENCE = 25000
 
 /** Beyond this the distances may be off (metres). */
 export const WEAK = 25
@@ -22,8 +25,10 @@ export const exact = (g: { fix: GeoFix | null; stale: boolean }) => (g.fix && !g
 /**
  * Live GPS position from the phone. Nothing is ever estimated: if there is no
  * fix, `fix` is null and the screen says why.
+ *
+ * `ask`: this screen is about the player's position, so ask for it without waiting for a tap.
  */
-export function useGeolocation() {
+export function useGeolocation(ask = false) {
   const [status, setStatus] = useState<GeoStatus>(() =>
     !('geolocation' in navigator) ? 'unsupported' : !window.isSecureContext ? 'insecure' : 'idle',
   )
@@ -51,7 +56,7 @@ export function useGeolocation() {
       },
       err => {
         if (err.code === err.PERMISSION_DENIED) {
-          localStorage.removeItem(KEY)
+          localStorage.setItem(KEY, '0')
           setStatus('denied')
           stop()
         } else setStatus(err.code === err.TIMEOUT ? 'timeout' : 'unavailable')
@@ -60,25 +65,41 @@ export function useGeolocation() {
     )
   }, [stop])
 
-  // Turn GPS back on by itself if the player allowed it before.
+  // Turn GPS on by itself. iPhones answer "prompt" on every visit, also when the player allowed it before, so
+  // waiting for "granted" would leave GPS off there without a word.
   useEffect(() => {
     let cancelled = false
+    let perm: PermissionStatus | undefined
     const auto = async () => {
-      if (localStorage.getItem(KEY) !== '1') return
-      try {
-        const perm = await navigator.permissions?.query({ name: 'geolocation' as PermissionName })
-        if (!cancelled && (!perm || perm.state === 'granted')) start()
-        if (!cancelled && perm?.state === 'denied') setStatus('denied')
-      } catch {
-        if (!cancelled) start()
+      perm = await navigator.permissions?.query({ name: 'geolocation' as PermissionName }).catch(() => undefined)
+      if (cancelled) return
+      const apply = () => {
+        const before = localStorage.getItem(KEY)
+        if (perm?.state === 'denied') {
+          if (ask || before) setStatus(s => (s === 'unsupported' || s === 'insecure' ? s : 'denied'))
+        } else if (watch.current == null && (before === '1' || (perm?.state === 'granted' ? ask || before === '0' : ask && before == null))) {
+          // Opened in the background: it starts when the player looks at it.
+          if (document.visibilityState === 'hidden') paused.current = true
+          else start()
+        }
       }
+      apply()
+      // Allowed in the phone's settings meanwhile: no need to tap anything here.
+      if (perm) perm.onchange = apply
     }
     void auto()
     return () => {
       cancelled = true
-      stop()
+      if (perm) perm.onchange = null
     }
-  }, [start, stop])
+  }, [ask, start])
+  useEffect(() => stop, [stop])
+
+  useEffect(() => {
+    if (status !== 'asking') return
+    const t = setTimeout(() => setStatus('timeout'), PATIENCE)
+    return () => clearTimeout(t)
+  }, [status])
 
   // Battery: let GPS rest while the app is in the background, and get a fresh position on return.
   useEffect(() => {

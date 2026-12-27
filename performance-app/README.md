@@ -146,6 +146,19 @@ newer one, and a new phone could blank the profile.
 - **Sooner:** a change is sent about 6 seconds after it was made, and the app looks for changes when it is opened again.
 - Forms (profile, round details, notes) save only what was changed in them.
 
+## What version 1.5 fixed: the distance follows the player, to the pin
+
+No SQL is needed. A player reported that the app did not find their location: with GPS off the map showed distances from
+the tee, and the button to turn it on was below the map.
+
+- **GPS comes on by itself** on the GPS page. iPhones answer "prompt" on every visit, so waiting for "granted" left it off.
+  A player who said no is not asked again until they tap (`miy.gpsOn` = `0`).
+- **What is in the way is said above the map**, also in full screen: off, blocked, no signal, too rough, or how far the
+  player is from the hole. A phone that never answers says so after 25 seconds.
+- **Set pin** on the map: tap where the pin is today and the big number is the distance to it. In a round it is
+  `HoleScore.pin`; without a round it is kept on the phone for the day (`lib/pins.ts`).
+- **Another nine:** without a round, the hint *You look to be on* also looks at the other nines of the club.
+
 ## Set up Supabase (accounts + cloud sync)
 
 1. Go to https://supabase.com → **New project**. Pick a region close to your
