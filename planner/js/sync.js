@@ -1,6 +1,6 @@
 /* sign in and sync between devices. Same account and table as the coach portal (outsource/supabase_setup.sql); planner rows are named pln_*, so the other apps leave them alone.
    The newest edit of a row wins, on the phone and on the server. Records that two phones edit on the same day (the prayers of a day, budgets, settings) are joined field by field instead; for those m.b keeps the last shared version and m.q the edit that was sent but not yet seen back. */
-import {db,LISTS,persist,canon,defCfg,fileGet,filePut,fileKeys} from "./store.js";
+import {db,LISTS,persist,canon,defCfg,fileGet,filePut,fileKeys,papers} from "./store.js";
 import * as Coach from "./coach.js";
 import {merge3,copy} from "./merge.js";
 const joins=k=>/^(cfg|salah|buds)\//.test(k);
@@ -52,7 +52,7 @@ export async function syncNow(){if(!Y.ses||db.demo)return;if(Y.busy){Y.again=tru
 const SENT="miyPlannerRcp",F="plf_receipt",sent=()=>{try{const v=JSON.parse(localStorage.getItem(SENT)||"null");if(v&&v.uid===Y.uid)return v}catch(e){}return {uid:Y.uid,k:{}}};
 const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
 export const receiptState=()=>{const s=sent();let up=0,big=0;for(const k in s.k)s.k[k]===2?big++:s.k[k]===1&&up++;return {up,big}};
-async function sendReceipts(){const s=sent(),used=new Set(db.S.tx.map(x=>x.receipt).filter(Boolean)),have=new Set(await fileKeys()),post=row=>rest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([row])});const save=()=>localStorage.setItem(SENT,JSON.stringify(s));
+async function sendReceipts(){const s=sent(),used=new Set(db.S.tx.flatMap(papers)),have=new Set(await fileKeys()),post=row=>rest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([row])});const save=()=>localStorage.setItem(SENT,JSON.stringify(s));
   for(const k of used)if(have.has(k)&&!s.k[k]){const f=await fileGet(k);if(!f||!f.blob)continue;if(f.blob.size>3e6){s.k[k]=2;save();continue}await post({col:F,id:k,data:{name:f.name||"",type:f.type,b64:await b64(f.blob)},deleted:false,u:Date.now()});s.k[k]=1;save()}
   for(const k in s.k)if(!used.has(k)&&s.k[k]===1){await post({col:F,id:k,data:null,deleted:true,u:Date.now()});delete s.k[k];save()}}
 /* a receipt that was added on another device */

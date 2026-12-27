@@ -10,7 +10,10 @@ ${r.parts.filter(p=>p.rows.length||p.empty).map(p=>`<h2>${esc(p.h)}</h2>${p.rows
 <p class="rp-foot">Made with Nusa Planner on ${esc(dmy(today()))}</p>`;
 export const fileName=(r,ext)=>("Nusa-Planner "+r.title+" "+r.period).replace(/[^\w.-]+/g,"-")+"."+ext;
 const once={};const script=u=>once[u]||(once[u]=new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=()=>{delete once[u];no(new Error("Could not load the PDF maker"))};document.head.append(s)}));
-const dataUrl=async u=>{const b=await(await fetch(u)).blob();return new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)})};
+const asData=b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)}),dataUrl=async u=>asData(await(await fetch(u)).blob());
+/* scanned pages, one on each A4 page */
+export async function picsPdf(blobs){await script("vendor/jspdf.umd.min.js");const d=new jspdf.jsPDF({unit:"pt",format:"a4",compress:true}),W=d.internal.pageSize.getWidth()-48,H=d.internal.pageSize.getHeight()-48;
+  for(const [i,b] of blobs.entries()){const u=await asData(b),p=d.getImageProperties(u),k=Math.min(W/p.width,H/p.height,.75);if(i)d.addPage();d.addImage(u,p.fileType||"JPEG",24+(W-p.width*k)/2,24,p.width*k,p.height*k)}return d.output("blob")}
 /* the standard PDF fonts know Latin letters only */
 const plain=s=>cell(s).replace(/−/g,"-").replace(/[–—]/g,"-").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,"...").replace(/·/g,"\u00b7").replace(/[^\x20-\xff]/g,"?");
 export async function makePdf(r,land){await script("vendor/jspdf.umd.min.js");const logo=await dataUrl("icons/nusa-240.jpg").catch(()=>null);

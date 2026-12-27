@@ -1,13 +1,14 @@
 /* every "add" and "edit" form */
 import {esc,today,nowT,addDays,r2,rm,rm2,dm,nid,by,dayIn,ymName,num,hueOf,CODES} from "./util.js";
-import {db,get,put,del,drop,save,filePut,fileGet,fileDel,setCfg} from "./store.js";
+import {db,get,put,del,drop,save,setCfg} from "./store.js";
 import {form,sheet,toast,ic,btn,tick,go,later} from "./ui.js";
 import {REP,KIND} from "./calendar.js";
 import * as M from "./money.js";
 import {codeList} from "./tax.js";
 import {logsOf,fmt,SRC} from "./goal.js";
 import {guess,learn,reliefOf} from "./rules.js";
-import {getReceipt,Y as Sy} from "./sync.js";
+import {desk,viewPaper,pickFile} from "./v-scan.js";
+export {pickFile};
 const S=()=>db.S;
 export const people=()=>S().people.length?S().people:[{id:"me",name:"Me",color:"#2f5a3a"}];
 const who=blank=>[...(blank?[["",blank]]:[]),...people().map(p=>[p.id,p.name])];
@@ -49,21 +50,21 @@ export function trip(id,p={}){const w=id&&get("trips",id);form(w?"Edit trip":"Ne
 export const TK={itin:"Itinerary",check:"Checklist",book:"Bookings",cost:"Costs",doc:"Documents",note:"Notes"};
 export function titem(tripId,kind,id){const t=get("trips",tripId);if(!t)return;const w=id&&get("titems",id),k=w?w.kind:kind;const D={k:"date",l:"Date",t:"date",h:1},F={itin:[{k:"title",l:"What",req:1,ph:"Island hopping"},{...D,req:1},{k:"time",l:"Time",t:"time",h:1},{k:"place",l:"Place"},{k:"ok",l:"Confirmed",t:"chk"}],check:[{k:"title",l:"To do or pack",req:1}],book:[{k:"title",l:"Booking",req:1,ph:"Hotel"},{k:"ref",l:"Booking number",h:1},D,{k:"link",l:"Link",ph:"https://"}],cost:[{k:"title",l:"Cost",req:1,ph:"Ferry tickets"},{k:"amt",l:"Amount (RM)",t:"num",req:1,h:1},{...D},{k:"st",t:"seg",o:[["","Paid"],["plan","Planned"]]},...(w?[]:[{k:"tx",l:"Also add to family spending",t:"chk",show:v=>!v.st}])],doc:[{k:"title",l:"Document",req:1,ph:"Passport"},{k:"date",l:"Expires on",t:"date"},{k:"note",l:"Where it is kept",hint:"Please do not type passport or card numbers here"}],note:[{k:"title",l:"Title",req:1},{k:"note",l:"Note",t:"area"}]}[k];
   form(w?"Edit":"Add to "+TK[k].toLowerCase(),F,w||{trip:tripId,kind:k,date:k==="itin"?t.start:k==="cost"?today():"",time:"",st:""},{save:v=>{if(v.tx){put("tx",{id:nid(),kind:"exp",date:v.date||today(),desc:`${t.title}: ${v.title}`,cat:"Entertainment",amt:v.amt,acc:"",st:"done"})}delete v.tx;keep("titems",v,w)},del:w&&(()=>undo("titems",id))})}
-/* ---- receipts: photos are made smaller and stay on this device ---- */
-export async function shrink(file){if(!/^image\//.test(file.type)){if(file.size>8e6)throw new Error("Files up to 8 MB, please");return file}const u=URL.createObjectURL(file);try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("This picture cannot be opened"));i.src=u});const k=Math.min(1,1500/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);return await new Promise(ok=>c.toBlob(ok,"image/jpeg",.72))}finally{URL.revokeObjectURL(u)}}
-export function pickFile(accept,cb){const i=document.createElement("input");i.type="file";i.accept=accept;i.onchange=()=>i.files[0]&&cb(i.files[0]);i.click()}
-export function attach(txId){pickFile("image/*,application/pdf",async f=>{const x=get("tx",txId);if(!x)return;try{const b=await shrink(f),k="r"+nid();await filePut(k,{blob:b,name:f.name,type:b.type||f.type});if(x.receipt)fileDel(x.receipt);put("tx",{...x,receipt:k});save();toast("Receipt saved on this device")}catch(e){toast(e.message||"Could not save the receipt")}})}
-export async function showReceipt(txId){const x=get("tx",txId);if(!x||!x.receipt)return;const f=await getReceipt(x.receipt);if(!f){toast(Sy.ses?"This receipt is on another device. Turn on receipt sync there.":"This receipt was added on another device");return}const u=URL.createObjectURL(f.blob),s=sheet(x.desc||x.cat||"Receipt",/^image/.test(f.type)?`<img src="${u}" alt="Receipt" style="width:100%;border-radius:10px;display:block">`:`<p>${esc(f.name)}</p><p style="margin-top:10px"><a class="btn p" href="${u}" target="_blank" rel="noopener">Open file</a></p>`,`<button type="button" class="btn d" id="rcDel">Remove</button><button type="button" class="btn p" data-close>Close</button>`,{onclose:()=>setTimeout(()=>URL.revokeObjectURL(u),3e4)});
-  s.el.querySelector("#rcDel").onclick=()=>{if(!confirm("Remove this receipt?"))return;s.close();fileDel(x.receipt);const y={...get("tx",txId)};delete y.receipt;put("tx",y);save()}}
+/* ---- receipts and invoices: scanned in js/v-scan.js, kept with the spending ---- */
+export const scan=(how,p={})=>pickFile(how,f=>later(()=>tx("",{...p,kind:"exp",file:f})));
+export const attach=id=>pickFile("file",f=>later(()=>get("tx",id)&&tx(id,{file:f})));
+export const showReceipt=id=>viewPaper(get("tx",id),()=>tx(id));
 /* ---- money ---- */
 export const TAXIN=[["biz","Business or coaching"],["emp","Salary"],["rent","Rent received"],["other","Other, taxed"],["no","Not taxed (gift, sale)"],["own","Not income (refund, my own money)"]];
-export function tx(id,p={}){const w=id&&get("tx",id),v0=w||{kind:"exp",date:today(),amt:"",cat:M.catList()[0],acc:(S().accts.find(a=>!a.closed&&a.type!=="savings")||{}).id||"",st:"done",tax:"biz",...p};
+export function tx(id,{file,pages,over,...p}={}){const w=id&&get("tx",id),D=desk(w,pages,{given:p,open:tx}),v0=w?{...w,...over}:{kind:"exp",date:today(),amt:"",cat:M.catList()[0],acc:(S().accts.find(a=>!a.closed&&a.type!=="savings")||{}).id||"",st:"done",tax:"biz",...p};
   if(v0.kind==="exp"&&v0.rel===undefined)v0.rel=v0.relief?v0.relief.c:w?"none":"auto";
   const codes=codeList(S().cfg.tax.rules),K=v0.kind,is=(...a)=>v=>a.includes(v.kind);
-  form(w?"Edit":{exp:"Add spending",inc:"Add income",save:"Put into savings",loan:"Loan payment",xfer:"Move money",back:"Paid back to you"}[K],[
+  const fm=form(w?"Edit":{exp:"Add spending",inc:"Add income",save:"Put into savings",loan:"Loan payment",xfer:"Move money",back:"Paid back to you"}[K],[
     ...(!w&&["exp","inc","xfer"].includes(K)&&!p.lock?[{k:"kind",t:"seg",o:[["exp","Spending"],["inc","Income"],["xfer","Transfer"]]}]:[]),
+    {k:"paper",t:"html",html:D.html,show:v=>v.kind==="exp"||D.pages.length>0},
     {k:"amt",l:"Amount (RM)",t:"num",req:1,h:1},{k:"date",l:"Date",t:"date",req:1,h:1},
     {k:"desc",l:"What for",ph:"Weekly groceries",show:is("exp")},{k:"desc",l:"From",ph:"Private lessons",show:is("inc")},{k:"desc",l:"Note",show:is("save","loan","xfer","back")},
+    {k:"rno",l:"Receipt or invoice no. (optional)",show:()=>D.pages.length>0},
     {k:"cat",l:"Category",t:"sel",o:[...M.catList(),...(v0.cat&&!M.catList().includes(v0.cat)?[v0.cat]:[])].map(c=>[c,c]),show:is("exp")},
     {k:"tax",l:"Kind of income, for the tax estimate",t:"sel",o:TAXIN,show:is("inc")},
     {k:"sav",l:"Savings goal",t:"sel",o:S().savs.map(s=>[s.id,s.name]),show:is("save")},
@@ -74,11 +75,12 @@ export function tx(id,p={}){const w=id&&get("tx",id),v0=w||{kind:"exp",date:toda
     {k:"rel",l:"Tax relief",t:"sel",o:[["auto","Automatic, from the category"],["none","No relief"],...codes],show:is("exp")},
     {k:"biz",l:"Business cost (coaching or gear)",t:"chk",show:is("exp")},
     {k:"who",l:"For whom (optional)",t:"sel",o:who("No one in particular"),show:is("exp")}],v0,
-   {save:v=>{const o={id:v.id,kind:v.kind,date:v.date,amt:r2(v.amt),desc:v.desc||"",st:v.st||"done"};if(v.acc)o.acc=v.acc;if(v.receipt)o.receipt=v.receipt;
+   {onclose:D.end,save:D.saving(v=>{const o={id:v.id,kind:v.kind,date:v.date,amt:r2(v.amt),desc:v.desc||"",st:v.st||"done"};if(v.acc)o.acc=v.acc;D.into(o,v);
       if(v.kind==="exp"){o.cat=v.cat||"Other";if(v.biz)o.biz=true;if(v.who)o.who=v.who;if(v.bill){o.bill=v.bill;o.for=v.for}const c=v.rel==="auto"?reliefOf(o.desc,o.cat):v.rel==="none"?"":v.rel;if(c)o.relief=v.relief&&v.relief.c===c?{...v.relief}:{c,ok:v.rel!=="auto"}}
       if(v.kind==="inc")o.tax=v.tax||"biz";if(v.kind==="save"){o.sav=v.sav;if(v.acc2)o.acc2=v.acc2}if(v.kind==="loan"||v.kind==="back")o.loan=v.loan;if(v.kind==="xfer")o.acc2=v.acc2;if(!["exp","inc"].includes(v.kind))o.st="done";
-      o.id=o.id||nid();if(o.kind==="exp"&&o.desc&&!(v0.cat===o.cat&&!w))learn(o.desc,o.cat);if(w&&w.bill&&o.kind==="inc"){o.bill=w.bill;o.for=w.for}keep("tx",o,w,w?"Saved":`${rm(o.amt)} ${o.kind==="inc"?"income":o.kind==="save"?"saved":"recorded"}`);if(!w&&o.kind==="exp"&&o.st==="done")toast(`${rm(o.amt)} recorded`,["Add receipt",()=>attach(o.id)])},
-    del:w&&(()=>{M.stopAuto(w);undo("tx",id)}),change:(k,v)=>{if(k==="desc"&&v.kind==="exp"&&!w&&!v.touched){const g=guess(v.desc);if(g){v.cat=g;const e=document.querySelector('.shade:last-child [data-k="cat"]');if(e)e.value=g}}if(k==="cat")v.touched=1},extra:w&&w.kind==="exp"?[[w.receipt?"See receipt":"Receipt",()=>{later(()=>w.receipt?showReceipt(id):attach(id))}]]:[]})}
+      o.id=o.id||nid();if(o.kind==="exp"&&o.desc&&!(v0.cat===o.cat&&!w&&!D.used))learn(o.desc,o.cat);if(w&&w.bill&&o.kind==="inc"){o.bill=w.bill;o.for=w.for}keep("tx",o,w,w?"Saved":`${rm(o.amt)} ${o.kind==="inc"?"income":o.kind==="save"?"saved":"recorded"}`);if(!w&&o.kind==="exp"&&o.st==="done"&&!o.receipt)toast(`${rm(o.amt)} recorded`,["Add receipt",()=>attach(o.id)])}),
+    del:w&&(()=>{M.stopAuto(w);undo("tx",id)}),change:(k,v)=>{if(k==="desc"&&v.kind==="exp"&&!w&&!v.touched){const g=guess(v.desc);if(g){v.cat=g;const e=document.querySelector('.shade:last-child [data-k="cat"]');if(e)e.value=g}}if(k==="cat")v.touched=1}});
+  D.bind(fm);if(file)D.take(file)}
 export function bill(id,p={}){const w=id&&get("bills",id),inc=w?w.income:p.income;form(w?(inc?"Edit regular income":"Edit bill"):inc?"New regular income":"New regular bill",[{k:"name",l:inc?"From":"Bill",req:1,ph:inc?"Salary":"Unifi home"},{k:"amt",l:"Usual amount (RM)",t:"num",req:1,h:1},{k:"freq",l:"How often",t:"sel",o:Object.entries(M.FREQ).map(([a,b])=>[a,b[0]]),h:1},{k:"start",l:inc?"First pay day":"First due date",t:"date",req:1,hint:inc?"Later ones come on the same day of the month":"Later bills fall on the same day of the month"},...(inc?[{k:"tax",l:"Kind of income, for the tax estimate",t:"sel",o:TAXIN}]:[{k:"cat",l:"Category",t:"sel",o:M.catList().map(c=>[c,c])},...(S().people.length>1?[{k:"who",l:"For whom (optional)",t:"sel",o:who("No one in particular")}]:[]),{k:"biller",l:"Biller website",t:"sel",o:BILLERS.map(b=>[b[0],b[1]])}]),...(S().accts.length?[{k:"acc",l:inc?"Into account":"From account",t:"sel",o:accs()}]:[]),{k:"auto",l:inc?"Comes in by itself: record it on the day":"Paid by standing instruction: record it on the due day",t:"chk"},{k:"url",l:"Link",ph:"https://",show:v=>v.biller==="own",check:v=>v.biller==="own"&&!/^https:\/\//i.test(v.url||"")?"Start with https://":""},...(inc?[]:[{k:"ref",l:"Account number (optional)"}])],w||{freq:"monthly",cat:"Utilities",start:today(),amt:"",biller:"",tax:"emp",who:"",acc:(S().accts.find(a=>!a.closed&&a.type!=="savings")||{}).id||"",...p},{save:v=>{if(v.auto&&!(w&&w.auto))v.autoFrom=today();keep("bills",v,w);wakeAuto()},del:w&&(()=>{const k=today().slice(0,7);if(S().tx.some(t=>t.bill===id)){const old=w;put("bills",{...w,off:k<w.start.slice(0,7)?w.start.slice(0,7):k});save();toast(inc?"Ends after this month":"Bill ends after this month",["Undo",()=>{put("bills",old);save()}])}else undo("bills",id)}),delText:w&&S().tx.some(t=>t.bill===id)?(inc?"End it":"End bill"):"Delete"})}
 export function payBill(id,k){const b=get("bills",id);if(!b)return;const t=S().tx.find(x=>x.bill===id&&x.for===k);if(t){M.stopAuto(t);const u=drop("tx",t.id);toast(`${b.name} is ${b.income?"not received":"unpaid"} again`,["Undo",u]);return}
   const c=reliefOf(b.name,b.cat),o={id:nid(),kind:b.income?"inc":"exp",date:today(),amt:+b.amt,desc:b.name,...(b.income?{tax:b.tax||"biz"}:{cat:b.cat}),st:"done",bill:id,for:k,acc:b.acc!==undefined?b.acc:(S().accts.find(a=>!a.closed&&a.type!=="savings")||{}).id||""};if(b.who)o.who=b.who;if(c&&!b.income)o.relief={c,ok:false};put("tx",o);save();toast(`${b.name}: ${rm(o.amt)} ${b.income?"received":"paid"}`,["Change",()=>tx(o.id)],["Undo",()=>{del("tx",o.id);save()}])}

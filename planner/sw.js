@@ -1,9 +1,11 @@
 /* Nusa Planner service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-planner-";
-const VERSION = PREFIX + "v6";
-const CORE = ["./", "./app.css", "./manifest.webmanifest", "./fonts/hanken.woff2", "./vendor/jspdf.umd.min.js",
+const VERSION = PREFIX + "v7";
+/* the receipt reader (9 MB) is fetched at the first scan and stays through updates; change the number when a file in vendor/scan changes */
+const SCAN = PREFIX + "scan-1";
+const CORE = ["./", "./app.css", "./scan.js", "./manifest.webmanifest", "./fonts/hanken.woff2", "./vendor/jspdf.umd.min.js",
   "./icons/nusa-240.jpg", "./icons/nusa-192.png", "./icons/nusa-512.png", "./icons/nusa-maskable-512.png", "./icons/nusa-touch-180.png",
-  ...["app", "ui", "util", "store", "coach", "calendar", "money", "tax", "prayer", "goal", "sync", "report", "importer", "sample", "forms", "v-home", "v-plan", "v-life", "v-family", "v-money", "v-tax", "v-settings", "holidays", "quick", "rules", "ics", "bank", "insight", "share", "v-week", "v-days", "v-more", "v-quick", "compass", "v-qibla", "merge"].map(n => `./js/${n}.js`)];
+  ...["app", "ui", "util", "store", "coach", "calendar", "money", "tax", "prayer", "goal", "sync", "report", "importer", "sample", "forms", "v-home", "v-plan", "v-life", "v-family", "v-money", "v-tax", "v-settings", "holidays", "quick", "rules", "ics", "bank", "insight", "share", "v-week", "v-days", "v-more", "v-quick", "compass", "v-qibla", "merge", "v-scan"].map(n => `./js/${n}.js`)];
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
@@ -15,14 +17,23 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     /* only our own old caches; other apps share this origin */
-    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== VERSION) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== VERSION && k !== SCAN) await caches.delete(k);
     await self.clients.claim();
   })());
 });
+async function scanFile(req) {
+  const c = await caches.open(SCAN);
+  const hit = await c.match(req.url);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.status === 200) await c.put(req.url, res.clone()).catch(() => {});
+  return res;
+}
 /* All files of one version belong together, so they come from the saved copy; a new version replaces all of them at once. */
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || !url.pathname.startsWith("/planner/")) return;
+  if (url.pathname.startsWith("/planner/vendor/scan/")) { e.respondWith(scanFile(req)); return; }
   e.respondWith((async () => {
     const c = await caches.open(VERSION);
     const hit = await c.match(req.mode === "navigate" ? "./" : req, { ignoreSearch: true });
