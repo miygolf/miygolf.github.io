@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* MIY Golf Coach Portal v8 — one-file app, data kept on this phone (with backup file).
+/* MIY Golf Coach Portal v9 — one-file app, data kept on this phone (with backup file).
    Mix of the new portal with the best of the old coach-portal (bookings that hold a package session,
    part payments with method, credit adjustments, lesson reports, student profile) and Outsource
    (receipt numbers, payslip). Same look as Outsource: fairway green, white cards, flag yellow. */
@@ -199,6 +199,8 @@ details.tbl{padding:0 14px 12px;font-size:13px}details.tbl summary{cursor:pointe
 .amtin{height:64px;font:700 34px "Barlow Semi Condensed"}
 #wTags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}#wTags button{flex:none}
 #wSheet textarea{field-sizing:content;min-height:84px}
+.mtext{white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;user-select:text;-webkit-user-select:text}
+.mgo{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px}.mapp{display:flex;align-items:center;min-height:44px;margin-top:4px;color:inherit;font:600 14px Inter}
 .stack{display:grid;gap:8px;margin-top:16px}.stack .btn{height:auto;min-height:52px;padding:8px 14px}
 .more1{border:1px solid var(--line);border-radius:10px;padding:0 12px}.more1>summary{cursor:pointer;padding:12px 0;font-size:14px;color:var(--ink);overflow-wrap:anywhere}.more1[open]{padding-bottom:12px}
 .fullbar{position:sticky;top:0;z-index:30;background:#b3261e;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center;font-size:14px}.fullbar span{flex:1}.fullbar button{height:44px;border:0;border-radius:10px;padding:0 14px;background:#fff;color:#7a1712;font:600 14px Inter;cursor:pointer}
@@ -421,7 +423,7 @@ input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)
     <details class="full more1" id="lMore"><summary id="lMoreT">More</summary><div class="g">
     <div class="full perl"><label class="ck"><input type="checkbox" id="lTrial"> Trial lesson (first lesson to try out)</label></div>
     <div class="full pkl"><label for="lUnits">Sessions used from package (2 for a 2-hour lesson)</label><input type="number" id="lUnits" min="0.5" step="0.5" inputmode="decimal"></div>
-    <div><label for="lMins">Minutes</label><input type="number" id="lMins" min="15" step="15" inputmode="numeric"></div>
+    <div><label for="lMins">Minutes</label><input type="number" id="lMins" min="15" step="any" inputmode="numeric"></div>
     <div><label for="lVenue">Venue</label><input id="lVenue" list="venues"><datalist id="venues"><option>KWASA Driving Range</option><option>XPark PJ South</option><option>XPark Kota Damansara</option><option>Puncak Alam Driving Range</option><option>Semarak Range, Cyberjaya</option></datalist></div>
     </div></details>
   </div>
@@ -558,6 +560,20 @@ input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)
   <div class="acts end"><button type="button" class="btn alt" data-close="wSheet">Done</button><button type="button" class="btn wa" id="wSend">Send report</button></div>
 </div></div>
 
+<!-- send a lesson report -->
+<div class="sheet" id="mSheet" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="panel" style="padding-top:0">
+  <div class="sh"><div style="flex:1"><h2 id="mTitle"></h2><div class="meta" id="mTo" aria-live="polite"></div></div><button type="button" class="x" data-close="mSheet" aria-label="Close">×</button></div>
+  <div id="mNumBox" style="margin-bottom:12px"><label for="mPhone">WhatsApp number (saved to the student)</label><input id="mPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="e.g. 012-345 6789"></div>
+  <div class="mtext" id="mText"></div>
+  <a class="btn wa mgo" id="mGo" target="_blank" rel="noopener">Open WhatsApp</a>
+  <p class="meta" style="margin:8px 0 0">WhatsApp opens with the report typed in. Press send there.</p>
+  <div class="bs"><button type="button" class="b" id="mCopy">Copy report</button><button type="button" class="b" id="mShare">Share</button><button type="button" class="b" id="mNum">Change number</button></div>
+  <p class="meta" id="mNote" role="status" style="margin:10px 0 0"></p>
+  <div class="due pk0 hide" id="mAsk" style="margin-top:12px"><b>Did it go?</b>Check the chat in WhatsApp first.
+    <div class="bs"><button type="button" class="b p" id="mYes">Yes, it was sent</button><button type="button" class="b" id="mNo">No, not yet</button></div>
+    <a class="mapp" id="mApp">Nothing opened? Try the WhatsApp app directly</a></div>
+</div></div>
+
 <!-- group lesson -->
 <div class="sheet" id="kSheet" role="dialog" aria-modal="true" aria-labelledby="kTitle"><div class="panel" style="padding-top:0">
   <div class="sh"><div style="flex:1"><h2 id="kTitle"></h2><div class="meta" id="kSub"></div></div><button type="button" class="x" data-close="kSheet" aria-label="Close">×</button></div>
@@ -647,7 +663,11 @@ const daysTo=s=>Math.round((parse(s)-parse(today()))/864e5);
 /* short message at the top; each action is [label, function] and keeps it up longer */
 function toast(m,...acts){if(saveBad)m="Phone storage is full. Save a backup file now";const t=$("toast"),xs=acts.filter(Boolean);$("toastT").textContent=m;$("toastB").replaceChildren(...xs.map(([l,f])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.onclick=()=>{t.classList.remove("show");f()};return b}));
   t.style.paddingRight=xs.length?"":"16px";t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),xs.length?7000:2400)}
-const waNum=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("0"))d="6"+d;return d};
+/* 012-345 6789, 12 345 6789, +60 (0)12…, 0060 12… all give 6012…; of two numbers the first is used; other countries need the + */
+const waNum=p=>{const s=String(p||"").split(/[\/,;]|\bor\b|\batau\b/i).find(x=>x.replace(/\D/g,"").length>6)||"";let d=s.replace(/\D/g,""),abroad=/^\s*\+/.test(s);
+  if(!abroad&&d.startsWith("00")){d=d.slice(2);abroad=true}
+  if(d.startsWith("600"))return "60"+d.slice(3);if(abroad)return d;return d.startsWith("0")?"6"+d:/^1\d{8,9}$/.test(d)?"60"+d:d};
+const waOk=d=>d.startsWith("60")?/^60[1-9]\d{7,9}$/.test(d):/^[1-9]\d{7,14}$/.test(d);
 const wa=(phone,text)=>window.open(`https://wa.me/${waNum(phone)}?text=${encodeURIComponent(text)}`,"_blank");
 /* receipt numbers: RCP-YYYY-NNN, counter per year, given once when a payment is recorded */
 function nextRcp(date){const y=(date||today()).slice(0,4);S.seq[y]=(S.seq[y]||0)+1;return `RCP-${y}-${String(S.seq[y]).padStart(3,"0")}`}
@@ -773,7 +793,7 @@ const msgRaw=(k,lg=msgLang())=>((S.msg||{})[lg]||{})[k]||MSG[k][1][lg];
 function fillMsg(t,v){const val=k=>v[k]==null?"":String(v[k]);
   return t.replace(/\[([^\[\]]*)\]/g,(m,x)=>[...x.matchAll(/\{(\w+)\}/g)].every(y=>val(y[1])!=="")?x:"").replace(/\{(\w+)\}/g,(m,k)=>k in v?val(k):m)}
 function msgFor(k,c,o={}){const l=o.lesson,p=o.pack||(l&&packOf(l))||null,lg=msgLang();const b=S.biz;
-  return fillMsg(msgRaw(k),{name:greetName(c),student:c&&c.name,coach:b.person||"Iqbal",business:b.name,bank:b.bank,ewallet:b.ewallet,amount:c?rm2(owedOf(c.id)):"",
+  return fillMsg(o.std?MSG[k][1][lg]:msgRaw(k),{name:greetName(c),student:c&&c.name,coach:b.person||"Iqbal",business:b.name,bank:b.bank,ewallet:b.ewallet,amount:c?rm2(owedOf(c.id)):"",
     ...(l?{date:dot(l.date),day:DAYS_FULL[lg][parse(l.date).getDay()],time:fmtTime(l.time),venue:l.venue,notes:l.notes,homework:l.homework,link:l.link}:{date:"",day:"",time:"",venue:"",notes:"",homework:"",link:""}),
     left:p?toTeach(p):"",package:p?packLine(p):"",expires:p?dot(p.expires):"",last:o.last?dot(o.last):"",...(o.v||{})})}
 const sendMsg=(k,c,o)=>wa(c&&c.phone,msgFor(k,c,o));
@@ -1387,6 +1407,8 @@ $("lPick").addEventListener("change",()=>{syncNew();fillPay();const c=curStudent
   if($("lPick").value==="__new")setTimeout(()=>$("lNew").focus(),60)});
 $("lPay").addEventListener("change",syncPay);
 $("lItem").addEventListener("change",itemFee);
+/* a wrong value in the closed "More" part would stop the form without a word */
+$("lForm").addEventListener("invalid",e=>{lAfter=null;const m=e.target.closest("#lMore");if(m)m.open=true;const b=e.target.labels&&e.target.labels[0];toast(`Check "${b?b.textContent.trim():"the form"}" first`)},true);
 $("lForm").addEventListener("submit",e=>{e.preventDefault();
   const after=lAfter;lAfter=null;let c=curStudent();
   if($("lPick").value==="__new"){const name=$("lNew").value.trim();if(!name){toast("Type the new student's name");$("lNew").focus();return}
@@ -1771,7 +1793,29 @@ function renderFin(){withIx(()=>{const l=finL();if(!l){setTimeout(()=>{if(stack.
 function flushFin(){clearTimeout(fnT);if(!fnDirty)return;fnDirty=false;const l=finL();if(!l)return;l.notes=$("wNotes").value.trim();l.homework=$("wHome").value.trim();l.link=fixLink($("wLink").value);save(true)}
 $("wSheet").addEventListener("input",()=>{fnDirty=true;clearTimeout(fnT);fnT=setTimeout(flushFin,700)});
 const keepTyped=()=>{flushFin();flushGrp();if(keepDraft.h)writeDraft()};addEventListener("pagehide",keepTyped);document.addEventListener("visibilitychange",()=>{if(document.hidden)keepTyped()});
-function sendReport(l){if(!l)return;sendMsg("report",stu(l.studentId),{lesson:l});l.sent=today();save();redrawOpen()}
+/* The portal cannot see whether WhatsApp opened or the message went, so it shows the report, gives more than one way to send it,
+   and marks it as sent only when the coach says so. A link that is tapped is not stopped the way window.open can be. */
+let MS=null;
+function sendReport(l){if(!l)return;const c=stu(l.studentId)||{};let t=msgFor("report",c,{lesson:l});
+  if(![l.notes,l.homework,l.link].some(x=>x&&t.includes(x)))t=msgFor("report",c,{lesson:l,std:true});   /* own wording that leaves the report out */
+  MS={id:l.id,sid:l.studentId,text:t};$("mTitle").textContent="Send report to "+sName(l.studentId);$("mText").textContent=t;$("mPhone").value=c.phone||"";
+  $("mNumBox").classList.toggle("hide",waOk(waNum(c.phone)));$("mAsk").classList.add("hide");$("mShare").classList.toggle("hide",!navigator.share);$("mNote").textContent="";mLinks();open("mSheet")}
+function mLinks(){const n=waNum($("mPhone").value),ok=waOk(n),q=encodeURIComponent(MS.text);
+  $("mTo").textContent=ok?`WhatsApp number +${n}`:$("mPhone").value.trim()?"This number does not look complete":"No WhatsApp number saved for this student";
+  $("mNum").classList.toggle("hide",!$("mNumBox").classList.contains("hide"));
+  $("mGo").href=ok?`https://wa.me/${n}?text=${q}`:"#";$("mApp").href=ok?`whatsapp://send?phone=${n}&text=${q}`:"#"}
+const mTried=()=>{$("mAsk").classList.remove("hide");$("mAsk").scrollIntoView({block:"nearest"})};
+function mGo(e){if(!waOk(waNum($("mPhone").value))){e.preventDefault();$("mNumBox").classList.remove("hide");mLinks();toast("Type the WhatsApp number first");$("mPhone").focus();return}
+  const c=stu(MS.sid),v=$("mPhone").value.trim();if(c&&v!==(c.phone||"")){c.phone=v;save()}
+  setTimeout(mTried,300)}
+$("mGo").onclick=mGo;$("mApp").onclick=mGo;
+$("mPhone").addEventListener("input",mLinks);
+$("mNum").onclick=()=>{$("mNumBox").classList.remove("hide");mLinks();$("mPhone").focus()};
+$("mCopy").onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(MS.text)}catch(e){const r=document.createRange(),g=getSelection();r.selectNodeContents($("mText"));g.removeAllRanges();g.addRange(r);try{ok=document.execCommand("copy")}catch(x){ok=false}if(ok)g.removeAllRanges()}
+  $("mNote").textContent=ok?"Copied. Open the student's chat in WhatsApp, press and hold in the message box, then tap Paste.":"Could not copy. The text is selected: press and hold it, then tap Copy.";mTried()};
+$("mShare").onclick=()=>navigator.share({text:MS.text}).then(mTried,e=>{if(!e||e.name!=="AbortError"){$("mNote").textContent="Sharing did not open. Use Copy report.";mTried()}});
+$("mYes").onclick=()=>{const l=MS&&S.lessons.find(x=>x.id===MS.id);close("mSheet");if(!l)return;l.sent=today();save();redrawOpen();if(stack.includes("kSheet"))renderGrp();toast("Marked as sent")};
+$("mNo").onclick=()=>{$("mAsk").classList.add("hide");$("mNote").textContent="Not marked as sent. Try another way: "+(navigator.share?"Share or Copy report.":"Copy report.")};
 $("wSend").onclick=()=>{flushFin();const l=finL();if(!l)return;if(!l.notes&&!l.homework){toast("Write what you worked on first");$("wNotes").focus();return}sendReport(l)};
 const nextWeek=l=>{let d=addDays(l.date,7);while(d<=today())d=addDays(d,7);return d};
 /* same day and time next week, on the package while it has sessions, otherwise as the same kind of single lesson */
@@ -2295,7 +2339,7 @@ if("serviceWorker" in navigator){const sw=navigator.serviceWorker,had=!!sw.contr
   /* never reload by itself: a lesson may be half typed */
   sw.addEventListener("controllerchange",()=>{if(had)$("upBar").classList.remove("hide")});
   $("upBar").onclick=()=>location.reload()}
-window.__portal={get S(){return S},monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,addMonths,makePdf,statementHtml,syNow,accounts,accountsCsv,scSync,scGet,get SC(){return SC}};
+window.__portal={get S(){return S},waNum,waOk,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,addMonths,makePdf,statementHtml,syNow,accounts,accountsCsv,scSync,scGet,get SC(){return SC}};
 }
 </script>
 </body>
