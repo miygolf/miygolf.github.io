@@ -1,8 +1,10 @@
 /* MIY Golf Coach Portal service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-portal-";
-const VERSION = PREFIX + "v7";
+const VERSION = PREFIX + "v8";
+/* the receipt reader (9 MB) is fetched at the first scan and stays through updates; change the number when a file in vendor/scan changes */
+const SCAN = PREFIX + "scan-1";
 const HOME = "./";
-const CORE = [HOME, "./manifest.webmanifest", "./vendor/html2canvas.min.js", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
+const CORE = [HOME, "./scan.js", "./manifest.webmanifest", "./vendor/html2canvas.min.js", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 /* must match the stylesheet link in index.html */
 const FONTS = "https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap";
 const SLOW = 4000; /* weak signal at the range: stop waiting and open the saved copy */
@@ -29,7 +31,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     /* only remove our own old caches; other apps share this origin */
-    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== VERSION) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== VERSION && k !== SCAN) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -49,6 +51,15 @@ async function appFile(e) {
   return Promise.race([net.then(res => (res.ok ? res : hit), () => hit), slow]);
 }
 
+async function scanFile(req) {
+  const c = await caches.open(SCAN);
+  const hit = await c.match(req.url);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.status === 200) await c.put(req.url, res.clone()).catch(() => {});
+  return res;
+}
+
 async function fontFile(req) {
   const c = await caches.open(VERSION);
   const hit = await c.match(req, { ignoreVary: true });
@@ -63,6 +74,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin === location.origin && url.pathname.startsWith("/portal/")) e.respondWith(appFile(e));
+  if (url.origin === location.origin && url.pathname.startsWith("/portal/vendor/scan/")) e.respondWith(scanFile(req));
+  else if (url.origin === location.origin && url.pathname.startsWith("/portal/")) e.respondWith(appFile(e));
   else if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") e.respondWith(fontFile(req));
 });
