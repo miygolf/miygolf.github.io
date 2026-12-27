@@ -18,5 +18,6 @@ Static files only, no build step. Works offline after the first visit.
 **After changing any file, raise `VERSION` in `sw.js`**, otherwise phones keep the old version. The service worker removes only caches that start with `miy-planner-`.
 
 The public page about the planner is in `/nusa-planner/`. Its pictures show the sample data, and its 2027 dates (`fly.js`) are copied from `js/holidays.js`: change both together.
+`planner-site/` builds that page and this app for planner.nusagolf.com (Vercel project with Root Directory `planner-site`). A browser keeps separate data per address, so signing in is what carries a planner from one address to the other.
 
 Tests: `node planner/tests/engine.test.mjs` and `node planner/tests/planner.test.cjs` (Playwright with Chromium; made-up data, no internet). To go faster, run `planner.test.cjs 1/3`, `2/3` and `3/3` at the same time.
