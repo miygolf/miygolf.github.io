@@ -90,7 +90,7 @@ const A={
   mtab:x=>{Mon.V.tab=x;history.replaceState(null,"","#/money/finance/"+x);R.id=x;render();scrollTo(0,0)},mk:x=>{Mon.V.k=ymAdd(Mon.V.k,+x);again()},cat:x=>{Mon.V.cat=x;again()},cats:()=>F.cats(),rcp:x=>F.showReceipt(x),rcAdd:x=>F.attach(x),scan:x=>F.scan(x),invSel:x=>{Mon.V.inv=Mon.V.inv===x?"":x;again()},invtx:(x,y)=>F.invtx(x,y),
   rPdf:x=>Mon.out(x,"pdf"),rXls:x=>Mon.out(x,"xls"),rView:x=>Mon.preview(x),
   taxY:x=>{Tax.V.y=+x;again()},taxMe:()=>Tax.details(),taxAmt:()=>Tax.amounts(Tax.taxY()),claimMore:()=>{Tax.V.all=true;again()},claimYes:x=>Tax.confirmClaim(x,true),claimNo:x=>Tax.confirmClaim(x,false),
-  signIn:()=>Set_.signInForm(),signOut:()=>{if(confirm("Sign out? Your planner stays on this device."))Sync.signOut()},syncNow:()=>Sync.syncNow().then(()=>toast(Sync.label())),backup:()=>Set_.backup(),backupAll:()=>Set_.backup(true),restore:()=>Set_.restore(),coachMode:x=>Set_.coachMode(x),theme:x=>{Set_.setTheme(x);again()},showSec:x=>Set_.toggle(x),me:()=>Set_.me(),wipe:()=>Set_.wipe(),
+  signIn:()=>Set_.signInForm(),forgot:()=>Set_.forgot(),signOut:()=>{if(confirm("Sign out? Your planner stays on this device."))Sync.signOut()},syncNow:()=>Sync.syncNow().then(()=>toast(Sync.label())),backup:()=>Set_.backup(),backupAll:()=>Set_.backup(true),restore:()=>Set_.restore(),coachMode:x=>Set_.coachMode(x),theme:x=>{Set_.setTheme(x);again()},showSec:x=>Set_.toggle(x),me:()=>Set_.me(),wipe:()=>Set_.wipe(),
   demoOn:()=>{setDemo(true,sample());reset();go("#/home");again();toast("Sample data. Your own planner is untouched.")},demoOff:()=>{setDemo(false);reset();go("#/home");again()}
 };
 /* the next round of a repeating task; its id is fixed so that two phones make the same one */
@@ -110,7 +110,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.sho
 /* ---- moving around: new screens start at the top, "back" returns to where you were ---- */
 const pos={};let at=location.hash;history.scrollRestoration="manual";
 addEventListener("scroll",()=>{pos[at]=scrollY},{passive:true});
-addEventListener("hashchange",()=>{const y=step.fwd?0:pos[location.hash]||0;step.fwd=false;at=location.hash;render();scrollTo(0,y);if(!sheetOpen())$("#main").focus({preventScroll:true})});
+const email=()=>{const m=Sync.fromEmail();if(m)setTimeout(()=>m.bad?Set_.signInForm(true):Set_.resetForm(m),60);return m};
+addEventListener("hashchange",()=>{email();const y=step.fwd?0:pos[location.hash]||0;step.fwd=false;at=location.hash;render();scrollTo(0,y);if(!sheetOpen())$("#main").focus({preventScroll:true})});
 addEventListener("resize",(()=>{let w=innerWidth;return()=>{if(innerWidth!==w){w=innerWidth;again()}}})());
 /* ---- keeping up to date ---- */
 db.subs.push(()=>{again();badge();Sync.soon()});
@@ -126,6 +127,6 @@ setInterval(()=>{if(document.hidden)return;if(today()!==lastDay)return wake();if
 $("#tabs").insertAdjacentHTML("afterend",`<button type="button" id="fab" data-a="addMenu" aria-label="Add">${ic("plus")}</button>`);
 load();Sync.loadSync();if(!Coach.fromDevice()){const c=Coach.loadCloud();if(c&&Object.keys(c.rows).length)Coach.useCloud(c)}
 const sp=new URLSearchParams(location.search),q=sp.get("add"),qt=[sp.get("title"),sp.get("text")].filter(Boolean).join(" ").trim().slice(0,300);if(location.search)history.replaceState(null,"",location.pathname+location.hash);
-render();if(q==="quick"||qt)setTimeout(()=>addMenu(undefined,qt),60);else if(q&&ADD[q])setTimeout(()=>ADD[q][2](),60);if(!Sync.Y.ses)daily();badge();prayerData();if(Sync.Y.ses)Sync.syncNow();
+const mail=email();render();if(mail){}else if(q==="quick"||qt)setTimeout(()=>addMenu(undefined,qt),60);else if(q&&ADD[q])setTimeout(()=>ADD[q][2](),60);if(!Sync.Y.ses)daily();badge();prayerData();if(Sync.Y.ses)Sync.syncNow();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast("A new version is ready",["Reload",()=>location.reload()])})}
