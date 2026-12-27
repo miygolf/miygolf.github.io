@@ -29,7 +29,7 @@ import { ClubRow, LiePicker, PuttChips, likelyClubs } from '../components/ShotFi
 import WindSheet from '../components/WindSheet'
 import HoleScoring from '../components/HoleScore'
 import Sheet from '../components/Sheet'
-import { GpsStatus } from '../components/GpsPanel'
+import { GpsStatus, LiveDot } from '../components/GpsPanel'
 import { Button, ButtonLink, Card, Notice, PageHeader, SectionTitle, Spinner, cx } from '../components/ui'
 
 const LAST = 'miy.gpsCourse'
@@ -343,15 +343,19 @@ export default function Gps() {
   // Anything that keeps the distances from following the player is said above the map, where it is seen.
   const noFix = !pos && gps.status !== 'asking' && round?.status !== 'complete'
   const status = <GpsStatus status={gps.status} stale={gps.stale} fix={gps.fix} onStart={gps.start} />
-  const away = far && tee ? distance(pos, mid ?? tee) : null
+  const away = far && tee ? distance(pos, goal ?? tee) : null
   const hints = !placeMode && (switchTo || noFix || away != null) && (
     <div className="mt-3">
       {switchTo ? (
         <HoleHint hole={switchTo.no} loop={switchTo.loop} onGo={switchTo.go} onStay={() => setSkipHole(switchTo.key)} />
       ) : noFix ? status : (
-        <p className="rounded-xl border border-warn/30 bg-ink-900 px-3.5 py-2.5 text-sm text-silver-200" role="status">
-          GPS is on. You are <b className="text-white">{away! < 1000 ? formatDistance(away!, units) : `${(away! / 1000).toFixed(1)} km`}</b> from this hole, so distances are from the tee. On the hole they follow you.
-        </p>
+        <div className="rounded-xl border border-white/10 bg-ink-900 px-3.5 py-2.5" role="status">
+          <div className="flex items-center gap-2 text-sm text-silver-200">
+            <LiveDot on={!!live} />
+            <span><b className="tabular text-xl font-bold text-white" data-testid="away">{away! < 10000 ? `${n(away!).replace(/\B(?=(\d{3})+$)/g, ',')} ${unitShort(units)}` : `${(away! / 1000).toFixed(1)} km`}</b> from you to {goal ? 'the pin' : 'the tee'}</span>
+          </div>
+          <p className="mt-0.5 text-xs text-silver-400">You are not on this hole, so the map measures from the tee. {live ? '' : `Position from ${secs} ago.`}</p>
+        </div>
       )}
     </div>
   )
@@ -461,11 +465,11 @@ export default function Gps() {
     >
       {/* Green distances */}
       {!placing && <div className="pointer-events-none absolute left-2 top-2 flex w-[82px] flex-col gap-1.5">
-      <div data-panel className="rounded-2xl bg-ink-950/80 py-2 text-center text-white backdrop-blur" aria-live="polite" aria-label={flag ? 'Distances to the pin and the green' : 'Green distances'}>
+      <div data-panel className="rounded-2xl bg-ink-950/80 py-2 text-center text-white backdrop-blur" aria-live="polite" aria-label={flag ? 'Distances to the pin and the green' : 'Distances to the green. The pin is taken in the middle.'}>
         <div className="text-[9px] font-semibold uppercase tracking-[0.12em] text-silver-400">Back</div>
         <div className="tabular text-xl font-bold leading-tight">{n(greenD.back)}</div>
         <div className="my-1 border-y border-white/15 py-1">
-          <div className="text-[9px] font-semibold uppercase tracking-[0.12em] text-silver-400">{flag ? 'Pin' : 'Middle'}</div>
+          <div className="text-[9px] font-semibold uppercase tracking-[0.12em] text-silver-400">{flag ? 'Pin' : 'Pin (mid)'}</div>
           <div className="tabular text-[34px] font-bold leading-none" data-testid="mid">{n(flag && from ? distance(from, flag) : greenD.middle)}</div>
         </div>
         <div className="tabular text-xl font-bold leading-tight">{n(greenD.front)}</div>
@@ -504,8 +508,9 @@ export default function Gps() {
                 <p className="text-sm text-silver-300">{from ? 'Tap the map to measure.' : rough ? `GPS is only accurate to ±${Math.round(gps.fix!.accuracy)} m. Wait in the open, or turn on precise location.` : 'Turn on GPS, or show where the green is below.'}</p>
               ) : (
                 <>
-                  <div className="tabular text-[15px] font-bold leading-tight">
-                    {n(shotLen)} {unitShort(units)} {target ? 'to target' : flag ? 'to the pin' : 'to middle'}
+                  <div className={cx('tabular font-bold leading-tight', target ? 'text-[15px]' : 'flex items-center gap-1.5 whitespace-nowrap text-[15px]')}>
+                    {!target && onHole && <LiveDot on={!!live} />}
+                    {n(shotLen)} {unitShort(units)} {target ? 'to target' : onHole ? 'to the pin' : 'tee to pin'}
                     {leave != null && <span className="font-medium text-silver-300"> · leaves {n(leave)}</span>}
                   </div>
                   <div className="truncate text-xs text-silver-300">

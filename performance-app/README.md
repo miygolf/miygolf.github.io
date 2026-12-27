@@ -159,6 +159,17 @@ the tee, and the button to turn it on was below the map.
   `HoleScore.pin`; without a round it is kept on the phone for the day (`lib/pins.ts`).
 - **Another nine:** without a round, the hint *You look to be on* also looks at the other nines of the club.
 
+## What version 1.6 added: the live distance to the pin
+
+No SQL is needed.
+
+- **A line from the player to the pin** on the map, with the distance on it. It moves with every GPS position (about one a
+  second). The beating green dot means live; grey means an old position.
+- **Pin (mid)** means nobody has set the pin, so the middle of the green is used. *Set pin* makes it exact. The
+  scorecard's map button uses the same pin during a round.
+- **Away from the hole** the live distance from the player to the pin is shown above the map, so it can be tried anywhere.
+  The map itself still measures from the tee there.
+
 ## Set up Supabase (accounts + cloud sync)
 
 1. Go to https://supabase.com → **New project**. Pick a region close to your

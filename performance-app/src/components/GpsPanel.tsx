@@ -7,6 +7,14 @@ import { Button, cx } from './ui'
 /** On an iPhone every browser has its own line in the settings. */
 const IOS_PLACE = `Settings → Privacy & Security → Location Services → ${/CriOS/.test(navigator.userAgent) ? 'Chrome' : 'Safari Websites'}`
 
+/** Beating green while the phone's position is fresh, still and grey when it is an old one. */
+export const LiveDot = ({ on }: { on: boolean }) => (
+  <span className="relative inline-flex size-2.5 shrink-0" role="img" aria-label={on ? 'Live' : 'Old position'}>
+    {on && <span className="absolute inset-0 rounded-full bg-good opacity-75 motion-safe:animate-ping" />}
+    <span className={cx('relative size-2.5 rounded-full', on ? 'bg-good' : 'bg-silver-400')} />
+  </span>
+)
+
 /** Explains the GPS state and how to fix it. Returns null when GPS is working. */
 export function GpsStatus({ status, stale, fix, onStart }: { status: GeoStatus; stale: boolean; fix: GeoFix | null; onStart: () => void }) {
   if (status === 'active' && fix && !stale) {

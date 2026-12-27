@@ -548,7 +548,15 @@ own('the distance follows the player to the pin, and anything in the way is said
   await q.getByRole('button', { name: 'Find my position' }).click()
   // Not at the course.
   await send([3.2, 101.7])
-  await above(q.getByText(/You are \d+\.\d km from this hole/))
+  await above(q.getByText(/^10\.\d km from you to the pin$/))
+  await send([3.16, 101.64])
+  const yd = async () => Number((await q.getByTestId('away').textContent()).replace(/[^\d]/g, ''))
+  await q.getByText(/^[\d,]+ yd from you to the pin$/).waitFor()
+  const wide = await yd()
+  await send([3.1599, 101.64])
+  await q.waitForTimeout(300)
+  const step = wide - (await yd())
+  assert.ok(step > 5 && step < 20, `11 m closer counts ${step} yd off`)
   await q.getByText('from the tee', { exact: true }).waitFor()
   // On the hole the number comes down with every step.
   await send(on(0.3))
@@ -558,6 +566,7 @@ own('the distance follows the player to the pin, and anything in the way is said
   await q.waitForTimeout(300)
   const near = await mid()
   assert.ok(near < far - 60, `${far} then ${near}`)
+  assert.equal(Number(await q.getByTestId('to-pin').textContent()), near, 'the line on the map says the same')
   // Today's pin.
   await q.getByRole('button', { name: 'Set pin' }).click()
   await q.waitForTimeout(700)
