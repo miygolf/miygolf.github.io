@@ -245,6 +245,10 @@ The same code runs more than one academy. Each academy has **its own Supabase
 project** (its own students, payments and logins: nothing is shared) and **its own
 Vercel project**. One push to `main` updates every academy.
 
+> **Riise Golf Academy is closed** (December 2026): its Vercel project was deleted and its
+> automatic database workflow removed. The steps below remain as a guide for setting up
+> another academy.
+
 `NEXT_PUBLIC_BRAND` picks the look and wording (see `src/lib/brand.ts`):
 
 | Value | Academy | Logo and colours | Journey |
@@ -254,14 +258,11 @@ Vercel project**. One push to `main` updates every academy.
 
 Set up Riise Golf Academy like this:
 
-1. **Supabase:** a new project in the Riise account (region Singapore). Do not run
-   any SQL in it. Put its *Session pooler* connection string (with its password) in the
-   GitHub secret `RIISE_DB_URL`, then **Actions → Riise database → Run workflow**
-   (`.github/workflows/riise-db.yml`, `scripts/academy-db.sh`). The first run creates
-   every table and applies `supabase/brands/riise.sql` (academy name, RIISE Journey,
-   first stage Refine, receipts numbered `RIISE-2026-…`); after that it runs on every
-   push to `main` that adds a migration, so Riise gets database updates by itself. It
-   refuses any database that is not Riise's. (Without GitHub: paste
+1. **Supabase:** a new project in the Riise account (region Singapore). Set up its database
+   with `scripts/academy-db.sh riise "<its Session pooler connection string>"`. The first run
+   creates every table and applies `supabase/brands/riise.sql` (academy name, RIISE Journey,
+   first stage Refine, receipts numbered `RIISE-2026-…`); run it again after each new
+   migration. It refuses any database that is not Riise's. (Without a computer: paste
    `supabase/setup_riise.sql` in the SQL Editor once instead, and later migrations by hand.)
    Then steps 3–7 of section 1, with these values:
    - Site URL `https://www.riisegolfacademy.com`; Redirect URLs `https://www.riisegolfacademy.com/**`
@@ -283,8 +284,7 @@ Set up Riise Golf Academy like this:
    Vercel, so DNS is set automatically). Make `www` the main one.
 4. **First Super Admin:** section 3, on the Riise project.
 
-Database updates (section 5) are still run by hand on Nusa Golf; the Riise
-workflow brings them to Riise.
+Database updates (section 5) are run by hand on every academy.
 Riise has no user manual PDFs yet, so its guided tours do not offer one.
 
 ## 12. Changing the academy's Gmail
