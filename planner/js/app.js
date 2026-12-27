@@ -19,6 +19,7 @@ import * as Fam from "./v-family.js";
 import * as Mon from "./v-money.js";
 import * as Tax from "./v-tax.js";
 import * as Set_ from "./v-settings.js";
+import * as Nt from "./notify.js";
 import * as Week from "./v-week.js";
 import * as Days from "./v-days.js";
 import * as Qi from "./v-qibla.js";
@@ -76,6 +77,9 @@ const A={
   zakatY:x=>{More.V.zy=+x;again()},zakatSet:()=>More.zakatForm(),zakatLink:()=>More.zakatLink(),zakatPay:x=>F.tx("",{kind:"exp",desc:"Zakat",cat:"Zakat & donations",amt:x,rel:"zakat"}),fcDays:x=>More.setFc({days:+x}),fcOn:x=>More.setFc({[x]:(db.S.cfg.app.fc||{})[x]===false}),
   tripOn:(x,y)=>F.trip("",{start:x,end:y}),brAll:()=>{Fam.V.all=true;again()},calOut:()=>Q.calOut(),calIn:()=>Q.calIn(),bankIn:()=>Q.bankIn(),
   blur:()=>{const on=!document.documentElement.dataset.blur;Set_.setBlur(on);again()},homeSet:()=>form("What the Overview shows",[{k:"on",t:"multi",o:CARDS},{k:"_",t:"note",l:"Whole sections, such as Fitness or Zakat, are switched on and off under Settings."}],{on:CARDS.map(c=>c[0]).filter(k=>!off(k))},{save:v=>setCfg("app",{home:CARDS.map(c=>c[0]).filter(k=>!v.on.includes(k))})}),
+  notify:x=>Nt.turn(x).then(p=>{toast(p==="granted"?"Reminders are on":p==="denied"?"Notifications are blocked. Allow them for this site in your browser or phone settings.":p==="unsupported"?"This device cannot show notifications from a web page. On iPhone, add the planner to the Home Screen first.":"Reminders are off");again()}),
+  notifyPrayer:x=>{const c=Nt.cfg(),p=new Set(c.prayers);p.has(x)?p.delete(x):p.add(x);Nt.setNote({prayers:[...p]});Nt.check();again()},
+  notifyLead:x=>{Nt.setNote({lead:+x});again()},notifyTest:()=>Nt.test().then(ok=>toast(ok?"Test sent":"Allow notifications first")),
   state:x=>Set_.pickState(x),school:()=>setCfg("app",{school:db.S.cfg.app.school===false}),rcloud:()=>Set_.receiptSync(),snaps:()=>Set_.snaps(),
   go:x=>go(x),sec:x=>go(x==="home"?"#/home":`#/${x}/${last[x]||""}`),addMenu,search,cloud:()=>{if(Sync.Y.ses&&!db.demo&&Sync.Y.state!=="setup"){Sync.syncNow().then(()=>toast(Sync.label()))}else go("#/settings")},
   add:(x,y)=>MORE[x]?MORE[x](y):ADD[x][2](),newGoal:x=>F.goal("",x==="main"),glog:(x,y)=>F.glog(x,y),open:(x,y,z)=>open_(x,y,z),edit:(x,y)=>open_(x,y),
@@ -121,7 +125,7 @@ function newDay(old){const m=old.slice(0,7),y=+old.slice(0,4),now=today(),nm=now
   if(Plan.V.day===old||nm)Plan.V.day="";if(nm){back(Plan.V,"month",m);back(Life.V,"ptm",m);back(Life.V,"fm",m);back(Mon.V,"k",m)}if(ny){back(Plan.V,"year",y);back(More.V,"zy",y);back(Tax.V,"y",y)}if(mondayOf(now)!==mondayOf(old))back(Week.V,"w",mondayOf(old));back(Days.V,"at",old)}
 const wake=()=>{if(document.hidden){Qi.sleep();return}if(takeOther())again();Coach.fromDevice();if(today()!==lastDay){newDay(lastDay);lastDay=today();again();prayerData();if(!Sync.Y.ses)daily()}else if(["home","prayer"].includes(R.v))again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>60000)Sync.syncNow()};
 document.addEventListener("visibilitychange",wake);addEventListener("online",()=>{prayerData();if(Sync.Y.ses)Sync.syncNow()});
-setInterval(()=>{if(document.hidden)return;if(today()!==lastDay)return wake();if(["home","prayer"].includes(R.v)&&!sheetOpen()&&!Qi.on())again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>300000)Sync.syncNow()},60000);
+setInterval(()=>{if(document.hidden)return;Nt.check();if(today()!==lastDay)return wake();if(["home","prayer"].includes(R.v)&&!sheetOpen()&&!Qi.on())again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>300000)Sync.syncNow()},60000);
 /* ---- start ---- */
 $("#tabs").insertAdjacentHTML("afterend",`<button type="button" id="fab" data-a="addMenu" aria-label="Add">${ic("plus")}</button>`);
 load();Sync.loadSync();if(!Coach.fromDevice()){const c=Coach.loadCloud();if(c&&Object.keys(c.rows).length)Coach.useCloud(c)}

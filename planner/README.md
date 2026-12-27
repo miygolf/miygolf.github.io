@@ -13,6 +13,7 @@ Static files only, no build step. Works offline after the first visit.
 - **Scanning** receipts and invoices: `js/v-scan.js` (screens, filling the spending form) and `scan.js` (finds and straightens the paper, reads shop, date, total and number; reading files in `vendor/scan/`, about 9 MB, loaded at the first scan). Everything is read on the device. The picture part and `vendor/scan/` are copies of the ones in `portal/`. A spending keeps its first page in `receipt`, further pages in `more` and the paper's number in `rno`.
 - **Receipt photos** stay on the device. If the user switches it on, they go to the same table as `plf_receipt`, which normal syncing never downloads.
 - **Daily copies** (`snap-*` in IndexedDB) are kept for two weeks on each device.
+- **Reminders** (`js/notify.js`, Settings, Reminders): prayer times, timed events and what is due today at 9 am, as phone notifications. They are checked once a minute while the planner is open; a web page cannot wake a closed app, so the calendar alarms (`js/ics.js`) remain the reliable way for things to ring with the app closed. Sent reminders are remembered per day in `miyPlanner.notified`.
 - **Quick add** (`js/quick.js`) turns one typed line, English or Malay, into a record. `js/ics.js` reads and writes calendar files, `js/bank.js` reads statements.
 
 **After changing any file, raise `VERSION` in `sw.js`**, otherwise phones keep the old version. The service worker removes only caches that start with `miy-planner-`.
