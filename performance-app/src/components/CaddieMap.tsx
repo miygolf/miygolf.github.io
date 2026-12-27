@@ -56,6 +56,8 @@ interface Props {
   focus?: LatLng[] | null
   placeMode: PlaceMode
   onPlace: (p: LatLng) => void
+  /** GPS is not on yet: the position button turns it on. */
+  onLocate?: () => void
   center?: LatLng
   className?: string
   /** Space the page's own overlays take, so the hole is fitted beside them. */
@@ -69,7 +71,7 @@ const PAD = { top: 28, right: 28, bottom: 28, left: 28 }
  * The hole, always playing up the screen, on satellite imagery or as a drawn yardage book (which
  * needs no signal). Tap to measure, drag the target to fine-tune, pinch or drag to look around.
  */
-export default function CaddieMap({ hole, units, player, old, close, from, target, onTarget, shots, placeMode, onPlace, center, className, pad = PAD, children, holedAt, pin, onShotMove, onShotTap, onPinMove, picked, upTo, review, focus }: Props) {
+export default function CaddieMap({ hole, units, player, old, close, from, target, onTarget, shots, placeMode, onPlace, center, className, pad = PAD, children, holedAt, pin, onShotMove, onShotTap, onPinMove, picked, upTo, review, focus, onLocate }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [view, setView] = useState<View | null>(null)
@@ -439,8 +441,8 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
             <Flag className="size-5" />
           </MapButton>
         )}
-        {player && (
-          <MapButton label="Show my position" onClick={() => v && look({ ...v, center: player, zoom: Math.max(v.zoom, 18) })}>
+        {(player || onLocate) && (
+          <MapButton label={player ? 'Show my position' : 'Find my position'} onClick={() => (player ? v && look({ ...v, center: player, zoom: Math.max(v.zoom, 18) }) : onLocate?.())}>
             <LocateFixed className="size-5" />
           </MapButton>
         )}

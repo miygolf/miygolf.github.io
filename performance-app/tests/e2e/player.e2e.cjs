@@ -91,8 +91,7 @@ step('start a match with a partner', async () => {
   assert.equal(r.holes[0].si, 3)
 })
 step('hole map: distances, tap to measure, wind, mark a shot', async () => {
-  await p.goto(`${B}/gps?round=${rid}&hole=1`)
-  await p.getByRole('button', { name: 'Turn on GPS' }).click()
+  await p.goto(`${B}/gps?round=${rid}&hole=1`) // GPS comes on by itself here
   await p.getByText('from you', { exact: true }).waitFor()
   const mid = Number(await p.getByTestId('mid').textContent())
   assert.ok(mid > 355 && mid < 385, `middle ${mid}`)
@@ -271,7 +270,7 @@ step('shots placed by tapping the map; the flag and a ball can be moved', async 
   assert.deepEqual([h.track[0].lie, h.track[1].lie, h.track[2].lie], ['T', 'F', 'G'])
   assert.ok(h.track.every(t => t.pos) && h.track[0].dist > h.track[1].dist)
   const was = h.track[1].dist
-  await dlg.getByRole('button', { name: 'Flag', exact: true }).click()
+  await dlg.getByRole('button', { name: 'Pin', exact: true }).click()
   await s.waitForTimeout(700)
   f = await flagAt(s)
   await tap(f[0] + 14, f[1] - 20)
@@ -496,8 +495,8 @@ own('lost or rough GPS never shows a made-up yardage', async browser => {
   const g = fx.features.find(e => e.tags?.golf === 'hole' && e.tags.ref === '1' && e.tags['golf:course:name'] === 'Hills').geometry
   const a = g[0], z = g[g.length - 1], half = [a.lat + (z.lat - a.lat) * 0.6, a.lon + (z.lon - a.lon) * 0.6]
   const mid = async () => q.getByTestId('mid').textContent()
+  await q.getByText('finding you…').waitFor()
   const tee = Number(await mid())
-  await q.getByRole('button', { name: 'Turn on GPS' }).click()
   await q.evaluate(([x, y]) => window.fix(x, y, 5), half)
   await q.getByText('from you', { exact: true }).waitFor()
   const near = Number(await mid())
@@ -508,6 +507,84 @@ own('lost or rough GPS never shows a made-up yardage', async browser => {
   await q.evaluate(([x, y]) => window.fix(x, y, 900), half)
   await q.getByText('GPS too rough').waitFor()
   assert.equal(await mid(), '—')
+  await q.context().close()
+})
+own('the distance follows the player to the pin, and anything in the way is said above the map', async browser => {
+  const q = await open(browser)
+  // An iPhone: the browser says "prompt" on every visit, and the player answers the phone's own question.
+  await q.addInitScript(() => {
+    const at = (lat, lng) => ({ coords: { latitude: lat, longitude: lng, accuracy: 4 }, timestamp: Date.now() })
+    window.asked = 0
+    const g = {
+      watchPosition: (ok, no) => (window.asked++, (window.fix = (lat, lng) => ok(at(lat, lng))), (window.refuse = () => no({ code: 1, PERMISSION_DENIED: 1, TIMEOUT: 3 })), 1),
+      clearWatch() {},
+      getCurrentPosition: ok => ok(at(3.13105, 101.6429)),
+    }
+    Object.defineProperty(navigator, 'geolocation', { value: g })
+    Object.defineProperty(navigator, 'permissions', { value: { query: async () => ({ state: 'prompt' }) } })
+  })
+  await q.goto(B + '/courses')
+  await q.getByRole('button', { name: 'Courses near me' }).click()
+  await q.getByText('Kelab Golf Perkhidmatan Awam').click()
+  await q.waitForURL(/courses\/[0-9a-f-]{36}/)
+  const url = `${B}/gps?course=${q.url().split('/').pop()}&loop=Hills&hole=1`
+  const line = (nine, ref) => fx.features.find(e => e.tags?.golf === 'hole' && e.tags.ref === String(ref) && e.tags['golf:course:name'] === nine).geometry
+  const g = line('Hills', 1), a = g[0], z = g[g.length - 1]
+  const on = k => [a.lat + (z.lat - a.lat) * k, a.lon + (z.lon - a.lon) * k]
+  const send = xy => q.evaluate(([x, y]) => window.fix(x, y), xy)
+  const mid = async () => Number(await q.getByTestId('mid').textContent())
+  const above = async t => {
+    const box = await t.boundingBox(), map = await q.getByTestId('caddie-map').boundingBox()
+    assert.ok(box.y + box.height <= map.y, `${box.y + box.height} is above ${map.y}`)
+  }
+  // Asked without a tap. Said no: the way back on is above the map, and it does not nag on the next visit.
+  await q.goto(url)
+  await q.getByText('finding you…').waitFor()
+  await q.evaluate(() => window.refuse())
+  await above(q.getByRole('button', { name: 'Try again' }))
+  await q.goto(url)
+  await above(q.getByRole('button', { name: 'Turn on GPS' }))
+  assert.equal(await q.evaluate(() => window.asked), 0)
+  await q.getByRole('button', { name: 'Find my position' }).click()
+  // Not at the course.
+  await send([3.2, 101.7])
+  await above(q.getByText(/You are \d+\.\d km from this hole/))
+  await q.getByText('from the tee', { exact: true }).waitFor()
+  // On the hole the number comes down with every step.
+  await send(on(0.3))
+  await q.getByText('from you', { exact: true }).waitFor()
+  const far = await mid()
+  await send(on(0.6))
+  await q.waitForTimeout(300)
+  const near = await mid()
+  assert.ok(near < far - 60, `${far} then ${near}`)
+  // Today's pin.
+  await q.getByRole('button', { name: 'Set pin' }).click()
+  await q.waitForTimeout(700)
+  const f = await flagAt(q)
+  await q.touchscreen.tap(f[0], f[1] - 60)
+  await q.getByRole('button', { name: 'Move pin' }).waitFor()
+  await q.getByText(/to the pin/).waitFor()
+  const pin = await mid()
+  assert.ok(pin > near && pin < near + 45, `middle ${near}, pin ${pin}`)
+  // It comes back by itself after the app was closed, and so does the pin.
+  await q.goto(url)
+  await q.getByText('finding you…').waitFor()
+  await send(on(0.6))
+  await q.getByText('from you', { exact: true }).waitFor()
+  assert.equal(await mid(), pin)
+  await q.getByRole('button', { name: 'Move pin' }).click()
+  await q.getByRole('button', { name: 'Use middle' }).click()
+  await q.getByRole('button', { name: 'Set pin' }).waitFor()
+  assert.equal(await mid(), near)
+  // Another nine of the club.
+  const o = line('Lakes', 4), h = o.length > 2 ? o[1] : { lat: (o[0].lat + o[1].lat) / 2, lon: (o[0].lon + o[1].lon) / 2 }
+  await send([h.lat, h.lon])
+  await q.getByText('Lakes, hole 4').waitFor()
+  await q.getByRole('button', { name: 'Go there' }).click()
+  await q.getByText('Hole 4', { exact: true }).waitFor()
+  await q.getByText('from you', { exact: true }).waitFor()
+  assert.equal(await q.getByText('You look to be on').count(), 0)
   await q.context().close()
 })
 step('finishing with holes empty says what is missing; nine holes can be kept as nine', async () => {
@@ -561,7 +638,6 @@ own('a course with no holes on the map can be played, and keeps pars and greens'
   await q.getByRole('button', { name: 'Score 6, Bogey' }).click()
   await q.locator('nav').getByRole('link', { name: 'GPS' }).last().click()
   await q.getByText('Where is this green?').waitFor()
-  await q.getByRole('button', { name: 'Turn on GPS' }).click()
   await q.getByText('from you', { exact: true }).waitFor()
   await q.getByRole('button', { name: 'Tap it on the map' }).click()
   await q.waitForTimeout(500)
