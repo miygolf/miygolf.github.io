@@ -22,7 +22,7 @@ import FinishSheet, { readyToFinish } from '../components/FinishSheet'
 import Leaderboard from '../components/Leaderboard'
 import RoundEdit from '../components/RoundEdit'
 import Sheet from '../components/Sheet'
-import { greenDistances } from '../lib/geo'
+import { distance, greenDistances } from '../lib/geo'
 import { fromMetres, unitShort } from '../lib/units'
 import { Button, ButtonLink, Card, EmptyState, Segmented, Spinner, cx } from '../components/ui'
 
@@ -120,6 +120,8 @@ export default function RoundPlay() {
   const far = live && greenDistances(live, courseHole?.green)
   const n = (m: number | null) => (m == null ? '–' : Math.round(fromMetres(m, units)))
   const near = far && far.middle != null && far.middle < 700 ? far : null
+  /** To today's pin when the player has set it, else to the middle of the green. */
+  const toPin = near && (hole.pin ? distance(live!, hole.pin) : near.middle)
 
   // Only while playing: at home afterwards the phone's position says nothing about the hole.
   const playing = round.status !== 'complete'
@@ -215,12 +217,12 @@ export default function RoundPlay() {
             </div>
           </div>
           {round.courseId && (
-            <Link to={`/gps?round=${round.id}&hole=${idx + 1}`} aria-label={near ? `Hole map. ${n(near.middle)} ${units} to the middle of the green` : 'Hole map'} className="flex h-12 shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-ink-850 px-3 text-white active:bg-ink-700">
+            <Link to={`/gps?round=${round.id}&hole=${idx + 1}`} aria-label={near ? `Hole map. ${n(toPin)} ${units} to the ${hole.pin ? 'pin' : 'middle of the green'}` : 'Hole map'} className="flex h-12 shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-ink-850 px-3 text-white active:bg-ink-700">
               <MapPin className="size-5 shrink-0" aria-hidden />
               {near ? (
                 <span className="tabular leading-none">
-                  <b className="text-lg leading-none" data-testid="pill">{n(near.middle)}</b> <span className="text-xs text-silver-400">{unitShort(units)}</span>
-                  <span className="mt-0.5 block text-[10px] text-silver-400">{live!.accuracy > 25 ? `±${n(live!.accuracy)}, GPS weak` : near.front == null && near.back == null ? 'to the middle' : `F ${n(near.front)} · B ${n(near.back)}`}</span>
+                  <b className="text-lg leading-none" data-testid="pill">{n(toPin)}</b> <span className="text-xs text-silver-400">{unitShort(units)}</span>
+                  <span className="mt-0.5 block text-[10px] text-silver-400">{live!.accuracy > 25 ? `±${n(live!.accuracy)}, GPS weak` : near.front == null && near.back == null ? (hole.pin ? 'to the pin' : 'to the middle') : `F ${n(near.front)} · B ${n(near.back)}`}</span>
                 </span>
               ) : (
                 <b className="text-sm">Map</b>

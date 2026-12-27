@@ -61,7 +61,7 @@ export function useGeolocation(ask = false) {
           stop()
         } else setStatus(err.code === err.TIMEOUT ? 'timeout' : 'unavailable')
       },
-      { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 },
+      { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
     )
   }, [stop])
 

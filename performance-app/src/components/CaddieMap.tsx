@@ -282,6 +282,8 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
   const balls = shots.map(b => (drag?.i === b.i ? { ...b, ...drag.p } : b))
   // Without a green or a flag on record there is nothing to put a flag in.
   const flag = drag?.i === 'pin' ? drag.p : review && !pin && !green ? null : (end ?? null)
+  /** From the player straight to the pin, with the distance on it. It moves with every step. */
+  const toPin = at && close && player && flag && !target && !placeMode && !review ? seg(player, flag) : null
   const legs = at && target ? [from && seg(from, target), end && seg(target, end)].filter(x => !!x) : []
 
   return (
@@ -395,6 +397,15 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
           {[hole?.green?.front, hole?.green?.back].map((p, i) => p && <circle key={i} cx={at(p).x} cy={at(p).y} r={4} fill="#c7c9ce" stroke="#0a0a0b" strokeWidth={1.5} />)}
           {flag && <FlagMark p={at(flag)} held={!!onPinMove} />}
 
+          {toPin && <path d={path([player!, flag!])} fill="none" stroke={old ? '#c7c9ce' : '#fff'} strokeWidth={2.4} strokeDasharray={old ? '3 5' : undefined} strokeLinecap="round" />}
+          {toPin?.long && (
+            <g transform={`translate(${toPin.x},${toPin.y})`} data-testid="to-pin">
+              <rect x={-25} y={-14} width={50} height={28} rx={14} fill="#0a0a0b" fillOpacity={0.88} />
+              <text y={6} textAnchor="middle" fontSize={17} fontWeight={700} fill="#fff" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {num(toPin.m)}
+              </text>
+            </g>
+          )}
           {player && (
             <>
               <circle cx={at(player).x} cy={at(player).y} r={Math.max(9, player.accuracy / mpp)} fill={old ? "#9aa0a8" : "#4c8dff"} fillOpacity={0.16} stroke={old ? "#c7c9ce" : "#8ab4ff"} strokeOpacity={0.6} />
