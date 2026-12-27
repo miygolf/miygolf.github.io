@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* MIY Golf Coach Portal v10 — one-file app, data kept on this phone (with backup file).
+/* MIY Golf Coach Portal v11 — one-file app, data kept on this phone (with backup file).
    Mix of the new portal with the best of the old coach-portal (bookings that hold a package session,
    part payments with method, credit adjustments, lesson reports, student profile) and Outsource
    (receipt numbers, payslip). Same look as Outsource: fairway green, white cards, flag yellow. */
@@ -199,6 +199,8 @@ details.tbl{padding:0 14px 12px;font-size:13px}details.tbl summary{cursor:pointe
 .amtin{height:64px;font:700 34px "Barlow Semi Condensed"}
 #wTags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}#wTags button{flex:none}
 #wSheet textarea{field-sizing:content;min-height:84px}
+/* iPhone gives date and time boxes a width of their own, over the box next to them */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
 .mtext{white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;user-select:text;-webkit-user-select:text}
 .mgo{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px}.mapp{display:flex;align-items:center;min-height:44px;margin-top:4px;color:inherit;font:600 14px Inter}
 .stack{display:grid;gap:8px;margin-top:16px}.stack .btn{height:auto;min-height:52px;padding:8px 14px}
@@ -665,13 +667,18 @@ const daysTo=s=>Math.round((parse(s)-parse(today()))/864e5);
 /* short message at the top; each action is [label, function] and keeps it up longer */
 function toast(m,...acts){if(saveBad)m="Phone storage is full. Save a backup file now";const t=$("toast"),xs=acts.filter(Boolean);$("toastT").textContent=m;$("toastB").replaceChildren(...xs.map(([l,f])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.onclick=()=>{t.classList.remove("show");f()};return b}));
   t.style.paddingRight=xs.length?"":"16px";t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),xs.length?7000:2400)}
+/* text copied from WhatsApp or Contacts on a phone can carry marks nobody sees; ＠ and ． become @ and . */
+const plain=v=>String(v||"").normalize("NFKC").replace(/[\p{Cf}\uFE00-\uFE0F]/gu,"").trim();
 /* 012-345 6789, 12 345 6789, +60 (0)12…, 0060 12… all give 6012…; of two numbers the first is used; other countries need the + */
-const waNum=p=>{if(/^\s*@/.test(p||""))return "";const s=String(p||"").split(/[\/,;]|\bor\b|\batau\b/i).find(x=>x.replace(/\D/g,"").length>6)||"";let d=s.replace(/\D/g,""),abroad=/^\s*\+/.test(s);
+const waNum=p=>{p=plain(p);if(p[0]==="@")return "";const s=p.split(/[\/,;]|\bor\b|\batau\b/i).find(x=>x.replace(/\D/g,"").length>6)||"";let d=s.replace(/\D/g,""),abroad=/^\s*\+/.test(s);
   if(!abroad&&d.startsWith("00")){d=d.slice(2);abroad=true}
   if(d.startsWith("600"))return "60"+d.slice(3);if(abroad)return d;return d.startsWith("0")?"6"+d:/^1\d{8,9}$/.test(d)?"60"+d:d};
 /* WhatsApp username: 3 to 35 of a-z 0-9 . _ and not only numbers; @name and wa.me/name work too */
-const waUser=v=>{const u=String(v||"").trim().toLowerCase().replace(/^(https?:\/\/)?wa\.me\//,"").replace(/[?\/].*$/,"").replace(/^@/,"");return /^[a-z0-9._]{3,35}$/.test(u)&&/[a-z]/.test(u)?u:""};
-const userOf=c=>waUser(c&&c.wa)||(/^\s*@/.test(c&&c.phone||"")?waUser(c.phone):"");
+const userTxt=v=>plain(v).toLowerCase().replace(/^(https?:\/\/)?wa\.me\//,"").replace(/[?\/].*$/,"").replace(/^@\s*/,"");
+const waUser=v=>{const u=userTxt(v);return /^[a-z0-9._]{3,35}$/.test(u)&&/[a-z]/.test(u)?u:""};
+const userOf=c=>waUser(c&&c.wa)||(plain(c&&c.phone)[0]==="@"?waUser(c.phone):"");
+/* says what is wrong with it, so it can be put right */
+const userBad=v=>{const u=userTxt(v),x=u.match(/[^a-z0-9._]/u);return x?`A username cannot have ${x[0].trim()?`"${x[0]}"`:"a space"} in it`:u.length<3?"That username is too short":u.length>35?"That username is too long":"A username needs at least one letter"};
 const waOk=d=>d.startsWith("60")?/^60[1-9]\d{7,9}$/.test(d):/^[1-9]\d{7,14}$/.test(d);
 const wa=(phone,text)=>window.open(`https://wa.me/${waNum(phone)}?text=${encodeURIComponent(text)}`,"_blank");
 /* receipt numbers: RCP-YYYY-NNN, counter per year, given once when a payment is recorded */
@@ -1473,8 +1480,8 @@ function openStudent(c){
 }
 $("cForm").addEventListener("submit",e=>{e.preventDefault();const name=$("cName").value.trim();if(!name)return;
   if(!ed.c&&S.students.some(x=>x.name.trim().toLowerCase()===name.toLowerCase())&&!confirm(`${name} is already in your list. Add another student with the same name?`))return;const fresh=!ed.c;
-  const user=waUser($("cWa").value);if($("cWa").value.trim()&&!user){toast("Username: 3 to 35 letters, numbers, dots or _");$("cWa").focus();return}
-  const old=ed.c&&stu(ed.c)||{};upsert(S.students,{...old,id:ed.c||nid(),name,phone:/^\s*@/.test($("cPhone").value)&&user?"":$("cPhone").value.trim(),wa:user,since:$("cSince").value,level:$("cLevel").value,hcp:$("cHcp").value.trim(),goals:$("cGoals").value.trim(),junior:$("cJunior").checked,senior:$("cSenior").checked,inactive:$("cInactive").checked,notes:$("cNotes").value.trim(),contact:$("cContact").value.trim()});
+  const user=waUser($("cWa").value);if(plain($("cWa").value)&&!user){toast(userBad($("cWa").value));$("cWa").focus();return}
+  const old=ed.c&&stu(ed.c)||{};upsert(S.students,{...old,id:ed.c||nid(),name,phone:plain($("cPhone").value)[0]==="@"&&user?"":$("cPhone").value.trim(),wa:user,since:$("cSince").value,level:$("cLevel").value,hcp:$("cHcp").value.trim(),goals:$("cGoals").value.trim(),junior:$("cJunior").checked,senior:$("cSenior").checked,inactive:$("cInactive").checked,notes:$("cNotes").value.trim(),contact:$("cContact").value.trim()});
   const nw=S.students[S.students.length-1];close("cSheet");save();toast("Student saved");if(fresh)openStudentPage(nw)});
 $("cDel").onclick=()=>{const id=ed.c;if(S.lessons.some(l=>l.studentId===id)||S.packs.some(p=>p.studentId===id)||S.invs.some(p=>p.studentId===id)||S.prog.some(p=>p.studentId===id)){toast("Has records here — tick 'Not active' instead");return}
   if(!confirm("Delete this student?"))return;const c=stu(id);S.students=S.students.filter(x=>x.id!==id);close("cSheet");if(sOpen===id)close("sSheet");save();toast("Student deleted",["Undo",()=>{upsert(S.students,c);save()}])};
