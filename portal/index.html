@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* MIY Golf Coach Portal v7 — one-file app, data kept on this phone (with backup file).
+/* MIY Golf Coach Portal v8 — one-file app, data kept on this phone (with backup file).
    Mix of the new portal with the best of the old coach-portal (bookings that hold a package session,
    part payments with method, credit adjustments, lesson reports, student profile) and Outsource
    (receipt numbers, payslip). Same look as Outsource: fairway green, white cards, flag yellow. */
@@ -230,6 +230,19 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
   .sheet{align-items:center}.panel{border-radius:20px;max-height:90vh}#sSheet .panel{height:90vh}
   #stDoc{max-width:760px}
 }
+/* scanned receipts and invoices */
+.scan{padding:14px}.scan b{display:block;font:700 18px/1.2 "Barlow Semi Condensed"}.scan .bs button{flex:1;height:48px}
+.ppr{background:var(--bg);border-radius:12px;padding:12px;margin-bottom:14px}.ppr .bs{margin-top:0}.ppr .bs button{flex:1;height:46px;padding:0 8px;background:var(--card)}.ppr .bs button.p{background:var(--green)}
+.ths{display:flex;gap:10px;overflow-x:auto;padding:2px 0 12px}.ths>div{position:relative;flex:none}.ths .pg{display:block;width:92px;height:122px;padding:0;border:1px solid var(--edge);border-radius:8px;background:#fff;color:#5d6d64;font:500 12px Inter;overflow:hidden;cursor:pointer}.ths img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.ths .x{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:start end}.ths .x i{font:600 16px/24px Inter;width:24px;height:24px;margin:4px;border-radius:50%;background:rgba(14,26,20,.82);color:#fff;text-align:center}
+.ppr .seg{margin:12px 0 0}#eHint:empty{display:none}#eHint{margin:10px 0 0;font-size:14px}#eHint p{margin:0}#eHint button{margin-top:8px}
+.spin{display:inline-block;width:14px;height:14px;margin-right:8px;border:2px solid var(--edge);border-top-color:transparent;border-radius:50%;vertical-align:-2px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)}
+.crop{position:relative;margin:6px auto 4px;touch-action:none;user-select:none;-webkit-user-select:none}.crop>canvas:first-child{display:block;width:100%;height:100%;border-radius:4px}.crop svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.cor{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;background:none;touch-action:none;cursor:grab}.cor:after{content:"";position:absolute;inset:12px;border-radius:50%;background:rgba(242,194,48,.35);border:3px solid var(--flag);box-shadow:0 0 0 1px rgba(0,0,0,.5)}.cor:focus-visible{outline:3px solid var(--flag);border-radius:50%}
+#zLoupe{position:absolute;top:8px;width:112px;height:112px;border-radius:50%;border:3px solid var(--flag);box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none}
+#qPages img{display:block;width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:zoom-in}#qPages .z{overflow:auto;max-height:80vh}#qPages .z img{width:220%;max-width:none;cursor:zoom-out}#qPages>div{margin-top:12px}
+.clip{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:5px;stroke-width:2}
 /* printable papers: statement, receipt, payslip */
 .doc{background:#fff;color:#14201a;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:13px;border-top:6px solid #0d3b2c;padding:18px;overflow-x:auto}
 #stDoc{margin:14px var(--gx) 0}
@@ -276,6 +289,7 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
 <symbol id="iStudents" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.5M18.2 14.6c2 .8 3.1 2.7 3.3 5.4"/></symbol>
 <symbol id="iMoney" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12.5" rx="2.5"/><circle cx="12" cy="12.2" r="2.8"/><path d="M6 12.2h.01M18 12.2h.01"/></symbol>
 <symbol id="iSettings" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></symbol>
+<symbol id="iPaper" viewBox="0 0 24 24"><path d="M5.5 3.2v17.6l2.2-1.4 2.2 1.4 2.1-1.4 2.1 1.4 2.2-1.4 2.2 1.4V3.2l-2.2 1.4-2.2-1.4L12 4.6 9.9 3.2 7.7 4.6zM9 9.2h6M9 13h6"/></symbol>
 <symbol id="iFind" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
 <symbol id="iEye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
 </defs></svg>
@@ -355,6 +369,7 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
       <p class="meta" style="margin:0">Everything is saved on this device. Save a backup file now and then (e.g. to Google Drive) so nothing is lost if the phone is changed or cleared.</p>
       <p class="meta" style="margin:6px 0 0">Restore also takes a <b>MIY Outsource</b> backup file: its students, packs and lessons are <b>added</b> to what you have here (nothing is replaced).</p>
       <div class="acts"><button class="btn" id="bkSave" type="button">Save backup file</button><button class="btn alt" id="bkLoad" type="button">Restore backup</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+      <div id="scBk" class="hide"><h3 style="font:700 18px 'Barlow Semi Condensed';margin:18px 0 0">Scanned receipts and invoices</h3><p class="meta" style="margin:2px 0 0" id="scInfo"></p><div class="acts" style="margin-top:10px"><button class="btn alt" id="scSave" type="button">Save scans file</button></div></div>
       <h3 style="font:700 18px 'Barlow Semi Condensed';margin:18px 0 0">Automatic copies</h3><p class="meta" style="margin:2px 0 6px">The portal keeps one copy a day on this device for the last 14 days, so you can go back after a mistake.</p><div id="cpList"></div>
     </div></details>
     <details class="box" id="ckBox"><summary>Record check<span id="ckInfo"></span></summary><div class="in" id="ckList"></div></details>
@@ -483,14 +498,34 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
 <!-- expense -->
 <div class="sheet" id="eSheet" role="dialog" aria-modal="true" aria-labelledby="eTitle"><form class="panel" id="eForm">
   <h2 id="eTitle">New expense</h2>
+  <div class="ppr" id="ePaper"><div class="ths hide" id="eThumbs"></div><div class="bs"><button type="button" class="b" data-scan="cam" id="eCamB"></button><button type="button" class="b" data-scan="file" id="eFileB"></button></div>
+    <div id="eHint" role="status"></div>
+    <div id="eKindBox" class="hide"><div class="seg" id="eKind"></div><label for="eNo" id="eNoL" style="margin-top:10px">Receipt no. (optional)</label><input id="eNo" autocomplete="off" autocapitalize="characters"></div></div>
   <div class="g">
     <div><label for="eAmt">Amount (RM)</label><input type="number" id="eAmt" step="0.01" min="0" required inputmode="decimal"></div>
     <div><label for="eDate">Date</label><input type="date" id="eDate" required></div>
     <div class="full"><label for="eCat">Type</label><select id="eCat"></select></div>
     <div class="full"><label for="eNote">Note (optional)</label><input id="eNote" placeholder="e.g. KWASA bay, 2 hours"></div>
   </div>
-  <div class="acts"><button type="button" class="btn del" id="eDel">Delete</button><button type="button" class="btn alt" data-close="eSheet">Cancel</button><button type="submit" class="btn">Save</button></div>
+  <div class="acts end"><button type="button" class="btn del" id="eDel">Delete</button><button type="button" class="btn alt" data-close="eSheet">Cancel</button><button type="submit" class="btn" id="eSave">Save</button></div>
 </form></div>
+<input type="file" id="eCam" accept="image/*" capture="environment" hidden><input type="file" id="eFile" accept="image/*,application/pdf" hidden>
+
+<!-- scanner: fit the four corners on the paper -->
+<div class="sheet" id="zSheet" role="dialog" aria-modal="true" aria-labelledby="zTitle"><div class="panel" style="padding-top:0">
+  <div class="sh"><div style="flex:1"><h2 id="zTitle">Fit the paper</h2><div class="meta" id="zHint"></div></div><button type="button" class="x" data-close="zSheet" aria-label="Close">×</button></div>
+  <div class="crop" id="zBox"><canvas id="zCv"></canvas><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="zShade" fill="rgba(0,0,0,.45)" fill-rule="evenodd"/><polygon id="zEdge" fill="none" stroke="#f2c230" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><button type="button" class="cor" data-cor="0" aria-label="Top left corner"></button><button type="button" class="cor" data-cor="1" aria-label="Top right corner"></button><button type="button" class="cor" data-cor="2" aria-label="Bottom right corner"></button><button type="button" class="cor" data-cor="3" aria-label="Bottom left corner"></button><canvas id="zLoupe" class="hide" width="224" height="224"></canvas></div>
+  <div class="seg" id="zMode"></div>
+  <div class="bs"><button type="button" class="b" id="zTurn">Turn</button><button type="button" class="b" id="zAll">Whole photo</button><button type="button" class="b" id="zAgain">Another photo</button></div>
+  <div class="acts end"><button type="button" class="btn" id="zUse">Use this scan</button></div>
+</div></div>
+
+<!-- scanned pages of one expense -->
+<div class="sheet" id="qSheet" role="dialog" aria-modal="true" aria-labelledby="qTitle"><div class="panel" style="padding-top:0">
+  <div class="sh"><div style="flex:1"><h2 id="qTitle"></h2><div class="meta">Tap a page to make it bigger</div></div><button type="button" class="x" data-close="qSheet" aria-label="Close">×</button></div>
+  <div id="qPages"></div>
+  <div class="acts end"><button type="button" class="btn alt" data-close="qSheet">Close</button><button type="button" class="btn" id="qPdf">Save as PDF</button></div>
+</div></div>
 
 <!-- progress check-in -->
 <div class="sheet" id="gSheet" role="dialog" aria-modal="true" aria-labelledby="gTitle"><form class="panel" id="gForm">
@@ -968,6 +1003,7 @@ function lineChart(xs,k,name){
 }
 
 /* ---- Money ---- */
+const hasDoc=x=>!!(x.docs&&x.docs.length);
 const expOf=k=>(S.exps||[]).filter(x=>inYM(x.date,k)).sort((a,b)=>b.date.localeCompare(a.date));
 const sumAmt=xs=>r2(xs.reduce((a,x)=>a+(+x.amt||0),0));
 /* if every lesson still booked this month goes ahead and is paid for (package lessons: up to what is already paid) */
@@ -1013,7 +1049,7 @@ const csvText=rows=>"\ufeff"+rows.map(r=>r.map(v=>{const t=String(v??"");return 
 function accountsCsv(k){const a=accounts(k),n=r2,t=(l,i,o,u)=>["",l,"","","","",i,o,u];
   return csvText([["Date","Type","Student","Details","Receipt","Paid by","Money in (RM)","Money out (RM)","Unpaid (RM)"],
     ...a.pays.map(x=>[x.date,x.refund?"Given back":x.kind==="Package"?"Package payment":x.kind==="Trial"?"Trial lesson fee":"Lesson fee",x.who,x.what,x.no||"",x.method||"",n(x.amt),"",""]),
-    ...a.ex.slice().sort(byDate).map(x=>[x.date,"Expense","",[x.cat||"Other",x.note].filter(Boolean).join(": "),"","","",n(x.amt),""]),
+    ...a.ex.slice().sort(byDate).map(x=>[x.date,"Expense","",[x.cat||"Other",x.note].filter(Boolean).join(": "),x.pno||"","","",n(x.amt),""]),
     ...a.un.map(x=>[x.date,"Unpaid "+x.kind.toLowerCase(),sName(x.sid),x.what,"","","","",n(x.amt)]),
     [],t("TOTAL",n(a.total),n(a.out),n(a.unpaid)),t(a.profit<0?"LOSS (money in minus money out)":"PROFIT (money in minus money out)",n(a.profit),"",""),...(a.other?[t("Unpaid from other months","","",n(a.other))]:[])])}
 const saveAccounts=()=>{dl(new Blob([accountsCsv(curKey())],{type:"text/csv"}),`miy-golf-accounts-${curKey()}.csv`);toast("Accounts file saved")};
@@ -1065,9 +1101,10 @@ function moneyInvoices(){
 const EXCATS=["Range fee","Balls & gear","Travel","Food","Marketing","Phone & software","Training","Other"];
 function moneyExpenses(){
   const xs=expOf(curKey()),t=sumAmt(xs),by={};xs.forEach(x=>by[x.cat||"Other"]=(by[x.cat||"Other"]||0)+(+x.amt||0));const cs=Object.entries(by).sort((a,b)=>b[1]-a[1]),top=cs.length?cs[0][1]:1;
-  if(!xs.length)return `<div class="empty">No expenses in ${MONTHS[ym[1]]}.<br>Log range fees, balls and petrol to see what is left after costs. They do not change your usable amount or your payslip.</div>`;
-  return `<section class="box" style="padding-bottom:8px"><h2>By type<span class="mv">${rm(t)}</span></h2>${cs.map(([c,v])=>`<div class="hb"><div><span>${esc(c)}</span><b class="mv">${rm(r2(v))}</b></div><u style="width:${(v/top*100).toFixed(1)}%"></u></div>`).join("")}</section>
-  <section class="box"><h2>${MONTHS[ym[1]]}<span>${xs.length}</span></h2>${xs.map(x=>`<div class="row" data-exp="${esc(x.id)}"><div class="d"><b>${x.date.slice(8)}</b><i>${DAYS[parse(x.date).getDay()]}</i></div><div><button type="button" class="who" data-exp="${esc(x.id)}">${esc(x.cat||"Other")}</button><div class="meta">${esc(x.note)||"&nbsp;"}</div></div><div class="amt"><b>${rm(x.amt)}</b></div></div>`).join("")}</section>`;
+  const papers=xs.filter(hasDoc).length,scan=`<section class="box scan"><b>Scan a receipt or invoice</b><span class="meta">Reads the shop, date and total for you, and keeps the paper with the expense.</span><div class="bs"><button type="button" class="b p" data-scan="cam">Take photo</button><button type="button" class="b" data-scan="file">Photo or PDF</button></div></section>`;
+  if(!xs.length)return scan+`<div class="empty">No expenses in ${MONTHS[ym[1]]}.<br>Log range fees, balls and petrol to see what is left after costs. They do not change your usable amount or your payslip.</div>`;
+  return scan+`<section class="box" style="padding-bottom:8px"><h2>By type<span class="mv">${rm(t)}</span></h2>${cs.map(([c,v])=>`<div class="hb"><div><span>${esc(c)}</span><b class="mv">${rm(r2(v))}</b></div><u style="width:${(v/top*100).toFixed(1)}%"></u></div>`).join("")}</section>
+  <section class="box"><h2>${MONTHS[ym[1]]}<span>${papers?`<button type="button" class="b" data-scpdf>Scans PDF</button>`:xs.length}</span></h2>${papers?`<div class="kv"><span>With a receipt or invoice</span><b>${papers} of ${xs.length}</b></div>`:""}${xs.map(x=>`<div class="row" data-exp="${esc(x.id)}"><div class="d"><b>${x.date.slice(8)}</b><i>${DAYS[parse(x.date).getDay()]}</i></div><div><button type="button" class="who" data-exp="${esc(x.id)}">${esc(x.cat||"Other")}</button><div class="meta">${hasDoc(x)?`<svg class="i clip" role="img" aria-label="${esc(x.paper||"Receipt")} kept"><use href="#iPaper"/></svg>`:""}${esc(x.note)||(hasDoc(x)?esc(x.paper||"Receipt"):"&nbsp;")}</div></div><div class="amt"><b>${rm(x.amt)}</b></div></div>`).join("")}</section>`;
 }
 const addrHtml=a=>String(a||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>`<div>${esc(x)}</div>`).join("");
 function bizHead(title,sub){const b=S.biz;return `<div class="dh"><div><b>${esc(b.name||"MIY GOLF")}</b>${b.reg?`<div>SSM ${esc(b.reg)}</div>`:""}${addrHtml(b.addr)}${b.person?`<div>${esc(b.person)}</div>`:""}${b.phone?`<div>${esc(b.phone)}</div>`:""}</div><div><div class="k">${title}</div><div style="text-align:right">${sub}</div></div></div>`}
@@ -1101,6 +1138,7 @@ function renderPrices(){
   $("catList").innerHTML=sorted.map(it=>{const st=!it.on?"Off":it.until&&it.until<today()?`Promo ended ${dot(it.until)}`:it.until?`Promo until ${dot(it.until)}`:"";
     return `<div class="cat${itemOn(it)?"":" off"}" data-item="${esc(it.id)}"><div><button type="button" class="who">${esc(it.name)}</button><div class="meta">${it.size>1?`${it.size} lessons · ${rm(r2(it.price/it.size))} each`:"Single lesson"}${it.months?` · valid ${it.months} months`:""}${st?" · "+st:""}${it.note?" · "+esc(it.note):""}</div></div><div class="amt"><b>${rm(it.price)}</b></div></div>`}).join("")||`<div class="empty">No prices yet.</div>`;
   if(!bizDirty){const b=S.biz;$("bzGoal").value=b.goal||"";$("bzName").value=b.name||"";$("bzPerson").value=b.person||"";$("bzPhone").value=b.phone||"";$("bzReg").value=b.reg||"";$("bzAddr").value=b.addr||"";$("bzBank").value=b.bank||"";$("bzEwallet").value=b.ewallet||"";$("bzWarn").value=b.warn??14;$("bzSenior").value=b.senior??0;$("bzShare").value=shareOf()}
+  const nS=scUsed().size;$("scBk").classList.toggle("hide",!nS);$("scInfo").textContent=nS?`${plural(nS,"page")} scanned. The backup file above does not hold these pictures, because they are large. ${SY.ses?"They are in your account too, so your other devices can open them.":"They are only on this device until you sign in to sync."} Restore backup also takes the scans file.`:"";
   $("bkInfo").textContent=S.backupAt?"last "+dot(iso(new Date(S.backupAt))):"none yet";
 }
 
@@ -1139,7 +1177,7 @@ const close=id=>{const i=stack.indexOf(id);if(i>=0)stack.splice(i,1);dirty.delet
 /* everything under the top sheet is out of reach for taps, keyboard and screen readers */
 function shade(){const top=stack[stack.length-1];for(const e of [$("wrap"),$("nav"),$("fab")])e.inert=!!top;document.querySelectorAll(".sheet").forEach(s=>{s.inert=s.id!==top;s.style.zIndex=9+Math.max(stack.indexOf(s.id),0)});document.body.style.overflow=top?"hidden":""}
 /* what has to be kept or cleaned up when a sheet closes, whichever way it closes */
-const closers={wSheet(){flushFin();render()},kSheet(){flushGrp();KG=null;render()},lSheet(){clearTimeout(keepDraft.h);keepDraft.h=0;try{localStorage.removeItem(DRAFT)}catch(e){}}};
+const closers={eSheet(){endPapers()},zSheet(){endCrop()},qSheet(){$("qPages").innerHTML=""},wSheet(){flushFin();render()},kSheet(){flushGrp();KG=null;render()},lSheet(){clearTimeout(keepDraft.h);keepDraft.h=0;try{localStorage.removeItem(DRAFT)}catch(e){}}};
 const mayLeave=id=>!(dirty.has(id)||(id==="pSheet"&&dirty.has("pMore")))||confirm("Leave without saving? What you typed will be lost.");
 const leave=id=>{if(mayLeave(id))close(id)};
 const depth=()=>stack.length+(tab==="Today"?0:1);
@@ -1164,7 +1202,8 @@ function armed(btn,label){if(btn._arm&&Date.now()-btn._arm<3000){btn._arm=0;btn.
 /* iPhone/iPad home-screen apps cannot print: make a real PDF and open the share sheet instead */
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function loadH2c(){return window.html2canvas?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement("script");e.src="vendor/html2canvas.min.js";e.onload=ok;e.onerror=()=>no(new Error("load"));document.head.appendChild(e)})}
-/* minimal PDF: one JPEG per A4 page */
+/* minimal PDF: one JPEG per A4 page; with cap (lines of text) the picture is fitted under them */
+const pdfStr=t=>"("+[...String(t)].map(c=>{const n=c.codePointAt(0);return n<32||n>255||(n>126&&n<160)?"?":"()\\".includes(c)?"\\"+c:n<127?c:"\\"+n.toString(8).padStart(3,"0")}).join("")+")";
 function pdfFromJpegs(pages){
   const W=595.28,H=841.89,enc=new TextEncoder(),parts=[],off=[];let len=0;
   const put=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);len+=b.length};
@@ -1174,8 +1213,9 @@ function pdfFromJpegs(pages){
   obj(1,()=>put("<< /Type /Catalog /Pages 2 0 R >>"));
   obj(2,()=>put(`<< /Type /Pages /Kids [${kids.map(k=>k+" 0 R").join(" ")}] /Count ${pages.length} >>`));
   pages.forEach((p,i)=>{const n=3+i*3,h=W*p.h/p.w;
-    obj(n,()=>put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${n+2} 0 R >> >> /Contents ${n+1} 0 R >>`));
-    const c=`q ${W} 0 0 ${h.toFixed(2)} 0 ${(H-h).toFixed(2)} cm /Im0 Do Q`;
+    obj(n,()=>put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> >> /XObject << /Im0 ${n+2} 0 R >> >> /Contents ${n+1} 0 R >>`));
+    let c=`q ${W} 0 0 ${h.toFixed(2)} 0 ${(H-h).toFixed(2)} cm /Im0 Do Q`;
+    if(p.cap){const top=44+p.cap.length*15,k=Math.min((W-72)/p.w,(H-top-36)/p.h,.75),w=p.w*k,ih=p.h*k;c=p.cap.map((t,j)=>`BT /${j?"F1":"F2"} ${j?10:12} Tf 36 ${H-42-j*15} Td ${pdfStr(t)} Tj ET`).join("\n")+`\nq ${w.toFixed(2)} 0 0 ${ih.toFixed(2)} ${((W-w)/2).toFixed(2)} ${(H-top-ih).toFixed(2)} cm /Im0 Do Q`}
     obj(n+1,()=>put(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`));
     obj(n+2,()=>{put(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`);put(p.bytes);put("\nendstream")})});
   const total=3+pages.length*3,xr=len;
@@ -1213,12 +1253,14 @@ async function printDoc(html,name,share){
   if(!isIOS&&!share){$("printArea").innerHTML=`<div class="doc">${html}</div>`;window.print();return}
   toast("Making PDF…");
   try{
-    const blob=await makePdf(html),file=new File([blob],(name||"MIY-document").replace(/[^\w.-]+/g,"-")+".pdf",{type:"application/pdf"}),url=URL.createObjectURL(blob);
+    await sendPdf(await makePdf(html),name);
+  }catch(e){toast("Could not make the PDF")}
+}
+async function sendPdf(blob,name){const file=new File([blob],(name||"MIY-document").replace(/[^\w.-]+/g,"-")+".pdf",{type:"application/pdf"}),url=URL.createObjectURL(blob);
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share({files:[file],title:file.name});return}catch(e){if(e&&e.name==="AbortError")return}
       pdfBar(file,url)}   /* the share sheet needs a fresh tap after a slow PDF: show a Share button */
     else window.open(url,"_blank");
-  }catch(e){toast("Could not make the PDF")}
 }
 /* Android and others: send the PDF itself (WhatsApp, email, Drive); iPhone does this from the Print / save PDF button */
 const canPdf=!isIOS&&(()=>{try{return !!navigator.canShare&&navigator.canShare({files:[new File(["x"],"x.pdf",{type:"application/pdf"})]})}catch(e){return false}})();
@@ -1786,11 +1828,121 @@ $("kSheet").addEventListener("click",e=>{const q=n=>{const x=e.target.closest(`[
   else if(q("kcan")){const bk=ls.filter(l=>l.status==="booked"),paid=bk.filter(l=>!l.packId&&l.paidOn&&+l.fee);if(!confirm(`Cancel this lesson for ${names(bk)}?${paid.length?` Money already paid by ${names(paid)} is kept as credit.`:""}`))return;const back=snapG(bk);bk.forEach(l=>{l.status="cancelled";if(paid.includes(l))l.keepPay=true});save();toast("Cancelled for everyone",["Undo",back])}});
 
 /* ---- expenses ---- */
-function openExp(x){ed.e=x?x.id:null;$("eTitle").textContent=x?"Edit expense":"New expense";$("eDel").classList.toggle("hide",!x);
-  $("eCat").innerHTML=EXCATS.map(c=>`<option>${esc(c)}</option>`).join("");$("eAmt").value=x?x.amt:"";$("eDate").value=x?x.date:inYM(today(),curKey())?today():curKey()+"-01";$("eCat").value=x?x.cat:EXCATS[0];$("eNote").value=x?x.note||"":"";open("eSheet");if(!x)setTimeout(()=>$("eAmt").focus(),60)}
-$("eForm").addEventListener("submit",e=>{e.preventDefault();const amt=r2($("eAmt").value);if(!(amt>0)){toast("Enter an amount");return}
-  upsert(S.exps,{id:ed.e||nid(),date:$("eDate").value||today(),amt,cat:$("eCat").value,note:$("eNote").value.trim()});close("eSheet");save();toast("Expense saved")});
+/* an expense may keep its paper: docs = [{id,w,h}] (the pictures themselves are in their own store, see below), paper = Receipt or Invoice, pno = its number */
+function openExp(x,scan){ed.e=x?x.id:null;$("eTitle").textContent=x?"Edit expense":"New expense";$("eDel").classList.toggle("hide",!x);
+  $("eCat").innerHTML=EXCATS.map(c=>`<option>${esc(c)}</option>`).join("");$("eAmt").value=x?x.amt:"";$("eDate").value=x?x.date:inYM(today(),curKey())?today():curKey()+"-01";$("eCat").value=x?x.cat:EXCATS[0];$("eNote").value=x?x.note||"":"";
+  endPapers();EP={pages:(x&&x.docs||[]).map(d=>({...d})),kind:x&&x.paper||"Receipt",no:x&&x.pno||"",touched:new Set(),wait:0,busy:""};$("eNo").value=EP.no;paperMsg("");for(const id of EFIELDS)$(id).classList.remove("got");$("eSave").disabled=false;drawPapers();
+  open("eSheet");if(!x&&!scan)setTimeout(()=>$("eAmt").focus(),60);
+  const ep=EP;for(const p of ep.pages)scGet(p.id).then(r=>{if(EP!==ep)return;if(r)p.url=URL.createObjectURL(new Blob([r.buf],{type:"image/jpeg"}));else p.none=true;drawPapers()})}
+$("eForm").addEventListener("submit",async e=>{e.preventDefault();const amt=r2($("eAmt").value),ep=EP;if(!(amt>0)){toast("Enter an amount");return}
+  const id=ed.e||nid(),fresh=ep.pages.filter(p=>p.buf);
+  if(fresh.length){$("eSave").disabled=true;try{for(const p of fresh)await scPut(p)}catch(err){$("eSave").disabled=false;toast("The scan could not be kept. Clear some space on this phone, then save again");return}if(EP!==ep)return}
+  const {docs,paper,pno,...was}=S.exps.find(y=>y.id===id)||{},x={...was,id,date:$("eDate").value||today(),amt,cat:$("eCat").value,note:$("eNote").value.trim()};
+  if(ep.pages.length)Object.assign(x,{docs:ep.pages.map(({id,w,h})=>({id,w,h})),paper:ep.kind},$("eNo").value.trim()?{pno:$("eNo").value.trim()}:{});
+  upsert(S.exps,x);close("eSheet");save();toast(fresh.length?`Expense saved with its ${x.paper.toLowerCase()}`:"Expense saved",!inYM(x.date,curKey())&&["Show "+MONTHS[+x.date.slice(5,7)-1],()=>{ym=[+x.date.slice(0,4),+x.date.slice(5,7)-1];mSeg="Expenses";goTab("Money")}])});
 $("eDel").onclick=()=>{const x=S.exps.find(y=>y.id===ed.e);if(!x)return;S.exps=S.exps.filter(y=>y!==x);close("eSheet");save();toast("Expense deleted",["Undo",()=>{upsert(S.exps,x);save()}])};
+
+/* ---- scan a receipt or invoice ---- */
+let EP=null,CR=null;const EFIELDS=["eAmt","eDate","eCat","eNote","eNo"];
+const scanLib=()=>import("./scan.js");
+function endPapers(){if(!EP)return;for(const p of EP.pages)if(p.url)URL.revokeObjectURL(p.url);if(EP.used)scanLib().then(m=>m.rest()).catch(()=>{});EP=null}
+const paperMsg=(t,btn)=>{$("eHint").innerHTML=t?`<p>${t}</p>${btn||""}`:""};
+const paperBusy=t=>paperMsg(`<i class="spin"></i>${esc(t)}`);
+function drawPapers(){const n=EP.pages.length;$("eThumbs").classList.toggle("hide",!n);$("eKindBox").classList.toggle("hide",!n);
+  $("eCamB").textContent=n?"Add a page":"Scan with camera";$("eCamB").classList.toggle("p",!n);$("eFileB").textContent=n?"Add a file":"Photo or PDF";
+  $("eThumbs").innerHTML=EP.pages.map((p,i)=>`<div><button type="button" class="pg" data-pg="${i}" aria-label="Open page ${i+1}">${p.url?`<img src="${p.url}" alt="">`:p.none?"Not on this device yet":"…"}</button><button type="button" class="x" data-rmpg="${i}" aria-label="Remove page ${i+1}"><i>×</i></button></div>`).join("");
+  $("eKind").innerHTML=segHtml(["Receipt","Invoice"],EP.kind,"data-ek");$("eNoL").textContent=EP.kind+" no. (optional)"}
+$("eKind").addEventListener("click",e=>{const b=e.target.closest("[data-ek]");if(!b)return;EP.kind=b.dataset.ek;EP.touched.add("kind");dirty.add("eSheet");drawPapers()});
+$("eThumbs").addEventListener("click",e=>{const x=e.target.closest("[data-rmpg]"),o=e.target.closest("[data-pg]");
+  if(x){const [p]=EP.pages.splice(+x.dataset.rmpg,1);if(!EP.pages.length)paperMsg("");dirty.add("eSheet");drawPapers();const ep=EP;toast("Page removed",["Undo",()=>{if(EP!==ep)return;EP.pages.splice(Math.min(+x.dataset.rmpg,EP.pages.length),0,p);drawPapers()}])}
+  else if(o)showPages(+o.dataset.pg)});
+$("eForm").addEventListener("input",e=>{if(EP&&EFIELDS.includes(e.target.id)){EP.touched.add(e.target.id);e.target.classList.remove("got")}});
+function scanFrom(how){if(!stack.includes("eSheet"))openExp(null,true);const i=$(how==="cam"?"eCam":"eFile");i.value="";i.click()}
+for(const id of ["eCam","eFile"])$(id).onchange=()=>{const f=$(id).files[0];if(f)takeFile(f)};
+async function takeFile(f){if(!EP)openExp(null,true);const ep=EP;if(ep.busy){toast("One moment, the last page is still opening");return}ep.busy="1";ep.used=true;const isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name);paperBusy(isPdf?"Opening the PDF…":"Opening the photo…");
+  try{const m=await scanLib();if(EP!==ep)return;
+    if(!isPdf){const c=await m.photo(f);if(EP!==ep)return;paperMsg("");openCrop(m,c);return}
+    const d=await m.pdf(f,bad=>prompt(bad?"That password is not right. Try again:":"This PDF has a password. Type it to open the PDF:"),t=>EP===ep&&paperBusy(t)),add=[];
+    for(const p of d.pages)add.push([await m.pack(p.canvas),p]);if(EP!==ep)return;
+    addPages(m,add.map(([k,p])=>({...k,text:p.text,canvas:p.text?null:p.canvas})),d.left?`Only the first ${d.pages.length} pages were kept.`:"")
+  }catch(e){if(EP===ep)paperMsg(e&&e.stop?"":e&&/import|module|fetch|load/i.test(e.message||"")?"The scanner could not load. Connect to the internet once, then try again.":isPdf?"This PDF could not be opened. Take a photo of it instead.":"This picture could not be opened. Try a JPG or PNG, or take a new photo.")}
+  finally{ep.busy=""}}
+function addPages(m,ps,say){const ep=EP;for(const p of ps){p.id="sc"+nid();p.url=URL.createObjectURL(new Blob([p.buf],{type:"image/jpeg"}));ep.pages.push(p)}dirty.add("eSheet");drawPapers();readPages(m,ep,say)}
+/* the words of every new page together: the total is often on the last one */
+async function readPages(m,ep,say){ep.wait++;let bad=false;paperBusy("Reading the paper…");
+  for(const p of ep.pages.slice())if(p.canvas&&!p.text){const c=p.canvas;p.canvas=null;try{p.text=await m.read(c)}catch(e){bad=true}c.width=c.height=0;if(EP!==ep)return}
+  if(--ep.wait||EP!==ep)return;const text=ep.pages.flatMap(p=>p.text||[]),u=m.understand(text,today()),isNew=!ed.e,got=(id,v)=>{if(!v||ep.touched.has(id)||(!isNew&&$(id).value))return;$(id).value=v;$(id).classList.add("got")};
+  got("eAmt",u.total?u.total.toFixed(2):"");got("eDate",u.date);got("eCat",EXCATS.includes(u.cat)?u.cat:"");got("eNote",u.shop);got("eNo",u.no);if(!ep.touched.has("kind")&&(isNew||!S.exps.some(x=>x.id===ed.e&&x.paper)))ep.kind=u.kind;drawPapers();
+  const amt=r2($("eAmt").value),date=$("eDate").value,near=isNew&&amt?S.exps.filter(x=>r2(x.amt)===amt&&Math.abs(parse(x.date)-parse(date))<=3*864e5):[],bare=near.find(x=>!hasDoc(x)),same=S.exps.find(x=>x.id!==ed.e&&hasDoc(x)&&(near.includes(x)||(u.no.length>4&&x.pno===u.no&&r2(x.amt)===amt)));
+  const more=say?esc(say)+" ":"";
+  if(bare){paperMsg(more+`You already have ${rm(bare.amt)} for ${esc(bare.note||bare.cat)} on ${dot(bare.date)}, without a receipt.`,`<button type="button" class="b" id="eJoin">Add this paper to it</button>`);$("eJoin").onclick=()=>joinPaper(bare.id)}
+  else if(same)paperMsg(more+`<b>Is this the same one?</b> ${rm(same.amt)} for ${esc(same.note||same.cat)} on ${dot(same.date)} already has its ${esc((same.paper||"Receipt").toLowerCase())}.`);
+  else if(!isNew&&u.total&&u.total!==amt){paperMsg(more+`The paper says ${rm2(u.total)}, this expense is ${rm2(amt)}.`,`<button type="button" class="b" id="eUse">Use ${rm2(u.total)}</button>`);$("eUse").onclick=()=>{$("eAmt").value=u.total.toFixed(2);dirty.add("eSheet");paperMsg("")}}
+  else paperMsg(more+(bad?"The words could not be read, but the scan is kept. Type the details.":!u.total&&!amt?"The total could not be read. Type it in.":isNew?"Filled in from the paper. Check the amount and date, then save.":"The scan is added. Save to keep it."))}
+/* the scan belongs to an expense that was typed in before */
+function joinPaper(id){const x=S.exps.find(y=>y.id===id),ep=EP;if(!x||!ep)return;const ps=ep.pages,kind=ep.kind,no=$("eNo").value;EP=null;openExp(x);EP.pages.push(...ps);EP.used=true;EP.kind=kind;$("eNo").value=no;dirty.add("eSheet");drawPapers();paperMsg("The scan is added to this expense. Save to keep it.")}
+
+/* fit the corners on the paper */
+const ZM=["Clean","Colour"];
+function openCrop(m,src){CR={m,src,q:null,mode:"Clean"};findEdges();open("zSheet");sizeCrop()}
+function endCrop(){if(CR&&CR.src)CR.src.width=0;CR=null;$("zCv").width=0;$("zLoupe").classList.add("hide")}
+function findEdges(){const f=CR.m.findPaper(CR.src);CR.q=f.q;$("zHint").textContent=f.found?"Drag a corner if it is not right":"The edges were not clear. Drag the corners onto the paper";$("zMode").innerHTML=segHtml(ZM,CR.mode,"data-zm")}
+function sizeCrop(){if(!CR)return;const s=CR.src,room=$("zBox").parentElement.clientWidth-60,k=Math.min(room/s.width,innerHeight*.5/s.height),b=$("zBox"),c=$("zCv"),v=CR.m.fit(s,1400);b.style.width=Math.round(s.width*k)+"px";b.style.height=Math.round(s.height*k)+"px";c.width=v.width;c.height=v.height;c.getContext("2d").drawImage(v,0,0);drawCrop()}
+function drawCrop(){const p=CR.q.map(([x,y])=>[x*100,y*100]);$("zEdge").setAttribute("points",p.map(a=>a.join(",")).join(" "));$("zShade").setAttribute("d","M0 0H100V100H0ZM"+p.map(a=>a.join(" ")).join("L")+"Z");document.querySelectorAll(".cor").forEach((e,i)=>{e.style.left=p[i][0]+"%";e.style.top=p[i][1]+"%"})}
+function moveCor(i,x,y){const q=CR.q.map(a=>a.slice());q[i]=[Math.min(1,Math.max(0,x)),Math.min(1,Math.max(0,y))];if(CR.m.isConvex(q)){CR.q=q;drawCrop()}}
+/* a round glass shows what is under the finger */
+function loupe(i){const [x,y]=CR.q[i],l=$("zLoupe"),g=l.getContext("2d"),s=CR.src,r=Math.max(s.width,s.height)*.05,left=x>.5;l.classList.remove("hide");l.style.left=left?"8px":"auto";l.style.right=left?"auto":"8px";g.fillStyle="#333";g.fillRect(0,0,224,224);g.drawImage(s,x*s.width-r,y*s.height-r,r*2,r*2,0,0,224,224);g.strokeStyle="#f2c230";g.lineWidth=4;g.beginPath();g.moveTo(112,82);g.lineTo(112,142);g.moveTo(82,112);g.lineTo(142,112);g.stroke()}
+document.querySelectorAll(".cor").forEach((b,i)=>{let off=null;
+  b.addEventListener("pointerdown",e=>{const r=$("zBox").getBoundingClientRect();off=[e.clientX-r.left-CR.q[i][0]*r.width,e.clientY-r.top-CR.q[i][1]*r.height];b.setPointerCapture(e.pointerId);loupe(i);e.preventDefault()});
+  b.addEventListener("pointermove",e=>{if(!off||!CR)return;const r=$("zBox").getBoundingClientRect();moveCor(i,(e.clientX-r.left-off[0])/r.width,(e.clientY-r.top-off[1])/r.height);loupe(i)});
+  for(const n of ["pointerup","pointercancel"])b.addEventListener(n,()=>{off=null;$("zLoupe").classList.add("hide")});
+  b.addEventListener("keydown",e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();moveCor(i,CR.q[i][0]+d[0]*.01,CR.q[i][1]+d[1]*.01)})});
+$("zMode").addEventListener("click",e=>{const b=e.target.closest("[data-zm]");if(b){CR.mode=b.dataset.zm;$("zMode").innerHTML=segHtml(ZM,CR.mode,"data-zm")}});
+$("zTurn").onclick=()=>{const o=CR.src;CR.src=CR.m.turn(o);o.width=0;findEdges();sizeCrop()};
+$("zAll").onclick=()=>{CR.q=CR.m.whole();drawCrop()};
+$("zAgain").onclick=()=>{close("zSheet");scanFrom("cam")};
+$("zUse").onclick=async()=>{const c=CR,b=$("zUse");if(!c||b.disabled)return;b.disabled=true;b.textContent="One moment…";await new Promise(r=>setTimeout(r,30));
+  try{const flat=c.m.flatten(c.src,c.q),k=await c.m.pack(c.mode==="Clean"?c.m.clean(flat):flat);if(CR!==c||!EP)return;close("zSheet");addPages(c.m,[{...k,canvas:flat}])}catch(e){toast("That did not work. Try another photo")}finally{b.disabled=false;b.textContent="Use this scan"}};
+addEventListener("resize",sizeCrop);
+
+/* look at the pages, or send them as a PDF */
+async function showPages(i){const ps=EP.pages;$("qTitle").textContent=`${EP.kind}${$("eNo").value?" "+$("eNo").value:""}`;$("qPages").innerHTML=ps.map((p,n)=>`<div data-z="${n}">${p.url?`<img src="${p.url}" alt="Page ${n+1} of ${ps.length}">`:`<p class="meta">Page ${n+1} is still on the device that scanned it. ${SY.ses?"It comes here once that device has synced.":"Sign in to sync on both devices to see it here."}</p>`}</div>`).join("");
+  open("qSheet");const at=$("qPages").children[i];if(i&&at)at.scrollIntoView();$("qPdf").classList.toggle("hide",!ps.some(p=>p.url));
+  const x={date:$("eDate").value,amt:r2($("eAmt").value),cat:$("eCat").value,note:$("eNote").value,paper:EP.kind,pno:$("eNo").value};$("qPdf").onclick=()=>scansPdf([{x,ps}],`${x.paper}-${x.date}-${x.note||x.cat}`)}
+$("qPages").addEventListener("click",e=>{const d=e.target.closest("[data-z]");if(!d||e.target.tagName!=="IMG")return;const r=e.target.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;if(d.classList.toggle("z")){const m=e.target.getBoundingClientRect();d.scrollLeft=m.width*fx-d.clientWidth/2;d.scrollTop=m.height*fy-d.clientHeight/2}});
+async function scansPdf(list,name){toast("Making PDF…");let miss=0;const out=[];
+  try{for(const {x,ps} of list)for(const [i,p] of ps.entries()){const r=p.buf?p:await scGet(p.id);if(!r){miss++;continue}
+      out.push({w:r.w,h:r.h,bytes:new Uint8Array(r.buf),cap:[`${dot(x.date)}   ${x.cat||"Other"}   ${rm2(x.amt)}`,[S.biz.name,x.note,[x.paper||"Receipt",x.pno].filter(Boolean).join(" "),ps.length>1?`page ${i+1} of ${ps.length}`:""].filter(Boolean).join("  ·  ").slice(0,105)]})}
+    if(!out.length){toast("These scans are not on this device yet");return}
+    const blob=pdfFromJpegs(out);if(isIOS||/Android/i.test(navigator.userAgent))await sendPdf(blob,name);else dl(blob,name.replace(/[^\w.-]+/g,"-")+".pdf");
+    if(miss)toast(`${plural(miss,"page")} left out: not on this device yet`)}catch(e){toast("Could not make the PDF")}}
+const monthScans=()=>scansPdf(expOf(curKey()).filter(hasDoc).reverse().map(x=>({x,ps:x.docs})),"Receipts-"+curKey());
+
+/* ---- where the scans are kept: on this device in a store of their own (too big for the records), and with sync on in the account, one row per page.
+   The rows are named plf_portal: the Outsource app skips everything named plf_*, also on a phone that has not updated, so normal syncing never downloads pictures. ---- */
+const SC={wait:0,busy:false},SCOL="plf_portal";
+const scDb=()=>new Promise((ok,no)=>{const r=indexedDB.open("miyPortalScans",1);r.onupgradeneeded=()=>{r.result.createObjectStore("pages",{keyPath:"id"});r.result.createObjectStore("info",{keyPath:"id"})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const scDo=async(mode,fn)=>{const db=await scDb();try{return await new Promise((ok,no)=>{const t=db.transaction(["pages","info"],mode),q=fn(t.objectStore("pages"),t.objectStore("info"));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}finally{db.close()}};
+const scUid=()=>SY.ses?SY.ses.uid||"1":"";
+async function scPut({id,w,h,buf},up=""){await scDo("readwrite",(p,i)=>{p.put({id,w,h,buf});i.put({id,up,gone:0})});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
+const toB64=buf=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(new Blob([buf],{type:"image/jpeg"}))});
+const fromB64=t=>{const b=atob(t.slice(t.indexOf(",")+1)),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
+const okPage=d=>d&&/^data:image\/jpeg;base64,/.test(d.b64||"")&&+d.w>0&&+d.h>0;
+async function scGet(id){try{const r=await scDo("readonly",p=>p.get(id));if(r)return r}catch(e){}
+  if(!SY.ses)return null;try{const r=await sbRest(`outsource_records?select=data&col=eq.${SCOL}&id=eq.${encodeURIComponent(id)}&deleted=is.false`),d=r&&r[0]&&r[0].data;if(!okPage(d))return null;const p={id,w:+d.w,h:+d.h,buf:fromB64(d.b64)};scPut(p,scUid()).catch(()=>{});return p}catch(e){return null}}
+const scUsed=()=>new Set(S.exps.flatMap(x=>(x.docs||[]).map(d=>d.id)));
+/* send what is new; a page that no expense uses any more goes after 30 days, so Undo and going back to an older copy still work */
+async function scSync(){if(SC.busy||!SY.ses)return;SC.busy=true;const uid=scUid(),send=row=>sbRest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{col:SCOL,...row,u:Date.now()}])}),note=i=>scDo("readwrite",(p,s)=>s.put(i));
+  try{const all=await scDo("readonly",(p,i)=>i.getAll()),used=scUsed(),out=all.filter(i=>used.has(i.id)&&i.up!==uid);SC.wait=out.length;
+    for(const i of all){if(scUid()!==uid)break;
+      if(!used.has(i.id)){if(!i.gone)await note({...i,gone:Date.now()});else if(Date.now()-i.gone>30*864e5){if(i.up===uid)await send({id:i.id,data:null,deleted:true});await scDo("readwrite",(p,s)=>{p.delete(i.id);s.delete(i.id)})}continue}
+      if(i.up===uid){if(i.gone)await note({...i,gone:0});continue}
+      const p=await scDo("readonly",x=>x.get(i.id));if(!p)continue;await send({id:i.id,data:{b64:await toB64(p.buf),w:p.w,h:p.h},deleted:false});await note({...i,up:uid,gone:0});SC.wait--}
+  }catch(e){}SC.busy=false;syShow()}
+/* a file of all scans, next to the normal backup */
+$("scSave").onclick=async()=>{toast("Collecting the scans…");const out=[];let miss=0;for(const id of scUsed()){const p=await scGet(id);if(p)out.push((out.length?",":"")+JSON.stringify({id,w:p.w,h:p.h,b64:await toB64(p.buf)}));else miss++}
+  if(!out.length){toast("No scans on this device yet");return}dl(new Blob(['{"app":"miy-portal-scans","pages":[',...out,"]}"],{type:"application/json"}),`miy-portal-scans-${today()}.json`);toast(miss?`Scans saved, ${plural(miss,"page")} not on this device yet`:"Scans saved")};
+async function scLoad(v){let n=0;const have=new Set((await scDo("readonly",(p,i)=>i.getAll())).map(i=>i.id));for(const p of v.pages)if(p&&typeof p.id==="string"&&!have.has(p.id)&&okPage(p)){await scPut({id:p.id,w:+p.w,h:+p.h,buf:fromB64(p.b64)});n++}toast(n?`${plural(n,"scan")} brought back`:"These scans are already here");schedSync()}
 
 /* ---- progress check-ins and the report for the student ---- */
 function openProg(x,sid){ed.g=x?x.id:null;ed.gS=x?x.studentId:sid;const c=stu(ed.gS)||{},prev=progOf(ed.gS).pop();
@@ -1846,10 +1998,12 @@ function renderFind(){withIx(()=>{
   const cs=S.students.filter(c=>has(c.name)||has(c.contact)||has(c.notes)||has(c.goals)||(qd.length>2&&String(c.phone||"").replace(/\D/g,"").includes(qd))).slice(0,20);
   const iv=allInvs().filter(i=>has(i.n)).slice(0,10),rc=allPays().filter(x=>has(x.no)).slice(0,10);
   const ls=S.lessons.filter(l=>has(l.notes)||has(l.homework)||has(l.venue)||has(dot(l.date))).sort(byDate).reverse(),more=ls.length-30;
+  const ex=S.exps.filter(x=>has(x.note)||has(x.pno)||has(x.cat)).sort(byDate).reverse().slice(0,20);
   const sec=(t,xs)=>xs.length?`<h3>${t}</h3>${xs.join("")}`:"";
   $("fRes").innerHTML=sec("Students",cs.map(c=>`<div class="li" data-student="${esc(c.id)}"><button type="button" class="who" data-student="${esc(c.id)}">${esc(c.name)}</button><span class="meta">${esc(c.phone||"")}</span></div>`))
     +sec("Invoices",iv.map(i=>`<div class="li" ${i.at}><button type="button" class="who" ${i.at}>${esc(i.n)}</button><span class="meta">${esc(sName(i.sid))}</span></div>`))
     +sec("Receipts",rc.map(x=>`<div class="li" data-rcpt="${esc(x.id)}"><button type="button" class="who" data-rcpt="${esc(x.id)}">${esc(x.no)}</button><span class="meta">${esc(x.who)} · <span class="mv">${rm(x.amt)}</span></span></div>`))
+    +sec("Expenses",ex.map(x=>`<div class="li" data-exp="${esc(x.id)}"><button type="button" class="who" data-exp="${esc(x.id)}">${esc(x.note||x.cat||"Expense")}</button><span class="meta" style="white-space:nowrap">${dot(x.date)} · <span class="mv">${rm(x.amt)}</span></span></div>`))
     +sec("Lessons",ls.slice(0,30).map(l=>`<div class="li" data-lesson="${esc(l.id)}"><span><button type="button" class="who" data-lesson="${esc(l.id)}">${esc(sName(l.studentId))}</button><span class="meta">${[esc(l.venue),esc(l.notes),l.homework?"Homework: "+esc(l.homework):""].filter(Boolean).join(" · ")}</span></span><span class="meta" style="white-space:nowrap">${dot(l.date)}</span></div>`))+(more>0?`<p class="meta">${more} more lessons match. Type more to narrow it down.</p>`:"")
     ||`<p class="meta" style="margin-top:12px">Nothing found for "${esc(q)}".</p>`})}
 $("fq").addEventListener("input",renderFind);
@@ -1928,6 +2082,8 @@ document.addEventListener("click",e=>{const at=n=>{const x=e.target.closest(`[da
   if(d=at("ls")){lSeg=d.ls;render();return}
   if(d=at("ms")){mSeg=d.ms;render();return}
   if(e.target.closest("[data-acsv]")){saveAccounts();return}
+  if(d=at("scan")){scanFrom(d.scan);return}
+  if(e.target.closest("[data-scpdf]")){monthScans();return}
   if(d=at("cm")){chM=d.cm;render();return}
   if(d=at("cp")){chPick=d.cp;drawChart();return}
   if(d=at("st")){sTab=d.st;renderStudentPage();return}
@@ -1992,6 +2148,7 @@ function importOutsource(v){const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&ty
   save();toast(`Added ${nS} students, ${nP} packs, ${nL} lessons from Outsource`)}
 $("bkFile").onchange=async()=>{const f=$("bkFile").files[0];if(!f)return;try{const v=JSON.parse(await f.text());
   if(v&&v.app==="miy-outsource"&&Array.isArray(v.lessons)){await keepCopy("before Outsource import");importOutsource(v);$("bkFile").value="";return}
+  if(v&&v.app==="miy-portal-scans"&&Array.isArray(v.pages)){await scLoad(v);$("bkFile").value="";return}
   if(!Array.isArray(v.students)||!Array.isArray(v.lessons))throw 0;
   await keepCopy("before restore");bringBack(v);save();toast("Backup restored")}catch(e){toast("That file isn't a portal or Outsource backup")}$("bkFile").value=""};
 
@@ -2027,7 +2184,7 @@ function mergeRows(base,loc,rem,mine){const id=x=>x.id||canon(x),m=xs=>new Map((
 /* same record changed on two phones: join them field by field; mine = the edit here is the newer one */
 function merge3(col,base,loc,rem,mine){const o={};
   for(const k of new Set([...Object.keys(rem),...Object.keys(loc)])){const b=canon(base[k]),l=canon(loc[k]),r=canon(rem[k]);
-    const v=l===r||l===b?rem[k]:r===b?loc[k]:k==="pays"||k==="adj"||k==="refs"?mergeRows(base[k],loc[k],rem[k],mine):mine?loc[k]:rem[k];if(v!==undefined)o[k]=v}
+    const v=l===r||l===b?rem[k]:r===b?loc[k]:k==="pays"||k==="adj"||k==="refs"||k==="docs"?mergeRows(base[k],loc[k],rem[k],mine):mine?loc[k]:rem[k];if(v!==undefined)o[k]=v}
   if(col==="lessons"&&o.packId&&o.paidOn)return mine?loc:rem;              /* put on a package here, paid there: cannot be both */
   if(col==="lessons"&&o.status==="cancelled"&&o.paidOn&&+o.fee)o.keepPay=true;   /* cancelled here, paid there: the money is kept as credit */
   return o}
@@ -2079,14 +2236,14 @@ async function syNow(){if(!SY.ses||!booted)return;if(SY.busy){SY.again=true;retu
     const old=addDays(today(),-60);for(const k in SY.meta){const m=SY.meta[k];if(!m.d&&m.h[0]==="{"&&k.startsWith("lessons/")){const l=cur[k];if(l&&l.date<old)m.h=hsh(m.h)}}
     const z=new Date(0).toISOString();SY.last=tops.last||SY.last||z;SY.last2=tops.last2||SY.last2||z;SY.at=Date.now();SY.state="ok";syKeep();
   }catch(e){SY.state=(e&&e.status===404)||(e&&e.code==="42P01")||(e&&e.code==="PGRST205")?"setup":(navigator.onLine?"err":"off");SY.errMsg=e&&e.message||"";syKeep()}
-  SY.busy=false;syShow();if(SY.again){SY.again=false;setTimeout(syNow,500)}}
+  SY.busy=false;syShow();if(SY.state==="ok")scSync();if(SY.again){SY.again=false;setTimeout(syNow,500)}}
 function schedSync(){if(!SY.ses||SY.applying)return;clearTimeout(SY.timer);SY.timer=setTimeout(syNow,1500)}
 const syTime=()=>{const d=new Date(SY.at);return pad(d.getHours())+":"+pad(d.getMinutes())};
 function syLabelText(){if(!SY.ses)return "Sign in to sync ›";return {busy:"Syncing…",ok:"Synced "+syTime(),off:"Offline",setup:"Sync not set up",err:"Sync problem ›"}[SY.state]||"Signed in"}
 function syShow(){try{$("saved").textContent=syLabelText()}catch(e){}const s=SY.ses;
   $("syOut").classList.toggle("hide",!!s);$("syIn").classList.toggle("hide",!s);$("syState").textContent=s?"on":"off";if(!s)return;
   const st={busy:"Syncing…",ok:"Synced at "+(SY.at?syTime():""),off:"Offline — it will sync when you're back online",err:"Couldn't sync: "+(SY.errMsg||"try again"),setup:"The cloud table isn't set up yet"}[SY.state]||"Not synced yet";
-  $("syInfo").textContent=`Signed in as ${s.email||"your account"}. ${st}.`}
+  $("syInfo").textContent=`Signed in as ${s.email||"your account"}. ${st}.${SC.wait?` ${plural(SC.wait,"scan")} still to upload.`:""}`}
 async function syLogin(signup){const em=$("syEmail").value.trim(),pw=$("syPass").value;if(!em||!pw){$("syMsg").textContent="Enter your email and password";return}
   $("syMsg").textContent="";
   try{const j=await sbAuth(signup?"signup":"token?grant_type=password",{email:em,password:pw});
@@ -2138,7 +2295,7 @@ if("serviceWorker" in navigator){const sw=navigator.serviceWorker,had=!!sw.contr
   /* never reload by itself: a lesson may be half typed */
   sw.addEventListener("controllerchange",()=>{if(had)$("upBar").classList.remove("hide")});
   $("upBar").onclick=()=>location.reload()}
-window.__portal={get S(){return S},monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,addMonths,makePdf,statementHtml,syNow,accounts,accountsCsv};
+window.__portal={get S(){return S},monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,addMonths,makePdf,statementHtml,syNow,accounts,accountsCsv,scSync,scGet,get SC(){return SC}};
 }
 </script>
 </body>
