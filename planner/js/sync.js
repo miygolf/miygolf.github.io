@@ -60,6 +60,6 @@ export async function getReceipt(k){const have=await fileGet(k);if(have||!Y.ses|
 export function soon(){if(!Y.ses||db.demo)return;clearTimeout(timer);timer=setTimeout(syncNow,1500)}
 export const label=()=>{if(db.demo)return"Sample data";if(!Y.ses)return"Not synced";const d=new Date(Y.at),t=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");return {busy:"Syncing…",ok:"Synced "+t,off:"Offline",setup:"Sync not set up",err:"Sync problem"}[Y.state]||"Signed in"};
 /* ---- automatic capture: the inbox an iPhone Shortcut writes to (supabase_capture.sql) ---- */
-export const captureInfo={url:URL_+"/rest/v1/rpc/planner_capture",apikey:KEY};
+export const captureLink=k=>URL_+"/functions/v1/planner-link?k="+k;
 export const newCaptureKey=()=>rest("rpc/planner_new_capture_key",{method:"POST",body:"{}"});
 export const captures=()=>rest("planner_captures?select=id,app,body,at&order=at.desc&limit=500");
