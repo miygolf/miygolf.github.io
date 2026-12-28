@@ -29,7 +29,9 @@ export function plan(force){clearTimeout(timer);if(!Y.ses||db.demo)return;if(for
   const z=db.S.cfg.salah.zone,y=+today().slice(0,4),v=get(),was=[Y.ses.uid,db.S.savedAt,v.as,today(),z,hasYear(z,y),hasYear(z,y+1)].join("|");if(!must&&v.was===was)return;must=false;
   const uid=Y.ses.uid,mine=await push("mine",{});if(mine.length){const plans=[];for(const d of mine)plans.push({id:d.id,items:ahead(d.cfg,await sayIn(d.lang))});if(!Y.ses||Y.ses.uid!==uid)return;await push("plan",{p_plans:plans})}
   put({...get(),was})}catch(e){must=true;/* offline, or not set up yet: the next sync tries again */}},force===true?300:2500)}
-export const test=()=>push("test",{p_endpoint:get().ep,p_title:"Nusa Planner",p_body:tr("Reminders reach this phone, also when the planner is closed.")});
+/* false: the server no longer knows this phone, so it signs up once more */
+export async function test(){const go=()=>push("test",{p_endpoint:get().ep,p_title:"Nusa Planner",p_body:tr("Reminders reach this phone, also when the planner is closed.")});
+  if(await go())return true;put({...get(),as:""});if(!await connect())return false;plan(true);return go()}
 /* signing out: nothing about this person may arrive here any more, even if the server cannot be reached now */
 export async function leave(){const v=get();clearTimeout(timer);left=true;put(null);if(!v.ep)return;
   const wait=new Promise(ok=>setTimeout(ok,3000));

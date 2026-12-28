@@ -100,7 +100,7 @@ Whole sections, such as Fitness or Zakat, are switched on and off under Settings
 Reminders are on~Peringatan dihidupkan
 Notifications are blocked. Allow them for this site in your browser or phone settings.~Notifikasi disekat. Benarkan untuk laman ini dalam tetapan pelayar atau telefon.
 This device cannot show notifications from a web page. On iPhone, add the planner to the Home Screen first.~Peranti ini tidak boleh memaparkan notifikasi dari laman web. Di iPhone, tambah planner ke Skrin Utama dahulu.
-Reminders are off~Peringatan dimatikan
+This reminder is off~Peringatan ini dimatikan
 Test sent~Ujian dihantar
 Allow notifications first~Benarkan notifikasi dahulu
 Done. Next: {}~Selesai. Seterusnya: {}
@@ -1731,6 +1731,29 @@ Events and lessons with a time~Acara dan kelas yang ada masa
 Bills, income and tasks due today (at 9 am)~Bil, pendapatan dan tugasan hari ini (pada 9 pagi)
 Minutes before~Minit sebelum
 Send a test~Hantar ujian
+Test sent. To get reminders with the planner closed, sign in.~Ujian dihantar. Untuk mendapat peringatan semasa planner ditutup, log masuk.
+Test sent, but only from this device. The server could not be reached, so try again in a minute.~Ujian dihantar, tetapi hanya dari peranti ini. Pelayan tidak dapat dihubungi, jadi cuba lagi sebentar nanti.
+Test sent. This browser cannot receive reminders when the planner is closed.~Ujian dihantar. Pelayar ini tidak boleh menerima peringatan apabila planner ditutup.
+Tap “Send a test” again, then choose Allow.~Tekan “Hantar ujian” sekali lagi, kemudian pilih Benarkan.
+The test could not be shown. Close the planner, open it again and try once more.~Ujian tidak dapat dipaparkan. Tutup planner, buka semula dan cuba sekali lagi.
+Choose a reminder first~Pilih peringatan dahulu
+Every reminder is off. Which one do you want? You can change it later.~Semua peringatan dimatikan. Yang mana satu anda mahu? Anda boleh menukarnya kemudian.
+Events and lessons~Acara dan kelas
+What is due today~Yang perlu dibuat hari ini
+Notifications are blocked~Notifikasi disekat
+Your phone or browser does not let the planner show notifications. To allow them:~Telefon atau pelayar anda tidak membenarkan planner memaparkan notifikasi. Untuk membenarkannya:
+Open the iPhone Settings app and tap Notifications.~Buka aplikasi Settings iPhone dan tekan Notifications.
+Tap Nusa Planner and turn on Allow Notifications.~Tekan Nusa Planner dan hidupkan Allow Notifications.
+Open the phone’s Settings and tap Apps.~Buka Tetapan telefon dan tekan Apl.
+Choose Nusa Planner, or Chrome if you use the planner in the browser.~Pilih Nusa Planner, atau Chrome jika anda menggunakan planner dalam pelayar.
+Tap Notifications and turn them on. In Chrome, also turn on this website in the list.~Tekan Pemberitahuan dan hidupkannya. Dalam Chrome, hidupkan juga laman web ini dalam senarai.
+Click the icon to the left of the web address.~Klik ikon di sebelah kiri alamat web.
+Allow notifications for this site.~Benarkan notifikasi untuk laman ini.
+Come back here and tap “Send a test” again.~Kembali ke sini dan tekan “Hantar ujian” sekali lagi.
+Not possible from here yet~Belum boleh dari sini
+This iPhone needs iOS 16.4 or later. Open the iPhone Settings app, then General, Software Update.~iPhone ini memerlukan iOS 16.4 atau lebih baharu. Buka aplikasi Settings iPhone, kemudian General, Software Update.
+This browser cannot show notifications. Open planner.nusagolf.com in Chrome and try again there.~Pelayar ini tidak boleh memaparkan notifikasi. Buka planner.nusagolf.com dalam Chrome dan cuba lagi di sana.
+This browser cannot show notifications. Try again in Chrome, Edge or Firefox.~Pelayar ini tidak boleh memaparkan notifikasi. Cuba lagi dalam Chrome, Edge atau Firefox.
 Income tax~Cukai pendapatan
 Income tax {}~Cukai pendapatan {}
 Keep at least one state~Kekalkan sekurang-kurangnya satu negeri
