@@ -1886,6 +1886,25 @@ Stop sharing first, so that nothing is deleted for both of you~Berhenti berkongs
 Delete all planner data on every device you are signed in to? The coach portal is not touched.~Padam semua data planner pada setiap peranti yang anda log masuk? Portal jurulatih tidak disentuh.
 Delete all planner data on this device?~Padam semua data planner pada peranti ini?
 Everything deleted~Semua dipadam
+Delete everything on all devices~Padam semua pada semua peranti
+Clear Money only~Kosongkan Wang sahaja
+Clear Money~Kosongkan Wang
+This is deleted on every device you are signed in to:~Ini dipadam pada setiap peranti yang anda log masuk:
+This is deleted on this device:~Ini dipadam pada peranti ini:
+Spending, income and transfers~Perbelanjaan, pendapatan dan pindahan
+Bills and regular income~Bil dan pendapatan tetap
+Monthly budgets~Bajet bulanan
+Net worth history~Sejarah nilai bersih
+Everything else stays: calendar, tasks, goals, family, habits, notes, your categories and your tax and zakat settings.~Yang lain semua kekal: kalendar, tugasan, matlamat, keluarga, tabiat, nota, kategori anda serta tetapan cukai dan zakat anda.
+What you share with {} stays too, with the payments that belong to it.~Apa yang anda kongsi dengan {} juga kekal, bersama bayaran yang berkaitan dengannya.
+Coaching money still shows, because it comes from your coach portal.~Wang kejurulatihan masih dipaparkan, kerana ia datang dari portal jurulatih anda.
+Goals that count your money start again from what is left.~Matlamat yang mengira wang anda bermula semula daripada apa yang tinggal.
+Receipt photos in your account are deleted too.~Foto resit dalam akaun anda juga dipadam.
+A copy is kept on this device first, under Backup, Daily copies. Save a backup file as well to be sure.~Satu salinan disimpan pada peranti ini dahulu, di Salinan, Salinan harian. Simpan juga satu fail salinan untuk lebih selamat.
+The copy could not be kept on this device. Clear Money without it?~Salinan tidak dapat disimpan pada peranti ini. Kosongkan Wang tanpanya?
+Money is cleared~Wang telah dikosongkan
+Money is back~Wang telah dipulihkan
+{}, before Money was cleared~{}, sebelum Wang dikosongkan
 My tax details~Butiran cukai saya
 Single, or taxed separately~Bujang, atau dicukai berasingan
 Married, claiming for my husband or wife~Berkahwin, menuntut untuk suami atau isteri

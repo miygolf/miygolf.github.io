@@ -2,7 +2,7 @@
    exp = spending, inc = income, loan = repayment, save = put into a savings goal, back = someone paid you back, xfer = between accounts.
    st "plan" = expected, not yet paid or received. */
 import {r2,sum,ym,ymAdd,dayIn,by,today,parse} from "./util.js";
-import {db,get} from "./store.js";
+import {db,get,put,save} from "./store.js";
 import {reliefOf} from "./rules.js";
 import {coachMonth,hasCoach} from "./coach.js";
 import {iPay,theirPay,theirSaved,byMe,info} from "./couple.js";
@@ -59,3 +59,15 @@ export function duesOn(d){const k=d.slice(0,7);return [...billsOf(k).filter(x=>x
   ...db.S.tx.filter(x=>x.st==="plan"&&x.date===d).map(x=>({t:"tx",id:x.id,title:x.desc||x.cat||"Payment",sub:x.kind==="inc"?"Income expected":"Planned spending",amt:+x.amt,cls:x.kind==="inc"?"goal":"bill"}))]}
 export function overdue(){const t=today(),k=t.slice(0,7),out=[];for(const m of [ymAdd(k,-1),k]){for(const x of billsOf(m))if(!x.paid&&iPay(x.b)&&x.due<t)out.push({t:"bill",id:x.b.id,for:m,title:x.b.name,due:x.due,amt:x.amt});for(const x of loansOf(m))if(x.left&&x.due<t)out.push({t:"loan",id:x.l.id,for:m,title:x.l.name,due:x.due,amt:x.left})}return out}
 export const spentOn=d=>sum(db.S.tx.filter(x=>x.date===d&&x.st!=="plan"&&(x.kind==="exp"||x.kind==="loan")),x=>x.amt);
+
+/* ---- clearing Money and nothing else ---- */
+export const MONEY=[["tx","Spending, income and transfers"],["accts","Accounts"],["bills","Bills and regular income"],["loans","Loans"],["savs","Savings goals"],["buds","Monthly budgets"],["inv","Investments"],["invtx",""],["nets","Net worth history"]];
+/* what is shared as a couple, and the payments that count there, belong to both and stay */
+const both=(l,x)=>{const i=info(),sh=(k,id)=>{const o=id&&get(k,id);return !!(o&&o.sh)};return !!i&&(!!x.sh||l==="tx"&&(x.fam===i.id||sh("bills",x.bill)||sh("savs",x.sav)))};
+export function moneyRows(){const go=[],stay=[];for(const [l] of MONEY)for(const x of db.S[l])(both(l,x)?stay:go).push([l,x]);return {go,stay}}
+/* returns a function that puts it all back */
+export function clearMoney(){const {go}=moneyRows(),C=db.S.cfg,was={dooit:C.dooit,capture:C.capture},gone=new Set(go.map(([l,x])=>l+"/"+x.id));
+  for(const [l] of MONEY)db.S[l]=db.S[l].filter(x=>!gone.has(l+"/"+x.id));
+  /* Dooit can be brought in again from the start; captured payments that were already checked do not come back */
+  C.dooit={...C.dooit,seen:[],accts:{}};C.capture={...C.capture,accs:{},ends:{}};save();
+  return ()=>{for(const [l,x] of go)if(!get(l,x.id))put(l,x);Object.assign(db.S.cfg,was);save()}}
