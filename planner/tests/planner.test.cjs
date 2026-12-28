@@ -208,7 +208,7 @@ test("captured payments learn their account, and a move becomes a transfer",asyn
 test("captured notifications: checked, added once, never again",async()=>{const srv=server(),at=m=>`2027-03-17T0${m}:00+08:00`;srv.caps=[
     {id:"1",app:"TNG eWallet",body:"Payment successful You have paid RM9.90 to ZUS Coffee.",at:at("8:00")},{id:"2",app:"MAE",body:"You've received RM1,270.00 from DEMO PERSON.",at:at("8:10")},
     {id:"3",app:"TNG eWallet",body:"Reload of RM50.00 successful",at:at("8:20")},{id:"4",app:"CelcomDigi",body:"Get 5GB for RM5",at:at("8:30")}];
-  const p=await app({srv});await signIn(p);await go(p,"settings");await p.click("[data-a=captureSetup]");await p.click("#cpN");await W(p);assert.match(await p.inputValue("#cpV"),/functions\/v1\/planner-link\?k=nc_demo$/);if(process.env.SHOT2)await p.screenshot({path:process.env.SHOT2});
+  const p=await app({srv});await signIn(p);await go(p,"settings");await p.click("[data-a=captureSetup]");await p.click("#cpN");await W(p);assert.equal(await p.getAttribute(".shade:last-child a","href"),"https://miygolf.github.io/nusa-planner/capture/");assert.match(await p.inputValue("#cpV"),/functions\/v1\/planner-link\?k=nc_demo$/);if(process.env.SHOT2)await p.screenshot({path:process.env.SHOT2});
   await p.keyboard.press("Escape");await W(p,300);await p.click("main [data-a=captured]");await W(p,400);const list=await p.textContent(".shade:last-child");
   assert.match(list,/Captured payments/);assert.match(list,/looks like a move/);assert.match(list,/may not be a payment/);assert.match(list,/Add 2/);
   if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
