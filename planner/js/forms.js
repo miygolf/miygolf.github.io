@@ -8,6 +8,7 @@ import {codeList} from "./tax.js";
 import {logsOf,fmt,SRC} from "./goal.js";
 import {guess,learn,reliefOf} from "./rules.js";
 import {desk,viewPaper,pickFile} from "./v-scan.js";
+import {itemsHtml,feesHtml,bindRecord,places,tidyItems,tidyFees,tagList} from "./record.js";
 export {pickFile};
 const S=()=>db.S;
 export const people=()=>S().people.length?S().people:[{id:"me",name:"Me",color:"#2f5a3a"}];
@@ -58,29 +59,48 @@ export const showReceipt=id=>viewPaper(get("tx",id),()=>tx(id));
 export const TAXIN=[["biz","Business or coaching"],["emp","Salary"],["rent","Rent received"],["other","Other, taxed"],["no","Not taxed (gift, sale)"],["own","Not income (refund, my own money)"]];
 export function tx(id,{file,pages,over,...p}={}){const w=id&&get("tx",id),D=desk(w,pages,{given:p,open:tx}),v0=w?{...w,...over}:{kind:"exp",date:today(),amt:"",cat:M.catList()[0],acc:(S().accts.find(a=>!a.closed&&a.type!=="savings")||{}).id||"",st:"done",tax:"biz",...p};
   if(v0.kind==="exp"&&v0.rel===undefined)v0.rel=v0.relief?v0.relief.c:w?"none":"auto";
-  const codes=codeList(S().cfg.tax.rules),K=v0.kind,is=(...a)=>v=>a.includes(v.kind);
+  const codes=codeList(S().cfg.tax.rules),K=v0.kind,is=(...a)=>v=>a.includes(v.kind),money=is("exp","inc");
+  /* a share that someone owes is an ordinary "owes me" loan that points back to this record */
+  const L=w&&S().loans.find(l=>l.lent&&l.tx===w.id),back=L?S().tx.some(t=>t.loan===L.id):false;
+  if(v0.time===undefined)v0.time=!w&&v0.date===today()&&v0.st!=="plan"?nowT():"";
+  v0.items=(v0.items||[]).map(x=>({...x}));v0.fees=(v0.fees||[]).map(x=>({...x}));v0.hasItems=v0.items.length>0;v0.hasFees=v0.fees.length>0;v0.tagt=(v0.tags||[]).join(", ");v0.hasOwe=!!L;v0.oweN=L?L.name:"";v0.oweA=L?L.total:"";
+  const aft=v=>{const x={...v,amt:num(v.amt)},line=id=>{const a=id&&get("accts",id);return a?`${esc(a.name)} after this: <b class="mv">${rm2(M.balanceWith(a,x,w))}</b>${v.date&&v.date<(a.on||"")?" (dated before this account starts, so not counted)":""}`:""};return `<p class="aft soft sm">${v.st==="plan"&&money(v)?"":[line(v.acc),v.kind==="xfer"||v.kind==="save"?line(v.acc2):""].filter(Boolean).join("<br>")}</p>`};
   const fm=form(w?"Edit":{exp:"Add spending",inc:"Add income",save:"Put into savings",loan:"Loan payment",xfer:"Move money",back:"Paid back to you"}[K],[
+    {k:"paper",t:"html",html:D.html,show:()=>D.used||D.pages.length>0},
+    {k:"amt",l:"Amount (RM)",t:"num",req:1,big:1},
     ...(!w&&["exp","inc","xfer"].includes(K)&&!p.lock?[{k:"kind",t:"seg",o:[["exp","Spending"],["inc","Income"],["xfer","Transfer"]]}]:[]),
-    {k:"paper",t:"html",html:D.html,show:v=>v.kind==="exp"||D.pages.length>0},
-    {k:"amt",l:"Amount (RM)",t:"num",req:1,h:1},{k:"date",l:"Date",t:"date",req:1,h:1},
+    {k:"date",l:"Date",t:"date",req:1,h:1},{k:"time",l:"Time",t:"time",h:1},
     {k:"desc",l:"What for",ph:"Weekly groceries",show:is("exp")},{k:"desc",l:"From",ph:"Private lessons",show:is("inc")},{k:"desc",l:"Note",show:is("save","loan","xfer","back")},
     {k:"rno",l:"Receipt or invoice no. (optional)",show:()=>D.pages.length>0},
+    {k:"acc",l:K==="inc"||K==="back"?"Into account":"From account",t:"sel",o:accs(),show:v=>S().accts.length||v.kind==="xfer",check:v=>v.kind==="xfer"&&!v.acc?"Choose an account":""},
+    {k:"acc2",l:"To account",t:"sel",o:accs(),show:v=>(v.kind==="xfer"||v.kind==="save")&&S().accts.length,check:v=>v.kind==="xfer"&&!v.acc2?"Choose an account":v.acc2&&v.acc2===v.acc?"Choose a different account":""},
+    {k:"_aft",t:"html",html:aft,show:()=>S().accts.length>0},
     {k:"cat",l:"Category",t:"sel",o:[...M.catList(),...(v0.cat&&!M.catList().includes(v0.cat)?[v0.cat]:[])].map(c=>[c,c]),show:is("exp")},
     {k:"tax",l:"Kind of income, for the tax estimate",t:"sel",o:TAXIN,show:is("inc")},
     {k:"sav",l:"Savings goal",t:"sel",o:S().savs.map(s=>[s.id,s.name]),show:is("save")},
     {k:"loan",l:"Loan",t:"sel",o:S().loans.filter(l=>K==="back"?l.lent:!l.lent).map(l=>[l.id,l.name]),show:is("loan","back")},
-    {k:"st",t:"seg",o:K==="inc"?[["done","Received"],["plan","Expected"]]:[["done","Paid"],["plan","Planned"]],show:is("exp","inc")},
-    {k:"acc",l:K==="inc"||K==="back"?"Into account":"From account",t:"sel",o:accs(),show:v=>S().accts.length||v.kind==="xfer",check:v=>v.kind==="xfer"&&!v.acc?"Choose an account":""},
-    {k:"acc2",l:"To account",t:"sel",o:accs(),show:v=>(v.kind==="xfer"||v.kind==="save")&&S().accts.length,check:v=>v.kind==="xfer"&&!v.acc2?"Choose an account":v.acc2&&v.acc2===v.acc?"Choose a different account":""},
+    {k:"st",t:"seg",o:K==="inc"?[["done","Received"],["plan","Expected"]]:[["done","Paid"],["plan","Planned"]],show:money},
+    {k:"place",l:"Place",ph:"Shop or area",list:places(),show:is("exp")},{k:"_here",t:"html",html:()=>`<button type="button" class="btn s" data-here>${ic("pin")}I am here now</button>`,show:is("exp")},
+    {k:"note",l:"Note",t:"area",show:money},{k:"tagt",l:"Tags",ph:"kids, holiday",hint:"Put a comma between tags",show:money},
     {k:"rel",l:"Tax relief",t:"sel",o:[["auto","Automatic, from the category"],["none","No relief"],...codes],show:is("exp")},
+    {k:"who",l:"For whom (optional)",t:"sel",o:who("No one in particular"),show:is("exp")},
     {k:"biz",l:"Business cost (coaching or gear)",t:"chk",show:is("exp")},
-    {k:"who",l:"For whom (optional)",t:"sel",o:who("No one in particular"),show:is("exp")}],v0,
+    {k:"hasItems",l:"List the items",t:"chk",show:money},{k:"items",t:"html",html:itemsHtml,show:v=>money(v)&&v.hasItems},
+    {k:"hasFees",l:"Fees, tax or discount",t:"chk",show:money},{k:"fees",t:"html",html:feesHtml,show:v=>money(v)&&v.hasFees},
+    {k:"hasOwe",l:"Someone owes me",t:"chk",show:is("exp"),check:v=>!v.hasOwe&&back?"Some of it is already paid back. Change it under Loans":""},
+    {k:"oweN",l:"Who",ph:"Ali",req:1,h:1,show:v=>v.kind==="exp"&&v.hasOwe},{k:"oweA",l:"Owes me (RM)",t:"num",req:1,h:1,show:v=>v.kind==="exp"&&v.hasOwe,check:v=>v.oweA>v.amt?"More than the amount":L&&v.oweA<M.loanPaid(L)?`${rm(M.loanPaid(L))} is already paid back`:""},
+    {k:"paper2",t:"html",html:D.html,show:v=>v.kind==="exp"&&!D.used&&!D.pages.length}],v0,
    {onclose:D.end,save:D.saving(v=>{const o={id:v.id,kind:v.kind,date:v.date,amt:r2(v.amt),desc:v.desc||"",st:v.st||"done"};if(v.acc)o.acc=v.acc;D.into(o,v);
-      if(v.kind==="exp"){o.cat=v.cat||"Other";if(v.biz)o.biz=true;if(v.who)o.who=v.who;if(v.bill){o.bill=v.bill;o.for=v.for}const c=v.rel==="auto"?reliefOf(o.desc,o.cat):v.rel==="none"?"":v.rel;if(c)o.relief=v.relief&&v.relief.c===c?{...v.relief}:{c,ok:v.rel!=="auto"}}
+      /* the time was filled in as now: that is only right for today */
+      if(v.time&&(w||v.timeSet||(v.date===today()&&v.st!=="plan")))o.time=v.time;
+      if(money(v)){if(v.note)o.note=v.note;const g=tagList(v.tagt),it=v.hasItems?tidyItems(v.items):[],fe=v.hasFees?tidyFees(v.fees):[];if(g.length)o.tags=g;if(it.length)o.items=it;if(fe.length)o.fees=fe}
+      if(v.kind==="exp"){o.cat=v.cat||"Other";if(v.place){o.place=v.place;if(v.at&&(v.atNew||v.place===v0.place))o.at=v.at}if(v.biz)o.biz=true;if(v.who)o.who=v.who;if(v.bill){o.bill=v.bill;o.for=v.for}const c=v.rel==="auto"?reliefOf(o.desc,o.cat):v.rel==="none"?"":v.rel;if(c)o.relief=v.relief&&v.relief.c===c?{...v.relief}:{c,ok:v.rel!=="auto"}}
       if(v.kind==="inc")o.tax=v.tax||"biz";if(v.kind==="save"){o.sav=v.sav;if(v.acc2)o.acc2=v.acc2}if(v.kind==="loan"||v.kind==="back")o.loan=v.loan;if(v.kind==="xfer")o.acc2=v.acc2;if(!["exp","inc"].includes(v.kind))o.st="done";
-      o.id=o.id||nid();if(o.kind==="exp"&&o.desc&&!(v0.cat===o.cat&&!w&&!D.used))learn(o.desc,o.cat);if(w&&w.bill&&o.kind==="inc"){o.bill=w.bill;o.for=w.for}keep("tx",o,w,w?"Saved":`${rm(o.amt)} ${o.kind==="inc"?"income":o.kind==="save"?"saved":"recorded"}`);if(!w&&o.kind==="exp"&&o.st==="done"&&!o.receipt)toast(`${rm(o.amt)} recorded`,["Add receipt",()=>attach(o.id)])}),
-    del:w&&(()=>{M.stopAuto(w);undo("tx",id)}),change:(k,v)=>{if(k==="desc"&&v.kind==="exp"&&!w&&!v.touched){const g=guess(v.desc);if(g){v.cat=g;const e=document.querySelector('.shade:last-child [data-k="cat"]');if(e)e.value=g}}if(k==="cat")v.touched=1}});
-  D.bind(fm);if(file)D.take(file)}
+      o.id=o.id||nid();if(o.kind==="exp"&&o.desc&&!(v0.cat===o.cat&&!w&&!D.used))learn(o.desc,o.cat);if(w&&w.bill&&o.kind==="inc"){o.bill=w.bill;o.for=w.for}
+      if(v.kind==="exp"&&v.hasOwe)put("loans",{...(L||{id:nid(),lent:true,paid0:0,start:o.date,note:"For "+(o.desc||o.cat),tx:o.id}),name:v.oweN,total:r2(v.oweA)});else if(L)del("loans",L.id);
+      keep("tx",o,w,w?"Saved":`${rm(o.amt)} ${o.kind==="inc"?"income":o.kind==="save"?"saved":"recorded"}`);if(!w&&o.kind==="exp"&&o.st==="done"&&!o.receipt)toast(`${rm(o.amt)} recorded`,["Add receipt",()=>attach(o.id)])}),
+    del:w&&(()=>{M.stopAuto(w);undo("tx",id)}),change:(k,v)=>{if(k==="time")v.timeSet=1;if(k==="hasItems"&&v.hasItems&&!v.items.length)v.items.push({n:"",q:"",p:""});if(k==="hasFees"&&v.hasFees&&!v.fees.length)v.fees.push({n:"",v:""});if(k==="desc"&&v.kind==="exp"&&!w&&!v.touched){const g=guess(v.desc);if(g){v.cat=g;const e=document.querySelector('.shade:last-child [data-k="cat"]');if(e)e.value=g}}if(k==="cat")v.touched=1}});
+  D.bind(fm);bindRecord(fm,aft);if(file)D.take(file)}
 export function bill(id,p={}){const w=id&&get("bills",id),inc=w?w.income:p.income;form(w?(inc?"Edit regular income":"Edit bill"):inc?"New regular income":"New regular bill",[{k:"name",l:inc?"From":"Bill",req:1,ph:inc?"Salary":"Unifi home"},{k:"amt",l:"Usual amount (RM)",t:"num",req:1,h:1},{k:"freq",l:"How often",t:"sel",o:Object.entries(M.FREQ).map(([a,b])=>[a,b[0]]),h:1},{k:"start",l:inc?"First pay day":"First due date",t:"date",req:1,hint:inc?"Later ones come on the same day of the month":"Later bills fall on the same day of the month"},...(inc?[{k:"tax",l:"Kind of income, for the tax estimate",t:"sel",o:TAXIN}]:[{k:"cat",l:"Category",t:"sel",o:M.catList().map(c=>[c,c])},...(S().people.length>1?[{k:"who",l:"For whom (optional)",t:"sel",o:who("No one in particular")}]:[]),{k:"biller",l:"Biller website",t:"sel",o:BILLERS.map(b=>[b[0],b[1]])}]),...(S().accts.length?[{k:"acc",l:inc?"Into account":"From account",t:"sel",o:accs()}]:[]),{k:"auto",l:inc?"Comes in by itself: record it on the day":"Paid by standing instruction: record it on the due day",t:"chk"},{k:"url",l:"Link",ph:"https://",show:v=>v.biller==="own",check:v=>v.biller==="own"&&!/^https:\/\//i.test(v.url||"")?"Start with https://":""},...(inc?[]:[{k:"ref",l:"Account number (optional)"}])],w||{freq:"monthly",cat:"Utilities",start:today(),amt:"",biller:"",tax:"emp",who:"",acc:(S().accts.find(a=>!a.closed&&a.type!=="savings")||{}).id||"",...p},{save:v=>{if(v.auto&&!(w&&w.auto))v.autoFrom=today();keep("bills",v,w);wakeAuto()},del:w&&(()=>{const k=today().slice(0,7);if(S().tx.some(t=>t.bill===id)){const old=w;put("bills",{...w,off:k<w.start.slice(0,7)?w.start.slice(0,7):k});save();toast(inc?"Ends after this month":"Bill ends after this month",["Undo",()=>{put("bills",old);save()}])}else undo("bills",id)}),delText:w&&S().tx.some(t=>t.bill===id)?(inc?"End it":"End bill"):"Delete"})}
 export function payBill(id,k){const b=get("bills",id);if(!b)return;const t=S().tx.find(x=>x.bill===id&&x.for===k);if(t){M.stopAuto(t);const u=drop("tx",t.id);toast(`${b.name} is ${b.income?"not received":"unpaid"} again`,["Undo",u]);return}
   const c=reliefOf(b.name,b.cat),o={id:nid(),kind:b.income?"inc":"exp",date:today(),amt:+b.amt,desc:b.name,...(b.income?{tax:b.tax||"biz"}:{cat:b.cat}),st:"done",bill:id,for:k,acc:b.acc!==undefined?b.acc:(S().accts.find(a=>!a.closed&&a.type!=="savings")||{}).id||""};if(b.who)o.who=b.who;if(c&&!b.income)o.relief={c,ok:false};put("tx",o);save();toast(`${b.name}: ${rm(o.amt)} ${b.income?"received":"paid"}`,["Change",()=>tx(o.id)],["Undo",()=>{del("tx",o.id);save()}])}

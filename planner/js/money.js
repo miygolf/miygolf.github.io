@@ -42,8 +42,10 @@ export function month(k){const T=db.S.tx.filter(x=>inK(x.date,k)),done=T.filter(
   return {k,cats,budget,from:B.from,spent,saved,used:r2(spent+saved),income,coach,expected:r2(sum(plan.filter(isInc),x=>x.amt)+sum(regular.filter(x=>!x.paid),x=>x.amt)),regular,planned,left:r2(budget-spent-saved),over:r2(income-spent-saved),bills,loans,exp,inc,save,loan,plan}}
 export const yearMonths=y=>Array.from({length:12},(_,m)=>month(ym(y,m)));
 /* accounts: opening balance, then everything recorded from that day on */
-export function balance(a,to){let b=+a.open||0;const from=a.on||"0000";for(const x of db.S.tx){if(x.st==="plan"||x.date<from||(to&&x.date>to))continue;const v=+x.amt||0;
-    if(x.acc===a.id)b+=x.kind==="inc"||x.kind==="back"?v:-v;if(x.acc2===a.id&&(x.kind==="xfer"||x.kind==="save"))b+=v}return r2(b)}
+const moves=(x,a)=>{if(x.st==="plan"||x.date<(a.on||"0000"))return 0;const v=+x.amt||0;return (x.acc===a.id?(x.kind==="inc"||x.kind==="back"?v:-v):0)+(x.acc2===a.id&&(x.kind==="xfer"||x.kind==="save")?v:0)};
+export function balance(a,to){let b=+a.open||0;for(const x of db.S.tx)if(!(to&&x.date>to))b+=moves(x,a);return r2(b)}
+/* the balance once this record is saved, instead of what it was before the change */
+export const balanceWith=(a,x,was)=>r2(balance(a)-(was?moves(was,a):0)+moves(x,a));
 export const totalCash=()=>sum(db.S.accts.filter(a=>!a.closed),balance);
 export const savedIn=s=>r2((+s.start||0)+sum(db.S.tx.filter(x=>x.sav===s.id&&x.st!=="plan"),x=>x.amt));
 /* investments: money put in, taken out, and what it is worth now */

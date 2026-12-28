@@ -31,6 +31,8 @@ export function del(l,id){const a=db.S[l],i=a.findIndex(x=>x.id===id);return i>=
 export function drop(l,id){const back=[],S=db.S;const take=(k,f)=>{for(const x of S[k].filter(f)){del(k,x.id);back.push([k,x])}};
   take(l,x=>x.id===id);
   if(l==="goals")take("glogs",x=>x.goal===id);if(l==="books")take("reads",x=>x.book===id);if(l==="trips")take("titems",x=>x.trip===id);if(l==="inv")take("invtx",x=>x.inv===id);if(l==="habits")take("hlogs",x=>x.h===id);
+  /* what someone owes for a payment goes with it, unless some of it has been paid back */
+  if(l==="tx")take("loans",x=>x.tx===id&&!S.tx.some(t=>t.loan===x.id));
   save();return ()=>{for(const [k,x] of back)put(k,x);save()}}
 export function setCfg(k,patch){db.S.cfg[k]={...db.S.cfg[k],...patch};save()}
 export function exportJson(){return JSON.stringify({app:"miy-planner",v:1,at:new Date().toISOString(),data:db.S})}

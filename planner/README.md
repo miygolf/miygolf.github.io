@@ -14,6 +14,7 @@ Static files only, no build step. Works offline after the first visit.
 - **Receipt photos** stay on the device. If the user switches it on, they go to the same table as `plf_receipt`, which normal syncing never downloads.
 - **Daily copies** (`snap-*` in IndexedDB) are kept for two weeks on each device.
 - **Reminders** (`js/notify.js`, Settings, Reminders): prayer times, timed events and what is due today at 9 am, as phone notifications. They are checked once a minute while the planner is open; a web page cannot wake a closed app, so the calendar alarms (`js/ics.js`) remain the reliable way for things to ring with the app closed. Sent reminders are remembered per day in `miyPlanner.notified`.
+- **Money records** (`tx` in `js/forms.js`, extra parts in `js/record.js`) can also hold `time`, `note`, `place`, `at` (latitude and longitude, only when "I am here now" is tapped), `tags`, `items` and `fees`. A share someone owes is a `loans` row with `lent` and `tx` (the record's id).
 - **Quick add** (`js/quick.js`) turns one typed line, English or Malay, into a record. `js/ics.js` reads and writes calendar files, `js/bank.js` reads statements.
 
 **After changing any file, raise `VERSION` in `sw.js`**, otherwise phones keep the old version. The service worker removes only caches that start with `miy-planner-`.
