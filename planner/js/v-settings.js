@@ -13,13 +13,17 @@ import {STATE,states,complete} from "./holidays.js";
 import {snapKeys} from "./store.js";
 import {receiptState} from "./sync.js";
 import * as Nt from "./notify.js";
+import * as Push from "./push.js";
 import {setCard} from "./v-couple.js";
 import {info} from "./couple.js";
 const PRAYER_NAMES={fajr:"Subuh",dhuhr:"Zohor",asr:"Asar",maghrib:"Maghrib",isha:"Isyak"};
 /* reminders: prayer times, timed events and what is due today */
-function remind(){const c=Nt.cfg(),p=Nt.perm(),on=c.pray||c.events||c.due;
-  const st={granted:on?"Reminders show while the planner is open. Phones may hold them back when it is closed; the calendar alarms above still work then.":"Notifications are allowed on this device. Choose what to be reminded of.",default:"Switch on a reminder below and allow notifications when your browser asks.",denied:"Notifications are blocked for this site. Allow them in the browser or phone settings, then come back.",unsupported:"This device cannot show notifications from a web page. On iPhone, add the planner to the Home Screen (iOS 16.4 or later) and open it from there."}[p]||"";
-  return `<p class="soft sm" style="margin:4px 0 10px">${st}</p>
+const phone=()=>/iPhone|iPad/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+function remind(){const c=Nt.cfg(),p=Nt.perm(),on=c.pray||c.events||c.due,live=on&&Push.live();
+  if(p==="unsupported"&&phone()&&!standalone())return `<p class="soft sm" style="margin:4px 0 8px">On iPhone, reminders work from the app on your Home Screen (iOS 16.4 or later).</p><ol class="sm" style="padding-left:18px"><li>In Safari, tap Share, then “Add to Home Screen”.</li><li>Open Nusa Planner from the Home Screen.</li><li>Sign in, then come back to Settings, Reminders.</li></ol>`;
+  const st=p==="granted"&&on?live?"Reminders reach this phone, also when the planner is closed. Open the planner at least once a month to keep them coming.":!Y.ses?"Reminders show only while the planner is open. Sign in, and they reach this phone when it is closed too.":Push.can()?"Reminders show only while the planner is open, because this phone is not connected yet.":"Reminders show only while the planner is open. This browser cannot receive them when it is closed.":
+    {granted:"Notifications are allowed on this device. Choose what to be reminded of.",default:"Switch on a reminder below and allow notifications when your browser asks.",denied:"Notifications are blocked for this site. Allow them in the browser or phone settings, then come back.",unsupported:"This device cannot show notifications from a web page. On iPhone, add the planner to the Home Screen (iOS 16.4 or later) and open it from there."}[p]||"";
+  return `<p class="soft sm" style="margin:4px 0 10px">${st}</p>${p==="granted"&&on&&!live&&!db.demo&&(!Y.ses||Push.can())?`<p style="margin:0 0 12px">${Y.ses?btn("notifyOn","Connect this phone",{i:"bell",c:"p"}):btn("signIn","Sign in or make an account",{i:"cloud",c:"p"})}</p>`:""}
   <label class="tg"><input type="checkbox" data-a="notify" data-x="pray"${c.pray?" checked":""}><span>Prayer times</span></label>
   <div class="chips wrap" style="margin:8px 0 12px">${Nt.PRAYERS.map(k=>chip("notifyPrayer",k,PRAYER_NAMES[k],c.prayers.includes(k))).join("")}</div>
   <label class="tg"><input type="checkbox" data-a="notify" data-x="events"${c.events?" checked":""}><span>Events and lessons with a time</span></label>

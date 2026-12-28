@@ -1708,7 +1708,21 @@ The PDF is ready~PDF sudah sedia
 The PDF could not be made: {}~PDF tidak dapat dibuat: {}
 Remove these pages?~Buang muka-muka ini?
 Remove this receipt?~Buang resit ini?
-Reminders show while the planner is open. Phones may hold them back when it is closed; the calendar alarms above still work then.~Peringatan muncul semasa planner dibuka. Telefon mungkin menahannya apabila ditutup; amaran kalendar di atas masih berfungsi.
+Reminders reach this phone, also when the planner is closed. Open the planner at least once a month to keep them coming.~Peringatan sampai ke telefon ini, walaupun planner ditutup. Buka planner sekurang-kurangnya sebulan sekali supaya ia berterusan.
+Reminders show only while the planner is open. Sign in, and they reach this phone when it is closed too.~Peringatan hanya muncul semasa planner dibuka. Log masuk, dan ia sampai ke telefon ini walaupun planner ditutup.
+Reminders show only while the planner is open, because this phone is not connected yet.~Peringatan hanya muncul semasa planner dibuka, kerana telefon ini belum disambungkan.
+Reminders show only while the planner is open. This browser cannot receive them when it is closed.~Peringatan hanya muncul semasa planner dibuka. Pelayar ini tidak boleh menerimanya apabila ditutup.
+Connect this phone~Sambungkan telefon ini
+Reminders now reach this phone with the planner closed~Peringatan kini sampai ke telefon ini walaupun planner ditutup
+This phone could not be connected. Check the internet and try again.~Telefon ini tidak dapat disambungkan. Semak internet dan cuba lagi.
+Test sent. It arrives in a few seconds, also with the planner closed.~Ujian dihantar. Ia sampai dalam beberapa saat, walaupun planner ditutup.
+Reminders reach this phone, also when the planner is closed.~Peringatan sampai ke telefon ini, walaupun planner ditutup.
+Your reminders have ended~Peringatan anda telah tamat
+Open the planner once to get the next 30 days.~Buka planner sekali untuk 30 hari seterusnya.
+On iPhone, reminders work from the app on your Home Screen (iOS 16.4 or later).~Di iPhone, peringatan berfungsi dari aplikasi di Skrin Utama (iOS 16.4 atau lebih baharu).
+In Safari, tap Share, then “Add to Home Screen”.~Dalam Safari, tekan Kongsi, kemudian “Tambah ke Skrin Utama”.
+Open Nusa Planner from the Home Screen.~Buka Nusa Planner dari Skrin Utama.
+Sign in, then come back to Settings, Reminders.~Log masuk, kemudian kembali ke Tetapan, Peringatan.
 Notifications are allowed on this device. Choose what to be reminded of.~Notifikasi dibenarkan pada peranti ini. Pilih apa yang perlu diingatkan.
 Switch on a reminder below and allow notifications when your browser asks.~Hidupkan peringatan di bawah dan benarkan notifikasi apabila pelayar bertanya.
 Notifications are blocked for this site. Allow them in the browser or phone settings, then come back.~Notifikasi disekat untuk laman ini. Benarkan dalam tetapan pelayar atau telefon, kemudian kembali ke sini.

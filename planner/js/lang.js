@@ -25,6 +25,9 @@ function piece(s,deep){const lead=/^\s*/.exec(s)[0],core=s.trim();if(!core||!/[A
     if(r===undefined&&/, |: | \/ |\n/.test(core)){const sep=core.includes("\n")?"\n":[": ",", "," / "].find(x=>core.includes(x));r=core.split(sep).map(p=>piece(p,sep===", "||sep===": "?deep+1:deep)).join(sep)}}
   return r===undefined?s:lead+r+tail}
 export function tr(s){if(!MS||typeof s!=="string"||!s)return s;fresh();let r=memo.get(s);if(r===undefined){r=piece(s,0);if(memo.size>6000)memo.clear();memo.set(s,r)}return r}
+/* the words of one language, also when this device shows the other: for reminders on another phone of the same person */
+let had=false;
+export async function sayIn(l){if(l!=="ms")return s=>s;if(MS)await ready;else if(!had){load((await import("./ms.js")).default);had=true}changed();return s=>{fresh();return s?piece(s,0):s}}
 /* for a report: every word in it, not the numbers */
 export function trReport(r){if(!MS)return r;const t=v=>typeof v==="string"?(v[0]===">"?">"+tr(v.slice(1)):tr(v)):v,L=a=>a&&a.map(t);return {...r,title:t(r.title),period:t(r.period),hero:{label:t(r.hero.label),value:t(r.hero.value),tiles:r.hero.tiles.map(L)},parts:r.parts.map(p=>({...p,h:t(p.h),cols:L(p.cols),rows:p.rows.map(L),total:L(p.total),note:t(p.note),empty:t(p.empty)}))}}
 /* ---- the page ---- */

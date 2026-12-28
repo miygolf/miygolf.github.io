@@ -1,11 +1,11 @@
 /* Nusa Planner service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-planner-";
-const VERSION = PREFIX + "v26";
+const VERSION = PREFIX + "v27";
 /* the receipt reader (9 MB) is fetched at the first scan and stays through updates; change the number when a file in vendor/scan changes */
 const SCAN = PREFIX + "scan-1";
 const CORE = ["./", "./app.css", "./scan.js", "./manifest.webmanifest", "./fonts/hanken.woff2", "./vendor/jspdf.umd.min.js",
-  "./icons/nusa-240.jpg", "./icons/nusa-192.png", "./icons/nusa-512.png", "./icons/nusa-maskable-512.png", "./icons/nusa-touch-180.png",
-  ...["app", "ui", "util", "store", "coach", "calendar", "money", "tax", "prayer", "goal", "sync", "report", "importer", "sample", "forms", "v-home", "v-plan", "v-life", "v-family", "v-money", "v-tax", "v-settings", "holidays", "quick", "rules", "ics", "bank", "insight", "share", "v-week", "v-days", "v-more", "v-quick", "compass", "v-qibla", "merge", "v-scan", "notify", "sqlite", "dooit", "capture", "record", "v-pro", "couple", "v-couple", "lang", "ms"].map(n => `./js/${n}.js`)];
+  "./icons/nusa-240.jpg", "./icons/nusa-192.png", "./icons/nusa-512.png", "./icons/nusa-maskable-512.png", "./icons/nusa-touch-180.png", "./icons/nusa-badge.png",
+  ...["app", "ui", "util", "store", "coach", "calendar", "money", "tax", "prayer", "goal", "sync", "report", "importer", "sample", "forms", "v-home", "v-plan", "v-life", "v-family", "v-money", "v-tax", "v-settings", "holidays", "quick", "rules", "ics", "bank", "insight", "share", "v-week", "v-days", "v-more", "v-quick", "compass", "v-qibla", "merge", "v-scan", "notify", "push", "sqlite", "dooit", "capture", "record", "v-pro", "couple", "v-couple", "lang", "ms"].map(n => `./js/${n}.js`)];
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
@@ -29,13 +29,19 @@ async function scanFile(req) {
   if (res.status === 200) await c.put(req.url, res.clone()).catch(() => {});
   return res;
 }
+/* a reminder from the server; iPhones insist that every message is shown */
+self.addEventListener("push", e => {
+  let n = {};
+  try { n = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(n.title || "Nusa Planner", { body: n.body || "", tag: n.k || "nusa", icon: "icons/nusa-192.png", badge: "icons/nusa-badge.png", data: { go: n.go || "#/home" } }));
+});
 /* a tap on a reminder opens the planner at the screen it is about */
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   const go = (e.notification.data && e.notification.data.go) || "#/home";
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const c of all) if (new URL(c.url).pathname.startsWith("/planner/")) return c.focus();
+    for (const c of all) if (new URL(c.url).pathname.startsWith("/planner/")) { c.postMessage({ go }); return c.focus(); }
     return self.clients.openWindow("/planner/" + go);
   })());
 });
