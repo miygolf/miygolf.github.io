@@ -56,4 +56,6 @@ export const fileKeys=()=>keys().then(a=>a.filter(k=>!String(k).startsWith("snap
 /* ---- a copy of everything, once a day, kept on this device for two weeks ---- */
 export const snapKeys=()=>keys().then(a=>a.filter(k=>String(k).startsWith("snap-")).sort().reverse());
 export async function snapshot(day){if(db.demo||isEmpty())return;const ks=await snapKeys(),k="snap-"+day;if(ks.includes(k))return;try{await filePut(k,{json:exportJson(),n:LISTS.reduce((a,l)=>a+db.S[l].length,0)});for(const o of ks.slice(13))await fileDel(o)}catch(e){}}
+/* one more copy just before something big is deleted, with the time in its name */
+export async function copyNow(day,time){try{await filePut(`snap-${day}~${time}`,{json:exportJson()});for(const o of (await snapKeys()).slice(14))await fileDel(o);return true}catch(e){return false}}
 export {canon};
