@@ -3,7 +3,7 @@ import {esc,today,addDays,dmy,rm} from "./util.js";
 import {db} from "./store.js";
 import {sheet,toast,ic,btn} from "./ui.js";
 import {Y,proStatus,redeem,makeCode,listCodes,stopCode} from "./sync.js";
-export const PRICE=59;
+export const PRICE=79;
 const KEY="miyPlanner.pro",SITE="https://planner.nusagolf.com/",WA="https://wa.me/60198728829?text=";
 let P={},seen=0;try{P=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){}
 /* what we know about the person signed in now; {} before the first answer */
