@@ -5,6 +5,7 @@ Static files only, no build step. Works offline after the first visit.
 
 - **Data** lives in this browser (`localStorage` keys `miyPlanner.*`, receipts in IndexedDB `miyPlanner`).
 - **Sync** uses the same sign-in and table as the coach portal. Planner rows are named `pln_*`; portal rows are only read. The newest edit of a row wins; prayer days, budgets and settings are joined field by field (`js/merge.js`).
+- **Forgotten password** uses the reset email of the shared Supabase project (`askReset`, `fromEmail`, `newPassword` in `js/sync.js`). It needs an own email sender there (Authentication, Emails, SMTP Settings) and `https://miygolf.github.io/planner/` under Redirect URLs. Without that address the link opens NGShot, where the same password can be changed. If an email cannot be sent, the planner offers WhatsApp.
 - **Prayer times** come from JAKIM e-Solat and are saved per zone and year. Offline without them, the planner shows a calculated estimate and says so. The minutes added in `calc()` (`js/prayer.js`) lean to the safe side.
 - **Qibla** is in `js/compass.js` (direction, sun, magnetic correction, sensor) and `js/v-qibla.js` (the screen). The magnetic model is WMM2025, valid to the end of 2029: replace its table when WMM2030 comes out. The saved location stays on the device and is never synced.
 - **Tax** rules are in `js/tax.js` (YA 2026 and Budget 2027, checked 26 Dec 2026). Update `RULES`, `reliefs` and `CHECKED` when LHDN changes them.
