@@ -1,7 +1,7 @@
 /* one report description, three outputs: print preview, PDF, Excel.
    {title, period, who[], hero:{label,value,tiles:[[label,value]]}, parts:[{h, cols:[..], rows:[[..]], total:[..], note}]}
    A cell is text, or a number (shown as money). cols starting with ">" are right-aligned. */
-import {esc,rm2,pad,dmy,today} from "./util.js";
+import {android,esc,rm2,pad,dmy,today} from "./util.js";
 import {tr,trReport} from "./lang.js";
 const cell=v=>typeof v==="number"?rm2(v):String(v??"");
 const right=c=>c[0]===">",name=c=>c.replace(/^>/,"");
@@ -60,6 +60,7 @@ export function makeXlsx(r){r=trReport(r);const x=s=>esc(s).replace(/[\x00-\x08\
 /* phones: the share sheet (Files, iCloud, Drive, WhatsApp). Computers: a download.
    Chrome on Android refuses to share most kinds of file (.json, .xlsx, .ics) with the same error as a tap that is too long ago, so those are downloaded there.
    "tap" is said once per file at most: when it is refused again, it is downloaded too. */
-const asked=new WeakSet(),shares=f=>!/Android/.test(navigator.userAgent)||/\.(png|jpe?g|webp|pdf|csv|txt)$/i.test(f.name);
+const asked=new WeakSet(),shares=f=>!android()||/\.(png|jpe?g|webp|pdf|csv|txt)$/i.test(f.name);
 export async function giveFile(file){const live=navigator.userActivation&&navigator.userActivation.isActive,touch=matchMedia("(pointer:coarse)").matches;if(touch&&shares(file)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:file.name});return "shared"}catch(e){if(e&&e.name==="AbortError")return "cancel";if(e&&e.name==="NotAllowedError"&&!live&&!asked.has(file)){asked.add(file);return "tap"}}}
-  const a=document.createElement("a"),u=URL.createObjectURL(file);a.href=u;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return "saved"}
+  return download(file)}
+export function download(file){const a=document.createElement("a"),u=URL.createObjectURL(file);a.href=u;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return "saved"}
