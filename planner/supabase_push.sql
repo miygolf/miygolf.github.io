@@ -111,5 +111,7 @@ do $$ begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
     create extension if not exists pg_cron;
     perform cron.schedule('planner-push', '* * * * *', 'select public.planner_push_tick()');
+    -- the timer writes a line of history each minute: keep two days of its own
+    perform cron.schedule('planner-push-tidy', '17 19 * * *', $c$delete from cron.job_run_details where end_time < now() - interval '2 days' and jobid in (select jobid from cron.job where jobname like 'planner-push%')$c$);
   end if;
 end $$;
