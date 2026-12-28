@@ -1880,6 +1880,14 @@ Business name~Nama perniagaan
 Registration number~Nombor pendaftaran
 Your backup is ready~Salinan anda sudah sedia
 Backup shared~Salinan dikongsi
+Backup saved~Salinan disimpan
+Send it to Google Drive or to yourself on WhatsApp. It is then safe even if this phone is lost.~Hantar ke Google Drive atau kepada diri sendiri di WhatsApp. Ia kekal selamat walaupun telefon ini hilang.
+Send to Drive, WhatsApp or email~Hantar ke Drive, WhatsApp atau e-mel
+Save on this phone~Simpan pada telefon ini
+The file is there~Fail ada di situ
+This phone could not send the file. Use “Save on this phone”.~Telefon ini tidak dapat menghantar fail. Guna “Simpan pada telefon ini”.
+Now look in the Downloads folder for {}. If it is not there, use the first button.~Sekarang cari {} dalam folder Muat Turun. Jika tiada, guna butang pertama.
+Version {}~Versi {}
 Backup saved. It is in the Downloads folder of this device.~Salinan disimpan. Ia ada dalam folder Muat Turun peranti ini.
 The backup could not be made: {}~Salinan tidak dapat dibuat: {}
 Stop sharing first, so that nothing is deleted for both of you~Berhenti berkongsi dahulu, supaya tiada yang dipadam untuk anda berdua

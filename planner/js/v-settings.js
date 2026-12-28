@@ -1,4 +1,4 @@
-import {esc,today,nowT,dmy} from "./util.js";
+import {esc,today,nowT,dmy,android,VER} from "./util.js";
 import {card as proCard,isPro} from "./v-pro.js";
 import {db,setCfg,setDemo,load,save,blank,exportJson,importJson,compare,addMissing,fileKeys,fileGet,filePut,isEmpty,persist} from "./store.js";
 import {btn,chip,form,toast,sheet,ic,empty,later,go,langs} from "./ui.js";
@@ -7,7 +7,7 @@ import {Y,signIn,signOut,askReset,newPassword,syncNow,label,soon} from "./sync.j
 import {C,hasCoach,clearCoach} from "./coach.js";
 import {zoneOpts} from "./v-life.js";
 import {pickFile} from "./forms.js";
-import {giveFile} from "./report.js";
+import {giveFile,download} from "./report.js";
 import {ZONES} from "./prayer.js";
 import {STATE,states,complete} from "./holidays.js";
 import {snapKeys,copyNow} from "./store.js";
@@ -76,7 +76,7 @@ export function settings(){const a=db.S.cfg.app,on=!!Y.ses,z=db.S.cfg.salah.zone
   <section class="card"><h2>Details</h2>${line(a.name||"No name yet",[a.biz,a.reg].filter(Boolean).join(" · ")||"Shown at the top of reports",btn("me","Edit",{c:"s"}))}${line("Prayer zone",z+", "+ZONES[z][0],btn("zone","Change",{c:"s"}))}${line("Money categories",db.S.cfg.cats.list.length+" categories",btn("cats","Edit",{c:"s"}))}</section>
   ${standalone()?"":`<section class="card"><h2>Put it on your home screen</h2><p class="soft sm" style="margin-top:4px">${ios?`In Safari, tap Share, then “Add to Home Screen”. It then opens like an app and works offline.${!Y.ses&&!db.demo&&!isEmpty()?`</p><p class="note">On iPhone the app on the Home Screen starts empty: it does not see what you typed here in Safari. First sign in above, or save a backup and restore it in the new app.`:""}`:"In Chrome, open the menu and choose “Add to Home screen” or “Install”. It then opens like an app and works offline."}</p></section>`}
   ${db.demo?"":`<section class="card"><h2>Start over</h2><div class="chips wrap" style="margin-top:10px">${btn("demoOn","See sample data",{i:"eye"})}${moneyRows().go.length?btn("wipeMoney","Clear Money only",{c:"d",i:"trash"}):""}${isEmpty()?"":btn("wipe",on?"Delete everything on all devices":"Delete everything here",{c:"d",i:"trash"})}</div><p class="soft sm" style="margin-top:8px">Looking at the sample does not touch your own data.</p></section>`}</div>
-  <p class="soft sm">Nusa Planner. Your data stays on this device${on?" and in your own account":""}. <a href="${PRIV}" target="_blank" rel="noopener">Privacy notice</a></p>`}
+  <p class="soft sm">Nusa Planner. Your data stays on this device${on?" and in your own account":""}. <a href="${PRIV}" target="_blank" rel="noopener">Privacy notice</a></p><p class="soft sm">Version ${VER}</p>`}
 const PRIV="https://planner.nusagolf.com/privacy/"+(MS?"#bm":""),AGREE="Read the privacy notice, then switch on “I agree”",YES=[{k:"yes",l:"I agree that my planner, with any prayer, health and family notes, is kept in my account",t:"chk"},{k:"_p",t:"html",html:()=>`<p class="soft sm"><a href="${PRIV}" target="_blank" rel="noopener">Read the privacy notice</a>, in English or Bahasa Malaysia. Under 18? Ask a parent or guardian to agree for you.</p>`}];
 /* someone who agreed before and only signs in again on this device is not asked twice */
 const agreed=()=>!!(Y.ses&&db.S.cfg.app.agreed),keepYes=()=>{if(!db.demo&&!db.S.cfg.app.agreed)setCfg("app",{agreed:today()})};
@@ -97,8 +97,17 @@ export function toggle(k){const h=new Set(db.S.cfg.app.hide||[]);h.has(k)?h.dele
 export function coachMode(v){const h=new Set(db.S.cfg.app.hide||[]);v==="off"?h.add("coach"):h.delete("coach");setCfg("app",{hide:[...h],coach:v})}
 const b64=b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});
 export async function backup(all){try{const v=JSON.parse(exportJson());if(all){v.files={};for(const k of await fileKeys()){const f=await fileGet(k);if(f)v.files[k]={name:f.name,type:f.type,data:await b64(f.blob)}}}
+    if(android())return backupOut(JSON.stringify(v));
     const file=new File([JSON.stringify(v)],`Nusa-Planner-backup-${today()}.json`,{type:"application/json"}),done=r=>{if(r==="cancel")return;if(r==="tap"){toast("Your backup is ready",["Save",()=>giveFile(file).then(done)]);return}db.S.backupAt=Date.now();save();r==="shared"?toast("Backup shared"):toast("Backup saved. It is in the Downloads folder of this device.",["OK",()=>{}])};done(await giveFile(file))}catch(e){toast("The backup could not be made: "+e.message)}}
-export function restore(){pickFile(/Android/.test(navigator.userAgent)?"":".json,application/json",async f=>{try{const t=await f.text(),v=JSON.parse(t);if(v.app!=="miy-planner")throw new Error("This file is not a Nusa Planner backup");goBack(t,dmy(String(v.at).slice(0,10)),async()=>{for(const k in v.files||{}){const x=v.files[k];if(/^data:/.test(x.data))await filePut(k,{blob:await(await fetch(x.data)).blob(),name:x.name,type:x.type})}})}catch(e){toast(e instanceof SyntaxError?"This file is not a Nusa Planner backup":e.message)}})}
+/* Android: Chrome shares .txt but not .json, so the same backup goes out as .txt; Restore reads both.
+   The planner cannot see whether a download arrived, so that way counts only after "The file is there". */
+function backupOut(txt){const name=`Nusa-Planner-backup-${today()}`,file=new File([txt],name+".txt",{type:"text/plain"}),noted=()=>{db.S.backupAt=Date.now();save()};
+  const s=sheet("Your backup is ready",`<div class="stk"><p class="soft sm">Send it to Google Drive or to yourself on WhatsApp. It is then safe even if this phone is lost.</p><button type="button" class="btn p" id="bkS">${ic("up")}Send to Drive, WhatsApp or email</button><button type="button" class="btn" id="bkD">${ic("down")}Save on this phone</button><p class="soft sm" id="bkM" role="status"></p><button type="button" class="btn" id="bkY" hidden>The file is there</button></div>`);
+  const q=k=>s.el.querySelector(k),say=t=>{q("#bkM").textContent=t},shut=t=>{s.close();noted();toast(t)};
+  q("#bkS").onclick=async()=>{try{if(!navigator.share)throw 0;await navigator.share({files:[file],title:file.name});shut("Backup shared")}catch(e){if(e&&e.name==="AbortError")return;say("This phone could not send the file. Use “Save on this phone”.")}};
+  q("#bkD").onclick=()=>{download(file);say(`Now look in the Downloads folder for ${file.name}. If it is not there, use the first button.`);q("#bkY").hidden=false};
+  q("#bkY").onclick=()=>shut("Backup saved")}
+export function restore(){pickFile(android()?"":".json,.txt,application/json,text/plain",async f=>{try{const t=await f.text(),v=JSON.parse(t);if(v.app!=="miy-planner")throw new Error("This file is not a Nusa Planner backup");goBack(t,dmy(String(v.at).slice(0,10)),async()=>{for(const k in v.files||{}){const x=v.files[k];if(/^data:/.test(x.data))await filePut(k,{blob:await(await fetch(x.data)).blob(),name:x.name,type:x.type})}})}catch(e){toast(e instanceof SyntaxError?"This file is not a Nusa Planner backup":e.message)}})}
 /* Money only: what goes and what stays is said first */
 export function wipeMoney(){const {go:rows,stay}=moneyRows(),n=l=>rows.filter(r=>r[0]===l).length,p=t=>`<p class="soft sm">${t}</p>`,cloud=!!Y.ses,S=db.S;
   const s=sheet("Clear Money only",`<div class="stk">${p(cloud?"This is deleted on every device you are signed in to:":"This is deleted on this device:")}<div>${MONEY.filter(([l,t])=>t&&n(l)).map(([l,t])=>`<div class="row"><span class="m"><b>${t}</b></span><span class="amt">${n(l)}</span></div>`).join("")}</div>
