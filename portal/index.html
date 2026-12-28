@@ -160,6 +160,7 @@ button.b.p{background:var(--green);border-color:var(--green);color:#fff}button.b
 .cal button{height:54px;border:0;border-radius:10px;background:none;color:var(--ink);font:600 16px Inter;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:7px 0 0;gap:6px}
 .cal button.now{box-shadow:inset 0 0 0 2px var(--c2)}.cal button.sel{background:var(--green);color:#fff}
 .pips{display:flex;gap:3px;height:8px;align-items:center;font:700 11px Inter}.pips i{width:7px;height:7px;border-radius:50%;background:var(--c1)}.pips i.o{background:none;box-shadow:inset 0 0 0 2px var(--c2)}.cal .sel .pips i{background:#fff}.cal .sel .pips i.o{background:none;box-shadow:inset 0 0 0 2px var(--flag)}
+.pips i.g,.cal .sel .pips i.g{border-radius:1px;background:var(--mute);box-shadow:none}.gc .gm{border-top:1px solid var(--line)}.gc .gm .meta{flex:none}
 .key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);padding:0 14px 12px}.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 /* students */
 .card.st{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start}
@@ -368,6 +369,15 @@ input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)
         <p class="meta red" id="syMsg" role="alert"></p>
         <div class="acts"><button class="btn" type="button" id="syLogin">Sign in</button><button class="btn alt" type="button" id="sySignup">Create account</button></div></div>
       <div id="syIn" class="hide"><p class="meta" style="margin:0" id="syInfo"></p><div class="acts"><button type="button" class="btn" id="syNow">Sync now</button><button type="button" class="btn del" id="syLogout">Sign out</button></div></div>
+    </div></details>
+    <details class="box" id="gcBox"><summary>Google Calendar<span id="gcState"></span></summary><div class="in">
+      <p class="meta" style="margin:0 0 10px">See your Google Calendar next to your lessons, and get a warning when a lesson lands on top of something. The portal only reads it, it never changes it.</p>
+      <div id="gcOut">
+        <ol class="meta" style="margin:0 0 10px;padding-left:18px"><li>Open calendar.google.com (on a phone, choose “Desktop site”).</li><li>Settings, pick your calendar, then <b>Integrate calendar</b>.</li><li>Copy <b>Secret address in iCal format</b> and paste it here.</li></ol>
+        <form id="gcForm"><label for="gcUrl">Secret address in iCal format</label><input id="gcUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"><p class="meta" style="margin:6px 0 10px">Treat it like a password: anyone with it can read your calendar.</p><button type="submit" class="btn">Connect my calendar</button></form>
+      </div>
+      <div id="gcIn" class="hide"><div class="bs" style="margin:0"><button type="button" class="b p" id="gcNow">Read it now</button><button type="button" class="b" id="gcOff">Disconnect</button></div></div>
+      <p class="meta" id="gcMsg" role="status" style="margin:10px 0 0"></p>
     </div></details>
     <details class="box" id="bkBox"><summary>Backup &amp; restore<span id="bkInfo"></span></summary><div class="in">
       <p class="meta" style="margin:0">Everything is saved on this device. Save a backup file now and then (e.g. to Google Drive) so nothing is lost if the phone is changed or cleared.</p>
@@ -905,7 +915,7 @@ function renderToday(){
   const later=S.lessons.filter(l=>l.status==="booked"&&!l.void&&l.date>tm&&daysTo(l.date)<=7).sort(byDate);
   if(later.length)nxt+=`<section class="box"><h2>Later this week<span>${slots(later).length}</span></h2>${slots(later).map(g=>rowAny(g,true)).join("")}</section>`;
   if(!S.lessons.length&&!S.students.length)day=`<div class="empty">Welcome. Tap <b>+ Lesson</b> to book or log your first one.<br>Already using the portal on another phone? <button type="button" class="b" data-set="syBox" style="margin-top:12px">Sign in to sync</button></div>`;
-  $("tdDay").innerHTML=day;$("tdNext").innerHTML=nxt;
+  $("tdDay").innerHTML=day+gcBox(today());$("tdNext").innerHTML=nxt+gcBox(tm);
   const owe=totalOwed(),td=todos(),show=allDo?td:td.slice(0,6);
   $("tdDo").innerHTML=td.length?`<section class="box"><h2>To do<span>${td.length}</span></h2>${show.map(todoRow).join("")}${td.length>6?`<button type="button" class="more" id="moreDo">${allDo?"Show less":`Show all ${td.length}`}</button>`:""}</section>`:S.lessons.length?`<section class="box"><h2>To do</h2><p class="meta" style="padding:14px;margin:0">${owe>0?`Nothing to do right now. <b class="mv">${rm(owe)}</b> is still owed to you.`:"All clear. Nobody owes you, and nothing is waiting."}</p>${owe>0?`<button type="button" class="more" data-go="Money" data-gm="Owed">See who owes</button>`:""}</section>`:"";
 }
@@ -923,10 +933,10 @@ function renderLessons(){
     const lead=(new Date(ym[0],ym[1],1).getDay()+6)%7,n=new Date(ym[0],ym[1]+1,0).getDate();let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<span>${d}</span>`).join("");
     if(lead)h+=`<span style="grid-column:span ${lead}"></span>`;
     for(let i=1;i<=n;i++){const d=`${k}-${pad(i)}`,ls=slots((by[d]||[]).sort(byDate));
-      h+=`<button type="button" data-day="${d}" class="${d===today()?"now ":""}${d===calSel?"sel":""}" aria-pressed="${d===calSel}" aria-label="${i} ${MONTHS[ym[1]]}, ${plural(ls.length,"lesson")}">${i}<span class="pips" style="padding:0;color:inherit">${ls.slice(0,ls.length>3?2:3).map(([l])=>`<i class="${l.status==="booked"?"o":""}"></i>`).join("")}${ls.length>3?`+${ls.length-2}`:""}</span></button>`}
-    $("calBox").innerHTML=`<div class="cal">${h}</div><div class="key"><span><i style="background:var(--c1);border-radius:50%"></i>Coached</span><span><i style="box-shadow:inset 0 0 0 2px var(--c2);border-radius:50%"></i>Booked</span></div>`;
+      h+=`<button type="button" data-day="${d}" class="${d===today()?"now ":""}${d===calSel?"sel":""}" aria-pressed="${d===calSel}" aria-label="${i} ${MONTHS[ym[1]]}, ${plural(ls.length,"lesson")}">${i}<span class="pips" style="padding:0;color:inherit">${ls.slice(0,ls.length>3?2:3).map(([l])=>`<i class="${l.status==="booked"?"o":""}"></i>`).join("")}${ls.length>3?`+${ls.length-2}`:""}${gcOn(d).length?'<i class="g"></i>':""}</span></button>`}
+    $("calBox").innerHTML=`<div class="cal">${h}</div><div class="key"><span><i style="background:var(--c1);border-radius:50%"></i>Coached</span><span><i style="box-shadow:inset 0 0 0 2px var(--c2);border-radius:50%"></i>Booked</span>${gcUrl()?'<span><i style="background:var(--mute);border-radius:1px"></i>Google</span>':""}</div>`;
     const p=parse(calSel);
-    $("calDay").innerHTML=teeSheet(calSel,`${DAYS_FULL.en[p.getDay()]} ${p.getDate()} ${MONTHS[p.getMonth()]}`,"No lessons on this day.")+(S.lessons.some(l=>l.status==="booked"&&l.date>=today())?`<button type="button" class="more" id="icsBtn">Add all booked lessons to my phone calendar</button>`:"");
+    $("calDay").innerHTML=teeSheet(calSel,`${DAYS_FULL.en[p.getDay()]} ${p.getDate()} ${MONTHS[p.getMonth()]}`,"No lessons on this day.")+gcBox(calSel)+(S.lessons.some(l=>l.status==="booked"&&l.date>=today())?`<button type="button" class="more" id="icsBtn">Add all booked lessons to my phone calendar</button>`:"");
     return;
   }
   /* coming up (next 14 days) + past bookings still waiting to be marked */
@@ -1750,7 +1760,8 @@ function syncLesson(){
   $("lReport").classList.toggle("hide",st==="booked"||st==="cancelled");
   $("lSt").querySelectorAll("button").forEach(b=>{const on=b.dataset.lst===st;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});syncPay();$("lSave").textContent=ed.l?"Save":GX.length?`${st==="booked"?"Book":"Save"} ${GX.length+1} students`:st==="booked"?"Book lesson":"Save as done";moreText();
   const hit=[];if(st!=="cancelled"&&d)for(let i=0;i<n;i++)clashes(addDays(d,7*i),$("lTime").value,$("lMins").value,ed.l).forEach(l=>hit.push(`${esc(sName(l.studentId))}, ${dot(l.date)} ${fmtTime(l.time)} to ${fmtTime(pad(Math.floor((toMin(l.time)+(+l.mins||60))/60)%24)+":"+pad((toMin(l.time)+(+l.mins||60))%60))}`));
-  $("lClash").classList.toggle("hide",!hit.length);$("lClash").innerHTML=hit.length?`Same time as ${hit.slice(0,3).join("; ")}${hit.length>3?` and ${hit.length-3} more`:""}. Fine for a group lesson.`:"";
+  const gc=[];if(st!=="cancelled"&&d)for(let i=0;i<n;i++)gcClashes(addDays(d,7*i),$("lTime").value,$("lMins").value).forEach(x=>gc.push(`${esc(x.t)}, ${dot(addDays(d,7*i))} ${gcWhen(x)}`));
+  $("lClash").classList.toggle("hide",!hit.length&&!gc.length);$("lClash").innerHTML=(hit.length?`Same time as ${hit.slice(0,3).join("; ")}${hit.length>3?` and ${hit.length-3} more`:""}. Fine for a group lesson.`:"")+(gc.length?`${hit.length?"<br>":""}Your Google Calendar has ${gc.slice(0,3).join("; ")}${gc.length>3?` and ${gc.length-3} more`:""}.`:"");
 }
 ["lStatus","lDate","lTime","lMins","lRep2"].forEach(id=>$(id).addEventListener("change",syncLesson));
 $("wTags").innerHTML=$("kTags").innerHTML=$("lTags").innerHTML=FOCUS.map(f=>`<button type="button" data-tag="${f}">${f}</button>`).join("");
@@ -2089,6 +2100,7 @@ $("fq").addEventListener("input",renderFind);
 /* ---- settings screens ---- */
 let bizDirty=false,msgDirty=false;
 function renderSettings(){
+  gcShow();
   renderPrices();
   $("catInfo").textContent=S.cat.filter(itemOn).length+" on sale";$("bizInfo").textContent=S.biz.name||"";
   if(!msgDirty){$("msLang").value=msgLang();msgFields()}$("msgInfo").textContent=msgLang()==="ms"?"Bahasa Melayu":"English";
@@ -2209,7 +2221,7 @@ $("lcsvBtn").onclick=()=>{const k=curKey(),rows=[["Date","Student","Kind","Item"
 function dl(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 
 /* backup */
-$("bkSave").onclick=()=>{S.backupAt=Date.now();const {savedAt,...rest}=S;dl(new Blob([JSON.stringify(rest,null,1)],{type:"application/json"}),`miy-portal-backup-${today()}.json`);save();toast("Backup saved")};
+$("bkSave").onclick=()=>{S.backupAt=Date.now();const {savedAt,gcal,...rest}=S;dl(new Blob([JSON.stringify(rest,null,1)],{type:"application/json"}),`miy-portal-backup-${today()}.json`);save();toast("Backup saved")};
 $("bkLoad").onclick=()=>{const b=$("bkLoad");if(b._arm&&Date.now()-b._arm<8000){b._arm=0;b.textContent="Restore backup";$("bkFile").click();return}b._arm=Date.now();b.textContent="Tap again — this replaces everything";setTimeout(()=>b.textContent="Restore backup",8000)};
 /* Outsource backup ("miy-outsource"): added to what's here (nothing replaced); importing the same file twice adds nothing new */
 function importOutsource(v){const arr=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==="object"&&x.id!=null);const has=(list,id)=>S[list].some(x=>x.id===id);let nS=0,nP=0,nL=0;
@@ -2273,7 +2285,7 @@ async function sbAuth(path,body){const r=await fetch(SB_URL+"/auth/v1/"+path,{me
 function setSes(j){const s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||(SY.ses&&SY.ses.email)||"",uid:(j.user&&j.user.id)||(SY.ses&&SY.ses.uid)||""};SY.ses=s;localStorage.setItem(SES_KEY,JSON.stringify(s));if(s.uid&&SY.uid!==s.uid){SY.uid=s.uid;SY.meta={};SY.last="";SY.last2="";syKeep()}}
 async function sbToken(force){const s=SY.ses;if(!s)throw new Error("Not signed in");if(!force&&s.exp-60>Date.now()/1e3)return s.access;const j=await sbAuth("token?grant_type=refresh_token",{refresh_token:s.refresh});setSes(j);return SY.ses.access}
 async function sbRest(path,opt={}){for(let t=0;t<2;t++){const tok=await sbToken(t>0);const r=await fetch(SB_URL+"/rest/v1/"+path,{...opt,headers:{apikey:SB_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json",...(opt.headers||{})}});if(r.status===401&&t===0)continue;if(!r.ok){const j=await r.json().catch(()=>({}));const e=new Error(j.message||("Error "+r.status));e.code=j.code;e.status=r.status;throw e}return r.status===204?null:r.json().catch(()=>null)}}
-function syCur(){const r={};for(const c of LISTS)for(const x of S[c])r[c+"/"+x.id]=x;r["cfg/biz"]=S.biz;r["cfg/slip"]=S.slip;r["cfg/seq"]=S.seq;r["set/msg"]=S.msg;r["set/snz"]=S.snz;for(const k in S.ded)r["ded/"+k]=S.ded[k];return r}
+function syCur(){const r={};for(const c of LISTS)for(const x of S[c])r[c+"/"+x.id]=x;r["cfg/biz"]=S.biz;r["cfg/slip"]=S.slip;r["cfg/seq"]=S.seq;r["set/msg"]=S.msg;r["set/snz"]=S.snz;if(S.gcal)r["set/gcal"]=S.gcal;for(const k in S.ded)r["ded/"+k]=S.ded[k];return r}
 /* mark what changed on this device since the last sync */
 function syStamp(){const cur=syCur(),init=SY.last==="",now=Date.now(),M=SY.meta;
   for(const k in cur){const h=canon(cur[k]),m=M[k];
@@ -2281,11 +2293,11 @@ function syStamp(){const cur=syCur(),init=SY.last==="",now=Date.now(),M=SY.meta;
     /* b = how it was when both sides were last the same; later than anything known, also when another phone's clock is ahead */
     else if(!sameH(m.h,h)||m.x){M[k]={h,u:Math.max(now,m.u+1),d:1,x:0,b:m.d?m.b:m.h,bu:m.d?m.bu:m.u}}}
   for(const k in M){if(known(k)&&!(k in cur)&&!M[k].x&&!k.startsWith("cfg/")&&!k.startsWith("set/")){M[k]={h:"",u:Math.max(now,M[k].u+1),d:1,x:1}}}}
-const syGet=(col,id)=>LISTS.includes(col)?S[col].find(x=>x.id===id):{"cfg/biz":S.biz,"cfg/slip":S.slip,"set/msg":S.msg,"set/snz":S.snz}[col+"/"+id];
+const syGet=(col,id)=>LISTS.includes(col)?S[col].find(x=>x.id===id):{"cfg/biz":S.biz,"cfg/slip":S.slip,"set/msg":S.msg,"set/snz":S.snz,"set/gcal":S.gcal}[col+"/"+id];
 function syPut(col,id,d){if(LISTS.includes(col))upsert(S[col],d);
   else if(col==="cfg"){if(id==="biz")S.biz={...DEF_BIZ,...d};else if(id==="slip")S.slip={...DEF_SLIP,...d}}
   else if(col==="ded")S.ded[id]=d;
-  else if(col==="set"){if(id==="msg")S.msg={lang:"en",en:{},ms:{},...d};else if(id==="snz")S.snz=d}}
+  else if(col==="set"){if(id==="msg")S.msg={lang:"en",en:{},ms:{},...d};else if(id==="snz")S.snz=d;else if(id==="gcal")S.gcal=d}}
 /* take in rows from other devices; an item changed on both sides is joined, otherwise the newest edit wins */
 function syApply(rows){let ch=false;if(!rows.length)return;syStamp();SY.applying=true;
   for(const r of rows){const col=r.col.startsWith(P2)?r.col.slice(P2.length):r.col.startsWith(P)?r.col.slice(P.length):"",k=col+"/"+r.id,m=SY.meta[k];if(!col||!known(k)||dbCol(col)!==r.col)continue;
@@ -2294,12 +2306,12 @@ function syApply(rows){let ch=false;if(!rows.length)return;syStamp();SY.applying
       if(loc&&r.deleted){m.u=Math.max(m.u,r.u+1);continue}   /* deleted there, but changed here since: keep it */
       if(loc&&r.data){const c=canon(r.data);syPut(col,r.id,merge3(col,JSON.parse(m.b),loc,r.data,m.u>=r.u));const h=canon(syGet(col,r.id));
         SY.meta[k]=h===c?{h,u:r.u,d:0,x:0}:{h,u:Math.max(Date.now(),r.u+1,m.u),d:1,x:0,b:c,bu:r.u};ch=true;continue}}
-    if(m&&m.u>=r.u)continue;
+    if(m&&m.u>=r.u&&!(k==="set/gcal"&&!S.gcal))continue;
     if(r.deleted){if(LISTS.includes(col)){const i=S[col].findIndex(x=>x.id===r.id);if(i>=0)S[col].splice(i,1)}else if(col==="ded")delete S.ded[r.id];SY.meta[k]={h:"",u:r.u,d:0,x:1};ch=true;continue}
     const d=r.data;if(!d)continue;
     syPut(col,r.id,d);
     SY.meta[k]={h:canon(col==="cfg"?(r.id==="biz"?S.biz:S.slip):k==="set/msg"?S.msg:d),u:r.u,d:0,x:0};ch=true}
-  if(ch){S.savedAt=Math.max(Date.now(),(S.savedAt||0)+1);persist();try{render();redrawOpen()}catch(e){}}SY.applying=false}
+  if(ch){S.savedAt=Math.max(Date.now(),(S.savedAt||0)+1);persist();try{render();redrawOpen();gcRead()}catch(e){}}SY.applying=false}
 async function syNow(){if(!SY.ses||!booted)return;if(SY.busy){SY.again=true;return}SY.busy=true;SY.state="busy";syShow();
   try{
     syStamp();
@@ -2325,7 +2337,7 @@ async function syLogin(signup){const em=$("syEmail").value.trim(),pw=$("syPass")
   $("syMsg").textContent="";
   try{const j=await sbAuth(signup?"signup":"token?grant_type=password",{email:em,password:pw});
     if(!j.access_token){$("syMsg").textContent="Account created. Check your email to confirm it, then sign in.";return}
-    setSes(j);$("syPass").value="";syShow();toast("Signed in — syncing");syNow()}
+    setSes(j);$("syPass").value="";syShow();toast("Signed in — syncing");syNow();gcRead()}
   catch(e){$("syMsg").textContent=e.message||"Couldn't sign in"}}
 $("syLogin").onclick=()=>syLogin(false);$("sySignup").onclick=()=>syLogin(true);
 $("syPass").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();syLogin(false)}});
@@ -2335,9 +2347,49 @@ $("saved").onclick=()=>goSet("syBox");
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedSync()});window.addEventListener("online",()=>schedSync());
 setInterval(()=>{if(!document.hidden&&SY.ses)syNow()},45000);
 
+/* ---- Google Calendar, read only (the same secret iCal address NGShot uses) ----
+   The link is in S.gcal and syncs between devices; the events stay on this device and never go into a backup file. */
+const GC_KEY="miyPortalGcal",GC_RE=/^https:\/\/calendar\.google\.com\/calendar\/ical\/[^\/?#\s]+\/(private-[A-Za-z0-9]+|public)\/basic\.ics$/;
+let GC={url:"",at:0,ev:[],err:""},gcBusy=false,gcTried=0,gcDays=null;
+try{GC={...GC,...JSON.parse(localStorage.getItem(GC_KEY)||"{}")}}catch(e){}
+const gcUrl=()=>(S.gcal&&S.gcal.url)||"";
+/* the events cut into days: {date:[{t,time,end,all}]} */
+function gcByDay(){if(!gcUrl()||GC.url!==gcUrl())return {};if(gcDays)return gcDays;const out={},add=(d,x)=>(out[d]=out[d]||[]).push(x),hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
+  for(const v of GC.ev||[]){if(v.all){for(let d=v.s,n=0;d<v.e&&n<62;d=addDays(d,1),n++)add(d,{t:v.t,time:"",all:1});continue}
+    const a=new Date(v.s),b=new Date(v.e),first=iso(a),last=iso(new Date(b-1));
+    for(let d=first,n=0;d<=last&&n<62;d=addDays(d,1),n++)add(d,{t:v.t,time:d===first?hm(a):"00:00",end:d===iso(b)?hm(b):"24:00"})}
+  for(const k in out)out[k].sort((a,b)=>a.time.localeCompare(b.time));return gcDays=out}
+/* an event that is already a lesson here (added to Google from the portal, or a booking with the student's name) is not shown twice */
+const gcIsLesson=(d,x)=>!x.all&&S.lessons.some(l=>l.date===d&&l.time===x.time&&l.status!=="cancelled"&&!l.void&&(/^golf lesson/i.test(x.t)||x.t.toLowerCase().includes(shortName(sName(l.studentId)).toLowerCase())));
+const gcOn=d=>(gcByDay()[d]||[]).filter(x=>!gcIsLesson(d,x));
+const gcWhen=x=>x.all?"All day":x.time==="00:00"&&x.end==="24:00"?"All day":`${fmtTime(x.time)} to ${x.end==="24:00"?"midnight":fmtTime(x.end)}`;
+const gcBox=d=>{const xs=gcOn(d);return xs.length?`<section class="box gc"><h2>Google Calendar<span>${xs.length}</span></h2>${xs.map(x=>`<div class="gm" style="padding:10px 14px"><span>${esc(x.t)}</span><span class="meta">${gcWhen(x)}</span></div>`).join("")}</section>`:""};
+const gcClashes=(d,time,mins)=>{if(!d||!time)return [];const a=toMin(time),b=a+(+mins||60);return gcOn(d).filter(x=>!x.all&&toMin(x.time)<b&&toMin(x.end)>a&&!(x.time===time&&/^golf lesson/i.test(x.t)))};
+const gcKeep=()=>{gcDays=null;try{localStorage.setItem(GC_KEY,JSON.stringify(GC))}catch(e){}};
+function gcShow(){const url=gcUrl(),has=!!url;$("gcState").textContent=has?(GC.err&&GC.url===url?"problem":"on"):"off";$("gcOut").classList.toggle("hide",has);$("gcIn").classList.toggle("hide",!has);
+  const n=has&&GC.url===url?(GC.ev||[]).filter(v=>(v.all?v.e:iso(new Date(v.e)))>=today()).length:0;
+  $("gcMsg").textContent=!has?(SY.ses?"":"Sign in first (Sign in & sync above)."):gcBusy?"Reading your calendar…":!SY.ses?"Sign in (Sign in & sync above) to read your calendar.":GC.url===url&&GC.err?GC.err:GC.url===url&&GC.at?`Read ${dot(iso(new Date(GC.at)))} at ${hm12(GC.at)}. ${plural(n,"event")} coming up.`:"Not read yet."}
+const hm12=t=>{const d=new Date(t);return fmtTime(pad(d.getHours())+":"+pad(d.getMinutes()))};
+/* read the calendar now; without force, at most every 10 minutes */
+async function gcRead(force){const url=gcUrl();if(!url||!SY.ses||gcBusy||!navigator.onLine){gcShow();return}
+  if(!force&&GC.url===url&&Date.now()-Math.max(GC.at,gcTried)<6e5){gcShow();return}
+  gcBusy=true;gcTried=Date.now();gcShow();let ev=null,err="";
+  try{const tok=await sbToken();const r=await fetch(SB_URL+"/functions/v1/portal-calendar",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({url,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})});
+    const j=await r.json().catch(()=>({}));if(r.ok&&Array.isArray(j.events))ev=j.events;else err=j.error||"Could not read the calendar. Try again."}
+  catch(e){err="Could not reach the calendar reader. Check your internet and try again."}
+  gcBusy=false;if(url!==gcUrl()){gcRead(true);return}
+  GC=ev?{url,at:Date.now(),ev,err:""}:{url,at:GC.url===url?GC.at:0,ev:GC.url===url?GC.ev:[],err};gcKeep();gcShow();if(!stack.length&&!$("wrap").contains(document.activeElement))render();else if(stack.includes("lSheet"))syncLesson()}
+$("gcForm").addEventListener("submit",e=>{e.preventDefault();const url=$("gcUrl").value.trim().replace(/^webcal:\/\//i,"https://");
+  if(!SY.ses){$("gcMsg").textContent="Sign in first (Sign in & sync above).";return}
+  if(!GC_RE.test(url)){$("gcMsg").textContent="That is not the secret address. It starts with https://calendar.google.com/calendar/ical/ and ends with basic.ics.";return}
+  S.gcal={url};$("gcUrl").value="";save();gcRead(true)});
+$("gcNow").onclick=()=>gcRead(true);
+$("gcOff").onclick=()=>{if(!armed($("gcOff"),"Disconnect"))return;S.gcal={url:""};GC={url:"",at:0,ev:[],err:""};gcKeep();save();gcShow()};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)gcRead()});window.addEventListener("online",()=>gcRead());setInterval(()=>{if(!document.hidden)gcRead()},60000);
+
 /* records held in the spare place because storage was full come back first; only then may syncing start */
 let booted=false;load();syLoad();keepCopy();if(MIGRATED)persist();render();syShow();
-Promise.race([cpDo("readonly",s=>s.get("unsaved")).catch(()=>null),new Promise(r=>setTimeout(r,2500))]).then(x=>{if(x&&x.at>(S.savedAt||0)){S=blank();adopt(JSON.parse(x.json));persist();render()}else if(x)cpDo("readwrite",s=>s.delete("unsaved")).catch(()=>{});booted=true;if(SY.ses)syNow()});
+Promise.race([cpDo("readonly",s=>s.get("unsaved")).catch(()=>null),new Promise(r=>setTimeout(r,2500))]).then(x=>{if(x&&x.at>(S.savedAt||0)){S=blank();adopt(JSON.parse(x.json));persist();render()}else if(x)cpDo("readwrite",s=>s.delete("unsaved")).catch(()=>{});booted=true;gcRead();if(SY.ses)syNow()});
 /* keep "in 25 min", the day and the to-do list right while the app stays open */
 let drawnDay=today();function tick(){if(document.hidden)return;if(drawnDay!==today()){drawnDay=today();keepCopy();ym=[new Date().getFullYear(),new Date().getMonth()];calSel=today();render()}else if(tab==="Today"&&!stack.length&&!$("wrap").contains(document.activeElement))render()}
 setInterval(tick,60000);document.addEventListener("visibilitychange",tick);
@@ -2372,7 +2424,7 @@ if("serviceWorker" in navigator){const sw=navigator.serviceWorker,had=!!sw.contr
   /* never reload by itself: a lesson may be half typed */
   sw.addEventListener("controllerchange",()=>{if(had)$("upBar").classList.remove("hide")});
   $("upBar").onclick=()=>location.reload()}
-window.__portal={get S(){return S},waNum,waOk,waUser,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,addMonths,makePdf,statementHtml,syNow,accounts,accountsCsv,scSync,scGet,get SC(){return SC}};
+window.__portal={get S(){return S},waNum,waOk,waUser,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,gcRead,gcClashes,addMonths,makePdf,statementHtml,syNow,accounts,accountsCsv,scSync,scGet,get SC(){return SC}};
 }
 </script>
 </body>
