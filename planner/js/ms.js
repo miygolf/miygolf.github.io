@@ -1880,7 +1880,7 @@ Business name~Nama perniagaan
 Registration number~Nombor pendaftaran
 Your backup is ready~Salinan anda sudah sedia
 Backup shared~Salinan dikongsi
-Backup saved to your downloads~Salinan disimpan dalam muat turun
+Backup saved. It is in the Downloads folder of this device.~Salinan disimpan. Ia ada dalam folder Muat Turun peranti ini.
 The backup could not be made: {}~Salinan tidak dapat dibuat: {}
 Stop sharing first, so that nothing is deleted for both of you~Berhenti berkongsi dahulu, supaya tiada yang dipadam untuk anda berdua
 Delete all planner data on every device you are signed in to? The coach portal is not touched.~Padam semua data planner pada setiap peranti yang anda log masuk? Portal jurulatih tidak disentuh.
