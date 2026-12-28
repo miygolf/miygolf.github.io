@@ -1,0 +1,52 @@
+/* Nusa Planner Pro: one year at a time, opened with a code. The lock is on the server (supabase_pro.sql); this file only shows it. */
+import {esc,today,addDays,dmy,rm} from "./util.js";
+import {db} from "./store.js";
+import {sheet,toast,ic,btn} from "./ui.js";
+import {Y,proStatus,redeem,makeCode,listCodes,stopCode} from "./sync.js";
+export const PRICE=59;
+const KEY="miyPlanner.pro",SITE="https://miygolf.github.io/",WA="https://wa.me/60198728829?text=";
+let P={},seen=0;try{P=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){}
+/* what we know about the person signed in now; {} before the first answer */
+const me=()=>Y.ses&&P.uid===Y.ses.uid?P:{};
+const day=t=>new Date(t).toLocaleDateString("en-CA"),kindName=k=>k==="student"?"Student":"Paid";
+export async function refresh(){if(!Y.ses||db.demo)return me();const uid=Y.ses.uid;let s;
+  try{s=await proStatus()}catch(e){if(e.status!==404)throw e;s={off:true}}
+  if(!Y.ses||Y.ses.uid!==uid)return me();P={...s,uid};seen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}return P}
+/* the Settings screen asks at most every ten minutes */
+let asking=false;export function freshen(then){if(!Y.ses||db.demo||asking||(P.uid===Y.ses.uid&&Date.now()-seen<6e5))return;asking=true;const was=JSON.stringify(me());refresh().then(()=>{if(JSON.stringify(me())!==was)then()}).catch(()=>{seen=Date.now()-54e4}).finally(()=>{asking=false})}
+/* run f only with Pro; without it, show what Pro is */
+export async function gate(f){if(!Y.ses||db.demo){f();return}let s;try{s=await refresh()}catch(e){toast("Could not check. Are you online?");return}s.off||s.pro?f():proSheet()}
+export function remind(){if(!Y.ses||db.demo)return;refresh().then(s=>{if(s.off||s.owner||!s.until)return;const u=day(s.until),t=today();if(u>addDays(t,14)||u<addDays(t,-14))return;const k="miyPlanner.proSaid";try{if(localStorage.getItem(k)===t)return;localStorage.setItem(k,t)}catch(e){}
+  toast(s.pro?`Pro ends on ${dmy(u)}`:"Pro has ended. Automatic capture is off.",["Renew",proSheet])}).catch(()=>{})}
+export function card(){const s=me();if(s.off)return "";const until=s.until&&dmy(day(s.until));
+  const t=db.demo||!Y.ses?`RM ${PRICE} a year, free for our golf students. Sign in to use a code.`:s.owner?"You are the owner, so Pro is always on.":s.pro?`On until ${until}.${s.kind==="student"?" Free for students.":""}`:s.until?`Ended on ${until}. Automatic capture is off.`:`Your payments arrive by themselves. RM ${PRICE} a year, free for our golf students.`;
+  return `<section class="card"><h2>Nusa Planner Pro</h2><p class="soft sm" style="margin:4px 0 12px">${t}</p><div class="chips wrap">${s.owner?btn("proCodes","Pro codes",{c:"p"}):btn("pro",s.pro?"Add a year":s.until?"Renew":"See Pro",{c:s.pro?"":"p"})}</div></section>`}
+export function proSheet(){const s=me(),until=s.until&&dmy(day(s.until));
+  const w=sheet("Nusa Planner Pro",`<div class="f"><div>${s.pro?`<p class="note g">Pro is on until ${until}.</p>`:s.until?`<p class="note w">Pro ended on ${until}. Your records are all still here.</p>`:""}<p style="font-size:26px;font-weight:720;margin-top:${s.until?14:0}px">RM ${PRICE} <span class="soft" style="font-size:16px;font-weight:500">for one year</span></p>
+    <p style="margin-top:8px">Your phone sends bank and e-wallet payments to the planner by itself. You check them and tap Add.</p>
+    <p class="soft sm" style="margin-top:8px">Works on an iPhone with iOS 27. The Android way is new and still being tested, so ask us before you buy. The rest of the planner works without Pro.</p>
+    <p class="sm" style="margin-top:8px"><a href="${SITE}nusa-planner/capture/" target="_blank" rel="noopener">See how it works</a></p></div>
+    <div><a class="btn p" href="${WA}${encodeURIComponent(`Hi, I would like Nusa Planner Pro (RM ${PRICE} for one year).`)}" target="_blank" rel="noopener">Buy on WhatsApp</a></div>
+    ${Y.ses&&!db.demo?`<div><label for="prC">Your code</label><input id="prC" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM"><small>Our golf students get a free code. Ask your coach.</small></div><div class="note w hide" id="prM" role="alert"></div>`:`<div class="note">Have a code? Sign in first, in Settings.</div>`}</div>`,Y.ses&&!db.demo?`<button type="button" class="btn p" id="prG">Use this code</button>`:"");
+  const g=w.el.querySelector("#prG");if(!g)return;const c=w.el.querySelector("#prC"),m=w.el.querySelector("#prM"),say=t=>{m.textContent=t;m.classList.remove("hide")};
+  const go=async()=>{if(c.value.replace(/[^a-z0-9]/gi,"").length!==12){say("A code has 12 letters and numbers.");return}g.disabled=true;let r;try{r=await redeem(c.value)}catch(e){say(e.status===404?"Pro is not switched on yet.":"Could not check the code. Are you online?");return}finally{g.disabled=false}
+    if(!r||!r.ok){say({used:"This code was already used by someone else.",yours:"You have already used this code.",wait:"Too many wrong codes. Try again in an hour."}[r&&r.why]||"This code is not right. Check it and try again.");return}
+    P={...r,uid:Y.ses.uid};seen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}w.close();redraw();toast(`Pro is on until ${dmy(day(r.until))}`)};
+  g.onclick=go;c.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)go()}}
+let redraw=()=>{};export const onPro=f=>{redraw=f};
+/* ---- the owner's page: make codes, see who used them ---- */
+const invite=c=>`Your Nusa Planner Pro code: ${c}\n\n1. Open ${SITE}planner/ and sign in.\n2. Go to Settings, Nusa Planner Pro.\n3. Type the code.\n\nIt lasts one year from that day. Set-up guide: ${SITE}nusa-planner/capture/`;
+export async function codes(){let kind="paid",list=null,made="";
+  const w=sheet("Pro codes",`<div class="f"><div><span class="fl">For</span><div class="seg" role="group" id="pcK"><button type="button" data-v="paid" aria-pressed="true">Paid, RM ${PRICE}</button><button type="button" data-v="student" aria-pressed="false">Student, free</button></div></div>
+    <div><label for="pcN">Name</label><input id="pcN" autocomplete="off" maxlength="80"><small>Only you see it.</small></div><div><button type="button" class="btn p" id="pcG">Make a code</button></div><div id="pcM"></div><div id="pcL"><p class="soft sm">Loading…</p></div></div>`),q=x=>w.el.querySelector(x);
+  const acts=c=>`<button type="button" class="btn s" data-cp="${esc(c)}">Copy</button><a class="btn s" href="https://wa.me/?text=${encodeURIComponent(invite(c))}" target="_blank" rel="noopener">WhatsApp</a>`;
+  const draw=()=>{q("#pcM").innerHTML=made?`<div class="note g"><p style="font-size:22px;font-weight:700;letter-spacing:.03em">${esc(made)}</p><div class="chips wrap" style="margin-top:8px">${acts(made)}</div></div>`:"";if(!list)return;
+    const live=list.filter(x=>!x.stopped),paid=live.filter(x=>x.kind==="paid").length,free=live.length-paid,left=live.filter(x=>!x.used).length;
+    q("#pcL").innerHTML=list.length?`<h3>${paid} paid (${rm(paid*PRICE)}), ${free} student${free===1?"":"s"}</h3><p class="soft sm">${left?`${left} code${left===1?"":"s"} not used yet.`:"All codes are used."}</p>${list.map(x=>`<div class="row" style="flex-wrap:wrap"><span class="m" style="flex-basis:100%"><b>${esc(x.note||"No name")}</b><span>${kindName(x.kind)} · ${esc(x.code)}<br>${x.stopped?`Stopped on ${dmy(day(x.stopped))}`:x.used?`Used by ${esc(x.email||"a deleted account")}${x.until?`, Pro until ${dmy(day(x.until))}`:""}`:"Not used yet"}</span></span>${x.stopped?"":`<span class="chips">${x.used?"":acts(x.code)}<button type="button" class="btn s d" data-st="${esc(x.code)}">Stop</button></span>`}</div>`).join("")}`:`<p class="soft sm">No codes yet. Make the first one above.</p>`};
+  const load=async()=>{try{list=await listCodes()||[];draw()}catch(e){const l=q("#pcL");if(l)l.innerHTML=`<p class="note w">Could not load the codes. Are you online?</p>`}};
+  w.el.addEventListener("click",async e=>{const t=e.target,v=t.closest("[data-v]"),cp=t.closest("[data-cp]"),st=t.closest("[data-st]"),g=t.closest("#pcG");
+    if(v){kind=v.dataset.v;q("#pcK").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===v)))}
+    else if(cp){try{await navigator.clipboard.writeText(cp.dataset.cp);toast("Code copied")}catch(err){toast(cp.dataset.cp)}}
+    else if(g){g.disabled=true;try{made=await makeCode(kind,q("#pcN").value.trim());q("#pcN").value="";draw();await load()}catch(err){toast("Could not make a code. Are you online?")}g.disabled=false}
+    else if(st){const x=list.find(y=>y.code===st.dataset.st);if(!confirm(x.used?`Take back the year from ${x.note||x.email||"this person"}? Their automatic capture stops if no time is left.`:"Stop this code? It can no longer be used."))return;st.disabled=true;try{await stopCode(x.code);if(made===x.code)made="";await load();toast("Code stopped")}catch(err){st.disabled=false;toast("Could not stop the code. Are you online?")}}});
+  await load()}

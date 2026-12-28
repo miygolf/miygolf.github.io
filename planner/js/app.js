@@ -25,6 +25,7 @@ import * as Days from "./v-days.js";
 import * as Qi from "./v-qibla.js";
 import * as More from "./v-more.js";
 import * as Q from "./v-quick.js";
+import * as Pro from "./v-pro.js";
 import * as Sh from "./share.js";
 import {CARDS,off} from "./v-home.js";
 import {review,snapNet} from "./insight.js";
@@ -51,6 +52,7 @@ export function render(){const r=route(),same=R&&R.v===r.v&&R.id===r.id,n=nav(),
   if(r.v==="week"){Week.bind(main);const w=main.querySelector(".wks");if(w&&(!same||fresh)){const td=w.querySelector(".wc.tod"),f=w.querySelector(".wg"),now=main.querySelector(".wn");w.scrollLeft=td?Math.max(0,td.offsetLeft-58):0;w.scrollTop=now?Math.max(0,now.offsetTop-90):60}else if(w&&wkTop)w.scrollTop=wkTop;if(w)w.onscroll=()=>{wkTop=w.scrollTop};fresh=false}
   if(r.v==="goal")Plan.goalChart(main);if(r.v==="finance")Mon.bind(main);if(r.v==="prayer"){const t=main.querySelector("#hm");if(t&&(!same||fresh))t.scrollLeft=9999;fresh=false}
   const qb=r.v==="prayer"&&Life.V.tab==="qibla";document.body.classList.toggle("nofab",qb);if(qb)Qi.bind();else Qi.off();
+  if(r.v==="settings")Pro.freshen(again);
   if(fk){const e=[...main.querySelectorAll("[data-fk],[data-a]")].find(x=>key(x)===fk);if(e){e.focus({preventScroll:true});if(sel&&e.matches("input")){e.value=sel[0];try{e.setSelectionRange(sel[1],sel[1])}catch(_){}}}}
   document.title=(r.v==="home"?"":(({settings:"Settings"})[r.v]||(s[3].find(x=>x[0]===r.v)||[])[1]||"")+" · ")+"Nusa Planner"}
 let raf=0;const again=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;render()})};
@@ -75,7 +77,7 @@ const A={
   revPer:x=>{Days.V.per=x;again()},revAt:x=>{Days.step(+x);again()},revNote:()=>Days.reviewForm(),shareReview:()=>shareReview(),shareGoal:x=>shareGoal(x),
   shopTick:x=>{const i=get("shop",x);put("shop",{...i,done:!i.done});save()},shopAdd:()=>{const i=$("[data-shop]");if(!i.value.trim()){i.focus();return}const v=i.value;i.value="";More.shopAdd(v);i.focus()},shopClear:()=>More.shopClear(),shopSend:()=>More.shopSend(),shopPay:()=>F.tx("",{kind:"exp",desc:"Groceries",cat:"Groceries"}),
   zakatY:x=>{More.V.zy=+x;again()},zakatSet:()=>More.zakatForm(),zakatLink:()=>More.zakatLink(),zakatPay:x=>F.tx("",{kind:"exp",desc:"Zakat",cat:"Zakat & donations",amt:x,rel:"zakat"}),fcDays:x=>More.setFc({days:+x}),fcOn:x=>More.setFc({[x]:(db.S.cfg.app.fc||{})[x]===false}),
-  tripOn:(x,y)=>F.trip("",{start:x,end:y}),brAll:()=>{Fam.V.all=true;again()},calOut:()=>Q.calOut(),calIn:()=>Q.calIn(),bankIn:()=>Q.bankIn(),dooitIn:()=>Q.dooitIn(),captured:()=>Q.captured(),captureSetup:()=>Q.captureSetup(),
+  tripOn:(x,y)=>F.trip("",{start:x,end:y}),brAll:()=>{Fam.V.all=true;again()},calOut:()=>Q.calOut(),calIn:()=>Q.calIn(),bankIn:()=>Q.bankIn(),dooitIn:()=>Q.dooitIn(),captured:()=>Q.captured(),captureSetup:()=>Pro.gate(()=>Q.captureSetup()),pro:()=>Pro.proSheet(),proCodes:()=>Pro.codes(),
   blur:()=>{const on=!document.documentElement.dataset.blur;Set_.setBlur(on);again()},homeSet:()=>form("What the Overview shows",[{k:"on",t:"multi",o:CARDS},{k:"_",t:"note",l:"Whole sections, such as Fitness or Zakat, are switched on and off under Settings."}],{on:CARDS.map(c=>c[0]).filter(k=>!off(k))},{save:v=>setCfg("app",{home:CARDS.map(c=>c[0]).filter(k=>!v.on.includes(k))})}),
   notify:x=>Nt.turn(x).then(p=>{toast(p==="granted"?"Reminders are on":p==="denied"?"Notifications are blocked. Allow them for this site in your browser or phone settings.":p==="unsupported"?"This device cannot show notifications from a web page. On iPhone, add the planner to the Home Screen first.":"Reminders are off");again()}),
   notifyPrayer:x=>{const c=Nt.cfg(),p=new Set(c.prayers);p.has(x)?p.delete(x):p.add(x);Nt.setNote({prayers:[...p]});Nt.check();again()},
@@ -105,7 +107,7 @@ function shareGoal(id){const g=get("goals",id);if(!g)return;const p=G.progress(g
 function daily(){if(db.demo)return;const n=autopay();if(n.length){save();toast(n.length===1?`${n[0].desc}: ${rm(n[0].amt)} recorded by itself`:`${n.length} regular payments recorded by themselves`,["See",()=>go("#/money/finance/history")])}snapNet();snapshot(today())}
 F.onAuto(()=>{if(!Sync.Y.ses||Sync.Y.state==="ok")daily()});
 const badge=()=>{if(!navigator.setAppBadge||db.demo)return;const t=today(),n=db.S.tasks.filter(x=>!x.done&&x.due&&x.due<=t).length+overdue().length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})};
-Qi.onPlace(()=>again());
+Qi.onPlace(()=>again());Pro.onPro(()=>again());
 const reset=()=>{Week.V.w="";Days.V.per="w";Days.V.at="";More.V.zy=0;fresh=true;Plan.V.year=0;Plan.V.flown=-1;Mon.V.cat="";Mon.V.inv=""};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled||b.tagName==="SELECT")return;const f=A[b.dataset.a];if(!f)return;f(b.dataset.x||(b.dataset.a==="addMenu"?undefined:""),b.dataset.y,b.dataset.z)});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.a==="per"){Mon.V.per=t.value;return}if(t.dataset.bud!=null){const v=num(t.value);if(v<0||(t.value.trim()&&!/\d/.test(t.value))){toast("Enter an amount");return}setBudget(Mon.V.k,t.dataset.bud,v);delete t.dataset.typing;save()}});
@@ -130,7 +132,7 @@ setInterval(()=>{if(document.hidden)return;Nt.check();if(today()!==lastDay)retur
 $("#tabs").insertAdjacentHTML("afterend",`<button type="button" id="fab" data-a="addMenu" aria-label="Add">${ic("plus")}</button>`);
 load();Sync.loadSync();if(!Coach.fromDevice()){const c=Coach.loadCloud();if(c&&Object.keys(c.rows).length)Coach.useCloud(c)}
 const sp=new URLSearchParams(location.search),q=sp.get("add"),qt=[sp.get("title"),sp.get("text")].filter(Boolean).join(" ").trim().slice(0,300);if(location.search)history.replaceState(null,"",location.pathname+location.hash);
-render();const askCaptured=()=>{if(Sync.Y.ses&&db.S.cfg.capture.on&&!sheetOpen())Q.captured(true)};setTimeout(askCaptured,2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(askCaptured,1500)});
+render();const askCaptured=()=>{if(Sync.Y.ses&&db.S.cfg.capture.on&&!sheetOpen())Q.captured(true)};setTimeout(askCaptured,2500);setTimeout(()=>Pro.remind(),6000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(askCaptured,1500)});
 if(q==="quick"||qt)setTimeout(()=>addMenu(undefined,qt),60);else if(q&&ADD[q])setTimeout(()=>ADD[q][2](),60);if(!Sync.Y.ses)daily();badge();prayerData();if(Sync.Y.ses)Sync.syncNow();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast("A new version is ready",["Reload",()=>location.reload()])})}

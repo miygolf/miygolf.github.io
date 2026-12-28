@@ -1,5 +1,5 @@
--- Automatic capture for Nusa Planner: an inbox for payment notifications, filled by an iPhone Shortcut.
--- Run once in the planner's Supabase project. Safe to run again. Changes no existing table.
+-- Automatic capture for Nusa Planner: an inbox for payment notifications, filled by an iPhone Shortcut or an Android app.
+-- Run once in the planner's Supabase project, then run supabase_pro.sql (always in this order: running this one again takes the Pro lock off until supabase_pro.sql is run again).
 create table if not exists public.planner_capture_keys (
   user_id uuid primary key references auth.users(id) on delete cascade,
   hash bytea not null unique,

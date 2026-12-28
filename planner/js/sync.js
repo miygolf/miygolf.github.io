@@ -63,3 +63,6 @@ export const label=()=>{if(db.demo)return"Sample data";if(!Y.ses)return"Not sync
 export const captureLink=k=>URL_+"/functions/v1/planner-link?k="+k;
 export const newCaptureKey=()=>rest("rpc/planner_new_capture_key",{method:"POST",body:"{}"});
 export const captures=()=>rest("planner_captures?select=id,app,body,at&order=at.desc&limit=500");
+/* ---- Pro (supabase_pro.sql): the status, using a code, and the owner's list ---- */
+const fn=(n,b={})=>rest("rpc/"+n,{method:"POST",body:JSON.stringify(b)});
+export const proStatus=()=>fn("planner_pro_status"),redeem=c=>fn("planner_redeem",{p_code:c}),makeCode=(k,n)=>fn("planner_make_code",{p_kind:k,p_note:n}),listCodes=()=>fn("planner_list_codes"),stopCode=c=>fn("planner_stop_code",{p_code:c});
