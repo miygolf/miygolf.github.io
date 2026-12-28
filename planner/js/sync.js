@@ -110,6 +110,9 @@ export const label=()=>{if(db.demo)return"Sample data";if(!Y.ses)return"Not sync
 export const captureLink=k=>URL_+"/functions/v1/planner-link?k="+k;
 export const newCaptureKey=()=>rest("rpc/planner_new_capture_key",{method:"POST",body:"{}"});
 export const captures=()=>rest("planner_captures?select=id,app,body,at&order=at.desc&limit=500");
+/* ---- phone notifications (supabase_push.sql, push/index.ts); js/push.js decides what to send ---- */
+export const pushKey=async()=>{const r=await fetch(URL_+"/functions/v1/planner-push");if(!r.ok)throw new Error("Error "+r.status);return (await r.json()).key};
+export const push=(n,b)=>fn("planner_push_"+n,b);
 /* ---- Pro (supabase_pro.sql): the status, using a code, and the owner's list ---- */
 const fn=(n,b={})=>rest("rpc/"+n,{method:"POST",body:JSON.stringify(b)});
 export const proStatus=()=>fn("planner_pro_status"),redeem=c=>fn("planner_redeem",{p_code:c}),makeCode=(k,n)=>fn("planner_make_code",{p_kind:k,p_note:n}),listCodes=()=>fn("planner_list_codes"),stopCode=c=>fn("planner_stop_code",{p_code:c});

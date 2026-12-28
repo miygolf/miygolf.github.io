@@ -21,6 +21,7 @@ import * as Mon from "./v-money.js";
 import * as Tax from "./v-tax.js";
 import * as Set_ from "./v-settings.js";
 import * as Nt from "./notify.js";
+import * as Push from "./push.js";
 import * as Week from "./v-week.js";
 import * as Days from "./v-days.js";
 import * as Qi from "./v-qibla.js";
@@ -83,8 +84,8 @@ const A={...Co.T,coPay:()=>F.tx("",{kind:"exp",lock:1,_fam:true}),
   tripOn:(x,y)=>F.trip("",{start:x,end:y}),brAll:()=>{Fam.V.all=true;again()},calOut:()=>Q.calOut(),calIn:()=>Q.calIn(),bankIn:()=>Pro.need(()=>Q.bankIn()),dooitIn:()=>Q.dooitIn(),captured:()=>Q.captured(),captureSetup:()=>Pro.gate(()=>Q.captureSetup()),pro:()=>Pro.proSheet(),proCodes:()=>Pro.codes(),
   blur:()=>{const on=!document.documentElement.dataset.blur;Set_.setBlur(on);again()},homeSet:()=>form("What the Overview shows",[{k:"on",t:"multi",o:CARDS},{k:"_",t:"note",l:"Whole sections, such as Fitness or Zakat, are switched on and off under Settings."}],{on:CARDS.map(c=>c[0]).filter(k=>!off(k))},{save:v=>setCfg("app",{home:CARDS.map(c=>c[0]).filter(k=>!v.on.includes(k))})}),
   notify:x=>Nt.turn(x).then(p=>{toast(p==="granted"?"Reminders are on":p==="denied"?"Notifications are blocked. Allow them for this site in your browser or phone settings.":p==="unsupported"?"This device cannot show notifications from a web page. On iPhone, add the planner to the Home Screen first.":"Reminders are off");again()}),
-  notifyPrayer:x=>{const c=Nt.cfg(),p=new Set(c.prayers);p.has(x)?p.delete(x):p.add(x);Nt.setNote({prayers:[...p]});Nt.check();again()},
-  notifyLead:x=>{Nt.setNote({lead:+x});again()},notifyTest:()=>Nt.test().then(ok=>toast(ok?"Test sent":"Allow notifications first")),
+  notifyPrayer:x=>{const c=Nt.cfg(),p=new Set(c.prayers);p.has(x)?p.delete(x):p.add(x);Nt.setNote({prayers:[...p]});Nt.check();Push.plan(true);again()},
+  notifyLead:x=>{Nt.setNote({lead:+x});Push.plan(true);again()},notifyTest:()=>Nt.test().then(ok=>toast(ok==="far"?"Test sent. It arrives in a few seconds, also with the planner closed.":ok?"Test sent":"Allow notifications first")),notifyOn:()=>Push.connect().then(ok=>{toast(ok?"Reminders now reach this phone with the planner closed":"This phone could not be connected. Check the internet and try again.");if(ok)Push.plan(true);again()}),
   state:x=>Set_.pickState(x),school:()=>setCfg("app",{school:db.S.cfg.app.school===false}),rcloud:()=>Set_.receiptSync(),snaps:()=>Set_.snaps(),
   go:x=>go(x),sec:x=>go(x==="home"?"#/home":`#/${x}/${last[x]||""}`),addMenu,search,cloud:()=>{if(Sync.Y.ses&&!db.demo&&Sync.Y.state!=="setup"){Sync.syncNow().then(()=>toast(Sync.label()))}else go("#/settings")},
   add:(x,y)=>{const f=()=>MORE[x]?MORE[x](y):ADD[x][2]();({reads:1,books:1,inv:1})[x]?Pro.need(f):f()},newGoal:x=>F.goal("",x==="main"),glog:(x,y)=>F.glog(x,y),open:(x,y,z)=>open_(x,y,z),edit:(x,y)=>open_(x,y),
@@ -99,7 +100,7 @@ const A={...Co.T,coPay:()=>F.tx("",{kind:"exp",lock:1,_fam:true}),
   mtab:x=>{Mon.V.tab=x;history.replaceState(null,"","#/money/finance/"+x);R.id=x;render();scrollTo(0,0)},mk:x=>{Mon.V.k=ymAdd(Mon.V.k,+x);again()},cat:x=>{Mon.V.cat=x;again()},cats:()=>F.cats(),rcp:x=>F.showReceipt(x),rcAdd:x=>F.attach(x),scan:x=>F.scan(x),invSel:x=>{Mon.V.inv=Mon.V.inv===x?"":x;again()},invtx:(x,y)=>F.invtx(x,y),
   rPdf:x=>Pro.need(()=>Mon.out(x,"pdf")),rXls:x=>Pro.need(()=>Mon.out(x,"xls")),rView:x=>Pro.need(()=>Mon.preview(x)),
   taxY:x=>{Tax.V.y=+x;again()},taxMe:()=>Tax.details(),taxAmt:()=>Tax.amounts(Tax.taxY()),claimMore:()=>{Tax.V.all=true;again()},claimYes:x=>Tax.confirmClaim(x,true),claimNo:x=>Tax.confirmClaim(x,false),
-  signIn:()=>Set_.signInForm(),forgot:()=>Set_.forgot(),signOut:()=>{if(confirm("Sign out? Your planner stays on this device."))Sync.signOut()},lang:x=>{if(x!==LANG)setLang(x)},syncNow:()=>{Sync.askCouple();return Sync.syncNow().then(()=>{Co.said()||toast(Sync.label())})},backup:()=>Set_.backup(),backupAll:()=>Set_.backup(true),restore:()=>Set_.restore(),coachMode:x=>Set_.coachMode(x),theme:x=>{Set_.setTheme(x);again()},showSec:x=>Set_.toggle(x),me:()=>Set_.me(),wipe:()=>Set_.wipe(),
+  signIn:()=>Set_.signInForm(),forgot:()=>Set_.forgot(),signOut:()=>{if(confirm("Sign out? Your planner stays on this device."))Push.leave().then(()=>Sync.signOut())},lang:x=>{if(x!==LANG)setLang(x)},syncNow:()=>{Sync.askCouple();return Sync.syncNow().then(()=>{Co.said()||toast(Sync.label())})},backup:()=>Set_.backup(),backupAll:()=>Set_.backup(true),restore:()=>Set_.restore(),coachMode:x=>Set_.coachMode(x),theme:x=>{Set_.setTheme(x);again()},showSec:x=>Set_.toggle(x),me:()=>Set_.me(),wipe:()=>Set_.wipe(),
   demoHere:()=>{setDemo(true,sample());reset();again();scrollTo(0,0);toast("Sample data. Your own planner is untouched.")},demoOn:()=>{setDemo(true,sample());reset();go("#/home");again();toast("Sample data. Your own planner is untouched.")},demoOff:()=>{setDemo(false);reset();go("#/home");again()}
 };
 /* the next round of a repeating task; its id is fixed so that two phones make the same one */
@@ -124,7 +125,7 @@ addEventListener("hashchange",()=>{email();const y=step.fwd?0:pos[location.hash]
 addEventListener("resize",(()=>{let w=innerWidth;return()=>{if(innerWidth!==w){w=innerWidth;again()}}})());
 /* ---- keeping up to date ---- */
 db.subs.push(()=>{again();badge();Sync.soon()});
-Sync.Y.on=ch=>{Co.news();if(R&&R.v==="couple"&&Sync.Y.state==="ok")ch=true;if(Sync.Y.state==="ok"&&!Sync.Y.busy)daily();const m=$("#main").contains(document.activeElement)&&document.activeElement.matches("input,textarea");if(ch&&!m)again();else{const d=$("#top .dot");if(d)d.className="dot "+(!Sync.Y.ses?"":{ok:"ok",busy:"busy",err:"err",setup:"err"}[Sync.Y.state]||"");if(R&&R.v==="settings")again()}};
+Sync.Y.on=ch=>{Co.news();if(R&&R.v==="couple"&&Sync.Y.state==="ok")ch=true;if(Sync.Y.state==="ok"&&!Sync.Y.busy){daily();Push.plan(ch?1:0)}const m=$("#main").contains(document.activeElement)&&document.activeElement.matches("input,textarea");if(ch&&!m)again();else{const d=$("#top .dot");if(d)d.className="dot "+(!Sync.Y.ses?"":{ok:"ok",busy:"busy",err:"err",setup:"err"}[Sync.Y.state]||"");if(R&&R.v==="settings")again()}};
 addEventListener("storage",e=>{if(e.key==="miyPlanner.mode"){load();again()}else if(e.key&&e.key.startsWith("miyPlanner.")){if(takeOther())again()}else if(e.key==="miyPortal2"&&Coach.fromDevice())again()});
 /* a new day: screens that showed the current month, week or year move along; those the user moved stay */
 function newDay(old){const m=old.slice(0,7),y=+old.slice(0,4),now=today(),nm=now.slice(0,7)!==m,ny=+now.slice(0,4)!==y,back=(v,k,was)=>{if(v[k]===was)v[k]=typeof was==="number"?0:""};
@@ -142,5 +143,5 @@ const start=()=>{
 const mail=email();render();const askCaptured=()=>{if(Sync.Y.ses&&db.S.cfg.capture.on&&!sheetOpen())Q.captured(true)};setTimeout(askCaptured,2500);setTimeout(()=>Pro.remind(),6000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(askCaptured,1500)});
 if(mail){}else if(q==="quick"||qt)setTimeout(()=>addMenu(undefined,qt),60);else if(q&&ADD[q])setTimeout(()=>A.add(q),60);if(!Sync.Y.ses)daily();badge();prayerData();if(Sync.Y.ses)Sync.syncNow();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast("A new version is ready",["Reload",()=>location.reload()])})}};
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&/^#\//.test(e.data.go||"")&&!sheetOpen())location.hash=e.data.go});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast("A new version is ready",["Reload",()=>location.reload()])})}};
 ready?ready.then(start):start();
