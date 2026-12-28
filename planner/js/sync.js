@@ -5,19 +5,29 @@ import * as Coach from "./coach.js";
 import {merge3,copy} from "./merge.js";
 const joins=k=>/^(cfg|salah|buds)\//.test(k);
 const URL_="https://apbtqdqjlilaixybodiv.supabase.co",KEY="sb_publishable_DVmdMyqcQgC6aL-xbwV9yw_xL20yrUg",SES="miyPlannerSes",META="miyPlannerSync",P="pln_";
-export const Y={ses:null,uid:"",meta:{},last:"",at:0,state:"",err:"",full:false,busy:false,again:false,on:()=>{}};
+export const Y={ses:null,uid:"",meta:{},last:"",at:0,state:"",err:"",out:false,full:false,busy:false,again:false,on:()=>{}};
 let timer=null;
 const hash=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)+"."+t.length.toString(36)};
 const H=v=>hash(canon(v));
 export function loadSync(){try{Y.ses=JSON.parse(localStorage.getItem(SES)||"null");const m=JSON.parse(localStorage.getItem(META)||"null");if(m)Object.assign(Y,{uid:m.uid||"",meta:m.meta||{},last:m.last||"",at:m.at||0,/* older versions skipped lists they did not know, so read everything once more */full:m.v!==2&&!!m.last})}catch(e){}}
 const keep=()=>{if(db.bad)return;try{localStorage.setItem(META,JSON.stringify({v:Y.full?1:2,uid:Y.uid,meta:Y.meta,last:Y.last,at:Y.at}))}catch(e){}};
 async function auth(path,body){const r=await fetch(URL_+"/auth/v1/"+path,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error_description||j.msg||j.message||"Sign-in failed");e.status=r.status;throw e}return j}
-function setSes(j){const old=Y.ses||{},s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||old.email||"",uid:(j.user&&j.user.id)||old.uid||""};Y.ses=s;localStorage.setItem(SES,JSON.stringify(s));if(s.uid&&Y.uid!==s.uid){Y.uid=s.uid;Y.meta={};Y.last="";Coach.dropCloud();keep()}}
+function setSes(j){const old=Y.ses||{},s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||old.email||"",uid:(j.user&&j.user.id)||old.uid||""};Y.ses=s;Y.out=false;localStorage.setItem(SES,JSON.stringify(s));if(s.uid&&Y.uid!==s.uid){Y.uid=s.uid;Y.meta={};Y.last="";Coach.dropCloud();keep()}}
 async function token(force){/* another tab may have renewed it already */try{const o=JSON.parse(localStorage.getItem(SES)||"null");if(o&&Y.ses&&o.uid===Y.ses.uid&&o.exp>Y.ses.exp)Y.ses=o}catch(e){}
-  if(!Y.ses)throw new Error("Not signed in");if(!force&&Y.ses.exp-60>Date.now()/1e3)return Y.ses.access;setSes(await auth("token?grant_type=refresh_token",{refresh_token:Y.ses.refresh}));return Y.ses.access}
+  if(!Y.ses)throw new Error("Not signed in");if(!force&&Y.ses.exp-60>Date.now()/1e3)return Y.ses.access;/* a changed password ends the sign-in on other devices: nothing is lost, the user signs in again */
+  try{setSes(await auth("token?grant_type=refresh_token",{refresh_token:Y.ses.refresh}))}catch(e){if(e.status>=400&&e.status<404)Y.out=true;throw e}return Y.ses.access}
 async function rest(path,opt={}){for(let t=0;;t++){const k=await token(t>0);const r=await fetch(URL_+"/rest/v1/"+path,{...opt,headers:{apikey:KEY,Authorization:"Bearer "+k,"Content-Type":"application/json",...(opt.headers||{})}});if(r.status===401&&!t)continue;if(!r.ok){const j=await r.json().catch(()=>({})),e=new Error(j.message||"Error "+r.status);e.code=j.code;e.status=r.status;throw e}return r.status===201||r.status===204?null:r.json().catch(()=>null)}}
 export async function signIn(email,pass,create){const j=await auth(create?"signup":"token?grant_type=password",{email,password:pass});if(!j.access_token)return "confirm";setSes(j);return "ok"}
-export function signOut(){Y.ses=null;Y.state="";localStorage.removeItem(SES);Coach.dropCloud();Y.on()}
+/* ---- forgotten password: an email with a link that opens the planner again ---- */
+export const askReset=email=>auth("recover?redirect_to="+encodeURIComponent(new URL("./",location.href).href.split(/[?#]/)[0]),{email});
+/* what an email link brought along; it is taken out of the address at once, so that it is not kept in the history */
+export function fromEmail(){const h=location.hash;if(!/[#&](access_token|error|error_code)=/.test(h))return null;const q=new URLSearchParams(h.slice(1));history.replaceState(null,"",location.pathname+"#/settings");
+  if(q.get("access_token")&&q.get("type")==="recovery"){let email="";try{email=JSON.parse(atob(q.get("access_token").split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).email||""}catch(e){}return {access_token:q.get("access_token"),refresh_token:q.get("refresh_token"),expires_in:+q.get("expires_in")||3600,email}}
+  return q.get("access_token")?null:{bad:true}}
+/* saves the new password and signs in here, unless someone else is signed in on this device or the sample is open: then it returns false */
+export async function newPassword(m,password){const r=await fetch(URL_+"/auth/v1/user",{method:"PUT",headers:{apikey:KEY,Authorization:"Bearer "+m.access_token,"Content-Type":"application/json"},body:JSON.stringify({password})}),j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.msg||j.message||"The password could not be saved");e.status=r.status;throw e}
+  if(db.demo||(Y.ses&&Y.ses.uid!==j.id))return false;setSes({...m,user:{id:j.id,email:j.email}});return true}
+export function signOut(){Y.out=false;Y.ses=null;Y.state="";localStorage.removeItem(SES);Coach.dropCloud();Y.on()}
 const rowsNow=()=>{const r={};for(const l of LISTS)for(const x of db.S[l])r[l+"/"+x.id]=x;for(const k in db.S.cfg)r["cfg/"+k]=db.S.cfg[k];return r};
 /* note what changed here since the last sync; untouched settings never overwrite settings from another device */
 export function stamp(){const cur=rowsNow(),first=Y.last==="",now=Date.now(),M=Y.meta,D=defCfg();
@@ -58,7 +68,7 @@ async function sendReceipts(){const s=sent(),used=new Set(db.S.tx.flatMap(papers
 /* a receipt that was added on another device */
 export async function getReceipt(k){const have=await fileGet(k);if(have||!Y.ses||db.demo)return have;try{const r=await rest(`outsource_records?select=data&col=eq.${F}&id=eq.${encodeURIComponent(k)}&deleted=is.false`),d=r&&r[0]&&r[0].data;if(!d||!/^data:(image\/|application\/pdf)/.test(d.b64||""))return null;const f={blob:await(await fetch(d.b64)).blob(),name:d.name,type:d.type};await filePut(k,f);const s=sent();s.k[k]=1;localStorage.setItem(SENT,JSON.stringify(s));return f}catch(e){return null}}
 export function soon(){if(!Y.ses||db.demo)return;clearTimeout(timer);timer=setTimeout(syncNow,1500)}
-export const label=()=>{if(db.demo)return"Sample data";if(!Y.ses)return"Not synced";const d=new Date(Y.at),t=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");return {busy:"Syncing…",ok:"Synced "+t,off:"Offline",setup:"Sync not set up",err:"Sync problem"}[Y.state]||"Signed in"};
+export const label=()=>{if(db.demo)return"Sample data";if(!Y.ses)return"Not synced";if(Y.out)return"Sign in again";const d=new Date(Y.at),t=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");return {busy:"Syncing…",ok:"Synced "+t,off:"Offline",setup:"Sync not set up",err:"Sync problem"}[Y.state]||"Signed in"};
 /* ---- automatic capture: the inbox an iPhone Shortcut writes to (supabase_capture.sql) ---- */
 export const captureLink=k=>URL_+"/functions/v1/planner-link?k="+k;
 export const newCaptureKey=()=>rest("rpc/planner_new_capture_key",{method:"POST",body:"{}"});
