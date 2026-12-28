@@ -1,6 +1,6 @@
 /* Nusa Planner: routes, taps and the frame around every screen */
 import {esc,today,nowT,addDays,mondayOf,ymAdd,parse,dm,dmy,rm} from "./util.js";
-import {db,load,get,put,del,save,setDemo,takeOther,setCfg} from "./store.js";
+import {db,load,get,put,del,save,setDemo,takeOther,setCfg,before} from "./store.js";
 import {$,ic,btn,chip,toast,sheet,sheetOpen,form,go,later,nav as step} from "./ui.js";
 import {hidden} from "./calendar.js";
 import * as F from "./forms.js";
@@ -12,6 +12,7 @@ import {strava,gpx} from "./importer.js";
 import {sample} from "./sample.js";
 import {setBudget} from "./money.js";
 import {num} from "./util.js";
+import {ownFrom,changed,ready,setLang,LANG} from "./lang.js";
 import {home} from "./v-home.js";
 import * as Plan from "./v-plan.js";
 import * as Life from "./v-life.js";
@@ -27,14 +28,16 @@ import * as More from "./v-more.js";
 import * as Q from "./v-quick.js";
 import * as Pro from "./v-pro.js";
 import * as Sh from "./share.js";
+import * as Co from "./v-couple.js";
+import {C as CC} from "./couple.js";
 import {CARDS,off} from "./v-home.js";
 import {review,snapNet} from "./insight.js";
 import {autopay,overdue} from "./money.js";
 import {snapshot} from "./store.js";
 import {hm,dayIn,rm2} from "./util.js";
-const NAV=[["home","Overview","home",[]],["plan","Plan","plan",[["year","Year"],["month","Month"],["week","Week"],["goal","Goal"],["tasks","Tasks"],["notes","Notes"],["review","Review"]]],["life","Life","life",[["prayer","Prayer"],["habits","Habits"],["fitness","Fitness"]]],["family","Family","family",[["shopping","Shopping"],["reading","Reading"],["travel","Travel"],["things","Things"],["people","People"]]],["money","Money","money",[["finance","Finance"],["invest","Invest"],["zakat","Zakat"],["tax","Tax"]]]];
+const NAV=[["home","Overview","home",[]],["plan","Plan","plan",[["year","Year"],["month","Month"],["week","Week"],["goal","Goal"],["tasks","Tasks"],["notes","Notes"],["review","Review"]]],["life","Life","life",[["prayer","Prayer"],["habits","Habits"],["fitness","Fitness"]]],["family","Family","family",[["shopping","Shopping"],["reading","Reading"],["travel","Travel"],["things","Things"],["people","People"],["couple","Couple"]]],["money","Money","money",[["finance","Finance"],["invest","Invest"],["zakat","Zakat"],["tax","Tax"]]]];
 const nav=()=>NAV.map(([a,b,c,d])=>[a,b,c,d.filter(x=>!hidden(x[0]))]).filter(x=>x[0]==="home"||x[3].length);
-const VIEW={home,week:Week.week,notes:Days.notes,review:Days.review_,habits:Days.habits,shopping:More.shopping,things:More.things,zakat:More.zakat,year:Plan.year,month:Plan.month,goal:Plan.goal,tasks:Plan.tasks,prayer:Life.prayer,fitness:Life.fitness,reading:Fam.reading,travel:Fam.travel,people:Fam.family,finance:Mon.finance,invest:Mon.invest,tax:Tax.tax,settings:Set_.settings};
+const VIEW={home,week:Week.week,notes:Days.notes,review:Days.review_,habits:Days.habits,shopping:More.shopping,things:More.things,zakat:More.zakat,year:Plan.year,month:Plan.month,goal:Plan.goal,tasks:Plan.tasks,prayer:Life.prayer,fitness:Life.fitness,reading:Fam.reading,travel:Fam.travel,people:Fam.family,couple:Co.couple,finance:Mon.finance,invest:Mon.invest,tax:Tax.tax,settings:Set_.settings};
 function route(){const p=location.hash.replace(/^#\/?/,"").split("/").filter(Boolean),n=nav();if(p[0]==="settings")return {a:"settings",v:"settings"};const s=n.find(x=>x[0]===p[0])||n[0];if(s[0]==="home")return {a:"home",v:"home"};const c=s[3].find(x=>x[0]===p[1])||s[3][0];if(c[0]==="finance"&&Mon.TABS.some(t=>t[0]===p[2]))Mon.V.tab=p[2];if(c[0]==="prayer"&&Life.TABS.some(t=>t[0]===p[2]))Life.V.tab=p[2];return {a:s[0],v:c[0],id:p[2]?decodeURIComponent(p[2]):""}}
 const last={};let wkTop=0,R=null,lastDay=today(),fresh=false;
 const key=e=>e&&e.dataset?e.dataset.fk||(e.dataset.a?`${e.dataset.a}|${e.dataset.x||""}|${e.dataset.y||""}`:""):"";
@@ -44,7 +47,7 @@ export function render(){const r=route(),same=R&&R.v===r.v&&R.id===r.id,n=nav(),
   $("#top").innerHTML=`<img class="logo" src="icons/nusa-192.png" alt="Nusa Golf" width="44" height="44"><a class="nm" href="#/home"><b>Nusa Planner</b><span>${esc(db.demo?"Sample data":dmy(today()))}</span></a><nav aria-label="Main">${n.map(([a,b,c])=>`<button type="button" data-a="sec" data-x="${a}"${a===r.a?' aria-current="page"':""}>${ic(c)}${b}</button>`).join("")}</nav><button type="button" class="btn p add" data-a="addMenu">${ic("plus")}Add</button><button type="button" class="ib" data-a="search" aria-label="Search">${ic("search")}</button><button type="button" class="ib" data-a="cloud" aria-label="${esc(Sync.label())}" title="${esc(Sync.label())}">${ic("cloud")}<i class="dot ${dot}"></i></button><button type="button" class="ib" data-a="go" data-x="#/settings" aria-label="Settings">${ic("gear")}</button>`;
   $("#tabs").innerHTML=n.map(([a,b,c])=>`<button type="button" data-a="sec" data-x="${a}"${a===r.a?' aria-current="page"':""}>${ic(c)}<span>${b}</span></button>`).join("");$("#tabs").style.gridTemplateColumns=`repeat(${n.length},1fr)`;
   const s=n.find(x=>x[0]===r.a);$("#bar").innerHTML=s&&s[3].length>1?s[3].map(([a,b])=>`<button type="button" class="chip" data-a="go" data-x="#/${r.a}/${a}"${a===r.v?' aria-current="page"':""}>${b}${Pro.shut(a)?"<i>Pro</i>":""}</button>`).join(""):"";{const b=$("#bar"),a=b.querySelector("[aria-current]");if(a&&(a.offsetLeft-b.offsetLeft<b.scrollLeft+10||a.offsetLeft+a.offsetWidth>b.scrollLeft+b.clientWidth-20))b.scrollLeft=a.offsetLeft-b.clientWidth/2+a.offsetWidth/2}
-  let h="";const lk=Pro.shut(r.v);try{h=lk?Pro.wall(r.v,s[3].find(x=>x[0]===r.v)[1]):VIEW[r.v](r.id)}catch(e){console.error(e);h=`<section class="card"><h2>This screen could not be shown</h2><p class="soft">Your data is safe. Save a backup under Settings and reload the page.</p><p class="sm soft">${esc(e.message)}</p></section>`}
+  let h="";const lk=r.v!=="couple"&&Pro.shut(r.v);try{h=lk?Pro.wall(r.v,s[3].find(x=>x[0]===r.v)[1]):VIEW[r.v](r.id)}catch(e){console.error(e);h=`<section class="card"><h2>This screen could not be shown</h2><p class="soft">Your data is safe. Save a backup under Settings and reload the page.</p><p class="sm soft">${esc(e.message)}</p></section>`}
   main.innerHTML=(db.demo&&r.v!=="settings"?`<div class="note" style="display:flex;gap:10px;align-items:center"><span style="flex:1">Sample data, not yours.</span>${btn("demoOff","Start my planner",{c:"s"})}</div>`:"")+(db.bad?`<p class="note w">This device is out of storage, so the last change is not saved. Save a backup and free some space.</p>`:"")+h;
   if(same)[...main.querySelectorAll(".chips,.yr,.tw")].forEach((e,i)=>{if(rows[i]&&!(fresh&&e.matches(".tw")))e.scrollLeft=rows[i]});
   main.querySelectorAll(".chips").forEach(c=>{const a=c.querySelector("[aria-pressed=true]");if(a&&!c.classList.contains("wrap")&&(a.offsetLeft-c.offsetLeft<c.scrollLeft||a.offsetLeft-c.offsetLeft+a.offsetWidth>c.scrollLeft+c.clientWidth))c.scrollLeft=a.offsetLeft-c.offsetLeft-40});
@@ -71,7 +74,7 @@ const open_=(l,id,z)=>{const m={bills:"bill",loans:"loan"}[l]||l;if(m==="titems"
 function zone(){const c=db.S.cfg.salah;form("Prayer times",[{k:"zone",l:"JAKIM zone",t:"sel",o:Life.zoneOpts()},{k:"pages",l:"Qur'an goal, pages a day",t:"num",req:1}],{zone:c.zone,pages:c.pages},{save:v=>{setCfg("salah",v);prayerData()}})}
 async function prayerData(){if(!navigator.onLine||hidden("prayer"))return;const z=db.S.cfg.salah.zone,y=+today().slice(0,4),ys=new Set([y]);if(today().slice(5,7)==="12")ys.add(y+1);if(Life.V.ptm)ys.add(+Life.V.ptm.slice(0,4));for(const a of ys)if(!P.hasYear(z,String(a))){const ok=await P.fetchYear(z,String(a)).catch(()=>false);if(ok)again()}}
 /* ---- every tap ---- */
-const A={
+const A={...Co.T,coPay:()=>F.tx("",{kind:"exp",lock:1,_fam:true}),
   wk:x=>{fresh=true;wkTop=0;Week.V.w=+x?addDays(Week.start(),+x):"";again()},goWeek:x=>{Week.V.w=x;go("#/plan/week")},
   habit:x=>Days.tapHabit(x),habitDay:(x,y)=>Days.tapHabit(x,y),habitIdea:x=>F.habit("",{name:x}),fast:x=>Days.tapFast(today(),x),fastDay:x=>Days.tapFast(x,"cycle"),qada:()=>Days.qadaForm(),
   revPer:x=>{Days.V.per=x;again()},revAt:x=>{Days.step(+x);again()},revNote:()=>Days.reviewForm(),shareReview:()=>shareReview(),shareGoal:x=>shareGoal(x),
@@ -96,7 +99,7 @@ const A={
   mtab:x=>{Mon.V.tab=x;history.replaceState(null,"","#/money/finance/"+x);R.id=x;render();scrollTo(0,0)},mk:x=>{Mon.V.k=ymAdd(Mon.V.k,+x);again()},cat:x=>{Mon.V.cat=x;again()},cats:()=>F.cats(),rcp:x=>F.showReceipt(x),rcAdd:x=>F.attach(x),scan:x=>F.scan(x),invSel:x=>{Mon.V.inv=Mon.V.inv===x?"":x;again()},invtx:(x,y)=>F.invtx(x,y),
   rPdf:x=>Pro.need(()=>Mon.out(x,"pdf")),rXls:x=>Pro.need(()=>Mon.out(x,"xls")),rView:x=>Pro.need(()=>Mon.preview(x)),
   taxY:x=>{Tax.V.y=+x;again()},taxMe:()=>Tax.details(),taxAmt:()=>Tax.amounts(Tax.taxY()),claimMore:()=>{Tax.V.all=true;again()},claimYes:x=>Tax.confirmClaim(x,true),claimNo:x=>Tax.confirmClaim(x,false),
-  signIn:()=>Set_.signInForm(),forgot:()=>Set_.forgot(),signOut:()=>{if(confirm("Sign out? Your planner stays on this device."))Sync.signOut()},syncNow:()=>Sync.syncNow().then(()=>toast(Sync.label())),backup:()=>Set_.backup(),backupAll:()=>Set_.backup(true),restore:()=>Set_.restore(),coachMode:x=>Set_.coachMode(x),theme:x=>{Set_.setTheme(x);again()},showSec:x=>Set_.toggle(x),me:()=>Set_.me(),wipe:()=>Set_.wipe(),
+  signIn:()=>Set_.signInForm(),forgot:()=>Set_.forgot(),signOut:()=>{if(confirm("Sign out? Your planner stays on this device."))Sync.signOut()},lang:x=>{if(x!==LANG)setLang(x)},syncNow:()=>{Sync.askCouple();return Sync.syncNow().then(()=>{Co.said()||toast(Sync.label())})},backup:()=>Set_.backup(),backupAll:()=>Set_.backup(true),restore:()=>Set_.restore(),coachMode:x=>Set_.coachMode(x),theme:x=>{Set_.setTheme(x);again()},showSec:x=>Set_.toggle(x),me:()=>Set_.me(),wipe:()=>Set_.wipe(),
   demoHere:()=>{setDemo(true,sample());reset();again();scrollTo(0,0);toast("Sample data. Your own planner is untouched.")},demoOn:()=>{setDemo(true,sample());reset();go("#/home");again();toast("Sample data. Your own planner is untouched.")},demoOff:()=>{setDemo(false);reset();go("#/home");again()}
 };
 /* the next round of a repeating task; its id is fixed so that two phones make the same one */
@@ -107,12 +110,12 @@ function shareGoal(id){const g=get("goals",id);if(!g)return;const p=G.progress(g
 function daily(){if(db.demo)return;const n=autopay();if(n.length){save();toast(n.length===1?`${n[0].desc}: ${rm(n[0].amt)} recorded by itself`:`${n.length} regular payments recorded by themselves`,["See",()=>go("#/money/finance/history")])}snapNet();snapshot(today())}
 F.onAuto(()=>{if(!Sync.Y.ses||Sync.Y.state==="ok")daily()});
 const badge=()=>{if(!navigator.setAppBadge||db.demo)return;const t=today(),n=db.S.tasks.filter(x=>!x.done&&x.due&&x.due<=t).length+overdue().length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})};
-Qi.onPlace(()=>again());Pro.onPro(()=>again());
-const reset=()=>{Week.V.w="";Days.V.per="w";Days.V.at="";More.V.zy=0;fresh=true;Plan.V.year=0;Plan.V.flown=-1;Mon.V.cat="";Mon.V.inv=""};
+Qi.onPlace(()=>again());Pro.onPro(()=>again());Co.onCouple(()=>again());
+const reset=()=>{Week.V.w="";Days.V.per="w";Days.V.at="";More.V.zy=0;fresh=true;Plan.V.year=0;Plan.V.flown=-1;Mon.V.cat="";Mon.V.inv="";Co.V.k=""};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled||b.tagName==="SELECT")return;const f=A[b.dataset.a];if(!f)return;f(b.dataset.x||(b.dataset.a==="addMenu"?undefined:""),b.dataset.y,b.dataset.z)});
-document.addEventListener("change",e=>{const t=e.target;if(t.dataset.a==="per"){Mon.V.per=t.value;return}if(t.dataset.bud!=null){const v=num(t.value);if(v<0||(t.value.trim()&&!/\d/.test(t.value))){toast("Enter an amount");return}setBudget(Mon.V.k,t.dataset.bud,v);delete t.dataset.typing;save()}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.a==="per"){Mon.V.per=t.value;return}if(t.dataset.bud!=null||t.dataset.fbud!=null){const v=num(t.value);if(v<0||(t.value.trim()&&!/\d/.test(t.value))){toast("Enter an amount");return}if(t.dataset.fbud!=null){Co.setFam(t.dataset.fbud,v);return}setBudget(Mon.V.k,t.dataset.bud,v);delete t.dataset.typing;save()}});
 document.addEventListener("input",e=>{if(e.target.dataset.hq!=null){Mon.V.q=e.target.value;again()}});
-document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.shop!=null&&!e.isComposing)A.shopAdd();if(e.key==="Enter"&&e.target.dataset.bud!=null)e.target.blur();if(e.key==="/"&&!sheetOpen()&&!e.target.matches("input,textarea,select")){e.preventDefault();search()}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.shop!=null&&!e.isComposing)A.shopAdd();if(e.key==="Enter"&&(e.target.dataset.bud!=null||e.target.dataset.fbud!=null))e.target.blur();if(e.key==="/"&&!sheetOpen()&&!e.target.matches("input,textarea,select")){e.preventDefault();search()}});
 /* ---- moving around: new screens start at the top, "back" returns to where you were ---- */
 const pos={};let at=location.hash;history.scrollRestoration="manual";
 addEventListener("scroll",()=>{pos[at]=scrollY},{passive:true});
@@ -121,19 +124,23 @@ addEventListener("hashchange",()=>{email();const y=step.fwd?0:pos[location.hash]
 addEventListener("resize",(()=>{let w=innerWidth;return()=>{if(innerWidth!==w){w=innerWidth;again()}}})());
 /* ---- keeping up to date ---- */
 db.subs.push(()=>{again();badge();Sync.soon()});
-Sync.Y.on=ch=>{if(Sync.Y.state==="ok"&&!Sync.Y.busy)daily();const m=$("#main").contains(document.activeElement)&&document.activeElement.matches("input,textarea");if(ch&&!m)again();else{const d=$("#top .dot");if(d)d.className="dot "+(!Sync.Y.ses?"":{ok:"ok",busy:"busy",err:"err",setup:"err"}[Sync.Y.state]||"");if(R&&R.v==="settings")again()}};
+Sync.Y.on=ch=>{Co.news();if(R&&R.v==="couple"&&Sync.Y.state==="ok")ch=true;if(Sync.Y.state==="ok"&&!Sync.Y.busy)daily();const m=$("#main").contains(document.activeElement)&&document.activeElement.matches("input,textarea");if(ch&&!m)again();else{const d=$("#top .dot");if(d)d.className="dot "+(!Sync.Y.ses?"":{ok:"ok",busy:"busy",err:"err",setup:"err"}[Sync.Y.state]||"");if(R&&R.v==="settings")again()}};
 addEventListener("storage",e=>{if(e.key==="miyPlanner.mode"){load();again()}else if(e.key&&e.key.startsWith("miyPlanner.")){if(takeOther())again()}else if(e.key==="miyPortal2"&&Coach.fromDevice())again()});
 /* a new day: screens that showed the current month, week or year move along; those the user moved stay */
 function newDay(old){const m=old.slice(0,7),y=+old.slice(0,4),now=today(),nm=now.slice(0,7)!==m,ny=+now.slice(0,4)!==y,back=(v,k,was)=>{if(v[k]===was)v[k]=typeof was==="number"?0:""};
-  if(Plan.V.day===old||nm)Plan.V.day="";if(nm){back(Plan.V,"month",m);back(Life.V,"ptm",m);back(Life.V,"fm",m);back(Mon.V,"k",m)}if(ny){back(Plan.V,"year",y);back(More.V,"zy",y);back(Tax.V,"y",y)}if(mondayOf(now)!==mondayOf(old))back(Week.V,"w",mondayOf(old));back(Days.V,"at",old)}
+  if(Plan.V.day===old||nm)Plan.V.day="";if(nm){back(Plan.V,"month",m);back(Life.V,"ptm",m);back(Life.V,"fm",m);back(Mon.V,"k",m);back(Co.V,"k",m)}if(ny){back(Plan.V,"year",y);back(More.V,"zy",y);back(Tax.V,"y",y)}if(mondayOf(now)!==mondayOf(old))back(Week.V,"w",mondayOf(old));back(Days.V,"at",old)}
 const wake=()=>{if(document.hidden){Qi.sleep();return}if(takeOther())again();Coach.fromDevice();if(today()!==lastDay){newDay(lastDay);lastDay=today();again();prayerData();if(!Sync.Y.ses)daily()}else if(["home","prayer"].includes(R.v))again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>60000)Sync.syncNow()};
 document.addEventListener("visibilitychange",wake);addEventListener("online",()=>{prayerData();if(Sync.Y.ses)Sync.syncNow()});
-setInterval(()=>{if(document.hidden)return;Nt.check();if(today()!==lastDay)return wake();if(["home","prayer"].includes(R.v)&&!sheetOpen()&&!Qi.on())again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>300000)Sync.syncNow()},60000);
+setInterval(()=>{if(document.hidden)return;Nt.check();if(today()!==lastDay)return wake();if(["home","prayer"].includes(R.v)&&!sheetOpen()&&!Qi.on())again();if(Sync.Y.ses&&(Date.now()-Sync.Y.at>300000||CC.invite&&R.v==="couple"))Sync.syncNow()},60000);
 /* ---- start ---- */
 $("#tabs").insertAdjacentHTML("afterend",`<button type="button" id="fab" data-a="addMenu" aria-label="Add">${ic("plus")}</button>`);
-load();Sync.loadSync();if(!Coach.fromDevice()){const c=Coach.loadCloud();if(c&&Object.keys(c.rows).length)Coach.useCloud(c)}
+load();Sync.loadSync();Co.news();if(!Coach.fromDevice()){const c=Coach.loadCloud();if(c&&Object.keys(c.rows).length)Coach.useCloud(c)}
 const sp=new URLSearchParams(location.search),q=sp.get("add"),qt=[sp.get("title"),sp.get("text")].filter(Boolean).join(" ").trim().slice(0,300);if(location.search)history.replaceState(null,"",location.pathname+location.hash);
+ownFrom(()=>db.S);db.subs.push(changed);before.push(changed);
+/* with Malay chosen, the first screen waits for the words */
+const start=()=>{
 const mail=email();render();const askCaptured=()=>{if(Sync.Y.ses&&db.S.cfg.capture.on&&!sheetOpen())Q.captured(true)};setTimeout(askCaptured,2500);setTimeout(()=>Pro.remind(),6000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(askCaptured,1500)});
 if(mail){}else if(q==="quick"||qt)setTimeout(()=>addMenu(undefined,qt),60);else if(q&&ADD[q])setTimeout(()=>A.add(q),60);if(!Sync.Y.ses)daily();badge();prayerData();if(Sync.Y.ses)Sync.syncNow();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast("A new version is ready",["Reload",()=>location.reload()])})}
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast("A new version is ready",["Reload",()=>location.reload()])})}};
+ready?ready.then(start):start();

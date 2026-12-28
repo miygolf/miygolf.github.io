@@ -68,3 +68,4 @@ footer{padding-inline:var(--edge)}
  .mon input,.mon>p{margin-left:-72.4%;width:172.4%}.mon>p{text-align:center}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:360px){.top{gap:12px}.top .brand{font-size:16px;gap:8px}.top .brand img{width:32px;height:32px}.top .lang{gap:12px}}

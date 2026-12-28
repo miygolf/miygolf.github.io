@@ -3,6 +3,7 @@ import {db,get} from "./store.js";
 import {ic,btn,chip,bar,tick,empty,tile} from "./ui.js";
 import {longWeekends,states,STATE} from "./holidays.js";
 import {people,bookAt,TK,SCENES} from "./forms.js";
+import {shMark} from "./v-couple.js";
 export const V={rtab:"now",ttab:"itin"};
 const HUE=[1,2,3,4,5,6].map(n=>`var(--c${n})`),hue=s=>HUE[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%6];
 export function reading(){const S=db.S,t=today(),y=t.slice(0,4),wk=mondayOf(t),tabs=[["now","Overview"],["lib","Library"],["hist","History"],["notes","Notes and words"]];let b="";
@@ -29,7 +30,7 @@ export function travel(id){const S=db.S,t=today(),ts=S.trips.slice().sort(by("st
   else b=of(k).map(i=>`<div class="row">${row(i,[i.note,k==="doc"&&i.date?"expires "+dmy(i.date):""].filter(Boolean).join(" · "),k==="doc"&&i.date&&i.date<x.end?'<span class="tag c">Expired by then</span>':"")}</div>`).join("");
   const dd=diff(t,x.start);
   return `${head}${ts.length>1?`<div class="chips">${ts.map(a=>`<button type="button" class="chip" data-a="go" data-x="#/family/travel/${esc(a.id)}" aria-pressed="${a===x}">${esc(a.title)}</button>`).join("")}</div>`:""}
-  <div class="scene"><svg viewBox="0 0 800 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SC[x.scene]||SC.beach}</svg><div><h2>${esc(x.title)}</h2><p class="sm">${esc([x.place,range(x.start,x.end),`${diff(x.start,x.end)+1} days`,dd>0?`in ${dd} days`:x.end>=t?"now":""].filter(Boolean).join(" · "))}</p></div></div>
+  <div class="scene"><svg viewBox="0 0 800 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SC[x.scene]||SC.beach}</svg><div><h2>${esc(x.title)}${shMark("trips",x)}</h2><p class="sm">${esc([x.place,range(x.start,x.end),`${diff(x.start,x.end)+1} days`,dd>0?`in ${dd} days`:x.end>=t?"now":""].filter(Boolean).join(" · "))}</p></div></div>
   <div class="chips wrap">${btn("open","Edit trip",{x:"tripEdit",y:x.id,i:"edit",c:"s"})}${x.place?`<a class="btn s" href="${esc(mapUrl(x.place))}" target="_blank" rel="noopener">${ic("link")}Map</a>`:""}${(x.who||[]).map(w=>get("people",w)).filter(Boolean).map(p=>`<span class="tag" style="align-self:center"><i class="dotc in" style="background:${hueOf(p.color)}"></i>${esc(p.name)}</span>`).join("")}</div>
   <div class="tiles">${tile("Budget",rm(x.budget))}${tile("Spent",rm(spent),plan?`${rm(plan)} still planned`:"")}${tile("Remaining",rm((+x.budget||0)-spent),"","k")}${tile("Checklist",`${ck.filter(c=>c.done).length} of ${ck.length}`)}</div>
   <div class="chips">${Object.entries(TK).map(([a,n])=>chip("ttab",a,n,k===a,of(a).length||"")).join("")}</div>

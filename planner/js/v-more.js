@@ -1,4 +1,5 @@
 /* shopping, things, zakat, and the money screens that look ahead */
+import {tr} from "./lang.js";
 import {esc,today,addDays,parse,MON,dm,dmy,ddm,rm,rm2,short,sum,r2,pct,by,ym,ymAdd,ymName,diff,nid,hueOf} from "./util.js";
 import {db,get,put,del,save,setCfg} from "./store.js";
 import {ic,btn,chip,bar,tick,empty,tile,form,toast,niceMax} from "./ui.js";
@@ -6,16 +7,18 @@ import {hidden} from "./calendar.js";
 import * as M from "./money.js";
 import * as F from "./forms.js";
 import {people} from "./forms.js";
+import {fresh} from "./couple.js";
+import {shMark} from "./v-couple.js";
 import {forecast,averages,netNow,zakatYear,zakatLoose,NISAB} from "./insight.js";
 export const V={zy:0,wy:""};
 /* ---- shopping ---- */
-export function shopping(){const xs=db.S.shop,open=xs.filter(x=>!x.done).sort(by("at")),got=xs.filter(x=>x.done);const row=x=>`<div class="row ${x.done?"done":""}">${tick("shopTick",x.id,x.done,"Bought: "+x.title)}<button type="button" class="m" data-a="open" data-x="shop" data-y="${esc(x.id)}"><b>${esc(x.title)}</b>${x.qty?`<span>${esc(x.qty)}</span>`:""}</button></div>`;
+export function shopping(){const xs=db.S.shop,open=xs.filter(x=>!x.done).sort(by("at")),got=xs.filter(x=>x.done);const row=x=>`<div class="row ${x.done?"done":""}">${tick("shopTick",x.id,x.done,"Bought: "+x.title)}<button type="button" class="m" data-a="open" data-x="shop" data-y="${esc(x.id)}"><b>${esc(x.title)}${shMark("shop",x)}</b>${x.qty?`<span>${esc(x.qty)}</span>`:""}</button></div>`;
   return `<div class="head"><div><h1>Shopping</h1><p>${open.length?`${open.length} to buy`:"Nothing to buy"}</p></div>${open.length?btn("shopSend","Send list",{i:"share",c:"s"}):""}</div>
   <section class="card"><div style="display:flex;gap:8px"><input data-shop data-fk="shop" placeholder="Eggs, milk 2 litres, bread" aria-label="Add to the shopping list" enterkeyhint="done" autocomplete="off">${btn("shopAdd","Add",{c:"p"})}</div><p class="soft sm" style="margin-top:6px">Put a comma between things to add several at once.</p>${open.map(row).join("")}</section>
   ${got.length?`<section class="card"><div class="ch"><h2>Bought</h2>${btn("shopPay","Add to spending",{i:"bill",c:"s"})}${btn("shopClear","Clear",{c:"s"})}</div>${got.map(row).join("")}</section>`:""}`}
-export function shopAdd(text){const L=text.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);L.forEach((s,i)=>{const m=/^(.*?)\s+(x ?\d+|\d+(?:\.\d+)? ?(?:kg|g|gram|l|litres?|liter|ml|pcs|packs?|pek|tins?|boxes|box|dozen|biji|ekor|botol|kotak))$/i.exec(s)||/^(.*?)()$/.exec(s);const t=m[1][0].toUpperCase()+m[1].slice(1),old=db.S.shop.find(x=>x.title.toLowerCase()===t.toLowerCase());old?put("shop",{...old,done:false,qty:m[2]||old.qty,at:Date.now()+i}):put("shop",{id:nid(),title:t,qty:m[2]||"",at:Date.now()+i,done:false})});if(L.length)save();return L.length}
+export function shopAdd(text){const L=text.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);L.forEach((s,i)=>{const m=/^(.*?)\s+(x ?\d+|\d+(?:\.\d+)? ?(?:kg|g|gram|l|litres?|liter|ml|pcs|packs?|pek|tins?|boxes|box|dozen|biji|ekor|botol|kotak))$/i.exec(s)||/^(.*?)()$/.exec(s);const t=m[1][0].toUpperCase()+m[1].slice(1),old=db.S.shop.find(x=>x.title.toLowerCase()===t.toLowerCase());old?put("shop",{...old,done:false,qty:m[2]||old.qty,at:Date.now()+i}):put("shop",fresh("shop",{id:nid(),title:t,qty:m[2]||"",at:Date.now()+i,done:false}))});if(L.length)save();return L.length}
 export function shopClear(){const got=db.S.shop.filter(x=>x.done);for(const x of got)del("shop",x.id);save();toast(`${got.length} cleared`,["Undo",()=>{for(const x of got)put("shop",x);save()}])}
-export async function shopSend(){const t="Shopping list\n"+db.S.shop.filter(x=>!x.done).sort(by("at")).map(x=>`- ${x.title}${x.qty?", "+x.qty:""}`).join("\n");try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast("List copied")}}catch(e){if(e.name!=="AbortError")toast("The list could not be shared")}}
+export async function shopSend(){const t=tr("Shopping list")+"\n"+db.S.shop.filter(x=>!x.done).sort(by("at")).map(x=>`- ${x.title}${x.qty?", "+x.qty:""}`).join("\n");try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast("List copied")}}catch(e){if(e.name!=="AbortError")toast("The list could not be shared")}}
 /* ---- things and what runs out ---- */
 export function things(){const t=today(),xs=db.S.things,on=xs.filter(x=>!x.gone),end=on.filter(x=>x.ends).sort(by("ends")),rest=on.filter(x=>!x.ends).sort(by("name")),who=x=>(get("people",x.who)||{}).name;
   const row=x=>{const n=x.ends?diff(t,x.ends):null;return `<button type="button" class="row" data-a="open" data-x="things" data-y="${esc(x.id)}"><span class="m"><b>${esc(x.name)}</b><span>${esc([x.what,x.ends?dmy(x.ends):"",who(x),x.bought?`bought ${dmy(x.bought)}`:"",x.kind].filter(Boolean).slice(0,3).join(" · "))}</span></span>${n==null?+x.value||+x.price?`<span class="amt mv">${rm(x.value||x.price)}</span>`:"":`<span class="tag ${n<0?"c":n<=(+x.warn||30)?"w":""}">${n<0?"Ended":n===0?"Today":n<60?`${n} days`:`${Math.round(n/30.4)} months`}</span>`}</button>`};

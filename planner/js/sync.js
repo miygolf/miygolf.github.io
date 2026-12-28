@@ -3,16 +3,17 @@
 import {db,LISTS,persist,canon,defCfg,fileGet,filePut,fileKeys,papers} from "./store.js";
 import * as Coach from "./coach.js";
 import {merge3,copy} from "./merge.js";
-const joins=k=>/^(cfg|salah|buds)\//.test(k);
+import * as Cp from "./couple.js";
+const CC=Cp.C,joins=k=>/^(cfg|salah|buds|fbuds)\//.test(k);
 const URL_="https://apbtqdqjlilaixybodiv.supabase.co",KEY="sb_publishable_DVmdMyqcQgC6aL-xbwV9yw_xL20yrUg",SES="miyPlannerSes",META="miyPlannerSync",P="pln_";
 export const Y={ses:null,uid:"",meta:{},last:"",at:0,state:"",err:"",out:false,full:false,busy:false,again:false,on:()=>{}};
 let timer=null;
 const hash=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)+"."+t.length.toString(36)};
 const H=v=>hash(canon(v));
-export function loadSync(){try{Y.ses=JSON.parse(localStorage.getItem(SES)||"null");const m=JSON.parse(localStorage.getItem(META)||"null");if(m)Object.assign(Y,{uid:m.uid||"",meta:m.meta||{},last:m.last||"",at:m.at||0,/* older versions skipped lists they did not know, so read everything once more */full:m.v!==2&&!!m.last})}catch(e){}}
-const keep=()=>{if(db.bad)return;try{localStorage.setItem(META,JSON.stringify({v:Y.full?1:2,uid:Y.uid,meta:Y.meta,last:Y.last,at:Y.at}))}catch(e){}};
+export function loadSync(){try{Y.ses=JSON.parse(localStorage.getItem(SES)||"null");const m=JSON.parse(localStorage.getItem(META)||"null");if(m)Object.assign(Y,{uid:m.uid||"",meta:m.meta||{},last:m.last||"",at:m.at||0,/* older versions skipped lists they did not know, so read everything once more */full:m.v!==3&&!!m.last})}catch(e){}Cp.loadC()}
+const keep=()=>{if(db.bad)return;try{localStorage.setItem(META,JSON.stringify({v:Y.full?1:3,uid:Y.uid,meta:Y.meta,last:Y.last,at:Y.at}))}catch(e){}Cp.saveC()};
 async function auth(path,body){const r=await fetch(URL_+"/auth/v1/"+path,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error_description||j.msg||j.message||"Sign-in failed");e.status=r.status;throw e}return j}
-function setSes(j){const old=Y.ses||{},s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||old.email||"",uid:(j.user&&j.user.id)||old.uid||""};Y.ses=s;Y.out=false;localStorage.setItem(SES,JSON.stringify(s));if(s.uid&&Y.uid!==s.uid){Y.uid=s.uid;Y.meta={};Y.last="";Coach.dropCloud();keep()}}
+function setSes(j){const old=Y.ses||{},s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||old.email||"",uid:(j.user&&j.user.id)||old.uid||""};Y.ses=s;Y.out=false;localStorage.setItem(SES,JSON.stringify(s));if(s.uid&&Y.uid!==s.uid){Y.uid=s.uid;Y.meta={};Y.last="";Cp.dropC(s.uid);Coach.dropCloud();keep()}}
 async function token(force){/* another tab may have renewed it already */try{const o=JSON.parse(localStorage.getItem(SES)||"null");if(o&&Y.ses&&o.uid===Y.ses.uid&&o.exp>Y.ses.exp)Y.ses=o}catch(e){}
   if(!Y.ses)throw new Error("Not signed in");if(!force&&Y.ses.exp-60>Date.now()/1e3)return Y.ses.access;/* a changed password ends the sign-in on other devices: nothing is lost, the user signs in again */
   try{setSes(await auth("token?grant_type=refresh_token",{refresh_token:Y.ses.refresh}))}catch(e){if(e.status>=400&&e.status<404)Y.out=true;throw e}return Y.ses.access}
@@ -28,29 +29,65 @@ export function fromEmail(){const h=location.hash;if(!/[#&](access_token|error|e
 export async function newPassword(m,password){const r=await fetch(URL_+"/auth/v1/user",{method:"PUT",headers:{apikey:KEY,Authorization:"Bearer "+m.access_token,"Content-Type":"application/json"},body:JSON.stringify({password})}),j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.msg||j.message||"The password could not be saved");e.status=r.status;throw e}
   if(db.demo||(Y.ses&&Y.ses.uid!==j.id))return false;setSes({...m,user:{id:j.id,email:j.email}});return true}
 export function signOut(){Y.out=false;Y.ses=null;Y.state="";localStorage.removeItem(SES);Coach.dropCloud();Y.on()}
-const rowsNow=()=>{const r={};for(const l of LISTS)for(const x of db.S[l])r[l+"/"+x.id]=x;for(const k in db.S.cfg)r["cfg/"+k]=db.S.cfg[k];return r};
+/* two spaces: my own rows (Y) and the rows shared as a couple (CC). A record is in one of them only: it has sh or it has not. */
+const inS=(s,x)=>s===Y?!x.sh:!!CC.id&&x.sh===CC.id;
+const rowsNow=(s=Y)=>{const r={};for(const l of s===Y?LISTS:Cp.SH)for(const x of db.S[l])if(inS(s,x))r[l+"/"+x.id]=x;if(s===Y)for(const k in db.S.cfg)r["cfg/"+k]=db.S.cfg[k];return r};
 /* note what changed here since the last sync; untouched settings never overwrite settings from another device */
-export function stamp(){const cur=rowsNow(),first=Y.last==="",now=Date.now(),M=Y.meta,D=defCfg();
+export function stamp(s=Y){const cur=rowsNow(s),first=s.last==="",now=Date.now(),M=s.meta,D=defCfg();
   for(const k in cur){const h=H(cur[k]),m=M[k];if(!m){const plain=k.startsWith("cfg/")&&H(D[k.slice(4)]??null)===h;M[k]={h,u:plain||first?0:now,d:plain?0:1};if(k.startsWith("cfg/"))M[k].b=copy(D[k.slice(4)]??{})}else if(m.h!==h||m.x)M[k]={h,u:Math.max(now,m.u+1),d:1,...(m.b&&!m.x?{b:m.b}:{}),...(m.q?{q:m.q}:{})};else if(!m.d&&!m.b&&joins(k))m.b=copy(cur[k])}
   for(const k in M)if(!(k in cur)&&!M[k].x&&!k.startsWith("cfg/"))M[k]={h:"",u:Math.max(now,M[k].u+1),d:1,x:1}}
-export function apply(rows){let ch=false;stamp();
-  for(const r of rows){const l=r.col.slice(P.length),k=l+"/"+r.id,m=Y.meta[k];if(l!=="cfg"&&!LISTS.includes(l))continue;
-    if(joins(k)&&r.data&&m&&!m.x){const def=l==="cfg"?defCfg()[r.id]||{}:{},their={...def,...r.data};if(m.q===r.u){m.b=copy(their);delete m.q}else{const a=db.S[l],i=l==="cfg"?-1:a.findIndex(x=>x.id===r.id),mine=l==="cfg"?a[r.id]:a[i];
-      if(mine&&H(their)!==H(m.b??null)){const v=merge3(m.b,mine,their,m.u>r.u),h=H(v);if(l==="cfg")a[r.id]=v;else a[i]=v;const same=h===H(their);Y.meta[k]={h,u:same?r.u:Math.max(Date.now(),m.u+1,r.u+1),d:same?0:1,b:copy(their)};ch=true;continue}}}
+export function apply(rows,s=Y){let ch=false;const O=s===Y?CC:Y;stamp();if(CC.id)stamp(CC);
+  for(const r of rows){const l=s===Y?r.col.slice(P.length):r.col,k=l+"/"+r.id,m=s.meta[k];if(s===Y?l!=="cfg"&&!LISTS.includes(l):!Cp.SH.includes(l))continue;const data=r.data&&l!=="cfg"?s===Y?Cp.here(l,r.data):Cp.come(l,r.data):r.data;
+    if(joins(k)&&data&&!r.deleted&&m&&!m.x){const def=l==="cfg"?defCfg()[r.id]||{}:{},their={...def,...data};if(m.q===r.u){m.b=copy(their);delete m.q}else{const a=db.S[l],i=l==="cfg"?-1:a.findIndex(x=>x.id===r.id),mine=l==="cfg"?a[r.id]:a[i];
+      if(mine&&H(their)!==H(m.b??null)){const v=merge3(m.b,mine,their,m.u>r.u),h=H(v);if(l==="cfg")a[r.id]=v;else a[i]=v;const same=h===H(their);s.meta[k]={h,u:same?r.u:Math.max(Date.now(),m.u+1,r.u+1),d:same?0:1,b:copy(their)};ch=true;continue}}}
     if(m&&m.u>=r.u)continue;
-    if(l==="cfg"){if(!r.data)continue;db.S.cfg[r.id]={...(defCfg()[r.id]||{}),...r.data};Y.meta[k]={h:H(db.S.cfg[r.id]),u:r.u,d:0,b:copy(db.S.cfg[r.id])}}
-    else{const a=db.S[l],i=a.findIndex(x=>x.id===r.id);if(r.deleted){if(i>=0)a.splice(i,1);Y.meta[k]={h:"",u:r.u,d:0,x:1}}else if(r.data){if(i>=0)a[i]=r.data;else a.push(r.data);Y.meta[k]={h:H(r.data),u:r.u,d:0,...(joins(k)?{b:copy(r.data)}:{})}}else continue}
+    if(l==="cfg"){if(!data)continue;db.S.cfg[r.id]={...(defCfg()[r.id]||{}),...data};s.meta[k]={h:H(db.S.cfg[r.id]),u:r.u,d:0,b:copy(db.S.cfg[r.id])}}
+    else{const a=db.S[l],i=a.findIndex(x=>x.id===r.id),mine=i>=0&&inS(s,a[i]),om=O.meta[k];
+      if(r.deleted){if(mine)a.splice(i,1);s.meta[k]={h:"",u:r.u,d:0,x:1};if(!mine)continue}
+      else if(data){
+        /* the record is in the other space here. Shared wins, and a newer edit made here goes along; coming back to private counts only if it is the later step */
+        if(i>=0&&!mine){if(s===Y&&om&&om.u>=r.u)continue;if(s===CC&&om&&om.d&&om.u>r.u){a[i]={...a[i],sh:CC.id,own:data.own};s.meta[k]={h:"",u:r.u,d:1};ch=true;continue}}
+        if(i>=0)a[i]=data;else a.push(data);s.meta[k]={h:H(data),u:r.u,d:0,...(joins(k)?{b:copy(data)}:{})}}else continue}
     ch=true}
   if(ch){db.S.savedAt=Math.max(Date.now(),db.S.savedAt+1);persist()}return ch}
+/* a payment that was deleted, not one that has not arrived yet */
+Cp.onGone(id=>!!Y.meta["tx/"+id]||!CC.meta["fam/"+id]);
+/* what waits to be sent from a space, and the note that it was */
+const waiting=s=>{const cur=rowsNow(s),o=[];for(const k in s.meta){const m=s.meta[k];if(!m.d)continue;const i=k.indexOf("/"),l=k.slice(0,i);if(!m.x&&cur[k]===undefined)continue;if(!m.u)m.u=Date.now();o.push({k,row:{...(s===Y?{}:{couple_id:CC.id}),col:s===Y?P+l:l,id:k.slice(i+1),data:m.x?null:s===Y?cur[k]:Cp.out(l,cur[k]),deleted:!!m.x,u:m.u}})}return o};
+const sentAll=(s,o)=>{for(const x of o){const m=s.meta[x.k];if(m&&joins(x.k)&&!m.x)m.q=x.row.u;if(m&&m.u===x.row.u)m.d=0}};
+const upsert=(path,rows)=>rest(path,{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
+/* ---- Couple Sharing (supabase_couple.sql) ---- */
+/* what the server says about the couple; true when something changed */
+export function takeCouple(v){const c=v.couple,was=canon([CC.id,CC.on,CC.invite,CC.sp]);if(CC.id&&(!c||c.id!==CC.id)){stamp(CC);Cp.end(Y.meta);persist()}
+  if(c){Object.assign(CC,{id:c.id,name:c.name,sp:c.spouse,since:c.since})}Object.assign(CC,{uid:Y.ses?Y.ses.uid:Y.uid,on:!!v.on,invite:v.invite||null,off:false,at:Date.now()});keep();return canon([CC.id,CC.on,CC.invite,CC.sp])!==was}
+/* asked every ten minutes, or at every sync while an invite waits for an answer */
+let askNow=false;/* a tap on Sync now asks about the couple too */export const askCouple=()=>{askNow=true};
+export async function couple(force){force=force||askNow;askNow=false;const old=Date.now()-CC.at;if(!Y.ses||db.demo||(!force&&CC.at&&old<(CC.off?36e5:CC.invite?1e4:6e5)))return false;const uid=Y.ses.uid;let v;
+  try{v=await fn("planner_couple_status")}catch(e){if(e.status!==404)throw e;const w=!CC.off;Object.assign(CC,{uid,off:true,at:Date.now()});return w}
+  return Y.ses&&Y.ses.uid===uid?takeCouple(v):false}
+export const invite=async n=>takeCouple(await fn("planner_couple_invite",{p_name:n}));
+export const cancelInvite=async()=>{await fn("planner_couple_cancel");return couple(true)};
+export const join=async(c,n)=>{const r=await fn("planner_couple_join",{p_code:c,p_name:n});if(r&&r.ok)takeCouple(r);return r||{}};
+/* everything is sent first, so that both copies are complete */
+const calm=async()=>{while(Y.busy)await new Promise(ok=>setTimeout(ok,100));await syncNow();if(Y.state!=="ok")throw new Error("offline")};
+export const leave=async()=>{await calm();await fn("planner_couple_leave");await couple(true);await syncNow()};
+async function shared(){Cp.spouseId();let ch=false,last=back(CC.last),top=CC.last;
+  for(;;){const rows=await page("couple_id=eq."+CC.id,last,"planner_shared")||[];if(!rows.length)break;ch=apply(rows,CC)||ch;last=top=rows[rows.length-1].srv_at;if(rows.length<500)break}
+  Cp.tidy();stamp();stamp(CC);CC.last=top||new Date(0).toISOString();
+  if(CC.on){const o=waiting(CC);try{for(let i=0;i<o.length;i+=200)await upsert("planner_shared?on_conflict=couple_id,col,id",o.slice(i,i+200).map(x=>x.row))}
+    catch(e){/* refused: sharing was stopped, or Pro has ended */if(e.status!==401&&e.status!==403&&e.code!=="42501")throw e;const id=CC.id;ch=await couple(true)||ch;if(CC.id===id&&CC.on)throw e;return ch}
+    sentAll(CC,o)}
+  persist();return ch}
 const back=t=>t?new Date(Date.parse(t)-15000).toISOString():"";
-const page=(where,last)=>rest(`outsource_records?select=col,id,data,deleted,u,srv_at&order=srv_at.asc&limit=500&${where}${last?"&srv_at=gt."+encodeURIComponent(last):""}`);
+const page=(where,last,table="outsource_records")=>rest(`${table}?select=col,id,data,deleted,u,srv_at&order=srv_at.asc&limit=500&${where}${last?"&srv_at=gt."+encodeURIComponent(last):""}`);
 export async function syncNow(){if(!Y.ses||db.demo)return;if(Y.busy){Y.again=true;return}Y.busy=true;Y.state="busy";Y.on();let changed=false;
   try{
-    stamp();let last=Y.full?"":back(Y.last),top=Y.last;
+    stamp();changed=await couple();let last=Y.full?"":back(Y.last),top=Y.last;
     for(;;){const rows=await page("col=like."+P+"*",last)||[];if(!rows.length)break;changed=apply(rows)||changed;last=top=rows[rows.length-1].srv_at;if(rows.length<500)break}
-    const cur=rowsNow(),out=[];for(const k in Y.meta){const m=Y.meta[k];if(!m.d)continue;const i=k.indexOf("/");if(!m.x&&cur[k]===undefined)continue;if(!m.u)m.u=Date.now();out.push({k,row:{col:P+k.slice(0,i),id:k.slice(i+1),data:m.x?null:cur[k],deleted:!!m.x,u:m.u}})}
-    for(let i=0;i<out.length;i+=200)await rest("outsource_records?on_conflict=user_id,col,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(out.slice(i,i+200).map(o=>o.row))});
-    for(const o of out){const m=Y.meta[o.k];if(m&&joins(o.k)&&!m.x)m.q=o.row.u;if(m&&m.u===o.row.u)m.d=0}
+    /* the shared part goes first: a record that has just been shared is safe there before its private copy is taken away */
+    if(CC.id)changed=await shared()||changed;
+    const out=waiting(Y);for(let i=0;i<out.length;i+=200)await upsert("outsource_records?on_conflict=user_id,col,id",out.slice(i,i+200).map(o=>o.row));
+    sentAll(Y,out);
     Y.full=false;Y.last=top||new Date(0).toISOString();Y.at=Date.now();Y.state="ok";keep();
     /* the coach portal's rows, read only */
     if((db.S.cfg.app.hide||[]).indexOf("coach")<0){const st=Coach.loadCloud();let l=back(st.last),n=0;for(;;){const rows=await page("col=in.("+Coach.COLS.join(",")+")",l)||[];if(!rows.length)break;Coach.takeRows(st,rows);n+=rows.length;l=st.last=rows[rows.length-1].srv_at;if(rows.length<500)break}

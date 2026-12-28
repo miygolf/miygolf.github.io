@@ -1,6 +1,6 @@
 /* everything the planner remembers. One list per kind of record, so that sync can move single rows. */
 import {nid,canon} from "./util.js";
-export const LISTS=["goals","glogs","plans","events","tasks","workouts","people","books","reads","trips","titems","salah","quran","accts","tx","bills","loans","savs","buds","inv","invtx","habits","hlogs","fasts","notes","shop","things","nets","revs"];
+export const LISTS=["goals","glogs","plans","events","tasks","workouts","people","books","reads","trips","titems","salah","quran","accts","tx","bills","loans","savs","buds","inv","invtx","habits","hlogs","fasts","notes","shop","things","nets","revs","fbuds","fam"];
 export const DEF_CATS=[["Groceries",""],["Food & drinks",""],["Housing",""],["Utilities",""],["Phone & internet","life"],["Transport",""],["Fuel",""],["Tolls",""],["Childcare","childcare"],["Health","med"],["Education",""],["Books & devices","life"],["Sports","sport"],["Entertainment",""],["Family & gifts",""],["Zakat & donations",""],["Golf business",""],["Other",""]].map(([n,r])=>({n,r}));
 export const defCfg=()=>({
   app:{name:"",biz:"",reg:"",hide:[],coach:"usable",states:[],school:true,home:[],rcloud:false,fc:{days:60,spend:true,coach:true}},
@@ -10,7 +10,8 @@ export const defCfg=()=>({
   tax:{rules:"b27",status:"single",kids:{u18:0,preu:0,uni:0,dis:0},house:"",coach:true,y:{}},
   zakat:{nisab:"",method:"gross",y:{}},
   dooit:{seen:[],accts:{}},
-  capture:{on:false,seen:[],accs:{},ends:{}}
+  capture:{on:false,seen:[],accs:{},ends:{}},
+  couple:{who:"",auto:{shop:true,trips:true}}
 });
 export const blank=()=>({...Object.fromEntries(LISTS.map(l=>[l,[]])),cfg:defCfg(),savedAt:0,backupAt:0});
 const KEY="miyPlanner.v1",DEMO="miyPlanner.demo";
@@ -19,9 +20,11 @@ const fill=v=>{const b=blank();for(const l of LISTS)b[l]=Array.isArray(v&&v[l])?
   const d=defCfg();for(const k in d)b.cfg[k]={...d[k],...((v&&v.cfg&&v.cfg[k])||{})};b.savedAt=+(v&&v.savedAt)||0;b.backupAt=+(v&&v.backupAt)||0;return b};
 export function load(){let v=null;try{db.demo=localStorage.getItem("miyPlanner.mode")==="demo";v=JSON.parse(localStorage.getItem(db.demo?DEMO:KEY)||"null")}catch(e){}db.S=fill(v)}
 export function setDemo(on,data){db.demo=!!on;try{on?localStorage.setItem("miyPlanner.mode","demo"):localStorage.removeItem("miyPlanner.mode");if(!on)localStorage.removeItem(DEMO)}catch(e){}
-  if(on){db.S=fill(data);persist()}else load()}
+  if(on){db.S=fill(data);for(const f of before)f();persist()}else load()}
 export function persist(){try{localStorage.setItem(db.demo?DEMO:KEY,JSON.stringify(db.S));db.bad=false;return true}catch(e){db.bad=true;return false}}
-export function save(quiet){db.S.savedAt=Math.max(Date.now(),db.S.savedAt+1);persist();if(!quiet)for(const f of db.subs)f()}
+/* run before every save (couple.js) */
+export const before=[],loaded=[];
+export function save(quiet){for(const f of before)f();db.S.savedAt=Math.max(Date.now(),db.S.savedAt+1);persist();if(!quiet)for(const f of db.subs)f()}
 /* another tab or window saved something newer */
 export function takeOther(){try{const v=JSON.parse(localStorage.getItem(db.demo?DEMO:KEY)||"null");if(v&&v.savedAt>db.S.savedAt){db.S=fill(v);return true}}catch(e){}return false}
 export const get=(l,id)=>db.S[l].find(x=>x.id===id);
@@ -36,7 +39,7 @@ export function drop(l,id){const back=[],S=db.S;const take=(k,f)=>{for(const x o
   save();return ()=>{for(const [k,x] of back)put(k,x);save()}}
 export function setCfg(k,patch){db.S.cfg[k]={...db.S.cfg[k],...patch};save()}
 export function exportJson(){return JSON.stringify({app:"miy-planner",v:1,at:new Date().toISOString(),data:db.S})}
-export function importJson(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a Nusa Planner backup");db.S=fill(v.data);save()}
+export function importJson(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a Nusa Planner backup");const was=db.S;db.S=fill(v.data);for(const f of loaded)f(was);save()}
 /* how a backup differs from what is here: rows only in the backup, rows only here, rows that differ */
 export function compare(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a Nusa Planner backup");const d=fill(v.data),miss=[];let neu=0,dif=0;for(const l of LISTS){const A=new Map(db.S[l].map(x=>[x.id,x])),B=new Set(d[l].map(x=>x.id));for(const x of d[l]){const o=A.get(x.id);if(!o)miss.push([l,x]);else if(canon(o)!==canon(x))dif++}for(const k of A.keys())if(!B.has(k))neu++}return {miss,neu,dif}}
 export function addMissing(miss){for(const [l,x] of miss)if(!get(l,x.id))put(l,x);save()}

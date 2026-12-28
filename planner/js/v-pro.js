@@ -3,10 +3,12 @@
 import {esc,today,addDays,dmy,rm} from "./util.js";
 import {db} from "./store.js";
 import {sheet,toast,ic,btn,empty} from "./ui.js";
+import {C as CC} from "./couple.js";
 import {Y,proStatus,redeem,makeCode,listCodes,stopCode} from "./sync.js";
 export const PRICE=79;
 /* what Pro opens: key, name, what it does. The same names stand on the website, nusa-planner/compare/. */
-export const TOOLS=[["capture","Automatic capture","Your bank and e-wallet payments arrive by themselves. You check them and tap Add."],
+export const TOOLS=[["couple","Couple Sharing","One Pro for husband and wife. Share shopping, trips, calendar, bills, savings and a family budget."],
+["capture","Automatic capture","Your bank and e-wallet payments arrive by themselves. You check them and tap Add."],
 ["bank","Bank statement reading","Bring in a whole statement at once. Payments you already recorded are left out."],
 ["ahead","Coming weeks","See what your accounts will hold over the next 30, 60 or 90 days, before the money runs short."],
 ["worth","Net worth","What you have minus what you owe, kept at the end of every month."],
@@ -43,7 +45,7 @@ export async function gate(f){if(!Y.ses||db.demo){f();return}let s;try{s=await r
 export function remind(){if(!Y.ses||db.demo)return;refresh().then(s=>{if(s.off||s.owner||!s.until)return;const u=day(s.until),t=today();if(u>addDays(t,14)||u<addDays(t,-14))return;const k="miyPlanner.proSaid";try{if(localStorage.getItem(k)===t)return;localStorage.setItem(k,t)}catch(e){}
   toast(s.pro?`Pro ends on ${dmy(u)}`:"Pro has ended. Your records are all still here.",["Renew",proSheet])}).catch(()=>{})}
 export function card(){const s=me();if(s.off)return "";const until=s.until&&dmy(day(s.until));
-  const t=db.demo||!Y.ses?`RM ${PRICE} a year, free for our golf students. Sign in to use a code.`:s.owner?"You are the owner, so Pro is always on.":s.pro?`On until ${until}.${s.kind==="student"?" Free for students.":""}`:s.until?`Ended on ${until}. Your records are all still here.`:`Opens ${TOOLS.length} more tools, such as automatic capture, tax and reports. RM ${PRICE} a year, free for our golf students.`;
+  const t=db.demo||!Y.ses?`RM ${PRICE} a year, free for our golf students. Sign in to use a code.`:s.owner?"You are the owner, so Pro is always on.":s.pro&&s.kind==="couple"?`On through ${esc(CC.sp.name||"your husband or wife")}${until?`, until ${until}`:""}.`:s.pro?`On until ${until}.${s.kind==="student"?" Free for students.":""}`:s.until?`Ended on ${until}. Your records are all still here.`:`Opens ${TOOLS.length} more tools, such as automatic capture, tax and reports. RM ${PRICE} a year, free for our golf students.`;
   return `<section class="card"><h2>Nusa Planner Pro</h2><p class="soft sm" style="margin:4px 0 12px">${t}</p><div class="chips wrap">${s.owner?btn("proCodes","Pro codes",{c:"p"}):btn("pro",s.pro?"Add a year":s.until?"Renew":"See Pro",{c:s.pro?"":"p"})}</div></section>`}
 export function proSheet(){const s=me(),until=s.until&&dmy(day(s.until));
   const w=sheet("Nusa Planner Pro",`<div class="f"><div>${s.pro?`<p class="note g">Pro is on until ${until}.</p>`:s.until?`<p class="note w">Pro ended on ${until}. Your records are all still here.</p>`:""}<p style="font-size:26px;font-weight:720;margin-top:${s.until?14:0}px">RM ${PRICE} <span class="soft" style="font-size:16px;font-weight:500">for one year</span></p>

@@ -1,6 +1,6 @@
 import {esc,today,nowT,addDays,parse,DAYS,MONTHS,dm,ddm,rm,pct,hm,diff,t12,by} from "./util.js";
 import {db,get,isEmpty} from "./store.js";
-import {ic,btn,bar,tick,empty,tile} from "./ui.js";
+import {ic,btn,bar,tick,empty,tile,langs} from "./ui.js";
 import {dayItems,hidden} from "./calendar.js";
 import * as M from "./money.js";
 import * as G from "./goal.js";
@@ -8,14 +8,16 @@ import * as P from "./prayer.js";
 import {notices,dueOn,doneOn} from "./insight.js";
 import {active,habitRow} from "./v-days.js";
 import {shut} from "./v-pro.js";
+import {shMark} from "./v-couple.js";
 /* cards that can be left out of the Overview */
 export const CARDS=[["heads","Worth knowing"],["prayer","Prayer times"],["goal","Goal progress"],["habits","Habits"],["today","Today"],["coming","Coming up"],["money","Money this month"]];
 export const off=k=>(db.S.cfg.app.home||[]).includes(k);
+const SHOWS=["events","tasks","trips","bill"];
 export const itemRow=(x,o={})=>{const tk=x.t==="tasks"?tick("task",x.id,x.done,"Done: "+x.title):x.t==="bill"?tick("payBill",x.id,x.done,"Paid: "+x.title,x.for):x.t==="workouts"&&!x.done?tick("woDone",x.id,false,"Done: "+x.title):`<span class="dotc c-${x.cls}"></span>`;
   const open=x.t==="hol"?"":x.t==="loan"&&!x.done?` data-a="payLoan" data-x="${esc(x.id)}" data-y="${x.amt}"`:` data-a="open" data-x="${x.t}" data-y="${esc(x.id)}"${x.date?` data-z="${x.date}"`:""}`;
-  return `<div class="row ${x.done?"done":""}">${tk}<${open?"button type=\"button\"":"div"} class="m"${open}><b>${x.star?`<span class="st">${ic("star")}</span>`:""}${esc(x.title)}</b><span>${esc([x.time?t12(x.time):"",x.sub].filter(Boolean).join(" · "))}</span></${open?"button":"div"}>${x.amt?`<span class="amt mv">${rm(x.amt)}</span>`:""}</div>`};
-const welcome=()=>`<section class="card stk"><h2>Start your planner</h2><p class="soft">Set a goal for the year, then add what comes up. Everything is saved on this device; sign in under Settings to have it on all your devices.</p><div class="chips wrap">${btn("newGoal","Set my main goal",{c:"p",i:"flag",x:"main"})}${btn("addMenu","Add something",{i:"plus"})}${btn("demoOn","Look around with sample data",{i:"eye"})}</div><p class="soft sm">Used the planner ${navigator.standalone?"in Safari or ":""}on another phone? <button type="button" class="lk" data-a="go" data-x="#/settings">Sign in</button></p></section>`;
-export function goalBits(g){const v=G.valueAt(g),p=G.progress(g);return `<button type="button" class="row" data-a="glog" data-x="${esc(g.id)}" style="display:block"><span style="display:flex;gap:10px;margin-bottom:6px"><b style="flex:1;font-weight:600">${esc(g.title)}</b><span class="soft sm nw mv">${esc(G.fmt(g,v))} / ${esc(G.fmt(g,g.target))}</span></span>${bar(p)}</button>`}
+  return `<div class="row ${x.done?"done":""}">${tk}<${open?"button type=\"button\"":"div"} class="m"${open}><b>${x.star?`<span class="st">${ic("star")}</span>`:""}${esc(x.title)}${SHOWS.includes(x.t)?shMark(x.t,x.id):""}</b><span>${esc([x.time?t12(x.time):"",x.sub].filter(Boolean).join(" · "))}</span></${open?"button":"div"}>${x.amt?`<span class="amt mv">${rm(x.amt)}</span>`:""}</div>`};
+const welcome=()=>`<section class="card stk">${langs()}<h2>Start your planner</h2><p class="soft">Set a goal for the year, then add what comes up. Everything is saved on this device; sign in under Settings to have it on all your devices.</p><div class="chips wrap">${btn("newGoal","Set my main goal",{c:"p",i:"flag",x:"main"})}${btn("addMenu","Add something",{i:"plus"})}${btn("demoOn","Look around with sample data",{i:"eye"})}</div><p class="soft sm">Used the planner ${navigator.standalone?"in Safari or ":""}on another phone? <button type="button" class="lk" data-a="go" data-x="#/settings">Sign in</button></p></section>`;
+export function goalBits(g){const v=G.valueAt(g),p=G.progress(g);return `<button type="button" class="row" data-a="glog" data-x="${esc(g.id)}" style="display:block"><span style="display:flex;gap:10px;margin-bottom:6px"><b style="flex:1;font-weight:600">${esc(g.title)}${shMark("goals",g)}</b><span class="soft sm nw mv">${esc(G.fmt(g,v))} / ${esc(G.fmt(g,g.target))}</span></span>${bar(p)}</button>`}
 export function home(){const t=today(),d=parse(t),S=db.S,y=+t.slice(0,4);const g=G.mainGoal(y)||G.mainGoal(y+1);
   const z=S.cfg.salah.zone,pr=!hidden("prayer"),pt=pr?P.times(t,z):null,nx=pr?P.next(z,t,nowT()):null;
   const items=[...dayItems(t,{noReads:true}),...M.duesOn(t)],late=M.overdue(),open=S.tasks.filter(x=>!x.done&&x.due!==t&&((x.due&&x.due<t)||(!x.due&&(x.month||"")<=t.slice(0,7))));
