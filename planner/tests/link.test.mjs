@@ -1,0 +1,11 @@
+/* the one-link receiver. Run: node --experimental-strip-types planner/tests/link.test.mjs */
+import assert from "assert";import {handle} from "../capture-link/index.ts";
+const K="nc_"+"a1".repeat(32),env=n=>({SUPABASE_URL:"http://db",SUPABASE_ANON_KEY:"pub"})[n];let got;
+const db=ok=>async(u,o)=>{got=JSON.parse(o.body);return ok?Response.json("ok"):Response.json({message:"Unknown key"},{status:400})};
+const send=(body,{k=K,method="POST",ok=true}={})=>handle(new Request("http://x/f?k="+k,{method,...(method==="POST"?{body}:{})}),env,db(ok));
+/* the fields exactly as in the user's half-finished shortcut */
+let r=await send(JSON.stringify({p_text:"Payment",message:"You paid RM9.90 to ZUS","":false}));assert.equal(await r.text(),"ok");assert.deepEqual(got,{p_key:K,p_text:"Payment You paid RM9.90 to ZUS",p_app:""});
+await send(JSON.stringify({p_text:"RM5",p_key:K,p_app:"TNG"}));assert.deepEqual(got,{p_key:K,p_text:"RM5",p_app:"TNG"});
+await send("Paid RM3 plain");assert.equal(got.p_text,"Paid RM3 plain");
+assert.equal((await send("{}",{k:"bad"})).status,400);assert.equal((await send("",{method:"GET"})).status,405);assert.equal((await send("{}",{ok:false})).status,403);assert.equal((await send("x".repeat(10001))).status,413);
+console.log("all passed");
