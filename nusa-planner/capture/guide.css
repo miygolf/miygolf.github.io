@@ -10,7 +10,7 @@
 .tip{margin-top:16px;padding-left:38px;color:var(--soft);font-size:17px}.tip b,.lead b{color:var(--ink)}
 figure{margin:0;justify-self:center;width:100%;max-width:340px}figure img{border-radius:28px;border:8px solid var(--night);width:100%}figcaption{font-size:15px;color:var(--soft);margin-top:10px;text-align:center}
 .paper{display:none}
-.intro .other{font-size:17px;margin-top:26px}.other a{color:#fff}.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600;background:var(--mist);border-radius:6px;padding:2px 7px}
+.intro .other{font-size:17px;margin-top:26px}.intro .other+.other{margin-top:8px}.other b{color:#fff}.other a{color:#fff}.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600;background:var(--mist);border-radius:6px;padding:2px 7px}
 /* a drawing of the MacroDroid screen */
 .droid{background:#eef0f4;border:8px solid var(--night);border-radius:30px;padding:16px 14px 18px;font-size:16px;line-height:1.5;color:#1c1d20}.droid .nm{font-weight:660;font-size:18px;margin-bottom:12px;display:flex;justify-content:space-between}
 .bx{background:#fff;border-radius:12px;overflow:hidden}.bx+.bx{margin-top:12px}.bx p{color:#fff;font-weight:650;padding:8px 14px;display:flex;justify-content:space-between}.bx p span{font-size:22px;line-height:1.1}.bx div{padding:10px 14px 12px}.bx b{display:block}.tr p{background:#c62828}.ac p{background:#1565c0}

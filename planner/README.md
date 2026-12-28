@@ -17,6 +17,7 @@ Static files only, no build step. Works offline after the first visit.
 - **Money records** (`tx` in `js/forms.js`, extra parts in `js/record.js`) can also hold `time`, `note`, `place`, `at` (latitude and longitude, only when "I am here now" is tapped), `tags`, `items` and `fees`. A share someone owes is a `loans` row with `lent` and `tx` (the record's id).
 - **Dooit** (`js/dooit.js`, screens in `js/v-quick.js`): a backup file gives records, accounts with their balance, transfers and regular payments. `cfg.dooit.accts` maps Dooit's account ids to ours (empty = left out). An account starts on the day of the backup, with an opening balance that makes the total right.
 - **Captured payments** (`js/capture.js`): `cfg.capture.accs` remembers the account for each wording, `cfg.capture.ends` the account for the last four digits.
+- **Pro** (`js/v-pro.js`, `supabase_pro.sql`): RM 59 a year (`PRICE`), opened with a code, free codes for golf students. Only automatic capture needs it, and the server does the checking. The owner makes codes under Settings, Pro codes. Test the SQL with `tests/pro.test.sql` in an empty throwaway database.
 - **Quick add** (`js/quick.js`) turns one typed line, English or Malay, into a record. `js/ics.js` reads and writes calendar files, `js/bank.js` reads statements.
 
 **After changing any file, raise `VERSION` in `sw.js`**, otherwise phones keep the old version. The service worker removes only caches that start with `miy-planner-`.
