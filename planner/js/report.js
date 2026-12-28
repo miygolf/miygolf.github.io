@@ -2,6 +2,7 @@
    {title, period, who[], hero:{label,value,tiles:[[label,value]]}, parts:[{h, cols:[..], rows:[[..]], total:[..], note}]}
    A cell is text, or a number (shown as money). cols starting with ">" are right-aligned. */
 import {esc,rm2,pad,dmy,today} from "./util.js";
+import {tr,trReport} from "./lang.js";
 const cell=v=>typeof v==="number"?rm2(v):String(v??"");
 const right=c=>c[0]===">",name=c=>c.replace(/^>/,"");
 export const reportHtml=r=>`<div class="rp-top"><img src="icons/nusa-240.jpg" alt="Nusa Golf" width="64" height="64"><div><b>${esc(r.who[0]||"Nusa Planner")}</b>${r.who.slice(1).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")}</div><span class="rp-per">${esc(r.period)}</span></div>
@@ -16,7 +17,7 @@ export async function picsPdf(blobs){await script("vendor/jspdf.umd.min.js");con
   for(const [i,b] of blobs.entries()){const u=await asData(b),p=d.getImageProperties(u),k=Math.min(W/p.width,H/p.height,.75);if(i)d.addPage();d.addImage(u,p.fileType||"JPEG",24+(W-p.width*k)/2,24,p.width*k,p.height*k)}return d.output("blob")}
 /* the standard PDF fonts know Latin letters only */
 const plain=s=>cell(s).replace(/−/g,"-").replace(/[–—]/g,"-").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,"...").replace(/·/g,"\u00b7").replace(/[^\x20-\xff]/g,"?");
-export async function makePdf(r,land){await script("vendor/jspdf.umd.min.js");const logo=await dataUrl("icons/nusa-240.jpg").catch(()=>null);
+export async function makePdf(r,land){r=trReport(r);await script("vendor/jspdf.umd.min.js");const logo=await dataUrl("icons/nusa-240.jpg").catch(()=>null);
   const d=new jspdf.jsPDF({unit:"pt",format:"a4",orientation:land?"landscape":"portrait",compress:true}),W=d.internal.pageSize.getWidth(),Hh=d.internal.pageSize.getHeight(),L=44,Rr=W-44,w=Rr-L;let y=44;
   const T=(s,x,yy,o={})=>{d.setFont("helvetica",o.b?"bold":"normal");d.setFontSize(o.z||9);d.setTextColor(...(o.c||[38,40,44]));d.text(plain(s),x,yy,{align:o.a||"left"})};
   if(logo)d.addImage(logo,"JPEG",L-6,y-14,54,54);T(r.who[0]||"Nusa Planner",L+58,y+6,{b:1,z:12});r.who.slice(1).filter(Boolean).forEach((x,i)=>T(x,L+58,y+20+i*12,{z:8.5,c:[94,96,100]}));T(r.period,Rr,y+6,{a:"right",c:[94,96,100]});
@@ -36,7 +37,7 @@ export async function makePdf(r,land){await script("vendor/jspdf.umd.min.js");co
       cells.forEach((c,i)=>c.forEach((s,j)=>T(s,right(p.cols[i])?xs[i]+ws[i]-6:xs[i]+6,y+11.5+j*10.5,{b:o.b,z:8.5,a:right(p.cols[i])?"right":"left"})));y+=h};
     line(p.cols.map(name),{b:1,head:1});for(const x of p.rows)line(x);if(p.total)line(p.total,{b:1});
     if(p.note){d.setFont("helvetica","normal");d.setFontSize(7.5);for(const s of d.splitTextToSize(plain(p.note),w)){need(12);T(s,L,y+11,{z:7.5,c:[94,96,100]});y+=9.5}}y+=26}
-  const np=d.getNumberOfPages();for(let i=1;i<=np;i++){d.setPage(i);T("Made with Nusa Planner on "+dmy(today()),L,Hh-24,{z:7.5,c:[118,120,124]});T(`Page ${i} of ${np}`,Rr,Hh-24,{z:7.5,c:[118,120,124],a:"right"})}
+  const np=d.getNumberOfPages();for(let i=1;i<=np;i++){d.setPage(i);T(tr("Made with Nusa Planner on "+dmy(today())),L,Hh-24,{z:7.5,c:[118,120,124]});T(tr(`Page ${i} of ${np}`),Rr,Hh-24,{z:7.5,c:[118,120,124],a:"right"})}
   return new File([d.output("blob")],fileName(r,"pdf"),{type:"application/pdf"})}
 /* ---- a real .xlsx, written by hand: a zip without compression ---- */
 const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^c>>>1:c>>>1;t[n]=c>>>0}return t})();
@@ -45,7 +46,7 @@ export function zip(files){const E=new TextEncoder(),out=[],dir=[];let off=0;con
   for(const [n,t] of files){const nb=E.encode(n),b=E.encode(t),c=crc(b),h=[...u(20,2),...u(0x800,2),...u(0,2),...u(0,2),...u(0x21,2),...u(c,4),...u(b.length,4),...u(b.length,4),...u(nb.length,2),0,0];
     const loc=new Uint8Array([...u(0x04034b50,4),...h]);dir.push(new Uint8Array([...u(0x02014b50,4),...u(20,2),...h,...u(0,2),...u(0,2),...u(0,2),...u(0,4),...u(off,4)]),nb);out.push(loc,nb,b);off+=loc.length+nb.length+b.length}
   const dl=dir.reduce((a,b)=>a+b.length,0);return new Blob([...out,...dir,new Uint8Array([...u(0x06054b50,4),0,0,0,0,...u(files.length,2),...u(files.length,2),...u(dl,4),...u(off,4),0,0])],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
-export function makeXlsx(r){const x=s=>esc(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,"");const col=i=>i<26?String.fromCharCode(65+i):col(Math.floor(i/26)-1)+col(i%26);const rows=[];
+export function makeXlsx(r){r=trReport(r);const x=s=>esc(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,"");const col=i=>i<26?String.fromCharCode(65+i):col(Math.floor(i/26)-1)+col(i%26);const rows=[];
   const add=(cells,st=0)=>{const n=rows.length+1;rows.push(`<row r="${n}">${cells.map((v,i)=>v===""||v==null?"":typeof v==="number"?`<c r="${col(i)}${n}" s="${st===1?4:2}"><v>${v}</v></c>`:`<c r="${col(i)}${n}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`).join("")}</row>`)};
   add([r.title],3);add([r.who.filter(Boolean).join(", ")]);add([r.period]);add([]);add([r.hero.label,r.hero.value],1);for(const t of r.hero.tiles)add(t);
   for(const p of r.parts){if(!p.rows.length)continue;add([]);add([p.h],3);add(p.cols.map(name),1);for(const v of p.rows)add(v);if(p.total)add(p.total,1);if(p.note)add([p.note])}

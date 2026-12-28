@@ -1,5 +1,6 @@
 /* quick add, calendar files in and out, and bank statements */
 import {esc,today,addDays,dm,ddm,dmy,rm,rm2,t12,nid,r2,ymAdd,sum,by} from "./util.js";
+import {fresh,famNew} from "./couple.js";
 import {db,get,put,del,save} from "./store.js";
 import {sheet,toast,ic,btn,form,later} from "./ui.js";
 import {hidden,dayItems} from "./calendar.js";
@@ -25,9 +26,9 @@ const say=q=>{const w=q.date?day(q.date):"",t=q.time?t12(q.time)+(q.end?" to "+t
 function detail(q){const d=q.date||today(),S=db.S,sv=S.savs,like=a=>a.find(x=>q.title&&(x.name||"").toLowerCase().includes(q.title.toLowerCase()));
   if(q.kind==="save"){const ac=S.accts.filter(a=>!a.closed),to=like(ac)||ac.find(a=>a.type==="savings");if(sv.length)F.tx("",{kind:"save",lock:1,date:d,amt:q.amt||"",desc:q.title,sav:(like(sv)||sv[0]).id});else if(ac.length>1)F.tx("",{kind:"xfer",lock:1,date:d,amt:q.amt||"",desc:q.title,acc2:to?to.id:"",acc:(ac.find(a=>a!==to)||{}).id});else{toast("First add what you are saving for. Then add the money to it.");F.saving("",{name:q.title,start:q.amt||""})}return}
   ({exp:()=>F.tx("",{kind:"exp",date:d,amt:q.amt||"",desc:q.title,cat:guess(q.title)||"Other",st:d>today()?"plan":"done"}),inc:()=>F.tx("",{kind:"inc",date:d,amt:q.amt||"",desc:q.title}),events:()=>F.events("",{title:q.title,date:d,time:q.time,end:q.end}),tasks:()=>F.task("",{title:q.title,due:q.date||""}),shop:()=>F.note("",{title:"Shopping",body:q.title}),workouts:()=>F.workout("",{type:q.type||"Other",title:q.title,date:d,time:q.time,mins:q.mins||"",km:q.km||"",...(q.done===false?{done:false}:{})}),notes:()=>F.note("",{title:q.title}),quran:()=>F.quran("")})[q.kind]()}
-export function saveQuick(q){const d=q.date||today(),id=nid(),one=(l,row,msg)=>{put(l,{id,...row});save();toast(msg,["Undo",()=>{del(l,id);save()}],["Change",()=>l==="quran"?F.quran(id):F.openItem(l,id)])};
+export function saveQuick(q){const d=q.date||today(),id=nid(),one=(l,row,msg)=>{put(l,fresh(l,{id,...row}));save();toast(msg,["Undo",()=>{del(l,id);save()}],["Change",()=>l==="quran"?F.quran(id):F.openItem(l,id)])};
   if(q.kind==="save"||(q.kind==="exp"||q.kind==="inc")&&!q.amt){detail(q);return}
-  if(q.kind==="exp"){const cat=guess(q.title)||"Other",r=reliefOf(q.title,cat);one("tx",{kind:"exp",date:d,amt:q.amt,desc:q.title,cat,st:d>today()?"plan":"done",...(mainAcc()?{acc:mainAcc()}:{}),...(r?{relief:{c:r,ok:false}}:{})},`${rm(q.amt)} ${d>today()?"planned":"recorded"}, ${cat}`)}
+  if(q.kind==="exp"){const cat=guess(q.title)||"Other",r=reliefOf(q.title,cat);one("tx",{kind:"exp",...famNew(),date:d,amt:q.amt,desc:q.title,cat,st:d>today()?"plan":"done",...(mainAcc()?{acc:mainAcc()}:{}),...(r?{relief:{c:r,ok:false}}:{})},`${rm(q.amt)} ${d>today()?"planned":"recorded"}, ${cat}`)}
   else if(q.kind==="inc")one("tx",{kind:"inc",date:d,amt:q.amt,desc:q.title,tax:/gaji|salary/i.test(q.title)?"emp":/refund/i.test(q.title)?"own":"biz",st:d>today()?"plan":"done",...(mainAcc()?{acc:mainAcc()}:{})},`${rm(q.amt)} income`);
   else if(q.kind==="events")one("events",{title:q.title,kind:"other",who:"",date:d,time:q.time,end:q.end,rep:"none",until:"",place:"",note:""},`${q.title}: ${day(d)}${q.time?", "+t12(q.time):""}`);
   else if(q.kind==="tasks")one("tasks",{title:q.title,who:"me",...(q.date?{due:q.date}:{due:"",month:today().slice(0,7)})},"Task added");

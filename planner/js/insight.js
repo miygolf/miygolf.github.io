@@ -5,13 +5,14 @@ import * as M from "./money.js";
 import {isZakat} from "./rules.js";
 import {coachMonth} from "./coach.js";
 import {dayItems,hidden} from "./calendar.js";
+import {iPay} from "./couple.js";
 /* ---- cash in the coming weeks ---- */
 export function averages(){const t=today(),from=addDays(t,-60),X=db.S.tx.filter(x=>x.kind==="exp"&&x.st!=="plan"&&!x.bill&&x.date>from&&x.date<=t),first=db.S.tx.filter(x=>x.kind==="exp"&&x.st!=="plan").map(x=>x.date).sort()[0],n=first?Math.min(60,diff(first,t)+1):0;
   /* one-off big payments would distort a daily figure, so the largest 5% are left out */
   const v=X.map(x=>+x.amt).sort((a,b)=>a-b),cut=v.length>20?v.slice(0,Math.floor(v.length*.95)):v;const ks=[1,2,3].map(i=>ymAdd(t.slice(0,7),-i)),cs=ks.map(M.coachIn).filter(x=>x>0);
   return {day:n>=14?r2(sum(cut,x=>x)/n):0,known:n>=14,coach:cs.length?r2(sum(cs,x=>x)/cs.length):0}}
 export function forecast(n=60,o={}){const t=today(),a=averages(),S=db.S,start=sum(S.accts.filter(x=>!x.closed&&x.type!=="savings"),M.balance),ev=[],add=(d,title,amt,kind)=>ev.push({date:d<t?t:d,title,amt:r2(amt),kind,late:d<t}),end=addDays(t,n);
-  for(let k=ymAdd(t.slice(0,7),-1);k<=end.slice(0,7);k=ymAdd(k,1)){const old=k<t.slice(0,7);for(const x of M.billsOf(k))if(!x.paid&&x.due<=end)add(x.due,x.b.name,-x.amt,"bill");for(const x of M.incomesOf(k))if(!x.paid&&x.due<=end&&!(old))add(x.due,x.b.name,x.amt,"inc");}
+  for(let k=ymAdd(t.slice(0,7),-1);k<=end.slice(0,7);k=ymAdd(k,1)){const old=k<t.slice(0,7);for(const x of M.billsOf(k))if(!x.paid&&iPay(x.b)&&x.due<=end)add(x.due,x.b.name,-x.amt,"bill");for(const x of M.incomesOf(k))if(!x.paid&&x.due<=end&&!(old))add(x.due,x.b.name,x.amt,"inc");}
   /* a loan's future payments stop once it is paid off */
   for(const l of S.loans.filter(l=>!l.lent&&+l.monthly>0)){let left=M.loanLeft(l);for(let k=ymAdd(t.slice(0,7),-1);k<=end.slice(0,7)&&left>0;k=ymAdd(k,1)){const x=M.loansOf(k).find(q=>q.l.id===l.id);if(!x||!x.left||x.due>end)continue;const p=Math.min(left,k>t.slice(0,7)?+l.monthly:x.left);left=r2(left-p);add(x.due,l.name,-p,"loan")}}
   for(const x of S.tx)if(x.st==="plan"&&x.date<=end&&x.date>=addDays(t,-31))add(x.date,x.desc||x.cat||"Planned",x.kind==="inc"?+x.amt:-x.amt,x.kind==="inc"?"inc":"plan");

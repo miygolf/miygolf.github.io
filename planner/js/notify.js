@@ -1,5 +1,6 @@
 /* reminders: prayer times, timed events and what is due today, as phone notifications. They show while the planner is open (and in the background on phones that allow it). Calendar alarms (ics.js) still work with the app closed. */
 import {today,nowT} from "./util.js";
+import {tr} from "./lang.js";
 import {db} from "./store.js";
 import * as P from "./prayer.js";
 import {dayItems} from "./calendar.js";
@@ -27,9 +28,9 @@ export function due(now=nowT(),t=today(),c=cfg(),S=db.S){
   return out;
 }
 /* shows through the service worker (works on Android and desktop); a plain notification is the fallback */
-export async function show(n){const o={body:n.body,tag:n.k,icon:"icons/nusa-192.png",badge:"icons/nusa-192.png",data:{go:n.go||"#/home"}};
-  try{const reg=await navigator.serviceWorker.getRegistration();if(reg&&reg.showNotification){await reg.showNotification(n.title,o);return true}}catch(e){}
-  try{new Notification(n.title,o);return true}catch(e){return false}}
+export async function show(n){const T=tr(n.title),o={body:tr(n.body),tag:n.k,icon:"icons/nusa-192.png",badge:"icons/nusa-192.png",data:{go:n.go||"#/home"}};
+  try{const reg=await navigator.serviceWorker.getRegistration();if(reg&&reg.showNotification){await reg.showNotification(T,o);return true}}catch(e){}
+  try{new Notification(T,o);return true}catch(e){return false}}
 /* called once a minute while the planner is open, and on each start */
 export function check(){const c=cfg();if(!(c.pray||c.events||c.due)||perm()!=="granted"||db.demo)return;
   const s=sent();let any=false;

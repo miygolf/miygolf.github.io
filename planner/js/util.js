@@ -1,4 +1,5 @@
 /* small helpers shared by every part of the planner */
+import {MS} from "./lang.js";
 export const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export const pad=n=>String(n).padStart(2,"0");
 export const r2=n=>Math.round(((Number(n)||0)+Number.EPSILON)*100)/100;
@@ -14,10 +15,10 @@ export const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return is
 export const diff=(a,b)=>Math.round((Date.UTC(...ymd(b))-Date.UTC(...ymd(a)))/864e5);
 const ymd=s=>{const[y,m,d]=s.split("-").map(Number);return [y,m-1,d]};
 export const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
-export const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-export const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
-export const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-export const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+export const MON=MS?["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"]:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+export const MONTHS=MS?["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"]:["January","February","March","April","May","June","July","August","September","October","November","December"];
+export const DOW=MS?["Ahd","Isn","Sel","Rab","Kha","Jum","Sab"]:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+export const DAYS=MS?["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"]:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 export const ym=(y,m)=>`${y}-${pad(m+1)}`;
 export const ymAdd=(k,n)=>{const[y,m]=k.split("-").map(Number),d=new Date(y,m-1+n,1);return ym(d.getFullYear(),d.getMonth())};
 export const ymName=k=>{const[y,m]=k.split("-").map(Number);return MONTHS[m-1]+" "+y};
@@ -29,7 +30,7 @@ export const dmy=s=>s?`${dm(s)} ${s.slice(0,4)}`:"";
 export const ddm=s=>s?`${DOW[parse(s).getDay()]} ${dm(s)}`:"";
 export const range=(a,b)=>!b||a===b?dm(a):a.slice(0,7)===b.slice(0,7)?`${parse(a).getDate()}–${dm(b)}`:`${dm(a)} – ${dm(b)}`;
 export const t12=t=>{if(!t)return"";const[h,m]=t.split(":").map(Number);return `${h%12||12}${m?":"+pad(m):""}${h<12?"am":"pm"}`};
-export const hm=m=>{m=Math.round(+m||0);const h=Math.floor(m/60);return h?`${h} h${m%60?` ${m%60} min`:""}`:`${m} min`};
+export const hm=m=>{m=Math.round(+m||0);const h=Math.floor(m/60);return h?`${h} ${MS?"j":"h"}${m%60?` ${m%60} min`:""}`:`${m} min`};
 export const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 export const sum=(xs,f)=>r2(xs.reduce((a,x)=>a+(+f(x)||0),0));
 export const pct=(a,b)=>b>0?Math.max(0,Math.min(100,a/b*100)):0;
