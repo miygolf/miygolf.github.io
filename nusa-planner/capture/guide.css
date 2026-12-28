@@ -7,7 +7,7 @@
 .guide{padding-top:12px}.step h2{font-size:clamp(28px,3.4vw,40px);font-weight:700;display:flex;gap:.45em}.step h2 i{font-style:normal;font-weight:300;color:#868c95}
 .step ol{counter-reset:n;margin-top:22px}.step ol li{counter-increment:n;position:relative;padding:11px 0 11px 38px;text-wrap:pretty}
 .step ol li::before{content:counter(n);position:absolute;left:0;top:13px;width:25px;height:25px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--silver);font-size:14px;font-weight:640;display:grid;place-items:center}
-.tip{margin-top:16px;padding-left:38px;color:var(--soft);font-size:17px}.tip b{color:var(--ink)}
+.tip{margin-top:16px;padding-left:38px;color:var(--soft);font-size:17px}.tip b,.lead b{color:var(--ink)}
 figure{margin:0;justify-self:center;width:100%;max-width:340px}figure img{border-radius:28px;border:8px solid var(--night);width:100%}figcaption{font-size:15px;color:var(--soft);margin-top:10px;text-align:center}
 .paper{display:none}
 /* a drawing of the Shortcuts screen */
@@ -24,4 +24,4 @@ figure{margin:0;justify-self:center;width:100%;max-width:340px}figure img{border
 @media print{@page{size:A4;margin:14mm}body{font-size:11.5pt;background:#fff}.top,.skip,.intro .acts,footer nav{display:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .intro{padding:22px;border-radius:14px}.intro h1{font-size:27pt}.intro p{font-size:12pt;margin-top:10px}.need{grid-template-columns:repeat(3,1fr);margin-top:18px}.need li{font-size:10.5pt}.need b{font-size:12pt}
  .wrap{padding:0}.guide{padding-top:0}.step{grid-template-columns:minmax(0,1fr) 62mm;gap:12mm;padding:7mm 0;break-inside:avoid}.step h2{font-size:19pt}.big{font-size:22pt}.step ol{margin-top:10px}.step ol li{padding-block:6px}.step ol li::before{top:7px}.ios{font-size:10pt;padding:12px 10px}figcaption{font-size:9pt}.tip{font-size:10.5pt;margin-top:8px}
- .paper{display:block}#daily,#fix{padding-top:9mm}#daily,#fix .big{break-after:avoid}.step:last-child{border-bottom:0}.step:last-child figure{max-width:43mm}.fix div{padding:9px 0;grid-template-columns:1fr 1.5fr;break-inside:avoid}.keep{margin-top:9mm;padding:16px 20px;border-radius:14px;break-inside:avoid}.keep li{padding:7px 0}#dooit{padding:10mm 0 0;break-inside:avoid}footer{padding:14px 20px;border-radius:14px;margin-top:10mm}}
+ .paper{display:block}#daily,#fix{padding-top:6mm}.fix{margin-top:12px}.lead{font-size:13pt}#dooit ol{margin-top:12px}#dooit li{padding-block:3px}#daily,#fix .big{break-after:avoid}.step:last-child{border-bottom:0}.step:last-child figure{max-width:43mm} .fix div{padding:7px 0;grid-template-columns:1fr 1.5fr;break-inside:avoid}.keep{margin-top:9mm;padding:16px 20px;border-radius:14px;break-inside:avoid}.keep li{padding:7px 0}#dooit{padding:10mm 0 0;break-inside:avoid}footer{padding:12px 20px;border-radius:14px;margin-top:7mm;gap:8px 20px;break-inside:avoid}}
