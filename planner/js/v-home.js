@@ -7,6 +7,7 @@ import * as G from "./goal.js";
 import * as P from "./prayer.js";
 import {notices,dueOn,doneOn} from "./insight.js";
 import {active,habitRow} from "./v-days.js";
+import {shut} from "./v-pro.js";
 /* cards that can be left out of the Overview */
 export const CARDS=[["heads","Worth knowing"],["prayer","Prayer times"],["goal","Goal progress"],["habits","Habits"],["today","Today"],["coming","Coming up"],["money","Money this month"]];
 export const off=k=>(db.S.cfg.app.home||[]).includes(k);
@@ -18,7 +19,7 @@ export function goalBits(g){const v=G.valueAt(g),p=G.progress(g);return `<button
 export function home(){const t=today(),d=parse(t),S=db.S,y=+t.slice(0,4);const g=G.mainGoal(y)||G.mainGoal(y+1);
   const z=S.cfg.salah.zone,pr=!hidden("prayer"),pt=pr?P.times(t,z):null,nx=pr?P.next(z,t,nowT()):null;
   const items=[...dayItems(t,{noReads:true}),...M.duesOn(t)],late=M.overdue(),open=S.tasks.filter(x=>!x.done&&x.due!==t&&((x.due&&x.due<t)||(!x.due&&(x.month||"")<=t.slice(0,7))));
-  const heads=off("heads")?[]:notices(),hb=hidden("habits")?[]:active().filter(h=>dueOn(h,t)),shop=S.shop.filter(x=>!x.done).length;const days=[];for(let i=1;i<=7;i++){const k=addDays(t,i),xs=[...dayItems(k,{noReads:true}),...M.duesOn(k)];if(xs.length)days.push([k,xs])}
+  const heads=off("heads")?[]:notices().filter(n=>n.go!=="go"||!shut(n.x)),hb=hidden("habits")?[]:active().filter(h=>dueOn(h,t)),shop=S.shop.filter(x=>!x.done).length;const days=[];for(let i=1;i<=7;i++){const k=addDays(t,i),xs=[...dayItems(k,{noReads:true}),...M.duesOn(k)];if(xs.length)days.push([k,xs])}
   const m=M.month(t.slice(0,7)),sg=S.goals.filter(x=>x!==g&&x.from<=t&&x.by>=t.slice(0,4));
   const done=pr?P.PR.filter(x=>x[0]!=="syuruk"&&((S.salah.find(s=>s.id===t)||{})[x[0]])).length:0;
   return `<div class="head"><div><h1>${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${y}</h1><p>${pr&&pt.hijri&&!pt.est?esc(P.hijriText(pt.hijri)):`Day ${diff(y+"-01-01",t)+1} of ${y}`}</p></div>${btn("blur",document.documentElement.dataset.blur?"Show amounts":"Hide amounts",{i:"eye",c:"s"})}${btn("homeSet","Customise",{i:"gear",c:"s"})}</div>
