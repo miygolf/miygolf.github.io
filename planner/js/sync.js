@@ -59,3 +59,7 @@ async function sendReceipts(){const s=sent(),used=new Set(db.S.tx.flatMap(papers
 export async function getReceipt(k){const have=await fileGet(k);if(have||!Y.ses||db.demo)return have;try{const r=await rest(`outsource_records?select=data&col=eq.${F}&id=eq.${encodeURIComponent(k)}&deleted=is.false`),d=r&&r[0]&&r[0].data;if(!d||!/^data:(image\/|application\/pdf)/.test(d.b64||""))return null;const f={blob:await(await fetch(d.b64)).blob(),name:d.name,type:d.type};await filePut(k,f);const s=sent();s.k[k]=1;localStorage.setItem(SENT,JSON.stringify(s));return f}catch(e){return null}}
 export function soon(){if(!Y.ses||db.demo)return;clearTimeout(timer);timer=setTimeout(syncNow,1500)}
 export const label=()=>{if(db.demo)return"Sample data";if(!Y.ses)return"Not synced";const d=new Date(Y.at),t=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");return {busy:"Syncing…",ok:"Synced "+t,off:"Offline",setup:"Sync not set up",err:"Sync problem"}[Y.state]||"Signed in"};
+/* ---- automatic capture: the inbox an iPhone Shortcut writes to (supabase_capture.sql) ---- */
+export const captureInfo={url:URL_+"/rest/v1/rpc/planner_capture",apikey:KEY};
+export const newCaptureKey=()=>rest("rpc/planner_new_capture_key",{method:"POST",body:"{}"});
+export const captures=()=>rest("planner_captures?select=id,app,body,at&order=at.desc&limit=500");
