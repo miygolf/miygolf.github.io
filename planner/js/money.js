@@ -45,6 +45,8 @@ export const yearMonths=y=>Array.from({length:12},(_,m)=>month(ym(y,m)));
 const moves=(x,a)=>{if(x.st==="plan"||x.date<(a.on||"0000"))return 0;const v=+x.amt||0;return (x.acc===a.id?(x.kind==="inc"||x.kind==="back"?v:-v):0)+(x.acc2===a.id&&(x.kind==="xfer"||x.kind==="save")?v:0)};
 export function balance(a,to){let b=+a.open||0;for(const x of db.S.tx)if(!(to&&x.date>to))b+=moves(x,a);return r2(b)}
 /* the balance once this record is saved, instead of what it was before the change */
+/* the opening balance that makes the account show bal, when the records in `inside` are already part of it */
+export const openFor=(a,bal,inside)=>r2(bal-sum(db.S.tx.filter(x=>inside(x.id)),x=>moves(x,a)));
 export const balanceWith=(a,x,was)=>r2(balance(a)-(was?moves(was,a):0)+moves(x,a));
 export const totalCash=()=>sum(db.S.accts.filter(a=>!a.closed),balance);
 export const savedIn=s=>r2((+s.start||0)+sum(db.S.tx.filter(x=>x.sav===s.id&&x.st!=="plan"),x=>x.amt));

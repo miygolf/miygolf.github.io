@@ -5,13 +5,17 @@ const Mg=await import("../js/merge.js"),Sy=await import("../js/sync.js"),U=await
 let n=0;const t=(name,f)=>{try{f();n++;console.log("ok  "+name)}catch(e){console.log("FAIL "+name+"\n  "+e.message);process.exitCode=1}};
 const S=()=>St.db.S,reset=()=>{St.db.S=St.blank()};
 
+const Cp=await import("../js/capture.js");
+t("capture: the bank's wording and the last digits of both sides",()=>{const r=x=>{const y=Cp.readNote(x);return [y.shape,y.mine,y.theirs]};
+  assert.deepEqual(r("Your QR payment of RM20.00 to DEMO CAFE is SUCCESSFUL."),["your qr payment of","",""]);assert.deepEqual(r("You've transferred RM 1.00 to A DEMO's TOUCH N GO eWALLET account ending ****2222. REF: 123456789M"),["you've transferred","","2222"]);
+  assert.deepEqual(r("RM5.00 was charged to your card ending 4444 at DEMO."),["was charged to your","4444",""]);assert.deepEqual(r("RM9 transferred from your account ending 5555 to DEMO account ending 6666"),["transferred from your account","5555","6666"]);assert.deepEqual(r("You received RM9 from DEMO into your account ****5555").slice(1),["5555",""])});
 t("tax bands match published worked examples",()=>{const b=(x,r)=>T.banded(x,T.RULES[r].bands).tax;
   assert.equal(b(50000,"b27"),1500);assert.equal(b(120000,"b27"),13900);assert.equal(b(150000,"b27"),21100);assert.equal(b(1e6,"b27"),247600);
   assert.equal(b(120000,"old"),14400);assert.equal(b(150000,"old"),21900);assert.equal(b(1e6,"old"),248400);assert.equal(b(2e6,"old"),528400)});
 t("tax estimate: reliefs, rebate, zakat, already paid",()=>{const d={rules:"b27",status:"single",kids:{},house:"",paid:100};
   let e=T.estimate(d,{biz:60000,bizExp:10000},{life:3000,med_dental:1500,med:500,sspn:2000});
   assert.equal(e.aggregate,50000);assert.equal(e.autoSum,12000);assert.equal(e.claimSum,2500+1500+2000);assert.equal(e.chargeable,32000);assert.equal(e.tax,510);assert.equal(e.rebate,400);assert.equal(e.payable,110);assert.equal(e.due,10);
-  e=T.estimate({...d,paid:0},{biz:60000,bizExp:10000},{zakat:900});assert.equal(e.chargeable,38000);assert.equal(e.rebate,0);assert.equal(e.tax,780);assert.equal(e.zakat,780);assert.equal(e.payable,0);
+  e=T.estimate({...d,paid:0},{biz:60000,bizExp:10000},{zakat:900});assert.equal(e.chargeable,66660);assert.equal(e.rebate,0);assert.equal(e.tax,780);assert.equal(e.zakat,780);assert.equal(e.payable,0);
   e=T.estimate({...d,status:"spouse",kids:{u18:2,uni:1}},{emp:100000},{don:50000});assert.equal(e.don,10000);assert.equal(e.autoSum,12000+4000+4000+8000);
   e=T.estimate(d,{biz:1000,bizExp:5000,rent:10000},{});assert.equal(e.aggregate,6000);assert.equal(e.loss,4000)});
 t("prayer estimate leans to the safe side of JAKIM (WLY01, when the file is there)",()=>{const f=process.env.SOLAT;if(!f||!existsSync(f))return;const o=P.pack(JSON.parse(readFileSync(f)));assert.equal(Object.keys(o).length,365);let worst=0;

@@ -9,8 +9,8 @@ export const defCfg=()=>({
   fit:{days:4,mins:150,km:20},
   tax:{rules:"b27",status:"single",kids:{u18:0,preu:0,uni:0,dis:0},house:"",coach:true,y:{}},
   zakat:{nisab:"",method:"gross",y:{}},
-  dooit:{seen:[]},
-  capture:{on:false,seen:[]}
+  dooit:{seen:[],accts:{}},
+  capture:{on:false,seen:[],accs:{},ends:{}}
 });
 export const blank=()=>({...Object.fromEntries(LISTS.map(l=>[l,[]])),cfg:defCfg(),savedAt:0,backupAt:0});
 const KEY="miyPlanner.v1",DEMO="miyPlanner.demo";
