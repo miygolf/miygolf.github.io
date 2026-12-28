@@ -1,31 +1,55 @@
-/* Nusa Planner Pro: one year at a time, opened with a code. The lock is on the server (supabase_pro.sql); this file only shows it. */
+/* Nusa Planner Pro: one year at a time, opened with a code. Who has Pro is kept on the server (supabase_pro.sql).
+   Automatic capture is locked there too. The other Pro tools work on the device, so they are locked on the screen only. */
 import {esc,today,addDays,dmy,rm} from "./util.js";
 import {db} from "./store.js";
-import {sheet,toast,ic,btn} from "./ui.js";
+import {sheet,toast,ic,btn,empty} from "./ui.js";
 import {Y,proStatus,redeem,makeCode,listCodes,stopCode} from "./sync.js";
 export const PRICE=79;
+/* what Pro opens: key, name, what it does. The same names stand on the website, nusa-planner/compare/. */
+export const TOOLS=[["capture","Automatic capture","Your bank and e-wallet payments arrive by themselves. You check them and tap Add."],
+["bank","Bank statement reading","Bring in a whole statement at once. Payments you already recorded are left out."],
+["ahead","Coming weeks","See what your accounts will hold over the next 30, 60 or 90 days, before the money runs short."],
+["worth","Net worth","What you have minus what you owe, kept at the end of every month."],
+["who","Spending by person","See what each person in the family costs, month by month."],
+["invest","Investments","Keep what you put in next to what it is worth: ASB, unit trusts, gold and shares."],
+["tax","Income tax estimate","See your tax for the year, and which reliefs you can still use."],
+["zakat","Zakat guide","Works out zakat on your income and savings, and what is left to pay."],
+["reading","Family library and reading log","Every book in the house, who is reading it, and how far they are."],
+["reports","PDF, Excel and printed reports","Your money as a clean report, to save, print or send."]];
+const tool=k=>TOOLS.find(t=>t[0]===k);
 const KEY="miyPlanner.pro",SITE="https://planner.nusagolf.com/",WA="https://wa.me/60198728829?text=";
 let P={},seen=0;try{P=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){}
+/* is Pro open here? The sample shows everything. The last answer is kept, so it also works offline until the year is over. */
+export function isPro(){if(db.demo)return true;const s=me();return !!(s.off||s.owner||(s.pro&&(!s.until||Date.parse(s.until)>Date.now())))}
+/* a screen, or the last part of its address, that is closed now */
+export const shut=k=>!!tool(String(k).split("/").pop())&&!isPro();
 /* what we know about the person signed in now; {} before the first answer */
 const me=()=>Y.ses&&P.uid===Y.ses.uid?P:{};
 const day=t=>new Date(t).toLocaleDateString("en-CA"),kindName=k=>k==="student"?"Student":"Paid";
-export async function refresh(){if(!Y.ses||db.demo)return me();const uid=Y.ses.uid;let s;
+export async function refresh(){if(!Y.ses||db.demo)return me();const uid=Y.ses.uid,was=isPro();let s;
   try{s=await proStatus()}catch(e){if(e.status!==404)throw e;s={off:true}}
-  if(!Y.ses||Y.ses.uid!==uid)return me();P={...s,uid};seen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}return P}
-/* the Settings screen asks at most every ten minutes */
+  if(!Y.ses||Y.ses.uid!==uid)return me();P={...s,uid};seen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(isPro()!==was)redraw();return P}
+/* Settings and a closed screen ask at most every ten minutes */
 let asking=false;export function freshen(then){if(!Y.ses||db.demo||asking||(P.uid===Y.ses.uid&&Date.now()-seen<6e5))return;asking=true;const was=JSON.stringify(me());refresh().then(()=>{if(JSON.stringify(me())!==was)then()}).catch(()=>{seen=Date.now()-54e4}).finally(()=>{asking=false})}
-/* run f only with Pro; without it, show what Pro is */
+/* run f if Pro is open here, otherwise ask once more or show what Pro is */
+export const need=f=>isPro()?f():Y.ses?gate(f):proSheet();
+/* what stands in place of a closed screen */
+const KEPT={invest:["investment","inv"],reading:["book","books"]};
+export function wall(k,title){const [,n,what]=tool(k),wait=Y.ses&&P.uid!==Y.ses.uid,c=KEPT[k]&&db.S[KEPT[k][1]].length;
+  return `${title?`<div class="head"><h1>${esc(title)}</h1></div>`:""}<section class="card wall">${wait?empty("Checking if you have Pro. This needs internet once."):`<span class="lock">${ic("lock")}</span><h2>${esc(n)}</h2><p>${esc(what)}</p><p class="soft sm">Part of Pro. RM ${PRICE} a year, free for our golf students.</p>
+  <div class="chips wrap">${btn("pro","See Pro",{c:"p"})}${btn("demoHere","Try it with sample data",{i:"eye"})}</div>${c?`<p class="note">Your ${c} ${KEPT[k][0]}${c===1?" is":"s are"} still here. Search finds ${c===1?"it":"them"}, and your backup file has ${c===1?"it":"them"} too.</p>`:""}`}</section>`}
+/* run f only with Pro, asking the server first */
 export async function gate(f){if(!Y.ses||db.demo){f();return}let s;try{s=await refresh()}catch(e){toast("Could not check. Are you online?");return}s.off||s.pro?f():proSheet()}
 export function remind(){if(!Y.ses||db.demo)return;refresh().then(s=>{if(s.off||s.owner||!s.until)return;const u=day(s.until),t=today();if(u>addDays(t,14)||u<addDays(t,-14))return;const k="miyPlanner.proSaid";try{if(localStorage.getItem(k)===t)return;localStorage.setItem(k,t)}catch(e){}
-  toast(s.pro?`Pro ends on ${dmy(u)}`:"Pro has ended. Automatic capture is off.",["Renew",proSheet])}).catch(()=>{})}
+  toast(s.pro?`Pro ends on ${dmy(u)}`:"Pro has ended. Your records are all still here.",["Renew",proSheet])}).catch(()=>{})}
 export function card(){const s=me();if(s.off)return "";const until=s.until&&dmy(day(s.until));
-  const t=db.demo||!Y.ses?`RM ${PRICE} a year, free for our golf students. Sign in to use a code.`:s.owner?"You are the owner, so Pro is always on.":s.pro?`On until ${until}.${s.kind==="student"?" Free for students.":""}`:s.until?`Ended on ${until}. Automatic capture is off.`:`Your payments arrive by themselves. RM ${PRICE} a year, free for our golf students.`;
+  const t=db.demo||!Y.ses?`RM ${PRICE} a year, free for our golf students. Sign in to use a code.`:s.owner?"You are the owner, so Pro is always on.":s.pro?`On until ${until}.${s.kind==="student"?" Free for students.":""}`:s.until?`Ended on ${until}. Your records are all still here.`:`Opens ${TOOLS.length} more tools, such as automatic capture, tax and reports. RM ${PRICE} a year, free for our golf students.`;
   return `<section class="card"><h2>Nusa Planner Pro</h2><p class="soft sm" style="margin:4px 0 12px">${t}</p><div class="chips wrap">${s.owner?btn("proCodes","Pro codes",{c:"p"}):btn("pro",s.pro?"Add a year":s.until?"Renew":"See Pro",{c:s.pro?"":"p"})}</div></section>`}
 export function proSheet(){const s=me(),until=s.until&&dmy(day(s.until));
   const w=sheet("Nusa Planner Pro",`<div class="f"><div>${s.pro?`<p class="note g">Pro is on until ${until}.</p>`:s.until?`<p class="note w">Pro ended on ${until}. Your records are all still here.</p>`:""}<p style="font-size:26px;font-weight:720;margin-top:${s.until?14:0}px">RM ${PRICE} <span class="soft" style="font-size:16px;font-weight:500">for one year</span></p>
-    <p style="margin-top:8px">Your phone sends bank and e-wallet payments to the planner by itself. You check them and tap Add.</p>
-    <p class="soft sm" style="margin-top:8px">Works on an iPhone with iOS 27. The Android way is new and still being tested, so ask us before you buy. The rest of the planner works without Pro. Full refund within 7 days of paying.</p>
-    <p class="sm" style="margin-top:8px"><a href="${SITE}capture/" target="_blank" rel="noopener">See how it works</a></p></div>
+    <ul class="tools">${TOOLS.map(t=>`<li>${ic("check")}${esc(t[1])}</li>`).join("")}</ul>
+    <p class="soft sm" style="margin-top:12px">Automatic capture works on an iPhone with iOS 27. The Android way is new and still being tested, so ask us before you buy. Everything else in the planner is free. Full refund within 7 days of paying.</p>
+    <p class="sm" style="margin-top:8px"><a href="${SITE}compare/" target="_blank" rel="noopener">Compare Free and Pro</a></p></div>
     <div><a class="btn p" href="${WA}${encodeURIComponent(`Hi, I would like Nusa Planner Pro (RM ${PRICE} for one year).`)}" target="_blank" rel="noopener">Buy on WhatsApp</a></div>
     ${Y.ses&&!db.demo?`<div><label for="prC">Your code</label><input id="prC" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM"><small>Our golf students get a free code. Ask your coach.</small></div><div class="note w hide" id="prM" role="alert"></div>`:`<div class="note">Have a code? Sign in first, in Settings.</div>`}</div>`,Y.ses&&!db.demo?`<button type="button" class="btn p" id="prG">Use this code</button>`:"");
   const g=w.el.querySelector("#prG");if(!g)return;const c=w.el.querySelector("#prC"),m=w.el.querySelector("#prM"),say=t=>{m.textContent=t;m.classList.remove("hide")};

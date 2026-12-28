@@ -1,0 +1,17 @@
+/* Free or Pro: the Pro column is one black band from top to bottom */
+.top nav [aria-current]{color:#fff;text-decoration:underline;text-underline-offset:6px}
+.cmp table{width:100%;border-collapse:separate;border-spacing:0;margin-top:44px;table-layout:fixed}
+.cmp th,.cmp td{padding:14px 0;border-top:1px solid var(--line);text-align:center;vertical-align:middle}
+.cmp tr>:nth-child(2),.cmp col.f{width:120px}.cmp tr>:last-child{width:140px}
+.cmp tbody th,.cmp tfoot th{text-align:left;font-weight:500;padding-right:20px;text-wrap:pretty}.cmp th b{font-weight:680}.cmp th small{display:block;color:var(--soft);font-size:16px;line-height:1.4;margin-top:2px}
+.cmp .p{background:var(--night);color:#fff;border-top-color:#2f3238}
+.cmp thead th,.cmp thead td{position:sticky;top:calc(64px + env(safe-area-inset-top));z-index:2;background:var(--paper);border:0;font-size:22px;font-weight:700;padding:16px 0}.cmp thead .p{background:var(--night);border-radius:20px 20px 0 0}
+.cmp .grp th,.cmp .grp td{border-top:0}.cmp .grp th{font-size:26px;font-weight:700;letter-spacing:-.02em;padding:38px 0 12px}.cmp tbody:first-of-type .grp th{padding-top:12px}
+.cmp svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+.cmp .no{color:var(--soft);font-size:16px}
+.cmp tfoot th,.cmp tfoot td{border-top:2px solid var(--ink);padding:22px 0;font-size:20px;font-weight:680}.cmp tfoot td b{font-size:26px;letter-spacing:-.02em;white-space:nowrap}.cmp tfoot .p{border-top-color:#868c95;border-radius:0 0 20px 20px}.cmp tfoot small{display:block;font-size:16px;font-weight:500;color:#c9cdd4}
+.cmp .lead b{color:var(--ink)}.cmp .acts+.lead{margin-top:28px}
+.steps.four{grid-template-columns:repeat(4,1fr);gap:28px}
+.after{padding-bottom:104px}.after ul{margin-top:32px;max-width:780px;border-bottom:1px solid var(--line)}.after li{padding:18px 0;border-top:1px solid var(--line);color:var(--soft)}.after li b{display:block;color:var(--ink);font-size:20px;font-weight:640}
+@media(max-width:900px){.steps.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cmp table{margin-top:32px;font-size:17px}.cmp tr>:nth-child(2){width:66px}.cmp tr>:last-child{width:86px}.cmp tbody th{padding-right:12px}.cmp thead th{font-size:19px}.cmp .grp th{font-size:24px}.cmp .no{font-size:14px}.cmp tfoot td b{font-size:20px}.cmp tfoot small{font-size:14px}.steps.four{grid-template-columns:minmax(0,1fr)}.cmp .btn{flex:1 1 100%}}
