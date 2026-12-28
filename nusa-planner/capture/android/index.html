@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Automatic capture on Android: set-up guide for Nusa Planner</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Let your Android phone send bank and e-wallet payments to Nusa Planner by itself. Six steps with pictures.">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="canonical" href="https://miygolf.github.io/nusa-planner/capture/android/">
+<meta property="og:title" content="Automatic capture on Android for Nusa Planner">
+<meta property="og:description" content="Let your Android phone send bank and e-wallet payments to your planner. Six steps with pictures.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://miygolf.github.io/nusa-planner/capture/android/">
+<meta property="og:image" content="https://miygolf.github.io/nusa-planner/img/share.jpg">
+<link rel="icon" href="../../../planner/icons/nusa-192.png">
+<link rel="apple-touch-icon" href="../../../planner/icons/nusa-touch-180.png">
+<link rel="preload" href="../../../planner/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../guide.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="../../"><img src="../../../planner/icons/nusa-192.png" alt="" width="40" height="40">Nusa Planner</a>
+  <a class="btn light" href="../../../planner/#/settings">Open planner</a>
+</header>
+<main id="main">
+<section class="intro">
+  <h1>Let your Android phone record your payments</h1>
+  <p>Your bank or e-wallet sends a notification when you pay. A free app passes it to Nusa Planner. You check it, tap Add, and it is recorded.</p>
+  <ul class="need">
+    <li><b>The MacroDroid app</b>Free in the Play Store, with ads. It is made by another company, not by Nusa Golf.</li>
+    <li><b>A Nusa Planner account</b>Sign in on this phone, in the planner's Settings.</li>
+    <li><b>Payment notifications on</b>Switch them on in each bank and e-wallet app.</li>
+  </ul>
+  <p class="other">Using an iPhone? <a href="../">See the iPhone guide</a></p>
+</section>
+
+<div class="wrap guide">
+<section class="step">
+  <div><h2><i>1</i>Get your link</h2>
+  <ol>
+    <li>In Nusa Planner, open <b>Settings</b> and find <b>Automatic capture</b>.</li>
+    <li>Tap <b>Set up</b>, then <b>Make my link</b>.</li>
+    <li>Tap <b>Copy my link</b>.</li>
+  </ol>
+  <p class="tip"><b>Keep the link private.</b> It is yours only, and it is shown only once. If you make a new one, the old one stops on all your phones.</p></div>
+  <figure><img src="link.webp" width="780" height="651" alt="Automatic capture in Nusa Planner, with the link and the Copy my link button"></figure>
+</section>
+
+<section class="step">
+  <div><h2><i>2</i>Choose your bank apps</h2>
+  <ol>
+    <li>Open <b>MacroDroid</b> and tap <b>Add Macro</b>.</li>
+    <li>In the red <b>Triggers</b> box, tap <b>+</b>. Choose <b>Notification</b>, then <b>Notification Received</b>.</li>
+    <li>Choose <b>Select Applications</b> and tick your bank and e-wallet apps. Keep <b>Include</b>.</li>
+    <li>Choose <b>Any text</b> and tap <b>OK</b>.</li>
+    <li>If Android asks to let MacroDroid read notifications, allow it.</li>
+  </ol>
+  <p class="tip">Pick only apps that move your money, such as MAE or TNG eWallet. Do not choose Any Application, or your other messages can be sent too.</p></div>
+  <figure><div class="droid" role="img" aria-label="MacroDroid: the Triggers box holds Notification Received, from MAE and TNG eWallet, any text.">
+    <p class="nm">Nusa Capture</p>
+    <div class="bx tr"><p>Triggers<span>+</span></p><div><b>Notification Received</b>MAE, TNG eWallet<br>Any text</div></div>
+    <div class="bx ac"><p>Actions<span>+</span></p></div>
+  </div><figcaption>Drawing. Your screen may look a little different.</figcaption></figure>
+</section>
+
+<section class="step">
+  <div><h2><i>3</i>Tell it where to send</h2>
+  <ol>
+    <li>In the blue <b>Actions</b> box, tap <b>+</b>. Choose <b>Web Interactions</b>, then <b>HTTP Request</b>.</li>
+    <li>Change <b>GET</b> to <b>POST</b>.</li>
+    <li>Paste your link in <b>URL</b>.</li>
+    <li>Open the <b>Content Body</b> tab and choose <b>text/plain</b>.</li>
+    <li>In the text box, type <b class="code">{notification}</b> with the curly brackets.</li>
+    <li>Tap the <b>tick</b> at the top.</li>
+  </ol></div>
+  <figure><div class="droid" role="img" aria-label="MacroDroid HTTP Request. Settings: POST and your link. Content Body: text/plain and the word notification in curly brackets.">
+    <p class="nm">HTTP Request<span>✓</span></p>
+    <p class="tb"><b>Settings</b></p>
+    <div class="fd"><i>Request method</i>POST</div><div class="fd"><i>URL</i>https://… your link …</div>
+    <p class="tb"><b>Content Body</b></p>
+    <div class="fd"><i>Content type</i>text/plain</div><div class="fd hot"><i>Text</i>{notification}</div>
+  </div><figcaption>Two tabs, drawn together.</figcaption></figure>
+</section>
+
+<section class="step">
+  <div><h2><i>4</i>Save it and keep it running</h2>
+  <ol>
+    <li>Name it <b>Nusa Capture</b> and save it. Check that it is switched on.</li>
+    <li>Open MacroDroid's settings and turn on <b>Ignore Battery Optimisations</b>.</li>
+  </ol>
+  <p class="tip">Without this, Android can stop MacroDroid to save battery, and payments are missed.</p></div>
+  <figure><div class="droid" role="img" aria-label="Nusa Capture is on, and Ignore Battery Optimisations is on.">
+    <div class="fd ln">Nusa Capture<span class="sw on"></span></div><div class="fd ln">Ignore Battery Optimisations<span class="sw on"></span></div></div></figure>
+</section>
+
+<section class="step">
+  <div><h2><i>5</i>Add your accounts</h2>
+  <ol>
+    <li>In Nusa Planner, go to <b>Money</b>, then <b>Accounts</b>.</li>
+    <li>Tap <b>Account</b>. Type a name, such as Maybank, and choose the type.</li>
+    <li>Type the balance your bank app shows now, then tap <b>Save</b>.</li>
+    <li>Do the same for each bank and e-wallet you picked in step 2, and for cash.</li>
+  </ol>
+  <p class="tip"><b>Coming from Dooit?</b> Skip this step. <a href="#dooit">Bring your accounts from Dooit</a> instead.</p></div>
+  <figure><img src="../account.webp" width="780" height="880" alt="New account in Nusa Planner: name, type and balance"></figure>
+</section>
+
+<section class="step">
+  <div><h2><i>6</i>Test it with a real payment</h2>
+  <ol>
+    <li>On this phone, pay or transfer a small amount, such as RM1.</li>
+    <li>Open Nusa Planner. It tells you there is a payment to check. You can also find it in <b>Settings</b>, under <b>Captured payments</b>.</li>
+    <li>Choose the category and the account, then tap <b>Add</b>.</li>
+  </ol></div>
+  <figure><img src="../check.webp" width="780" height="1398" alt="Captured payments: each one with a tick, a category and an account"></figure>
+</section>
+</div>
+
+<section class="wrap" id="daily">
+  <h2 class="big">Using it every day</h2>
+  <dl class="fix">
+    <div><dt>Check before you add</dt><dd>Nothing is recorded until you tap Add. What you do not tick is thrown away.</dd></div>
+    <div><dt>Choose the account once</dt><dd>The planner remembers it for the next messages with the same wording.</dd></div>
+    <div><dt>Money to your own e-wallet</dt><dd>Tick it and choose “Moved to” and the e-wallet's name. It counts as a transfer, not as spending.</dd></div>
+    <div><dt>An iPhone and an Android phone?</dt><dd>Sign in with the same email. Make one new link and paste it on both. Pick each bank app on one phone only, or a payment can arrive twice.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap" id="fix">
+  <h2 class="big">If something goes wrong</h2>
+  <dl class="fix">
+    <div><dt>Nothing arrives</dt><dd>Check that the bank app really showed a notification with an RM amount, that you picked this app in step 2, and that Nusa Capture is switched on.</dd></div>
+    <div><dt>Still nothing</dt><dd>Open MacroDroid's menu and tap Troubleshooting. It lists what is blocking it. The System Log shows whether the payment was seen.</dd></div>
+    <div><dt>It worked, then stopped</dt><dd>Android stopped MacroDroid. Turn on Ignore Battery Optimisations (step 4). On Xiaomi phones, also allow Autostart.</dd></div>
+    <div><dt>“This link has been replaced”</dt><dd>You made a new link, so the old one stopped. Paste the new link in step 3.</dd></div>
+    <div><dt>One payment shows twice</dt><dd>Take shop apps out of the list in step 2. The planner also marks payments it thinks were reported twice.</dd></div>
+  </dl>
+</section>
+
+<section class="keep">
+  <h2 class="big">Keep it safe</h2>
+  <ul>
+    <li><b>MacroDroid can read notifications,</b> and these can include bank codes. Install it only from the Play Store, and pick only your bank and e-wallet apps in step 2.</li>
+    <li><b>Treat your link like a key.</b> Do not share it or show it in a photo. Someone who has it cannot see your money, but can send false payments to your list.</li>
+    <li><b>Did someone see it?</b> Tap Make a new link in the planner. The old one stops at once.</li>
+    <li><b>What is sent:</b> the text of notifications from the apps you picked. Only messages with an RM amount are kept, and messages with the words OTP or TAC are not.</li>
+    <li><b>Where it goes:</b> the Nusa Planner server, run by Nusa Golf, under your own account. Other users cannot see it. Messages older than 60 days are cleared when a new one arrives.</li>
+    <li><b>To stop:</b> switch off Nusa Capture in MacroDroid, or delete it.</li>
+  </ul>
+</section>
+
+<section class="wrap" id="dooit">
+  <h2 class="big">Moving from the Dooit app?</h2>
+  <p class="lead"><b>No Dooit? Skip this part.</b> You are done. If you used Dooit, you can bring your records, accounts, transfers and monthly payments with you.</p>
+  <ol>
+    <li>In Dooit, make a backup.</li>
+    <li>In Nusa Planner, go to <b>Money</b>, <b>History</b>, then <b>Bring in from Dooit</b>.</li>
+    <li>Set From to <b>Everything</b> and choose the newest file named <b>db-…sqlite</b>.</li>
+    <li>Compare each balance with your bank app and correct it if needed. Tap <b>Bring in</b>, then <b>Add</b>.</li>
+  </ol>
+</section>
+</main>
+<footer>
+  <img src="../../../planner/icons/nusa-192.png" alt="Nusa Golf logo" width="64" height="64">
+  <p><b>Nusa Planner</b><br>By Nusa Golf</p>
+  <nav aria-label="Links"><a href="../../../planner/">Open the planner</a><a href="../../">About the planner</a><a href="https://wa.me/60198728829">Help on WhatsApp</a></nav>
+  <p class="fine paper">Newest version: miygolf.github.io/nusa-planner/capture/android · Help on WhatsApp: 019-872 8829</p>
+  <p class="fine">Written in December 2026. MacroDroid and Android phones may use other names and buttons. Bank and app names belong to their owners.</p>
+</footer>
+</body>
+</html>
