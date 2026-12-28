@@ -145,7 +145,10 @@ test("qibla without a compass, with a location far away, and after a refusal",as
 
 test("Dooit backup: new records only, own categories, never twice",async()=>{const p=await app({portal:true});await add(p,"exp",{amt:"12.50",desc:"Lunch",cat:"Food & drinks",date:"2027-03-16"});
   const file=path.join(__dirname,"dooit-demo.sqlite"),open=async since=>{await go(p,"money/finance");await p.evaluate(()=>{const b=document.createElement("button");b.dataset.a="dooitIn";document.body.append(b);b.click();b.remove()});await W(p);if(since!=null)await p.selectOption("#dtS",since);await choose(p,"#dtF",file);await W(p,300)};
-  await open();const list=await p.textContent(".shade:last-child");
+  await open();await p.keyboard.press("Escape");await W(p,300);
+  await go(p,"money/finance");await p.evaluate(()=>{const b=document.createElement("button");b.dataset.a="dooitIn";document.body.append(b);b.click();b.remove()});await W(p);
+  await choose(p,"#dtF",{name:"manifest.json",mimeType:"application/json",buffer:Buffer.from("{}".repeat(600))});await W(p);assert.match(await p.textContent("#dtM"),/not a Dooit backup.*manifest\.json, 1 KB/s);
+  await p.keyboard.press("Escape");await W(p,300);await open();const list=await p.textContent(".shade:last-child");
   assert.match(list,/Check your Dooit records/);assert.match(list,/1 look like they are already here/);assert.match(list,/1 transfers and 1 balance corrections/);assert.match(list,/in coach portal/);
   assert.match(list,/Add 3/);assert.doesNotMatch(list,/Old 1/);
   if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
