@@ -15,7 +15,7 @@ t("tax bands match published worked examples",()=>{const b=(x,r)=>T.banded(x,T.R
 t("tax estimate: reliefs, rebate, zakat, already paid",()=>{const d={rules:"b27",status:"single",kids:{},house:"",paid:100};
   let e=T.estimate(d,{biz:60000,bizExp:10000},{life:3000,med_dental:1500,med:500,sspn:2000});
   assert.equal(e.aggregate,50000);assert.equal(e.autoSum,12000);assert.equal(e.claimSum,2500+1500+2000);assert.equal(e.chargeable,32000);assert.equal(e.tax,510);assert.equal(e.rebate,400);assert.equal(e.payable,110);assert.equal(e.due,10);
-  e=T.estimate({...d,paid:0},{biz:60000,bizExp:10000},{zakat:900});assert.equal(e.chargeable,66660);assert.equal(e.rebate,0);assert.equal(e.tax,780);assert.equal(e.zakat,780);assert.equal(e.payable,0);
+  e=T.estimate({...d,paid:0},{biz:60000,bizExp:10000},{zakat:900});assert.equal(e.chargeable,38000);assert.equal(e.rebate,0);assert.equal(e.tax,780);assert.equal(e.zakat,780);assert.equal(e.payable,0);
   e=T.estimate({...d,status:"spouse",kids:{u18:2,uni:1}},{emp:100000},{don:50000});assert.equal(e.don,10000);assert.equal(e.autoSum,12000+4000+4000+8000);
   e=T.estimate(d,{biz:1000,bizExp:5000,rent:10000},{});assert.equal(e.aggregate,6000);assert.equal(e.loss,4000)});
 t("prayer estimate leans to the safe side of JAKIM (WLY01, when the file is there)",()=>{const f=process.env.SOLAT;if(!f||!existsSync(f))return;const o=P.pack(JSON.parse(readFileSync(f)));assert.equal(Object.keys(o).length,365);let worst=0;
