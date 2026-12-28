@@ -4,7 +4,7 @@ import {db} from "./store.js";
 import {sheet,toast,ic,btn} from "./ui.js";
 import {Y,proStatus,redeem,makeCode,listCodes,stopCode} from "./sync.js";
 export const PRICE=59;
-const KEY="miyPlanner.pro",SITE="https://miygolf.github.io/",WA="https://wa.me/60198728829?text=";
+const KEY="miyPlanner.pro",SITE="https://planner.nusagolf.com/",WA="https://wa.me/60198728829?text=";
 let P={},seen=0;try{P=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){}
 /* what we know about the person signed in now; {} before the first answer */
 const me=()=>Y.ses&&P.uid===Y.ses.uid?P:{};
@@ -25,7 +25,7 @@ export function proSheet(){const s=me(),until=s.until&&dmy(day(s.until));
   const w=sheet("Nusa Planner Pro",`<div class="f"><div>${s.pro?`<p class="note g">Pro is on until ${until}.</p>`:s.until?`<p class="note w">Pro ended on ${until}. Your records are all still here.</p>`:""}<p style="font-size:26px;font-weight:720;margin-top:${s.until?14:0}px">RM ${PRICE} <span class="soft" style="font-size:16px;font-weight:500">for one year</span></p>
     <p style="margin-top:8px">Your phone sends bank and e-wallet payments to the planner by itself. You check them and tap Add.</p>
     <p class="soft sm" style="margin-top:8px">Works on an iPhone with iOS 27. The Android way is new and still being tested, so ask us before you buy. The rest of the planner works without Pro. Full refund within 7 days of paying.</p>
-    <p class="sm" style="margin-top:8px"><a href="${SITE}nusa-planner/capture/" target="_blank" rel="noopener">See how it works</a></p></div>
+    <p class="sm" style="margin-top:8px"><a href="${SITE}capture/" target="_blank" rel="noopener">See how it works</a></p></div>
     <div><a class="btn p" href="${WA}${encodeURIComponent(`Hi, I would like Nusa Planner Pro (RM ${PRICE} for one year).`)}" target="_blank" rel="noopener">Buy on WhatsApp</a></div>
     ${Y.ses&&!db.demo?`<div><label for="prC">Your code</label><input id="prC" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM"><small>Our golf students get a free code. Ask your coach.</small></div><div class="note w hide" id="prM" role="alert"></div>`:`<div class="note">Have a code? Sign in first, in Settings.</div>`}</div>`,Y.ses&&!db.demo?`<button type="button" class="btn p" id="prG">Use this code</button>`:"");
   const g=w.el.querySelector("#prG");if(!g)return;const c=w.el.querySelector("#prC"),m=w.el.querySelector("#prM"),say=t=>{m.textContent=t;m.classList.remove("hide")};
@@ -35,7 +35,7 @@ export function proSheet(){const s=me(),until=s.until&&dmy(day(s.until));
   g.onclick=go;c.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)go()}}
 let redraw=()=>{};export const onPro=f=>{redraw=f};
 /* ---- the owner's page: make codes, see who used them ---- */
-const invite=c=>`Your Nusa Planner Pro code: ${c}\n\n1. Open ${SITE}planner/ and sign in.\n2. Go to Settings, Nusa Planner Pro.\n3. Type the code.\n\nIt lasts one year from that day. Set-up guide: ${SITE}nusa-planner/capture/`;
+const invite=c=>`Your Nusa Planner Pro code: ${c}\n\n1. Open ${SITE}planner/ and sign in.\n2. Go to Settings, Nusa Planner Pro.\n3. Type the code.\n\nIt lasts one year from that day. Set-up guide: ${SITE}capture/`;
 export async function codes(){let kind="paid",list=null,made="";
   const w=sheet("Pro codes",`<div class="f"><div><span class="fl">For</span><div class="seg" role="group" id="pcK"><button type="button" data-v="paid" aria-pressed="true">Paid, RM ${PRICE}</button><button type="button" data-v="student" aria-pressed="false">Student, free</button></div></div>
     <div><label for="pcN">Name</label><input id="pcN" autocomplete="off" maxlength="80"><small>Only you see it.</small></div><div><button type="button" class="btn p" id="pcG">Make a code</button></div><div id="pcM"></div><div id="pcL"><p class="soft sm">Loading…</p></div></div>`),q=x=>w.el.querySelector(x);
