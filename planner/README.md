@@ -5,7 +5,7 @@ Static files only, no build step. Works offline after the first visit.
 
 - **Data** lives in this browser (`localStorage` keys `miyPlanner.*`, receipts in IndexedDB `miyPlanner`).
 - **Sync** uses the same sign-in and table as the coach portal. Planner rows are named `pln_*`; portal rows are only read. The newest edit of a row wins; prayer days, budgets and settings are joined field by field (`js/merge.js`).
-- **Forgotten password** uses the reset email of the shared Supabase project (`askReset`, `fromEmail`, `newPassword` in `js/sync.js`). It needs an own email sender there (Authentication, Emails, SMTP Settings) and `https://miygolf.github.io/planner/` under Redirect URLs. Without that address the link opens NGShot, where the same password can be changed. If an email cannot be sent, the planner offers WhatsApp.
+- **Forgotten password** uses the reset email of the shared Supabase project (`askReset`, `fromEmail`, `newPassword` in `js/sync.js`). It needs an own email sender there (Authentication, Emails, SMTP Settings) and `https://planner.nusagolf.com/planner/` and `https://miygolf.github.io/planner/` under Redirect URLs. Without them the link opens NGShot, where the same password can be changed. If an email cannot be sent, the planner offers WhatsApp.
 - **Prayer times** come from JAKIM e-Solat and are saved per zone and year. Offline without them, the planner shows a calculated estimate and says so. The minutes added in `calc()` (`js/prayer.js`) lean to the safe side.
 - **Qibla** is in `js/compass.js` (direction, sun, magnetic correction, sensor) and `js/v-qibla.js` (the screen). The magnetic model is WMM2025, valid to the end of 2029: replace its table when WMM2030 comes out. The saved location stays on the device and is never synced.
 - **Tax** rules are in `js/tax.js` (YA 2026 and Budget 2027, checked 26 Dec 2026). Update `RULES`, `reliefs` and `CHECKED` when LHDN changes them.
@@ -24,6 +24,6 @@ Static files only, no build step. Works offline after the first visit.
 **After changing any file, raise `VERSION` in `sw.js`**, otherwise phones keep the old version. The service worker removes only caches that start with `miy-planner-`.
 
 The public page about the planner is in `/nusa-planner/`. Its pictures show the sample data, and its 2027 dates (`fly.js`) are copied from `js/holidays.js`: change both together.
-`planner-site/` builds that page and this app for planner.nusagolf.com (Vercel project with Root Directory `planner-site`). A browser keeps separate data per address, so signing in is what carries a planner from one address to the other.
+`planner-site/` builds that page and this app for planner.nusagolf.com, the main address (Cloudflare Pages project `nusa-planner`, build command `sh planner-site/build.sh`, output `planner-site/dist`, built from `main`). `/nusa-planner/` and `/planner/` on miygolf.github.io stay open for people who started there. A browser keeps separate data per address, so signing in is what carries a planner from one address to the other.
 
 Tests: `node planner/tests/engine.test.mjs` and `node planner/tests/planner.test.cjs` (Playwright with Chromium; made-up data, no internet). To go faster, run `planner.test.cjs 1/3`, `2/3` and `3/3` at the same time.
