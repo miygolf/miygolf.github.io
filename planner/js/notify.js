@@ -51,4 +51,11 @@ export async function turn(key){const on=!cfg()[key];setNote({[key]:on});
   check();Push.plan(true);return perm()}
 /* the switch may have been turned on before there was an account */
 export const wanted=()=>{const c=cfg();return !!(c.pray||c.events||c.due)&&perm()==="granted"};
-export async function test(){if(perm()!=="granted")return false;if(Push.live()&&navigator.onLine){try{if(await Push.test())return "far"}catch(e){}}return show({k:"test",title:"Nusa Planner",body:"Reminders are working on this device.",go:"#/settings"})}
+/* the test button is always there, so it says what is still missing: no (cannot show any), denied, ask (not answered), choose (every reminder is off). When it is sent: far (by the server), near (by this device only), fail */
+export async function test(){if(!supported())return "no";
+  if(perm()==="default"){try{await Notification.requestPermission()}catch(e){}}
+  if(perm()!=="granted")return perm()==="denied"?"denied":"ask";
+  if(!wanted())return "choose";
+  if(!Push.live()&&await Push.connect())Push.plan(true);
+  if(Push.live()&&!db.demo&&navigator.onLine){try{if(await Push.test())return "far"}catch(e){}}
+  return await show({k:"test",title:"Nusa Planner",body:"Reminders are working on this device.",go:"#/settings"})?"near":"fail"}
