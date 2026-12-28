@@ -13,6 +13,6 @@ export function prepareCaptures(list,{tx=[],seen=[],guess=()=>"",coach=false}={}
     const twice=done.some(y=>y.amt===x.amt&&y.s===x.s&&y.app!==c.app&&when-y.when<3*60000);done.push({amt:x.amt,s:x.s,app:c.app,when});
     if(had.has(id))continue;
     const dup=mine.find(t=>!used.has(t.id)&&Math.abs(+t.amt-x.amt)<.005&&Math.abs(diff(t.date,date))<=1&&(x.s>0?t.kind==="inc"||t.kind==="back":t.kind==="exp"));if(dup)used.add(dup.id);
-    out.push({id,date,amt:x.amt,s:x.s,desc:x.desc,set:0,cat:x.s<0?guess(x.desc)||"Other":"",tax:x.s>0?"biz":"",dup:dup?dup.id:"",
+    out.push({id,date,time:pad(when.getHours())+":"+pad(when.getMinutes()),amt:x.amt,s:x.s,desc:x.desc,set:0,cat:x.s<0?guess(x.desc)||"Other":"",tax:x.s>0?"biz":"",dup:dup?dup.id:"",
       why:dup?"already here":twice?"reported twice":x.move?"looks like a move":coach&&x.s>0?"a lesson fee? already in coach portal":!x.sure?"check: may not be a payment":"",on:!dup&&!twice&&!x.move&&x.sure&&!(coach&&x.s>0)})}
   return out.reverse().map((x,i)=>({...x,i}))}
