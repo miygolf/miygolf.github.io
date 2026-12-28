@@ -6,6 +6,20 @@ let n=0;const t=(name,f)=>{try{f();n++;console.log("ok  "+name)}catch(e){console
 const S=()=>St.db.S,reset=()=>{St.db.S=St.blank()};
 
 const Cp=await import("../js/capture.js");
+t("capture: money that someone sent to you is money in",()=>{const r=x=>{const y=Cp.readNote(x);return [y.s,y.amt,y.desc,y.shape]},T="has transferred to you";
+  assert.deepEqual(r("Ali bin Abu has transferred RM 250.00 to you. Tap here to check the transaction details."),[1,250,"Ali bin Abu",T]);
+  assert.deepEqual(r("Siti Aminah telah memindahkan RM30 kepada anda."),[1,30,"Siti Aminah",T]);
+  assert.deepEqual(r("You have transferred RM5.00 to YOU MART.").slice(0,3),[-1,5,"YOU MART"]);
+  assert.deepEqual(r("You've transferred RM5.00 to Ali bin Abu.").slice(0,3),[-1,5,"Ali bin Abu"]);
+  const n=(id,sec,body)=>({id,at:"2026-12-28T04:58:"+sec+"Z",app:"",body}),go=l=>Cp.prepareCaptures(l).map(x=>[x.id,x.s,x.on]);
+  assert.deepEqual(r("Lim has sent you RM12.50 via DuitNow.").slice(0,3),[1,12.5,"Lim"]);
+  /* a receipt "sent to you" is not money sent to you */
+  assert.equal(r("Payment of RM50.00 at KEDAI is successful. A receipt will be sent to you.")[0],-1);
+  assert.equal(r("RM50.00 paid at KEDAI. A receipt was sent to you.")[0],-1);
+  /* paid to yourself: one bank says out, the other says in */
+  assert.deepEqual(go([n("a","10","Ali bin Abu has transferred RM 1.00 to you."),n("b","11","Your QR payment of RM1.00 to ALIBINABU is SUCCESSFUL.")]),[["cap-b",-1,false],["cap-a",1,false]]);
+  /* a student pays while you pay someone else the same amount: both count */
+  assert.deepEqual(go([n("a","10","Siti has transferred RM 1.00 to you."),n("b","11","Your QR payment of RM1.00 to KEDAI is SUCCESSFUL.")]),[["cap-b",-1,true],["cap-a",1,true]])});
 t("capture: the bank's wording and the last digits of both sides",()=>{const r=x=>{const y=Cp.readNote(x);return [y.shape,y.mine,y.theirs]};
   assert.deepEqual(r("Your QR payment of RM20.00 to DEMO CAFE is SUCCESSFUL."),["your qr payment of","",""]);assert.deepEqual(r("You've transferred RM 1.00 to A DEMO's TOUCH N GO eWALLET account ending ****2222. REF: 123456789M"),["you've transferred","","2222"]);
   assert.deepEqual(r("RM5.00 was charged to your card ending 4444 at DEMO."),["was charged to your","4444",""]);assert.deepEqual(r("RM9 transferred from your account ending 5555 to DEMO account ending 6666"),["transferred from your account","5555","6666"]);assert.deepEqual(r("You received RM9 from DEMO into your account ****5555").slice(1),["5555",""])});
