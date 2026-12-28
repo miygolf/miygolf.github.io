@@ -11,13 +11,19 @@ export async function handle(req: Request, env: (n: string) => string | undefine
   let app = "", parts: string[] = [];
   try {
     const v = JSON.parse(raw);
-    if (v && typeof v === "object" && !Array.isArray(v)) {
-      for (const [n, x] of Object.entries(v)) {
-        if (typeof x !== "string" || !x.trim() || x.trim().startsWith("nc_")) continue;
-        if (/^\s*(p_)?app\s*$/i.test(n)) app = x.trim(); else parts.push(x.trim());
-      }
-    } else parts = [String(v)];
+    /* Shortcuts may send a bubble as text, a number, a list or a group of fields: take the words out of all of them */
+    const take = (n: string, x: unknown, depth = 0): void => {
+      if (x === null || x === undefined || typeof x === "boolean" || depth > 5) return;
+      if (typeof x === "object") { for (const [m, y] of Object.entries(x as object)) take(Array.isArray(x) ? n : m, y, depth + 1); return; }
+      const t = String(x).trim();
+      if (!t || t.startsWith("nc_")) return;
+      if (/^\s*(p_)?app\s*$/i.test(n)) app = t; else parts.push(t);
+    };
+    take("", v);
   } catch { parts = [raw]; }
+  /* the sender sees what it sent; nothing is kept */
+  if (!parts.length && /:\s*(true|false)\b/.test(raw)) return say("Connected, but a field is the True/False type. Delete it and add it again as Text. Received: " + raw.slice(0, 200));
+  if (!parts.length) return say("Connected, but no notification text came with this. The play button always shows this: make a real payment to test. Received: " + raw.slice(0, 200));
   const r = await call(env("SUPABASE_URL") + "/rest/v1/rpc/planner_capture", {
     method: "POST", headers: { apikey: env("SUPABASE_ANON_KEY") || "", "content-type": "application/json" },
     body: JSON.stringify({ p_key: key, p_text: parts.join(" "), p_app: app }) });
