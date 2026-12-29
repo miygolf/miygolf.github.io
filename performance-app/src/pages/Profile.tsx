@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useLocation } from 'react-router-dom'
 import { Cloud, Download, FileSpreadsheet, KeyRound, LogOut, Mail, RefreshCw, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { useProfile, usePendingCount } from '../hooks/useData'
 import { useOnline } from '../hooks/useOnline'
 import { useInstall } from '../hooks/useInstall'
 import { db, saveProfile } from '../lib/db'
-import { changePassword, sendMagicLink, sendPasswordReset, signInWithPassword, signOut, signUp, useAuth } from '../lib/auth'
+import { changePassword, giveCode, sendMagicLink, sendPasswordReset, signInWithPassword, signOut, signUp, useAuth } from '../lib/auth'
 import { cloudConfigured } from '../lib/supabase'
 import { lastSync, syncNow } from '../lib/sync'
 import { clearSampleRounds, loadSampleRounds } from '../lib/sample'
@@ -26,7 +27,7 @@ export default function Profile() {
       <SectionTitle>Appearance</SectionTitle>
       <ThemeCard />
       <SectionTitle>Account</SectionTitle>
-      <AccountCard />
+      <div id="account" className="scroll-mt-20"><AccountCard /></div>
       {cloudConfigured && (
         <>
           <SectionTitle>Notifications</SectionTitle>
@@ -122,10 +123,20 @@ function UnitsCard() {
 }
 
 function AccountCard() {
-  const { session, email, loading, recovery, endRecovery } = useAuth()
+  // The "Sign in again" chip at the top of every screen leads here, also when Profile is already open.
+  const { hash, key } = useLocation()
+  useEffect(() => {
+    if (hash !== '#account') return
+    const t = window.setTimeout(() => document.getElementById('account')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300)
+    return () => window.clearTimeout(t)
+  }, [hash, key])
+  const { session, email, ended, needsCode, loading, recovery, endRecovery } = useAuth()
   const online = useOnline()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [em, setEm] = useState('')
+  useEffect(() => {
+    if (ended) setEm(e => e || ended)
+  }, [ended])
   const [pw, setPw] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null)
@@ -154,6 +165,7 @@ function AccountCard() {
             <LogOut className="size-4" aria-hidden /> Sign out
           </Button>
         </div>
+        {needsCode && <CodeForm />}
         <PasswordForm recovery={recovery} onDone={endRecovery} />
       </Card>
     )
@@ -192,7 +204,11 @@ function AccountCard() {
         }}
       >
         <Segmented label="Sign in or create account" value={mode} onChange={setMode} options={[{ value: 'signin', label: 'Sign in' }, { value: 'signup', label: 'Create account' }]} />
-        <p className="text-sm text-silver-400">Sign in to back up your rounds and use them on more than one device.</p>
+        {ended ? (
+          <Notice tone="error">Your sign-in on this phone has ended, so new rounds are not being backed up. Sign in again to carry on. Everything is still on this phone.</Notice>
+        ) : (
+          <p className="text-sm text-silver-400">Sign in to back up your rounds and use them on more than one device.</p>
+        )}
         <Field label="Email">
           <input className={inputCls} type="email" value={em} onChange={e => setEm(e.target.value)} autoComplete="email" inputMode="email" />
         </Field>
@@ -239,6 +255,44 @@ function AccountCard() {
         )}
       </form>
     </Card>
+  )
+}
+
+/** Two-step sign-in, switched on in Nusa Planner for the whole account: the code from the authenticator app. */
+function CodeForm() {
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const online = useOnline()
+  return (
+    <form
+      className="mt-4 space-y-4 border-t border-white/10 pt-4"
+      noValidate
+      onSubmit={async e => {
+        e.preventDefault()
+        const digits = code.replace(/\D/g, '')
+        if (digits.length !== 6) return setMsg('Type the 6 digits.')
+        setBusy(true)
+        setMsg(null)
+        try {
+          await giveCode(digits)
+        } catch (err) {
+          setMsg(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
+          setBusy(false)
+        }
+      }}
+    >
+      <h3 className="font-semibold text-white">Two-step sign-in</h3>
+      <p className="text-sm text-silver-400">Open your authenticator app and type the code for Nusa Planner. Without it this phone is signed out again soon and stops syncing. Lost that phone? Message us on WhatsApp, 019-872 8829.</p>
+      <Field label="6-digit code">
+        <input className={inputCls} value={code} onChange={e => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={7} />
+      </Field>
+      {!online && <Notice>You are offline. Checking the code needs an internet connection.</Notice>}
+      {msg && <Notice tone="error">{msg}</Notice>}
+      <Button type="submit" variant="primary" className="w-full" disabled={busy || !online}>
+        {busy ? 'Checking…' : 'Continue'}
+      </Button>
+    </form>
   )
 }
 
@@ -317,7 +371,7 @@ function PasswordForm({ recovery, onDone }: { recovery: boolean; onDone: () => v
 }
 
 function SyncCard() {
-  const { session } = useAuth()
+  const { session, ended } = useAuth()
   const online = useOnline()
   const pending = usePendingCount()
   const last = useLiveQuery(() => lastSync(), [])
@@ -325,7 +379,7 @@ function SyncCard() {
   const [result, setResult] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
 
-  const status = !cloudConfigured ? 'Saved on this device only' : !session ? 'Sign in to turn on sync' : !online ? 'Offline — will sync when back online' : pending ? `${pending} change${pending === 1 ? '' : 's'} waiting to sync` : 'Up to date'
+  const status = !cloudConfigured ? 'Saved on this device only' : !session ? (ended ? 'Stopped — sign in again above' : 'Sign in to turn on sync') : !online ? 'Offline — will sync when back online' : pending ? `${pending} change${pending === 1 ? '' : 's'} waiting to sync` : 'Up to date'
 
   return (
     <Card className="space-y-3">

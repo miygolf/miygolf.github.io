@@ -16,12 +16,18 @@ const logo = import.meta.env.BASE_URL + 'icons/logo.png'
 function StatusChip() {
   const online = useOnline()
   const pending = usePendingCount()
-  const { session } = useAuth()
+  const { session, ended, needsCode } = useAuth()
   if (!online)
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-warn/15 px-2.5 py-1 text-xs font-semibold text-warn" role="status">
         <CloudOff className="size-3.5" aria-hidden /> Offline
       </span>
+    )
+  if (ended || needsCode)
+    return (
+      <Link to="/profile#account" className="inline-flex items-center gap-1.5 rounded-full bg-warn/15 px-2.5 py-1 text-xs font-semibold text-warn">
+        <CloudOff className="size-3.5" aria-hidden /> {ended ? 'Sign in again' : 'Type your code'}
+      </Link>
     )
   if (cloudConfigured && session && pending > 0)
     return (

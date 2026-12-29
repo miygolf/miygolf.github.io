@@ -364,8 +364,9 @@ input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)
       <div class="acts"><button class="btn alt" type="button" id="msReset">Standard wording</button><button class="btn" type="submit">Save messages</button></div>
     </form></details>
     <details class="box" id="syBox"><summary>Sign in &amp; sync<span id="syState"></span></summary><div class="in">
-      <div id="syOut"><p class="meta" style="margin:0">Sign in with the same email and password on every phone, tablet or computer you use. Everything here is uploaded and kept the same on all of them. Your NGShot / Outsource login works.</p>
-        <div class="g" style="margin-top:8px"><div class="full"><label for="syEmail">Email</label><input id="syEmail" type="email" inputmode="email" autocomplete="username"></div><div class="full"><label for="syPass">Password</label><input id="syPass" type="password" autocomplete="current-password"></div></div>
+      <div id="syOut"><div id="syCred"><p class="meta" style="margin:0">Sign in with the same email and password on every phone, tablet or computer you use. Everything here is uploaded and kept the same on all of them. Your NGShot / Outsource login works.</p>
+        <div class="g" style="margin-top:8px"><div class="full"><label for="syEmail">Email</label><input id="syEmail" type="email" inputmode="email" autocomplete="username"></div><div class="full"><label for="syPass">Password</label><input id="syPass" type="password" autocomplete="current-password"></div></div></div>
+        <div id="sy2" class="hide"><p class="meta" style="margin:0 0 8px">Your account has two-step sign-in. Open your authenticator app and type the code for <b>Nusa Planner</b>.</p><label for="sy2Num">6-digit code</label><input id="sy2Num" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div>
         <p class="meta red" id="syMsg" role="alert"></p>
         <div class="acts"><button class="btn" type="button" id="syLogin">Sign in</button><button class="btn alt" type="button" id="sySignup">Create account</button></div></div>
       <div id="syIn" class="hide"><p class="meta" style="margin:0" id="syInfo"></p><div class="acts"><button type="button" class="btn" id="syNow">Sync now</button><button type="button" class="btn del" id="syLogout">Sign out</button></div></div>
@@ -2281,9 +2282,17 @@ const LISTS=["students","packs","lessons","cat","invs","exps","prog"];
 function syLoad(){try{SY.ses=JSON.parse(localStorage.getItem(SES_KEY)||"null");const m=JSON.parse(localStorage.getItem(META_KEY)||"null");if(m){SY.uid=m.uid||"";SY.meta=m.meta||{};SY.last=m.last||"";SY.last2=m.last2||"";SY.at=m.at||0}}catch(e){}}
 const syKeep=()=>{if(saveBad)return;try{   /* never note more as synced than what is really kept on this device */
   localStorage.setItem(META_KEY,JSON.stringify({uid:SY.uid,meta:SY.meta,last:SY.last,last2:SY.last2,at:SY.at}))}catch(e){}};
-async function sbAuth(path,body){const r=await fetch(SB_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||"Sign-in failed");return j}
-function setSes(j){const s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||(SY.ses&&SY.ses.email)||"",uid:(j.user&&j.user.id)||(SY.ses&&SY.ses.uid)||""};SY.ses=s;localStorage.setItem(SES_KEY,JSON.stringify(s));if(s.uid&&SY.uid!==s.uid){SY.uid=s.uid;SY.meta={};SY.last="";SY.last2="";syKeep()}}
-async function sbToken(force){const s=SY.ses;if(!s)throw new Error("Not signed in");if(!force&&s.exp-60>Date.now()/1e3)return s.access;const j=await sbAuth("token?grant_type=refresh_token",{refresh_token:s.refresh});setSes(j);return SY.ses.access}
+async function sbAuth(path,body,tok){const r=await fetch(SB_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json",...(tok?{Authorization:"Bearer "+tok}:{})},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error_description||j.msg||j.message||"Sign-in failed");e.code=j.error_code;throw e}return j}
+function setSes(j){const s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||(SY.ses&&SY.ses.email)||"",uid:(j.user&&j.user.id)||(SY.ses&&SY.ses.uid)||""};SY.ses=s;localStorage.removeItem(OUT_KEY);localStorage.setItem(SES_KEY,JSON.stringify(s));if(s.uid&&SY.uid!==s.uid){SY.uid=s.uid;SY.meta={};SY.last="";SY.last2="";syKeep()}}
+async function sbToken(force){const s=SY.ses;if(!s)throw new Error("Not signed in");if(!force&&s.exp-60>Date.now()/1e3)return s.access;try{setSes(await sbAuth("token?grant_type=refresh_token",{refresh_token:s.refresh}))}catch(e){if(!/refresh.token|session.(not.found|expired)/i.test((e.code||"")+" "+e.message))throw e;
+    /* the other app or a browser tab shares this sign-in: it may have renewed it already */
+    let n=null;try{n=JSON.parse(localStorage.getItem(SES_KEY))}catch(x){}
+    if(n&&n.refresh!==s.refresh){SY.ses=n;return sbToken()}
+    if(SY.ses===s)signedOutByServer();throw e}return SY.ses.access}
+/* the sign-in was cancelled on the server (new password, or two-step switched on in Nusa Planner): only signing in again helps.
+   Records and what is waiting to upload stay. The portal and Outsource share one sign-in, so also this note */
+const OUT_KEY="miySbOut",wasOut=()=>localStorage.getItem(OUT_KEY);
+function signedOutByServer(){localStorage.setItem(OUT_KEY,SY.ses.email||" ");SY.ses=null;localStorage.removeItem(SES_KEY);toast("Signed out of sync. Tap Sign in again at the top")}
 async function sbRest(path,opt={}){for(let t=0;t<2;t++){const tok=await sbToken(t>0);const r=await fetch(SB_URL+"/rest/v1/"+path,{...opt,headers:{apikey:SB_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json",...(opt.headers||{})}});if(r.status===401&&t===0)continue;if(!r.ok){const j=await r.json().catch(()=>({}));const e=new Error(j.message||("Error "+r.status));e.code=j.code;e.status=r.status;throw e}return r.status===204?null:r.json().catch(()=>null)}}
 function syCur(){const r={};for(const c of LISTS)for(const x of S[c])r[c+"/"+x.id]=x;r["cfg/biz"]=S.biz;r["cfg/slip"]=S.slip;r["cfg/seq"]=S.seq;r["set/msg"]=S.msg;r["set/snz"]=S.snz;if(S.gcal)r["set/gcal"]=S.gcal;for(const k in S.ded)r["ded/"+k]=S.ded[k];return r}
 /* mark what changed on this device since the last sync */
@@ -2328,21 +2337,33 @@ async function syNow(){if(!SY.ses||!booted)return;if(SY.busy){SY.again=true;retu
   SY.busy=false;syShow();if(SY.state==="ok")scSync();if(SY.again){SY.again=false;setTimeout(syNow,500)}}
 function schedSync(){if(!SY.ses||SY.applying)return;clearTimeout(SY.timer);SY.timer=setTimeout(syNow,1500)}
 const syTime=()=>{const d=new Date(SY.at);return pad(d.getHours())+":"+pad(d.getMinutes())};
-function syLabelText(){if(!SY.ses)return "Sign in to sync ›";return {busy:"Syncing…",ok:"Synced "+syTime(),off:"Offline",setup:"Sync not set up",err:"Sync problem ›"}[SY.state]||"Signed in"}
+function syLabelText(){if(!SY.ses)return wasOut()?"Sign in again ›":"Sign in to sync ›";return {busy:"Syncing…",ok:"Synced "+syTime(),off:"Offline",setup:"Sync not set up",err:"Sync problem ›"}[SY.state]||"Signed in"}
 function syShow(){try{$("saved").textContent=syLabelText()}catch(e){}const s=SY.ses;
-  $("syOut").classList.toggle("hide",!!s);$("syIn").classList.toggle("hide",!s);$("syState").textContent=s?"on":"off";if(!s)return;
+  $("syOut").classList.toggle("hide",!!s);$("syIn").classList.toggle("hide",!s);$("syState").textContent=s?"on":wasOut()?"sign in again":"off";if(!s){if(wasOut()&&!syTwo){if(!$("syEmail").value)$("syEmail").value=wasOut().trim();$("syMsg").textContent=$("syMsg").textContent||"Your sign-in ended. Type your password to sync again. Everything is still safe on this device."}return}
   const st={busy:"Syncing…",ok:"Synced at "+(SY.at?syTime():""),off:"Offline — it will sync when you're back online",err:"Couldn't sync: "+(SY.errMsg||"try again"),setup:"The cloud table isn't set up yet"}[SY.state]||"Not synced yet";
   $("syInfo").textContent=`Signed in as ${s.email||"your account"}. ${st}.${SC.wait?` ${plural(SC.wait,"scan")} still to upload.`:""}`}
-async function syLogin(signup){const em=$("syEmail").value.trim(),pw=$("syPass").value;if(!em||!pw){$("syMsg").textContent="Enter your email and password";return}
+/* ---- two-step sign-in, switched on in Nusa Planner for the whole account: the password first, then the code of the authenticator app.
+   A sign-in without the code is cancelled as soon as a code is typed anywhere else, so sync would stop again. syTwo = the password was right, the code is still to come */
+let syTwo=null,sy2Busy=false;
+const totpOf=u=>((u&&u.factors)||[]).find(f=>f.factor_type==="totp"&&f.status==="verified");
+function syStep(j){syTwo=j;$("syCred").classList.toggle("hide",!!j);$("sy2").classList.toggle("hide",!j);$("syMsg").textContent="";$("sy2Num").value="";$("syLogin").textContent=j?"Continue":"Sign in";$("sySignup").textContent=j?"Back":"Create account";if(j)$("sy2Num").focus()}
+/* gives the full sign-in, or nothing when the code was not right */
+async function syCode(){const code=$("sy2Num").value.replace(/\D/g,"");if(code.length!==6){$("syMsg").textContent="Type the 6 digits";return null}if(sy2Busy)return null;sy2Busy=true;$("syMsg").textContent="";
+  try{const f="factors/"+totpOf(syTwo.user).id,k=syTwo.access_token,ch=await sbAuth(f+"/challenge",{},k),j=await sbAuth(f+"/verify",{challenge_id:ch.id,code},k);syStep(null);return j}
+  catch(e){$("syMsg").textContent=e instanceof TypeError?"No internet. Try again when you are online.":/totp|verification.failed|expired/i.test((e.code||"")+" "+e.message)?"That code is not right. Wait for the next one and type it again.":e.message;return null}
+  finally{sy2Busy=false}}
+function syDone(j){setSes(j);$("syPass").value="";$("syMsg").textContent="";syShow();toast("Signed in — syncing");syNow();gcRead(true)}
+async function syLogin(signup){if(syTwo){const j=await syCode();if(j)syDone(j);return}const em=$("syEmail").value.trim(),pw=$("syPass").value;if(!em||!pw){$("syMsg").textContent="Enter your email and password";return}
   $("syMsg").textContent="";
   try{const j=await sbAuth(signup?"signup":"token?grant_type=password",{email:em,password:pw});
     if(!j.access_token){$("syMsg").textContent="Account created. Check your email to confirm it, then sign in.";return}
-    setSes(j);$("syPass").value="";syShow();toast("Signed in — syncing");syNow();gcRead()}
+    if(totpOf(j.user)){syStep(j);return}
+    syDone(j)}
   catch(e){$("syMsg").textContent=e.message||"Couldn't sign in"}}
-$("syLogin").onclick=()=>syLogin(false);$("sySignup").onclick=()=>syLogin(true);
-$("syPass").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();syLogin(false)}});
+$("syLogin").onclick=()=>syLogin(false);$("sySignup").onclick=()=>syTwo?(syStep(null),syShow()):syLogin(true);
+for(const i of ["syPass","sy2Num"])$(i).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();syLogin(false)}});
 $("syNow").onclick=()=>syNow();
-$("syLogout").onclick=()=>{if(!armed($("syLogout"),"Sign out"))return;SY.ses=null;localStorage.removeItem(SES_KEY);SY.state="";syShow();toast("Signed out — your data stays on this device")};
+$("syLogout").onclick=()=>{if(!armed($("syLogout"),"Sign out"))return;SY.ses=null;localStorage.removeItem(SES_KEY);localStorage.removeItem(OUT_KEY);SY.state="";syShow();toast("Signed out — your data stays on this device")};
 $("saved").onclick=()=>goSet("syBox");
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedSync()});window.addEventListener("online",()=>schedSync());
 setInterval(()=>{if(!document.hidden&&SY.ses)syNow()},45000);
@@ -2366,7 +2387,7 @@ const gcWhen=x=>x.all?"All day":x.time==="00:00"&&x.end==="24:00"?"All day":`${f
 const gcBox=d=>{const xs=gcOn(d);return xs.length?`<section class="box gc"><h2>Google Calendar<span>${xs.length}</span></h2>${xs.map(x=>`<div class="gm" style="padding:10px 14px"><span>${esc(x.t)}</span><span class="meta">${gcWhen(x)}</span></div>`).join("")}</section>`:""};
 const gcClashes=(d,time,mins)=>{if(!d||!time)return [];const a=toMin(time),b=a+(+mins||60);return gcOn(d).filter(x=>!x.all&&toMin(x.time)<b&&toMin(x.end)>a&&!(x.time===time&&/^golf lesson/i.test(x.t)))};
 const gcKeep=()=>{gcDays=null;try{localStorage.setItem(GC_KEY,JSON.stringify(GC))}catch(e){}};
-function gcShow(){const url=gcUrl(),has=!!url;$("gcState").textContent=has?(GC.err&&GC.url===url?"problem":"on"):"off";$("gcOut").classList.toggle("hide",has);$("gcIn").classList.toggle("hide",!has);
+function gcShow(){const url=gcUrl(),has=!!url;$("gcState").textContent=has?!SY.ses?"sign in":(GC.err&&GC.url===url?"problem":"on"):"off";$("gcOut").classList.toggle("hide",has);$("gcIn").classList.toggle("hide",!has);
   const n=has&&GC.url===url?(GC.ev||[]).filter(v=>(v.all?v.e:iso(new Date(v.e)))>=today()).length:0;
   $("gcMsg").textContent=!has?(SY.ses?"":"Sign in first (Sign in & sync above)."):gcBusy?"Reading your calendar…":!SY.ses?"Sign in (Sign in & sync above) to read your calendar.":GC.url===url&&GC.err?GC.err:GC.url===url&&GC.at?`Read ${dot(iso(new Date(GC.at)))} at ${hm12(GC.at)}. ${plural(n,"event")} coming up.`:"Not read yet."}
 const hm12=t=>{const d=new Date(t);return fmtTime(pad(d.getHours())+":"+pad(d.getMinutes()))};
@@ -2377,7 +2398,7 @@ async function gcRead(force){const url=gcUrl();if(!url||!SY.ses||gcBusy||!naviga
   try{const tok=await sbToken();const r=await fetch(SB_URL+"/functions/v1/portal-calendar",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({url,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})});
     const j=await r.json().catch(()=>({}));if(r.ok&&Array.isArray(j.events))ev=j.events;else err=j.error||"Could not read the calendar. Try again."}
   catch(e){err="Could not reach the calendar reader. Check your internet and try again."}
-  gcBusy=false;if(url!==gcUrl()){gcRead(true);return}
+  gcBusy=false;if(!SY.ses){gcShow();return}if(url!==gcUrl()){gcRead(true);return}
   GC=ev?{url,at:Date.now(),ev,err:""}:{url,at:GC.url===url?GC.at:0,ev:GC.url===url?GC.ev:[],err};gcKeep();gcShow();if(!stack.length&&!$("wrap").contains(document.activeElement))render();else if(stack.includes("lSheet"))syncLesson()}
 $("gcForm").addEventListener("submit",e=>{e.preventDefault();const url=$("gcUrl").value.trim().replace(/^webcal:\/\//i,"https://");
   if(!SY.ses){$("gcMsg").textContent="Sign in first (Sign in & sync above).";return}
