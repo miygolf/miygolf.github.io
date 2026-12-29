@@ -2094,4 +2094,25 @@ This backup has a password~Salinan ini ada kata laluan
 Open backup~Buka salinan
 Opening…~Membuka…
 That password is not right~Kata laluan itu tidak betul
+Two-step sign-in~Log masuk dua langkah
+On. Signing in needs your password and a code from your phone.~Hidup. Log masuk memerlukan kata laluan dan kod daripada telefon anda.
+Off. Turn it on so that your password alone cannot open your planner.~Mati. Hidupkan supaya kata laluan sahaja tidak boleh membuka planner anda.
+Turn off~Matikan
+6-digit code~Kod 6 digit
+Type the 6 digits~Taip 6 digit itu
+Continue~Teruskan
+Open your authenticator app and type the code for Nusa Planner. Lost that phone? Message us on WhatsApp, 019-872 8829.~Buka aplikasi pengesah anda dan taip kod untuk Nusa Planner. Telefon itu hilang? Mesej kami di WhatsApp, 019-872 8829.
+Turn on two-step sign-in~Hidupkan log masuk dua langkah
+From now on, signing in needs your password and a code from your phone. Use Google Authenticator, Microsoft Authenticator or the Passwords app on iPhone.~Mulai sekarang, log masuk memerlukan kata laluan dan kod daripada telefon anda. Guna Google Authenticator, Microsoft Authenticator atau aplikasi Passwords pada iPhone.
+1. Add Nusa Planner to the authenticator app. On this phone, tap the button. On another screen, scan the picture.~1. Tambah Nusa Planner ke aplikasi pengesah. Pada telefon ini, tekan butang. Pada skrin lain, imbas gambar itu.
+Open in authenticator app~Buka dalam aplikasi pengesah
+Or type this key into the app:~Atau taip kunci ini dalam aplikasi:
+2. Type the code the app now shows.~2. Taip kod yang kini ditunjukkan oleh aplikasi.
+Two-step sign-in is on. Other devices must sign in again.~Log masuk dua langkah sudah hidup. Peranti lain perlu log masuk semula.
+Turn off two-step sign-in~Matikan log masuk dua langkah
+Type the code from your authenticator app. After this your password alone opens the planner.~Taip kod daripada aplikasi pengesah anda. Selepas ini kata laluan sahaja sudah boleh membuka planner.
+Two-step sign-in is off~Log masuk dua langkah sudah dimatikan
+Two-step sign-in is not on~Log masuk dua langkah tidak dihidupkan
+That code is not right. Wait for the next one and type it again.~Kod itu tidak betul. Tunggu kod seterusnya dan taip semula.
+Too many tries. Wait a while, then try again.~Terlalu banyak cubaan. Tunggu sebentar, kemudian cuba lagi.
 `;
