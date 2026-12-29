@@ -7,6 +7,7 @@ import {Y,signIn,signOut,askReset,newPassword,syncNow,label,soon} from "./sync.j
 import {C,hasCoach,clearCoach} from "./coach.js";
 import {zoneOpts} from "./v-life.js";
 import {pickFile} from "./forms.js";
+import {lock,unlock} from "./lock.js";
 import {giveFile,download} from "./report.js";
 import {ZONES} from "./prayer.js";
 import {STATE,states,complete} from "./holidays.js";
@@ -96,9 +97,11 @@ export function me(){const a=db.S.cfg.app;form("Name on reports",[{k:"name",l:"N
 export function toggle(k){const h=new Set(db.S.cfg.app.hide||[]);h.has(k)?h.delete(k):h.add(k);setCfg("app",{hide:[...h]})}
 export function coachMode(v){const h=new Set(db.S.cfg.app.hide||[]);v==="off"?h.add("coach"):h.delete("coach");setCfg("app",{hide:[...h],coach:v})}
 const b64=b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});
-export async function backup(all){try{const v=JSON.parse(exportJson());if(all){v.files={};for(const k of await fileKeys()){const f=await fileGet(k);if(f)v.files[k]={name:f.name,type:f.type,data:await b64(f.blob)}}}
-    if(android())return backupOut(JSON.stringify(v));
-    const file=new File([JSON.stringify(v)],`Nusa-Planner-backup-${today()}.json`,{type:"application/json"}),done=r=>{if(r==="cancel")return;if(r==="tap"){toast("Your backup is ready",["Save",()=>giveFile(file).then(done)]);return}db.S.backupAt=Date.now();save();r==="shared"?toast("Backup shared"):toast("Backup saved. It is in the Downloads folder of this device.",["OK",()=>{}])};done(await giveFile(file))}catch(e){toast("The backup could not be made: "+e.message)}}
+export function backup(all){form("Save a backup",[{k:"_",t:"note",l:"A password locks the file, so nobody can read it without it. If you forget the password, the file cannot be opened."},{k:"pass",l:"Password",t:"pass",hint:"At least 6 characters. Leave both empty for no password.",check:v=>v.pass&&v.pass.length<6?"At least 6 characters":""},{k:"again",l:"Type it again",t:"pass",check:v=>v.again!==v.pass?"The two passwords are not the same":""}],{pass:"",again:""},{ok:"Make backup",save:v=>{later(()=>makeBackup(all,v.pass))}})}
+async function makeBackup(all,pass){try{if(pass)toast("Locking your backup…");const v=JSON.parse(exportJson());if(all){v.files={};for(const k of await fileKeys()){const f=await fileGet(k);if(f)v.files[k]={name:f.name,type:f.type,data:await b64(f.blob)}}}
+    let txt=JSON.stringify(v);if(pass)txt=await lock(txt,pass);
+    if(android())return backupOut(txt);
+    const file=new File([txt],`Nusa-Planner-backup-${today()}.json`,{type:"application/json"}),done=r=>{if(r==="cancel")return;if(r==="tap"){toast("Your backup is ready",["Save",()=>giveFile(file).then(done)]);return}db.S.backupAt=Date.now();save();r==="shared"?toast("Backup shared"):toast("Backup saved. It is in the Downloads folder of this device.",["OK",()=>{}])};done(await giveFile(file))}catch(e){toast("The backup could not be made: "+e.message)}}
 /* Android: Chrome shares .txt but not .json, so the same backup goes out as .txt; Restore reads both.
    The planner cannot see whether a download arrived, so that way counts only after "The file is there". */
 function backupOut(txt){const name=`Nusa-Planner-backup-${today()}`,file=new File([txt],name+".txt",{type:"text/plain"}),noted=()=>{db.S.backupAt=Date.now();save()};
@@ -107,7 +110,10 @@ function backupOut(txt){const name=`Nusa-Planner-backup-${today()}`,file=new Fil
   q("#bkS").onclick=async()=>{try{if(!navigator.share)throw 0;await navigator.share({files:[file],title:file.name});shut("Backup shared")}catch(e){if(e&&e.name==="AbortError")return;say("This phone could not send the file. Use “Save on this phone”.")}};
   q("#bkD").onclick=()=>{download(file);say(`Now look in the Downloads folder for ${file.name}. If it is not there, use the first button.`);q("#bkY").hidden=false};
   q("#bkY").onclick=()=>shut("Backup saved")}
-export function restore(){pickFile(android()?"":".json,.txt,application/json,text/plain",async f=>{try{const t=await f.text(),v=JSON.parse(t);if(v.app!=="miy-planner")throw new Error("This file is not a Nusa Planner backup");goBack(t,dmy(String(v.at).slice(0,10)),async()=>{for(const k in v.files||{}){const x=v.files[k];if(/^data:/.test(x.data))await filePut(k,{blob:await(await fetch(x.data)).blob(),name:x.name,type:x.type})}})}catch(e){toast(e instanceof SyntaxError?"This file is not a Nusa Planner backup":e.message)}})}
+export function restore(){pickFile(android()?"":".json,.txt,application/json,text/plain",async f=>{try{const t=await f.text(),v=JSON.parse(t);if(v.app!=="miy-planner")throw new Error("This file is not a Nusa Planner backup");v.locked?askPass(v):bring(t)}catch(e){notBackup(e)}})}
+const notBackup=e=>toast(e instanceof SyntaxError?"This file is not a Nusa Planner backup":e.message);
+function bring(t){const v=JSON.parse(t);goBack(t,dmy(String(v.at).slice(0,10)),async()=>{for(const k in v.files||{}){const x=v.files[k];if(/^data:/.test(x.data))await filePut(k,{blob:await(await fetch(x.data)).blob(),name:x.name,type:x.type})}})}
+function askPass(x){let busy=false;form("This backup has a password",[{k:"pass",l:"Password",t:"pass",req:1}],{pass:""},{ok:"Open backup",save:(v,s)=>{(async()=>{if(busy)return;busy=true;toast("Opening…");let t;try{t=await unlock(x,v.pass)}catch(e){toast("That password is not right");busy=false;return}s.close();later(()=>{try{bring(t)}catch(e){notBackup(e)}})})();return false}})}
 /* Money only: what goes and what stays is said first */
 export function wipeMoney(){const {go:rows,stay}=moneyRows(),n=l=>rows.filter(r=>r[0]===l).length,p=t=>`<p class="soft sm">${t}</p>`,cloud=!!Y.ses,S=db.S;
   const s=sheet("Clear Money only",`<div class="stk">${p(cloud?"This is deleted on every device you are signed in to:":"This is deleted on this device:")}<div>${MONEY.filter(([l,t])=>t&&n(l)).map(([l,t])=>`<div class="row"><span class="m"><b>${t}</b></span><span class="amt">${n(l)}</span></div>`).join("")}</div>

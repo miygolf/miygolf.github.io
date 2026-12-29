@@ -2085,4 +2085,13 @@ notes~nota
 {#} books~{} buku
 {#} hours~{} jam
 The notice says what the other one can see, and what we keep.~Notis ini menerangkan apa yang pasangan anda boleh lihat, dan apa yang kami simpan.
+Save a backup~Simpan salinan
+A password locks the file, so nobody can read it without it. If you forget the password, the file cannot be opened.~Kata laluan mengunci fail itu, jadi tiada siapa boleh membacanya tanpanya. Jika anda lupa kata laluan, fail itu tidak boleh dibuka.
+At least 6 characters. Leave both empty for no password.~Sekurang-kurangnya 6 aksara. Biarkan kedua-duanya kosong jika tidak mahu kata laluan.
+Make backup~Buat salinan
+Locking your backup…~Mengunci salinan anda…
+This backup has a password~Salinan ini ada kata laluan
+Open backup~Buka salinan
+Opening…~Membuka…
+That password is not right~Kata laluan itu tidak betul
 `;
