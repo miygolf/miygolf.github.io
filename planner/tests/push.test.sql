@@ -12,6 +12,7 @@ create schema net; create table net.calls (url text);
 create function net.http_post(url text, body jsonb, headers jsonb) returns bigint language sql as $$ insert into net.calls values (url); select 1::bigint $$;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+create table public.planner_captures (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, body text not null);
 \i supabase_push.sql
 \i supabase_push.sql
 create table public.t (k text primary key, v text); grant all on public.t to anon, authenticated, service_role;
@@ -87,6 +88,18 @@ set role service_role; select planner_push_done(array(select v::uuid from t wher
 set role authenticated; select eq('gone', planner_push_mine(), '[]'::jsonb);
 select phone('https://fcm.googleapis.com/n' || n) from generate_series(1, 12) n; select eq('ten at most', jsonb_array_length(planner_push_mine()), 10);
 select planner_push_off('https://fcm.googleapis.com/n12');
+-- a captured payment reaches the owner's phones only, at once
+reset role; delete from planner_push_queue; delete from net.calls;
+insert into planner_captures (user_id, body) values ('00000000-0000-0000-0000-000000000001', 'You''ve paid RM 1.00 to KEDAI');
+select eq('every phone of the owner', (select count(*)::int from planner_push_queue), 9);
+select eq('the words of the payment', (select min(title || ': ' || body) from planner_push_queue), 'Bayaran masuk planner: You''ve paid RM 1.00 to KEDAI');
+select eq('woken at once', (select count(*)::int from net.calls), 1);
+insert into planner_captures (user_id, body) values ('00000000-0000-0000-0000-000000000003', 'RM 2');
+select eq('no phone, nobody woken', (select count(*)::int from net.calls), 1);
+alter table planner_push_queue rename to gone;
+insert into planner_captures (user_id, body) values ('00000000-0000-0000-0000-000000000001', 'RM 3');
+alter table gone rename to planner_push_queue;
+select eq('kept even if the message cannot be made', (select count(*)::int from planner_captures where body = 'RM 3'), 1);
 reset role; delete from auth.users where id = '00000000-0000-0000-0000-000000000001'; select eq('a deleted account leaves nothing', (select count(*)::int from planner_push_devices), 1);
 \o
 \echo all passed
