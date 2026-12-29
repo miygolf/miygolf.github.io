@@ -1,7 +1,7 @@
 -- Two-step sign-in for Nusa Planner (js/v-mfa.js). Once someone has switched it on, a password alone no longer opens their planner:
 -- the server wants the 6-digit code from their authenticator app too. People who have not switched it on notice nothing.
 -- Run after supabase_capture.sql, supabase_pro.sql, supabase_couple.sql and supabase_push.sql, and again whenever one of them is run again.
--- Safe to run again. Changes nothing for the other apps: only the planner's own rows (pln_*, plf_receipt) in the shared table are covered.
+-- Safe to run again. Covers only the planner's own rows (pln_*, plf_receipt) in the shared table; outsource/supabase_two_step.sql covers all the apps.
 -- A lost phone: delete the person's factor under Authentication, Users (or: delete from auth.mfa_factors where user_id = '...').
 create or replace function public.planner_mfa_ok() returns boolean language sql stable security definer set search_path = '' as
 $$ select auth.uid() is null or coalesce(auth.jwt() ->> 'aal', '') = 'aal2' or not exists (select 1 from auth.mfa_factors where user_id = auth.uid() and status = 'verified') $$;
