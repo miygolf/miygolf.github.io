@@ -58,7 +58,7 @@ export default defineConfig(({ mode }) => {
           runtimeCaching: [
             {
               // Satellite tiles — keep recently viewed holes for use without signal.
-              urlPattern: /^https:\/\/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Imagery\/.*/,
+              urlPattern: /^https:\/\/(?:server\.arcgisonline|ibasemaps-api\.arcgis)\.com\/arcgis\/rest\/services\/World_Imagery\/.*/i,
               handler: 'CacheFirst',
               options: { cacheName: 'sat-tiles', expiration: { maxEntries: 1500, maxAgeSeconds: 60 * 60 * 24 * 60 }, cacheableResponse: { statuses: [0, 200] } },
             },

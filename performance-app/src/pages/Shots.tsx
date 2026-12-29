@@ -13,6 +13,8 @@ import { loadSampleRounds } from '../lib/sample'
 import { formatDistance, fromMetres, unitShort } from '../lib/units'
 import type { Club, Course, Round, Units } from '../lib/types'
 import { shortDate } from '../components/RoundList'
+import { usePro } from '../lib/pro'
+import { ProWall } from '../components/Pro'
 import BandList, { BandKey, type BandRow } from '../components/BandList'
 import ClubRange from '../components/ClubRange'
 import FocusCard from '../components/FocusCard'
@@ -47,6 +49,7 @@ export default function Shots() {
   const bag = useBag()
   const { units } = useProfile()
   const [bench] = useSgBench()
+  const pro = usePro()
   const [params, setParams] = useSearchParams()
   const tab: Tab = TABS.find(t => t.value === params.get('tab'))?.value ?? 'focus'
   const [range, setRangeState] = useState<Range>(() => RANGES.find(r => r.value === localStorage.getItem(RANGE_KEY))?.value ?? '10')
@@ -80,6 +83,14 @@ export default function Shots() {
             </div>
           }
         />
+      </>
+    )
+
+  if (!pro.open && !logged[0].sample)
+    return (
+      <>
+        <PageHeader title="Shot Tracker" subtitle="Where your strokes go, shot by shot." />
+        <ProWall tool="tracker" note={`${plural(logged.reduce((t, r) => t + count(r), 0), 'shot')} from ${plural(logged.length, 'round')} saved and ready to look at.`} />
       </>
     )
 

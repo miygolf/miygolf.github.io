@@ -10,6 +10,7 @@ import { cloudConfigured } from '../lib/supabase'
 import UpdateToast from './UpdateToast'
 import { useNotices } from '../lib/notices'
 import { useNoticeRunner } from '../hooks/useNoticeRunner'
+import { useProRunner } from '../hooks/useProRunner'
 
 const logo = import.meta.env.BASE_URL + 'icons/logo.png'
 
@@ -54,6 +55,7 @@ export default function AppShell() {
     if (pathname !== '/profile') navigate('/profile')
   }, [recovery, pathname, navigate])
   useNoticeRunner()
+  useProRunner()
   const { count } = useNotices()
   const main = useRef<HTMLElement>(null)
   // Start each screen at the top, like a native app.

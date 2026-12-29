@@ -33,6 +33,7 @@ player is signed in and online.
 | 15 | Version 1.2: shot by shot, Shot Tracker, replay | **Done** |
 | 16 | Version 1.3: shots go in while walking, honest strokes gained | **Done** |
 | 17 | Version 1.4: two devices, one account, nothing lost | **Done** |
+| 18 | Version 1.7: NGShot Pro | **Done** (switch it on, see below) |
 
 ## Run it on your computer
 
@@ -58,6 +59,27 @@ Other commands:
 | `npm run test:player` | Rules behind the player's screens: handicap, games, map, wind, backup, shot by shot |
 | `npm run test:player:e2e` | The player's screens in a real browser, offline included (needs Playwright) |
 | `npm run icons` | Re-make the PNG icons from `brand/logo.svg` |
+
+## NGShot Pro (version 1.7)
+
+RM 99 for one year (`PRICE` in `src/lib/pro.ts`), paid by hand: WhatsApp, DuitNow, then the owner sends a code from
+*NGShot Pro → Pro codes*. A code opens Pro for 365 days on the account that types it.
+
+| | Free | Pro |
+|---|---|---|
+| Player | GPS, scorecard and games, recording shots, handicap, averages, personal bests, bag, courses, backup, sync | Strokes gained, Shot Tracker, replay, trends, insights, report, share cards |
+| Coach | - | All coach's tools (students, lessons, bookings, packages, reports) |
+
+- **Students of an owner** have Pro free for as long as their link is approved. That does not open the coach's tools.
+- **Students of another coach with Pro** use Coaching with that coach for free; their own analysis needs their own Pro.
+- **Where it is locked:** the coach's side in the database (`supabase/migrations/011_pro.sql`), also for reading a
+  student's data. The player's tools work on the phone without signal, so they are locked on the screen only.
+- **Without signal** the last answer counts: a bought year until its end date, a student's free Pro for 30 days.
+- **Sample rounds and sample students** show everything, so people can look first.
+- **Switch it on:** run `011_pro.sql` (or `setup_all.sql`). Nothing is locked yet. Then name the owner once:
+  `insert into public.ng_owners values ('<account id>');`. Deleting that row opens everything again.
+- **Satellite pictures:** an app that is sold needs its own key. Make an ArcGIS Location Platform account, limit the key
+  to the app's web addresses, put it in `.env.production` and `.env.pages` as `VITE_ESRI_KEY`, and build again.
 
 ## What version 1.0 added for players
 
@@ -540,7 +562,7 @@ Services the phone talks to (no keys needed):
 |---|---|---|
 | Course data | `overpass-api.de` (two public mirrors as backup) | Free public service; fine for normal use |
 | Course name search | `nominatim.openstreetmap.org` | Max about 1 search per second |
-| Satellite map | Esri World Imagery | Attribution shown on the map |
+| Satellite map | Esri World Imagery | Attribution shown on the map; set `VITE_ESRI_KEY` before selling Pro |
 | Street map | `tile.openstreetmap.org` | Light use only |
 
 If the app grows to many daily users, switch the map tiles to a paid provider

@@ -19,7 +19,12 @@ export interface MapShot extends LatLng {
   tone?: string
 }
 
-const SAT = (z: number, x: number, y: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
+/** With a key from an ArcGIS Location Platform account (VITE_ESRI_KEY) the pictures come from Esri's service for apps that are sold. */
+const ESRI_KEY = import.meta.env.VITE_ESRI_KEY as string | undefined
+const SAT = (z: number, x: number, y: number) =>
+  ESRI_KEY
+    ? `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=${ESRI_KEY}`
+    : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
 const LAYER_KEY = 'ng.mapLayer'
 const RINGS = [100, 150, 200]
 

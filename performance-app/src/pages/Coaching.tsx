@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardList, Copy, Dumbbell, FileText, GraduationCap, KeyRound, MessageSquare, Pause, Pencil, Play, Plus, RefreshCw, Share2, Trash2, TrendingUp, UserMinus, Users, X } from 'lucide-react'
 import { setSample, useCoachApi, useRemote } from '../hooks/useCoach'
 import { markSeen, notesSeenAt, useNotices } from '../lib/notices'
+import { PRICE, usePro } from '../lib/pro'
+import { ProWall } from '../components/Pro'
 import { useCourses, useProfile, useRounds } from '../hooks/useData'
 import { defaultBag } from '../lib/clubs'
 import { loggedHole, shotsOf } from '../lib/shots'
@@ -88,6 +90,7 @@ function useCanWrite(api: CoachApi) {
 export default function Coaching() {
   const { api, reason } = useCoachApi()
   const profile = useProfile()
+  const pro = usePro()
   const nav = useNavigate()
   const header = <PageHeader title="Coaching" subtitle="Coaches and students, connected by a coach code." />
 
@@ -100,7 +103,7 @@ export default function Coaching() {
           <h2 className="font-semibold text-white">How it works</h2>
           <ol className="mt-3 space-y-2.5 text-sm text-silver-300">
             {[
-              'The coach gets a 6-letter coach code in this screen.',
+              'A coach with NGShot Pro gets a 6-letter coach code in this screen.',
               'The student types the code here and agrees to share.',
               'The coach then sees the student’s rounds and stats, writes lessons and comments, and makes reports. The student sees every lesson and can stop sharing at any time.',
             ].map((t, i) => (
@@ -142,11 +145,15 @@ export default function Coaching() {
     <>
       {header}
       {api.sample && <SampleBanner />}
-      {coach && <CoachSide api={api} />}
+      {coach && (api.sample || pro.canCoach ? <CoachSide api={api} /> : (
+        <ProWall tool="coaching" note={pro.status.until ? 'Your students, lessons and bookings are all still here. They open again when you renew.' : undefined}>
+          <button type="button" className="mt-4 w-full text-center text-sm font-semibold text-silver-200 underline underline-offset-2" onClick={() => (setSample(true), nav('/coaching', { replace: true }))}>Try it with sample students</button>
+        </ProWall>
+      ))}
       {!api.sample && <StudentSide api={api} fold={coach} />}
       {!coach && (
         <p className="mt-6 text-xs text-silver-500">
-          Are you a coach? Choose “Coach” under <Link to="/profile" className="font-semibold text-silver-300 underline">Profile</Link> to get a coach code.
+          Are you a coach? Choose “Coach” under <Link to="/profile" className="font-semibold text-silver-300 underline">Profile</Link> to get a coach code. The coach’s tools are part of <Link to="/pro" className="font-semibold text-silver-300 underline">NGShot Pro</Link>.
         </p>
       )}
     </>
@@ -585,9 +592,11 @@ function StudentSide({ api, fold }: { api: CoachApi; fold?: boolean }) {
     </Card>
   )
 
+  const pro = usePro()
   const coachBlock = (
     <>
       <SectionTitle>My coach</SectionTitle>
+      {!fold && !linked && !pro.open && pro.known && <p className="mb-3 text-sm text-silver-300">Coaching is part of <Link to="/pro" className="font-semibold text-white underline underline-offset-2">NGShot Pro</Link> (RM {PRICE} a year for coaches). With a code from your coach you use it with them for free.</p>}
       <Saved at={coaches.savedAt} error={coaches.error} onRetry={coaches.reload} />
       {linked && (
         <ul className="mb-3 space-y-2">
