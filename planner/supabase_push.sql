@@ -1,6 +1,7 @@
 -- Phone notifications for Nusa Planner (js/push.js, push/index.ts). A phone works out its own reminders for the next 30 days and leaves
 -- them here; once a minute the database looks for reminders that are due and wakes the function "planner-push", which sends them.
 -- Needs the function planner-push (verify_jwt off) and the extensions pg_net and pg_cron. Safe to run again.
+-- With supabase_capture.sql in place, a captured payment is also sent to the phones; run that file first.
 create table if not exists public.planner_push_devices (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -106,6 +107,27 @@ revoke all on function public.planner_push_on(text, text, text, text, jsonb), pu
   public.planner_push_tick(), public.planner_push_take(), public.planner_push_done(uuid[], jsonb), public.planner_push_key(text, jsonb) from public, anon, authenticated;
 grant execute on function public.planner_push_on(text, text, text, text, jsonb), public.planner_push_off(text), public.planner_push_mine(), public.planner_push_plan(jsonb), public.planner_push_test(text, text, text) to authenticated;
 grant execute on function public.planner_push_take(), public.planner_push_done(uuid[], jsonb), public.planner_push_key(text, jsonb) to service_role;
+
+-- a payment that automatic capture brought in (supabase_capture.sql) is told to the person's phones at once.
+-- Whatever goes wrong here, the payment itself is still kept
+create or replace function public.planner_push_captured() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  begin
+    insert into public.planner_push_queue (device_id, k, at, title, body, go)
+      select id, 'c|' || new.id, now(), case when lang = 'ms' then 'Bayaran masuk planner' else 'Payment captured' end, left(new.body, 160), '#/home'
+      from public.planner_push_devices where user_id = new.user_id on conflict do nothing;
+    if found then perform public.planner_push_tick(); end if;
+  exception when others then raise warning 'planner_push_captured: %', sqlerrm;
+  end;
+  return null;
+end $$;
+revoke all on function public.planner_push_captured() from public, anon, authenticated;
+do $$ begin
+  if to_regclass('public.planner_captures') is not null then
+    drop trigger if exists planner_push_captured on public.planner_captures;
+    create trigger planner_push_captured after insert on public.planner_captures for each row execute function public.planner_push_captured();
+  end if;
+end $$;
 
 do $$ begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
