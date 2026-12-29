@@ -12,13 +12,24 @@ const hash=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c
 const H=v=>hash(canon(v));
 export function loadSync(){try{Y.ses=JSON.parse(localStorage.getItem(SES)||"null");const m=JSON.parse(localStorage.getItem(META)||"null");if(m)Object.assign(Y,{uid:m.uid||"",meta:m.meta||{},last:m.last||"",at:m.at||0,/* older versions skipped lists they did not know, so read everything once more */full:m.v!==3&&!!m.last})}catch(e){}Cp.loadC()}
 const keep=()=>{if(db.bad)return;try{localStorage.setItem(META,JSON.stringify({v:Y.full?1:3,uid:Y.uid,meta:Y.meta,last:Y.last,at:Y.at}))}catch(e){}Cp.saveC()};
-async function auth(path,body){const r=await fetch(URL_+"/auth/v1/"+path,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error_description||j.msg||j.message||"Sign-in failed");e.status=r.status;throw e}return j}
-function setSes(j){const old=Y.ses||{},s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||old.email||"",uid:(j.user&&j.user.id)||old.uid||""};Y.ses=s;Y.out=false;localStorage.setItem(SES,JSON.stringify(s));if(s.uid&&Y.uid!==s.uid){Y.uid=s.uid;Y.meta={};Y.last="";Cp.dropC(s.uid);Coach.dropCloud();keep()}}
+async function auth(path,body,bearer,method="POST"){const r=await fetch(URL_+"/auth/v1/"+path,{method,headers:{apikey:KEY,"Content-Type":"application/json",...(bearer?{Authorization:"Bearer "+bearer}:{})},body:body&&JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error_description||j.msg||j.message||"Sign-in failed");e.status=r.status;throw e}return j}
+function setSes(j){const old=Y.ses||{},s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||old.email||"",uid:(j.user&&j.user.id)||old.uid||"",two:j.user?!!totp(j.user):!!old.two};Y.ses=s;Y.out=false;localStorage.setItem(SES,JSON.stringify(s));if(s.uid&&Y.uid!==s.uid){Y.uid=s.uid;Y.meta={};Y.last="";Cp.dropC(s.uid);Coach.dropCloud();keep()}}
 async function token(force){/* another tab may have renewed it already */try{const o=JSON.parse(localStorage.getItem(SES)||"null");if(o&&Y.ses&&o.uid===Y.ses.uid&&o.exp>Y.ses.exp)Y.ses=o}catch(e){}
   if(!Y.ses)throw new Error("Not signed in");if(!force&&Y.ses.exp-60>Date.now()/1e3)return Y.ses.access;/* a changed password ends the sign-in on other devices: nothing is lost, the user signs in again */
   try{setSes(await auth("token?grant_type=refresh_token",{refresh_token:Y.ses.refresh}))}catch(e){if(e.status>=400&&e.status<404)Y.out=true;throw e}return Y.ses.access}
 async function rest(path,opt={}){for(let t=0;;t++){const k=await token(t>0);const r=await fetch(URL_+"/rest/v1/"+path,{...opt,headers:{apikey:KEY,Authorization:"Bearer "+k,"Content-Type":"application/json",...(opt.headers||{})}});if(r.status===401&&!t)continue;if(!r.ok){const j=await r.json().catch(()=>({})),e=new Error(j.message||"Error "+r.status);e.code=j.code;e.status=r.status;throw e}return r.status===201||r.status===204?null:r.json().catch(()=>null)}}
-export async function signIn(email,pass,create){const j=await auth(create?"signup":"token?grant_type=password",{email,password:pass});if(!j.access_token)return "confirm";setSes(j);return "ok"}
+export async function signIn(email,pass,create){const j=await auth(create?"signup":"token?grant_type=password",{email,password:pass});if(!j.access_token)return "confirm";if(totp(j.user))return {code:j};setSes(j);return "ok"}
+/* ---- two-step sign-in (js/v-mfa.js, supabase_mfa.sql) ---- */
+const totp=u=>((u&&u.factors)||[]).find(f=>f.factor_type==="totp"&&f.status==="verified");
+const factors=async k=>(await auth("user",null,k,"GET")).factors||[];
+/* a new secret for the authenticator app; one that was never finished is taken away first */
+export async function mfaStart(){const k=await token();for(const f of await factors(k))if(f.status!=="verified")await auth("factors/"+f.id,null,k,"DELETE");return auth("factors",{factor_type:"totp",friendly_name:"Nusa Planner",issuer:"Nusa Planner"},k)}
+/* the code, checked: m is a sign-in that is not saved yet, or nothing for the one of this device. Returns the full sign-in */
+export async function mfaVerify(m,code,id){const k=m?m.access_token:await token();if(!id){const f=(await factors(k)).find(f=>f.factor_type==="totp"&&f.status==="verified");if(!f)throw new Error("Two-step sign-in is not on");id=f.id}
+  const ch=await auth("factors/"+id+"/challenge",{},k),j=await auth("factors/"+id+"/verify",{challenge_id:ch.id,code},k);
+  const full={...j,user:{...j.user,factors:[...((j.user&&j.user.factors)||[]).filter(f=>f.id!==id),{id,factor_type:"totp",status:"verified"}]}};if(!m)setSes(full);return full}
+export async function mfaStop(code){const j=await mfaVerify(null,code),f=totp(j.user);await auth("factors/"+f.id,null,j.access_token,"DELETE");Y.ses.two=false;localStorage.setItem(SES,JSON.stringify(Y.ses))}
+export const signedIn=j=>setSes(j);
 /* ---- forgotten password: an email with a link that opens the planner again ---- */
 export const askReset=email=>auth("recover?redirect_to="+encodeURIComponent(new URL("./",location.href).href.split(/[?#]/)[0]),{email});
 /* what an email link brought along; it is taken out of the address at once, so that it is not kept in the history */
@@ -27,7 +38,7 @@ export function fromEmail(){const h=location.hash;if(!/[#&](access_token|error|e
   return q.get("access_token")?null:{bad:true}}
 /* saves the new password and signs in here, unless someone else is signed in on this device or the sample is open: then it returns false */
 export async function newPassword(m,password){const r=await fetch(URL_+"/auth/v1/user",{method:"PUT",headers:{apikey:KEY,Authorization:"Bearer "+m.access_token,"Content-Type":"application/json"},body:JSON.stringify({password})}),j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.msg||j.message||"The password could not be saved");e.status=r.status;throw e}
-  if(db.demo||(Y.ses&&Y.ses.uid!==j.id))return false;setSes({...m,user:{id:j.id,email:j.email}});return true}
+  if(db.demo||(Y.ses&&Y.ses.uid!==j.id))return false;setSes({...m,user:{id:j.id,email:j.email,factors:j.factors}});return true}
 export function signOut(){Y.out=false;Y.ses=null;Y.state="";localStorage.removeItem(SES);Coach.dropCloud();Y.on()}
 /* two spaces: my own rows (Y) and the rows shared as a couple (CC). A record is in one of them only: it has sh or it has not. */
 const inS=(s,x)=>s===Y?!x.sh:!!CC.id&&x.sh===CC.id;

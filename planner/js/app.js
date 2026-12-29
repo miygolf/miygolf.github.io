@@ -1,4 +1,5 @@
 /* Nusa Planner: routes, taps and the frame around every screen */
+import * as Mfa from "./v-mfa.js";
 import {esc,today,nowT,addDays,mondayOf,ymAdd,parse,dm,dmy,rm} from "./util.js";
 import {db,load,get,put,del,save,setDemo,takeOther,setCfg,before} from "./store.js";
 import {$,ic,btn,chip,toast,sheet,sheetOpen,form,go,later,nav as step} from "./ui.js";
@@ -100,6 +101,7 @@ const A={...Co.T,coPay:()=>F.tx("",{kind:"exp",lock:1,_fam:true}),
   mtab:x=>{Mon.V.tab=x;history.replaceState(null,"","#/money/finance/"+x);R.id=x;render();scrollTo(0,0)},mk:x=>{Mon.V.k=ymAdd(Mon.V.k,+x);again()},cat:x=>{Mon.V.cat=x;again()},cats:()=>F.cats(),rcp:x=>F.showReceipt(x),rcAdd:x=>F.attach(x),scan:x=>F.scan(x),invSel:x=>{Mon.V.inv=Mon.V.inv===x?"":x;again()},invtx:(x,y)=>F.invtx(x,y),
   rPdf:x=>Pro.need(()=>Mon.out(x,"pdf")),rXls:x=>Pro.need(()=>Mon.out(x,"xls")),rView:x=>Pro.need(()=>Mon.preview(x)),
   taxY:x=>{Tax.V.y=+x;again()},taxMe:()=>Tax.details(),taxAmt:()=>Tax.amounts(Tax.taxY()),claimMore:()=>{Tax.V.all=true;again()},claimYes:x=>Tax.confirmClaim(x,true),claimNo:x=>Tax.confirmClaim(x,false),
+  mfaOn:()=>Mfa.turnOn(),mfaOff:()=>Mfa.turnOff(),
   signIn:()=>Set_.signInForm(),forgot:()=>Set_.forgot(),signOut:()=>{if(confirm("Sign out? Your planner stays on this device."))Push.leave().then(()=>Sync.signOut())},lang:x=>{if(x!==LANG)setLang(x)},syncNow:()=>{Sync.askCouple();return Sync.syncNow().then(()=>{Co.said()||toast(Sync.label())})},backup:()=>Set_.backup(),backupAll:()=>Set_.backup(true),restore:()=>Set_.restore(),coachMode:x=>Set_.coachMode(x),theme:x=>{Set_.setTheme(x);again()},showSec:x=>Set_.toggle(x),me:()=>Set_.me(),wipe:()=>Set_.wipe(),wipeMoney:()=>Set_.wipeMoney(),
   demoHere:()=>{setDemo(true,sample());reset();again();scrollTo(0,0);toast("Sample data. Your own planner is untouched.")},demoOn:()=>{setDemo(true,sample());reset();go("#/home");again();toast("Sample data. Your own planner is untouched.")},demoOff:()=>{setDemo(false);reset();go("#/home");again()}
 };
