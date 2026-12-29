@@ -120,4 +120,11 @@ t("scanned papers: total, date, shop, number",()=>{const u=(x,k)=>{const r=Sc.un
   assert.deepEqual(u(D.mart,"total date shop no"),[23.2,"2026-12-24","99 Demo Mart","18294-102-0098213"]);assert.deepEqual(u(D.burger,"total shop"),[21.35,"McDonald's Demo DT"]);assert.deepEqual(u(D.wallet,"total shop"),[18.9,"Zus Coffee Demo"]);assert.deepEqual(u(D.bank,"total date shop"),[350,"2026-12-24","Tadika Ceria Demo"]);assert.deepEqual(u(D.power,"total date shop no"),[1187.35,"2026-12-15","Tenaga Nasional","123456789"]);assert.deepEqual(u(D.fuel,"total shop"),[50,"Petronas"]);assert.deepEqual(u(D.none,"total date no"),[0,"",""]);assert.deepEqual(u("Kedai|RESIT RASMI No : A-77|Total 1.00 2.50","total no"),[2.5,"A-77"]);
   assert.deepEqual(Object.values(D).map(q),["","Food & drinks","Food & drinks","Childcare","Utilities","Fuel",""]);
   assert(!/\(\?<[=!]/.test(readFileSync(new URL("../scan.js",import.meta.url),"utf8")),"older iPhones cannot read a lookbehind")});
+/* it once counted on from December to month 13 and never stopped, on every day from 1 January to 14 February */
+const Sa=await import("../js/sample.js");
+t("sample data opens on every day of the year",()=>{const D0=Date,at=d=>{const x=new D0(d+"T09:00:00").getTime();globalThis.Date=class extends D0{constructor(...a){a.length?super(...a):super(x)}static now(){return x}}};
+  try{for(let d="2026-12-20";d<"2028-03-05";d=U.addDays(d,1)){at(d);const s=Sa.sample(),bad=[];globalThis.Date=D0;
+    const on=(l,k)=>{for(const x of s[l])if(x[k]&&(!/^\d{4}-(0[1-9]|1[0-2])(-|$)/.test(x[k])||x[k].slice(0,d.length)>d))bad.push(l+" "+x[k])};on("tx","date");on("fam","date");on("nets","id");
+    assert.deepEqual(bad,[],d);const m=[...new Set(s.tx.map(x=>x.date.slice(0,7)))].sort();for(let i=1;i<m.length;i++)assert.equal(m[i],U.ymAdd(m[i-1],1),d+": a month is missing");
+    if(+d.slice(8)>5)assert.equal(m[m.length-1],d.slice(0,7),d)}}finally{globalThis.Date=D0}});
 console.log(n+" passed");
