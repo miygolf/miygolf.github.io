@@ -784,6 +784,69 @@ own('offline: screens never opened before still load, and a round can be scored'
   await q.context().close()
 })
 
+own('a sign-in ended by the server is said out loud, and signing out leaves other phones alone', async browser => {
+  const q = await open(browser)
+  const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', email: 'demo@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' }
+  let aal = 'aal1'
+  const jwt = exp => ['{"alg":"HS256","typ":"JWT"}', JSON.stringify({ sub: user.id, exp, aal }), 'x'].map(x => Buffer.from(x).toString('base64url')).join('.')
+  const session = exp => ({ access_token: jwt(exp), refresh_token: 'old', token_type: 'bearer', expires_in: 3600, expires_at: exp, user })
+  const soon = Math.floor(Date.now() / 1000) + 3600
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+  let ended = false
+  const out = []
+  await q.context().route(/supabase\.co/, r => {
+    const u = new URL(r.request().url())
+    const j = (status, json) => r.fulfill({ status, headers: cors, json })
+    if (r.request().method() === 'OPTIONS') return j(200, {})
+    if (u.pathname.endsWith('/logout')) return out.push(u.searchParams.get('scope')), j(200, {})
+    if (u.searchParams.get('grant_type') === 'refresh_token' && ended) return j(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' })
+    if (u.pathname.endsWith('/challenge')) return j(200, { id: 'ch1', type: 'totp', expires_at: soon })
+    if (u.pathname.endsWith('/verify')) {
+      if (r.request().postDataJSON().code !== '123456') return j(422, { code: 422, error_code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' })
+      aal = 'aal2'
+      return j(200, session(soon))
+    }
+    if (u.pathname.endsWith('/token')) return j(200, session(soon))
+    if (u.pathname.endsWith('/user')) return j(200, user)
+    return j(200, [])
+  })
+  const put = exp => q.evaluate(s => localStorage.setItem('sb-apbtqdqjlilaixybodiv-auth-token', s), JSON.stringify(session(exp)))
+  await q.goto(B + '/profile')
+  await put(soon)
+  await q.reload()
+  await q.getByText('Signed in as').waitFor()
+  assert.equal(await q.getByText('Sign in again').count(), 0)
+  // Two-step was switched on in Nusa Planner: the server no longer knows this phone.
+  ended = true
+  await put(1)
+  await q.goto(B + '/')
+  await q.getByRole('link', { name: 'Sign in again' }).click()
+  await q.getByText('Your sign-in on this phone has ended').waitFor()
+  assert.equal(await q.getByLabel('Email', { exact: true }).inputValue(), 'demo@example.com')
+  await q.waitForTimeout(1200)
+  assert.ok((await q.getByText('Your sign-in on this phone has ended').boundingBox()).y < 500, 'the chip leads to the sign-in box')
+  if (process.env.SHOTS) await q.screenshot({ path: path.join(process.env.SHOTS, 'ended.png') })
+  user.factors = [{ id: 'f1', factor_type: 'totp', status: 'verified', created_at: '2026-12-29T00:00:00Z', updated_at: '2026-12-29T00:00:00Z' }]
+  await q.getByLabel('Password').fill('secret1234')
+  await q.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click()
+  await q.getByText('Signed in as').waitFor()
+  assert.equal(await q.getByRole('link', { name: 'Sign in again' }).count(), 0)
+  await q.getByRole('link', { name: 'Type your code' }).waitFor()
+  await q.getByLabel('6-digit code').fill('000 000')
+  await q.getByRole('button', { name: 'Continue' }).click()
+  await q.getByText('That code is not right').waitFor()
+  if (process.env.SHOTS) await q.screenshot({ path: path.join(process.env.SHOTS, 'code.png') })
+  await q.getByLabel('6-digit code').fill('123 456')
+  await q.getByRole('button', { name: 'Continue' }).click()
+  await q.getByRole('link', { name: 'Type your code' }).waitFor({ state: 'detached' })
+  assert.equal(await q.getByLabel('6-digit code').count(), 0)
+  await q.getByRole('button', { name: 'Sign out' }).click()
+  await q.getByText('Sign in to back up your rounds').waitFor()
+  assert.deepEqual(out, ['local'])
+  assert.equal(await q.getByRole('link', { name: 'Sign in again' }).count(), 0)
+  await q.context().close()
+})
+
 ;(async () => {
   const srv = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--outDir', process.env.OUT_DIR || 'dist'], { cwd: path.join(__dirname, '../..'), stdio: 'ignore', detached: true })
   let failed = 0
