@@ -49,10 +49,11 @@ begin
   delete from public.planner_code_tries where user_id = u and at < now() - interval '1 hour';
   if (select count(*) from public.planner_code_tries where user_id = u) >= 10 then return jsonb_build_object('ok', false, 'why', 'wait'); end if;
   select * into c from public.planner_codes where replace(code, '-', '') = k for update;
-  if c.code is null or c.stopped_at is not null then
+  if c.code is null then
     insert into public.planner_code_tries (user_id) values (u);
     return jsonb_build_object('ok', false, 'why', 'wrong');
   end if;
+  if c.stopped_at is not null then return jsonb_build_object('ok', false, 'why', 'stopped'); end if;
   if c.used_at is not null then return jsonb_build_object('ok', false, 'why', case when c.used_by = u then 'yours' else 'used' end); end if;
   update public.planner_codes set used_by = u, used_at = now() where code = c.code;
   insert into public.planner_pro as p (user_id, kind, until) values (u, c.kind, now() + c.days * interval '1 day')

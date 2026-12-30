@@ -69,7 +69,8 @@ select me(2);
 select eq('a stopped receipt says so', planner_receipts()->0->>'stopped' is not null, true);
 select eq('ali is free again', planner_pro_status()->>'pro', 'false'); select fails('no new link', 'select planner_new_capture_key()', 'Pro needed');
 select eq('inbox still there', count(*)::int, 1) from planner_captures;
-select eq('stopped code', planner_redeem(v)->>'why', 'wrong') from t where k = 'c4';
+select eq('stopped code says so, ' || n, planner_redeem(v)->>'why', 'stopped') from t, generate_series(1, 12) n where k = 'c4'; -- a stopped code is not a guess, so it is not counted
+select eq('a wrong code is still wrong', planner_redeem('AAAA-AAAA-AAAA')->>'why', 'wrong');
 reset role; set role anon; select me(0);
 select eq('capture refused', left(planner_capture(v, 'You paid RM1.00 to DEMO 2'), 26), 'Nusa Planner Pro has ended') from t where k = 'key';
 select fails('bad key', $q$select planner_capture('nc_x','RM1')$q$, 'Unknown key');
