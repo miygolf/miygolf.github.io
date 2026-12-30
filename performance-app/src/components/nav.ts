@@ -1,4 +1,4 @@
-import { BarChart3, Crosshair, Home, LayoutGrid, MapPin, Briefcase, Gauge, Map, Users, UserCircle2, ClipboardList, type LucideIcon } from 'lucide-react'
+import { BarChart3, Crosshair, Home, LayoutGrid, MapPin, Briefcase, Gauge, Map, Users, UserCircle2, ClipboardList, Medal, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -19,6 +19,7 @@ export const moreNav: NavItem[] = [
   { to: '/handicap', label: 'Handicap', icon: Gauge },
   { to: '/courses', label: 'My Courses', icon: Map },
   { to: '/coaching', label: 'Coaching', icon: Users },
+  { to: '/pro', label: 'NGShot Pro', icon: Medal },
   { to: '/profile', label: 'Profile & Settings', icon: UserCircle2 },
 ]
 
@@ -35,5 +36,6 @@ export const desktopNav: NavItem[] = [
   more('/handicap'),
   more('/courses'),
   more('/coaching'),
+  more('/pro'),
   more('/profile'),
 ]

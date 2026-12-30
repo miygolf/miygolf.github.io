@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronRight, Crosshair, MapPin, Play, Undo2 } from
 import { distance, lineLength } from '../lib/geo'
 import { useSettle } from '../hooks/useSettle'
 import { fromMetres, toMetres, unitShort, formatDistance } from '../lib/units'
+import { usePro } from '../lib/pro'
 import { benchVs, fmtSg, fromGreenUnit, greenUnit, holeSg, lieName, trackPutts, trackStrokes } from '../lib/sg'
 import { ON_TEE, dropLast, firstGap, fromCard, holeOut, holeTarget, nextGap, placeFor, readHole, readSpot, relie, replayFrom, shotsOf, waits, withShots, wrongDistance } from '../lib/shots'
 import { showDist, sideText, toHole } from '../lib/shotwords'
@@ -50,6 +51,8 @@ interface Props {
  */
 export default function ShotLog({ hole, units, bag, stats, course, live, gps, onChange, bare, replay, mapLink, onGreen, onSend, holes }: Props) {
   const [bench] = useSgBench()
+  // What a shot was worth is part of Pro; recording shots is not.
+  const pro = usePro().open
   const track = shotsOf(hole, course)
   const n = track.length
   const [open, setOpen] = useState(bare || n > 0)
@@ -65,7 +68,7 @@ export default function ShotLog({ hole, units, bag, stats, course, live, gps, on
   const off = track.findIndex(s => wrongDistance(s, hole, course) != null)
   const unsure = complete ? track.findIndex(s => s.guess) : -1
   const settling = useSettle(`${n}-${gap}-${strokes}-${complete}`)
-  const sg = holeSg({ ...hole, track }, bench)
+  const sg = pro ? holeSg({ ...hole, track }, bench) : null
   const rows = readHole(hole, course, bench)
   const change = (fn: (t: TrackedShot[]) => TrackedShot[]) => onChange(h => withShots(h, fn(shotsOf(h, course)), course))
   const card = hole.strokes != null && strokes < hole.strokes ? fromCard(hole, lineLength(course?.line), course) : null
@@ -100,7 +103,7 @@ export default function ShotLog({ hole, units, bag, stats, course, live, gps, on
                       {[r.leg?.length != null && r.shot.lie !== 'G' ? `went ${formatDistance(r.leg.length, units)}` : null, side, after].filter(Boolean).join(' · ') || (r.i === n - 1 && !complete ? 'Ball in play' : '')}
                     </span>
                   </span>
-                  {r.sg != null && <span className={cx('tabular shrink-0 text-sm font-bold', r.sg >= 0.1 ? 'text-good' : r.sg <= -0.1 ? 'text-bad' : 'text-silver-300')}>{fmtSg(r.sg, 2)}</span>}
+                  {pro && r.sg != null && <span className={cx('tabular shrink-0 text-sm font-bold', r.sg >= 0.1 ? 'text-good' : r.sg <= -0.1 ? 'text-bad' : 'text-silver-300')}>{fmtSg(r.sg, 2)}</span>}
                   <ChevronRight className="size-4 shrink-0 text-silver-500" aria-hidden />
                 </button>
               </li>

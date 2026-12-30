@@ -8,6 +8,8 @@ import { useProfile } from '../hooks/useData'
 import { useBag } from '../hooks/useBag'
 import { useSgBench } from '../hooks/useSgBench'
 import { HoleShareSheet } from '../components/ShareSheet'
+import { usePro } from '../lib/pro'
+import { ProWall } from '../components/Pro'
 import RoundReplay from '../components/RoundReplay'
 import { SgBenchSwitch } from '../components/SgBars'
 import { shortDate } from '../components/RoundList'
@@ -18,6 +20,7 @@ export default function RoundShots() {
   const [params, setParams] = useSearchParams()
   const { units, fullName } = useProfile()
   const [share, setShare] = useState(false)
+  const pro = usePro()
   const all = useBag()
   // A new list each render would draw the share picture again and again.
   const key = JSON.stringify(all)
@@ -48,7 +51,11 @@ export default function RoundShots() {
   return (
     <>
       <PageHeader title="Shot by shot" subtitle={`${round.courseName} · ${shortDate(round.playedAt)}`} back={back} action={round.sample ? <Badge>Sample</Badge> : undefined} />
-      {any ? (
+      {any && !pro.open && !round.sample ? (
+        <ProWall tool="replay" note="The shots of this round are saved. You can still change them.">
+          <ButtonLink to={edit} className="mt-3 w-full"><Pencil className="size-4" aria-hidden /> Change shots</ButtonLink>
+        </ProWall>
+      ) : any ? (
         <>
           <RoundReplay round={round} course={course} bag={bag} units={units} bench={bench} hole={hole} shot={params.get('shot') ? Number(params.get('shot')) - 1 : null} onHole={i => setParams({ hole: String(i + 1) }, { replace: true })} />
           <div className="mt-3 grid grid-cols-2 gap-3">

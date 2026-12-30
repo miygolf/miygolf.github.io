@@ -3,9 +3,12 @@ import { ChevronRight } from 'lucide-react'
 import { moreNav } from '../components/nav'
 import { NewBadge, PageHeader } from '../components/ui'
 import { useNotices } from '../lib/notices'
+import { usePro } from '../lib/pro'
+import { ProTag } from '../components/Pro'
 
 export default function More() {
   const { count } = useNotices()
+  const { known, open } = usePro()
   return (
     <>
       <PageHeader title="More" />
@@ -17,6 +20,7 @@ export default function More() {
                 <n.icon className="size-5" aria-hidden />
               </span>
               <span className="flex-1 font-medium text-white">{n.label}</span>
+              {n.to === '/shots' && known && !open && <ProTag />}
               {n.to === '/coaching' && <NewBadge count={count} />}
               <ChevronRight className="size-4 text-silver-500" aria-hidden />
             </Link>

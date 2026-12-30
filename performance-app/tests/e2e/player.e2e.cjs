@@ -10,6 +10,8 @@ const assert = require('node:assert/strict')
 
 const PORT = 4177
 const B = `http://localhost:${PORT}`
+/** The same app with cloud accounts, for the sign-in test. The other tests run without, where everything in Pro is open. */
+const CLOUD = `http://localhost:${PORT + 1}`
 const fx = JSON.parse(readFileSync(path.join(__dirname, '../fixtures/kgpa.json'), 'utf8'))
 const TEE = { latitude: 3.13105, longitude: 101.6429, accuracy: 4 }
 const errors = []
@@ -811,7 +813,7 @@ own('a sign-in ended by the server is said out loud, and signing out leaves othe
     return j(200, [])
   })
   const put = exp => q.evaluate(s => localStorage.setItem('sb-apbtqdqjlilaixybodiv-auth-token', s), JSON.stringify(session(exp)))
-  await q.goto(B + '/profile')
+  await q.goto(CLOUD + '/profile')
   await put(soon)
   await q.reload()
   await q.getByText('Signed in as').waitFor()
@@ -819,7 +821,7 @@ own('a sign-in ended by the server is said out loud, and signing out leaves othe
   // Two-step was switched on in Nusa Planner: the server no longer knows this phone.
   ended = true
   await put(1)
-  await q.goto(B + '/')
+  await q.goto(CLOUD + '/')
   await q.getByRole('link', { name: 'Sign in again' }).click()
   await q.getByText('Your sign-in on this phone has ended').waitFor()
   assert.equal(await q.getByLabel('Email', { exact: true }).inputValue(), 'demo@example.com')
@@ -848,13 +850,14 @@ own('a sign-in ended by the server is said out loud, and signing out leaves othe
 })
 
 ;(async () => {
-  const srv = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--outDir', process.env.OUT_DIR || 'dist'], { cwd: path.join(__dirname, '../..'), stdio: 'ignore', detached: true })
+  const serve = (port, dir) => spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort', '--bypass-lock', '--outDir', dir], { cwd: path.join(__dirname, '../..'), stdio: 'ignore', detached: true })
+  const servers = [serve(PORT, process.env.OUT_DIR || 'dist'), serve(PORT + 1, process.env.CLOUD_DIR || 'node_modules/.cache/dist-cloud')]
   let failed = 0
   // LANES=walk,own runs only those.
   const lanes = process.env.LANES?.split(',') ?? ['match', 'shots', 'walk', 'own']
   const browser = await chromium.launch()
   try {
-    for (let i = 0; i < 40; i++) if (await fetch(B).then(r => r.ok, () => false)) break; else await new Promise(r => setTimeout(r, 250))
+    for (const url of [B, CLOUD]) for (let i = 0; i < 40; i++) if (await fetch(url).then(r => r.ok, () => false)) break; else await new Promise(r => setTimeout(r, 250))
     p = await open(browser)
     p.setDefaultTimeout(8000)
     await Promise.all(lanes.map(async l => {
@@ -875,7 +878,7 @@ own('a sign-in ended by the server is said out loud, and signing out leaves othe
     }
   } finally {
     await browser.close()
-    try { process.kill(-srv.pid) } catch {}
+    for (const srv of servers) try { process.kill(-srv.pid) } catch {}
   }
   console.log(failed ? `${failed} failed` : `all ${steps.filter(x => lanes.includes(x[2])).length} passed`)
   process.exit(failed ? 1 : 0)

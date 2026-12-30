@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, MapPin, X } from 'lucide-react'
 import { useCoachApi, useRemote } from '../hooks/useCoach'
+import { usePro } from '../lib/pro'
+import { ProWall } from '../components/Pro'
 import { useProfile } from '../hooks/useData'
 import { useOnline } from '../hooks/useOnline'
 import {
@@ -53,6 +55,7 @@ function useAction() {
 export default function Bookings() {
   const { api, reason } = useCoachApi()
   const profile = useProfile()
+  const pro = usePro()
   if (!api) {
     return (
       <>
@@ -78,7 +81,7 @@ export default function Bookings() {
   return (
     <>
       <PageHeader back={back} title="Bookings" subtitle={coach ? 'Lesson requests from your students.' : 'Pick a time that suits you. Your coach confirms it.'} />
-      {coach ? <CoachBookings api={api} /> : <StudentBookings api={api} />}
+      {coach && !pro.canCoach ? <ProWall tool="coaching" /> : coach ? <CoachBookings api={api} /> : <StudentBookings api={api} />}
     </>
   )
 }

@@ -5,6 +5,8 @@ import { useProfile, useRounds } from '../hooks/useData'
 import { analyse, courseOptions, DEFAULT_FILTER, improvement, SG_MIN_HOLES, type HolesKey, type PerfFilter, type RangeKey, type RoundPoint } from '../lib/analytics'
 import { fmt } from '../lib/stats'
 import { leaks, nextGoal, records } from '../lib/insights'
+import { usePro } from '../lib/pro'
+import { ProWall } from '../components/Pro'
 import GoalCard from '../components/GoalCard'
 import { fromMetres, unitShort } from '../lib/units'
 import { loadSampleRounds } from '../lib/sample'
@@ -77,6 +79,7 @@ export default function Performance() {
   const courses = useMemo(() => (rounds ? courseOptions(rounds) : []), [rounds])
   const course = courses.some(c => c.key === filter.course) ? filter.course : 'all'
   const [bench] = useSgBench()
+  const pro = usePro()
   const a = useMemo(() => (rounds ? analyse(rounds, { ...filter, course }, bench) : null), [rounds, filter, course, bench])
 
   const goal = useMemo(() => (rounds ? nextGoal(rounds) : null), [rounds])
@@ -124,6 +127,8 @@ export default function Performance() {
       </>
     )
 
+  // Sample rounds show everything, so players can look before they buy.
+  const open = pro.open || rounds.every(r => r.sample || r.status !== 'complete')
   const s = a.stats
   const p = a.previous
   const u = (m: number) => Math.round(fromMetres(m, units))
@@ -230,6 +235,9 @@ export default function Performance() {
             {p && <p className="mt-2 text-xs text-silver-500">Arrows compare these {n} rounds with the {p.rounds} before them.</p>}
           </Section>
 
+          {!open && <div className="mt-7"><ProWall tool="trends" note="Your finished rounds are saved and ready to look at." /></div>}
+
+          {open && <>
           {goal && (
             <Section title="Next goal">
               <GoalCard goal={goal} full />
@@ -374,6 +382,7 @@ export default function Performance() {
               )}
             </Card>
           </Section>
+          </>}
         </>
       )}
 
