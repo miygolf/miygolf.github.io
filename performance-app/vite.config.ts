@@ -57,10 +57,12 @@ export default defineConfig(({ mode }) => {
           cleanupOutdatedCaches: true,
           runtimeCaching: [
             {
-              // Satellite tiles — keep recently viewed holes for use without signal.
+              // Satellite tiles: holes looked at today also work without signal. One day is what Esri's tiles say themselves;
+              // its terms do not allow keeping them long. Esri sends a refusal (key ended, month used up) as a 200 with JSON,
+              // so only real photos are kept.
               urlPattern: /^https:\/\/(?:server\.arcgisonline|ibasemaps-api\.arcgis)\.com\/arcgis\/rest\/services\/World_Imagery\/.*/i,
               handler: 'CacheFirst',
-              options: { cacheName: 'sat-tiles', expiration: { maxEntries: 1500, maxAgeSeconds: 60 * 60 * 24 * 60 }, cacheableResponse: { statuses: [0, 200] } },
+              options: { cacheName: 'sat-tiles', expiration: { maxEntries: 1500, maxAgeSeconds: 60 * 60 * 24 }, cacheableResponse: { statuses: [200], headers: { 'Content-Type': 'image/jpeg' } } },
             },
             {
               // Street map tiles.
