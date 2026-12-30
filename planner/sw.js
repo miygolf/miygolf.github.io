@@ -1,11 +1,11 @@
 /* Nusa Planner service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-planner-";
-const VERSION = PREFIX + "v37";
+const VERSION = PREFIX + "v38";
 /* the receipt reader (9 MB) is fetched at the first scan and stays through updates; change the number when a file in vendor/scan changes */
 const SCAN = PREFIX + "scan-1";
 const CORE = ["./", "./app.css", "./scan.js", "./manifest.webmanifest", "./fonts/hanken.woff2", "./vendor/jspdf.umd.min.js",
   "./icons/nusa-240.jpg", "./icons/nusa-192.png", "./icons/nusa-512.png", "./icons/nusa-maskable-512.png", "./icons/nusa-touch-180.png", "./icons/nusa-badge.png", "./icons/duitnow-qr.png",
-  ...["app", "ui", "util", "store", "coach", "calendar", "money", "tax", "prayer", "goal", "sync", "report", "importer", "sample", "forms", "v-home", "v-plan", "v-life", "v-family", "v-money", "v-tax", "v-settings", "holidays", "quick", "rules", "ics", "bank", "insight", "share", "v-week", "v-days", "v-more", "v-quick", "compass", "v-qibla", "merge", "v-scan", "notify", "push", "sqlite", "dooit", "capture", "record", "v-pro", "receipt", "couple", "v-couple", "lang", "ms", "lock", "v-mfa"].map(n => `./js/${n}.js`)];
+  ...["app", "ui", "util", "store", "coach", "calendar", "money", "tax", "prayer", "goal", "sync", "report", "importer", "sample", "forms", "v-home", "v-plan", "v-life", "v-family", "v-money", "v-tax", "v-settings", "holidays", "quick", "rules", "ics", "bank", "insight", "share", "v-week", "v-days", "v-more", "v-quick", "compass", "v-qibla", "merge", "v-scan", "notify", "push", "sqlite", "dooit", "capture", "record", "v-pro", "receipt", "couple", "v-couple", "lang", "ms", "lock", "v-mfa", "gcal", "v-gcal"].map(n => `./js/${n}.js`)];
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {

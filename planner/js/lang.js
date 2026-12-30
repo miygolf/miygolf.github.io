@@ -10,11 +10,11 @@ export function load(text){for(const l of text.split("\n")){const i=l.indexOf("~
 const reOf=x=>x.re||(x.re=new RegExp("^"+x.p.map((s,i)=>i?(/\.$/.test(x.p[i-1])&&i===x.p.length-1&&!s?"([^]*)":x.h[i-1]==="{#}"?"((?:−|\\+|RM |\\d)[\\d.,]*[km%]?)":x.h[i-1]==="{,}"?"([^,:]+?)":"([^]+?)")+rx(s):rx(s)).join("")+"$"));
 /* the person's own words: names and notes from the records */
 const OWN=new Set(["title","name","desc","place","note","notes","text","body","author","lender","who","by","ref","no","where","qty","what","n","words","reg","biz"]);
-let mine=()=>null,own=new Set(),at=null,stale=true;
+let more=()=>[];export const alsoOwn=f=>{more=f};let mine=()=>null,own=new Set(),at=null,stale=true;
 export const ownFrom=f=>{mine=f};export const changed=()=>{stale=true};
 function fresh(){const S=mine();if(!S||!stale&&at===S)return;stale=false;at=S;own=new Set();memo.clear();
   const add=x=>{for(const k in x){const v=x[k];if(typeof v==="string"){if(OWN.has(k)&&v.trim()&&v!=="Me")own.add(v.trim())}else if(k==="tags"&&Array.isArray(v)){for(const t of v)own.add(String(t))}else if(k==="items"&&Array.isArray(v))for(const t of v)if(t)add(t)}};
-  for(const l in S)if(Array.isArray(S[l]))for(const x of S[l])add(x);if(S.cfg&&S.cfg.app)add(S.cfg.app)}
+  for(const l in S)if(Array.isArray(S[l]))for(const x of S[l])add(x);if(S.cfg&&S.cfg.app)add(S.cfg.app);for(const t of more())if(t.trim())own.add(t.trim())}
 /* a word that is also a word of the planner, such as Groceries, is translated outside a title; a whole phrase never is */
 const typed=(s,deep)=>own.has(s)&&(!EX.has(s)||!s.includes("&")&&s.split(" ").length>(deep?1:2));
 function piece(s,deep){const lead=/^\s*/.exec(s)[0],core=s.trim();if(!core||!/[A-Za-z]/.test(core))return s;const tail=s.slice(lead.length+core.length);if(typed(core,deep))return s;

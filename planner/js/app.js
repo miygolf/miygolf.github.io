@@ -13,7 +13,7 @@ import {strava,gpx} from "./importer.js";
 import {sample} from "./sample.js";
 import {setBudget} from "./money.js";
 import {num} from "./util.js";
-import {ownFrom,changed,ready,setLang,LANG} from "./lang.js";
+import {ownFrom,alsoOwn,changed,ready,setLang,LANG} from "./lang.js";
 import {home} from "./v-home.js";
 import * as Plan from "./v-plan.js";
 import * as Life from "./v-life.js";
@@ -31,6 +31,8 @@ import * as Q from "./v-quick.js";
 import * as Pro from "./v-pro.js";
 import * as Sh from "./share.js";
 import * as Co from "./v-couple.js";
+import * as Gc from "./gcal.js";
+import * as Vg from "./v-gcal.js";
 import {C as CC} from "./couple.js";
 import {CARDS,off} from "./v-home.js";
 import {review,snapNet} from "./insight.js";
@@ -69,7 +71,7 @@ function addMenu(d,text){const s=sheet(d?"Add on "+dm(d):"Add",Q.quickHtml(text)
 /* ---- search ---- */
 const SR=[["events","Event",x=>x.title,x=>dmy(x.date)],["tasks","Task",x=>x.title,x=>x.due?dmy(x.due):""],["plans","Plan",x=>x.title,x=>dmy(x.start)],["tx","Money",x=>x.desc||x.cat,x=>`${rm(x.amt)}, ${dmy(x.date)}`],["bills","Bill",x=>x.name,x=>rm(x.amt)],["loans","Loan",x=>x.name,()=>""],["savs","Savings goal",x=>x.name,()=>""],["accts","Account",x=>x.name,()=>""],["inv","Investment",x=>x.name,()=>""],["workouts","Workout",x=>x.title||x.type,x=>dmy(x.date)],["books","Book",x=>x.title,x=>x.author||""],["trips","Trip",x=>x.title,x=>dmy(x.start)],["titems","Trip detail",x=>x.title,x=>(get("trips",x.trip)||{}).title||""],["goals","Goal",x=>x.title,()=>""],["notes","Note",x=>x.title,x=>dmy(x.date)],["habits","Habit",x=>x.name,()=>""],["things","Thing",x=>x.name,x=>[x.what,x.ends?dmy(x.ends):""].filter(Boolean).join(", ")],["shop","Shopping",x=>x.title,x=>x.done?"bought":"to buy"]];
 function search(){const s=sheet("Search",`<input type="search" autofocus placeholder="Bills, trips, people, plans" aria-label="Search"><div id="sr"></div>`),i=s.el.querySelector("input"),o=s.el.querySelector("#sr");i.focus();
-  const run=()=>{const q=i.value.trim().toLowerCase();const xs=q?SR.flatMap(([l,n,t,d])=>db.S[l].filter(x=>[t(x),x.note,x.body,x.what,x.place,x.cat,...(x.tags||[]).map(g=>"#"+g),...(Array.isArray(x.items)?x.items.map(i=>i.n):[])].join(" ").toLowerCase().includes(q)).map(x=>({l,n,x,t:t(x),d:d(x),at:x.date||x.start||x.due||""}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,40):[];
+  const run=()=>{const q=i.value.trim().toLowerCase();const xs=q?SR.flatMap(([l,n,t,d])=>db.S[l].filter(x=>[t(x),x.note,x.body,x.what,x.place,x.cat,...(x.tags||[]).map(g=>"#"+g),...(Array.isArray(x.items)?x.items.map(i=>i.n):[])].join(" ").toLowerCase().includes(q)).map(x=>({l,n,x,t:t(x),d:d(x),at:x.date||x.start||x.due||""}))).concat(Gc.search(q).map(x=>({l:"gcal",n:"Google Calendar",x,t:x.title,d:dmy(x.date),at:x.date}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,40):[];
     o.innerHTML=xs.map(r=>`<button type="button" class="row" data-l="${r.l}" data-id="${esc(r.x.id)}"><span class="m"><b>${esc(r.t)}</b><span>${esc([r.n,r.d].filter(Boolean).join(" · "))}</span></span></button>`).join("")||`<p class="empty">${q?"Nothing found.":"Type to search everything in the planner."}</p>`};
   i.oninput=run;run();o.onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;s.close();later(()=>open_(b.dataset.l,b.dataset.id))}}
 const open_=(l,id,z)=>{const m={bills:"bill",loans:"loan"}[l]||l;if(m==="titems"){const t=get("titems",id);if(t){Fam.V.ttab=t.kind;go("#/family/travel/"+t.trip)}}else if(m==="tripEdit")F.trip(id);else if(m==="people")F.person(id);else if(m==="quran")F.quran(id);else F.openItem(m,id,z)};
@@ -101,6 +103,7 @@ const A={...Co.T,coPay:()=>F.tx("",{kind:"exp",lock:1,_fam:true}),
   mtab:x=>{Mon.V.tab=x;history.replaceState(null,"","#/money/finance/"+x);R.id=x;render();scrollTo(0,0)},mk:x=>{Mon.V.k=ymAdd(Mon.V.k,+x);again()},cat:x=>{Mon.V.cat=x;again()},cats:()=>F.cats(),rcp:x=>F.showReceipt(x),rcAdd:x=>F.attach(x),scan:x=>F.scan(x),invSel:x=>{Mon.V.inv=Mon.V.inv===x?"":x;again()},invtx:(x,y)=>F.invtx(x,y),
   rPdf:x=>Pro.need(()=>Mon.out(x,"pdf")),rXls:x=>Pro.need(()=>Mon.out(x,"xls")),rView:x=>Pro.need(()=>Mon.preview(x)),
   taxY:x=>{Tax.V.y=+x;again()},taxMe:()=>Tax.details(),taxAmt:()=>Tax.amounts(Tax.taxY()),claimMore:()=>{Tax.V.all=true;again()},claimYes:x=>Tax.confirmClaim(x,true),claimNo:x=>Tax.confirmClaim(x,false),
+  gcalOn:()=>Vg.connect(),gcalNow:()=>Vg.now(),gcalOff:()=>Vg.disconnect(),
   mfaOn:()=>Mfa.turnOn(),mfaOff:()=>Mfa.turnOff(),
   signIn:()=>Set_.signInForm(),forgot:()=>Set_.forgot(),signOut:()=>{if(confirm("Sign out? Your planner stays on this device."))Push.leave().then(()=>Sync.signOut())},lang:x=>{if(x!==LANG)setLang(x)},syncNow:()=>{Sync.askCouple();return Sync.syncNow().then(()=>{Co.said()||toast(Sync.label())})},backup:()=>Set_.backup(),backupAll:()=>Set_.backup(true),restore:()=>Set_.restore(),coachMode:x=>Set_.coachMode(x),theme:x=>{Set_.setTheme(x);again()},showSec:x=>Set_.toggle(x),me:()=>Set_.me(),wipe:()=>Set_.wipe(),wipeMoney:()=>Set_.wipeMoney(),
   demoHere:()=>{setDemo(true,sample());reset();again();scrollTo(0,0);toast("Sample data. Your own planner is untouched.")},demoOn:()=>{setDemo(true,sample());reset();go("#/home");again();toast("Sample data. Your own planner is untouched.")},demoOff:()=>{setDemo(false);reset();go("#/home");again()}
@@ -127,19 +130,21 @@ addEventListener("hashchange",()=>{email();const y=step.fwd?0:pos[location.hash]
 addEventListener("resize",(()=>{let w=innerWidth;return()=>{if(innerWidth!==w){w=innerWidth;again()}}})());
 /* ---- keeping up to date ---- */
 db.subs.push(()=>{again();badge();Sync.soon()});
-Sync.Y.on=ch=>{Co.news();if(R&&R.v==="couple"&&Sync.Y.state==="ok")ch=true;if(Sync.Y.state==="ok"&&!Sync.Y.busy){daily();Push.plan(ch?1:0)}const m=$("#main").contains(document.activeElement)&&document.activeElement.matches("input,textarea");if(ch&&!m)again();else{const d=$("#top .dot");if(d)d.className="dot "+(!Sync.Y.ses?"":{ok:"ok",busy:"busy",err:"err",setup:"err"}[Sync.Y.state]||"");if(R&&R.v==="settings")again()}};
-addEventListener("storage",e=>{if(e.key==="miyPlanner.mode"){load();again()}else if(e.key&&e.key.startsWith("miyPlanner.")){if(takeOther())again()}else if(e.key==="miyPortal2"&&Coach.fromDevice())again()});
+Sync.Y.on=ch=>{Co.news();if(!Sync.Y.busy)Gc.read();if(R&&R.v==="couple"&&Sync.Y.state==="ok")ch=true;if(Sync.Y.state==="ok"&&!Sync.Y.busy){daily();Push.plan(ch?1:0)}const m=$("#main").contains(document.activeElement)&&document.activeElement.matches("input,textarea");if(ch&&!m)again();else{const d=$("#top .dot");if(d)d.className="dot "+(!Sync.Y.ses?"":{ok:"ok",busy:"busy",err:"err",setup:"err"}[Sync.Y.state]||"");if(R&&R.v==="settings")again()}};
+addEventListener("storage",e=>{if(e.key==="miyPlanner.mode"){load();again()}else if(e.key==="miyPlanner.gcal"){Gc.load();changed();again()}else if(e.key&&e.key.startsWith("miyPlanner.")){if(takeOther())again()}else if(e.key==="miyPortal2"&&Coach.fromDevice())again()});
+/* Google Calendar: read at the start, when the planner comes back, every ten minutes, and when another phone connected it */
+Gc.onRead(ch=>{if(ch)changed();const m=$("#main").contains(document.activeElement)&&document.activeElement.matches("input,textarea");if((ch||R&&R.v==="settings")&&!m)again()});
 /* a new day: screens that showed the current month, week or year move along; those the user moved stay */
 function newDay(old){const m=old.slice(0,7),y=+old.slice(0,4),now=today(),nm=now.slice(0,7)!==m,ny=+now.slice(0,4)!==y,back=(v,k,was)=>{if(v[k]===was)v[k]=typeof was==="number"?0:""};
   if(Plan.V.day===old||nm)Plan.V.day="";if(nm){back(Plan.V,"month",m);back(Life.V,"ptm",m);back(Life.V,"fm",m);back(Mon.V,"k",m);back(Co.V,"k",m)}if(ny){back(Plan.V,"year",y);back(More.V,"zy",y);back(Tax.V,"y",y)}if(mondayOf(now)!==mondayOf(old))back(Week.V,"w",mondayOf(old));back(Days.V,"at",old)}
-const wake=()=>{if(document.hidden){Qi.sleep();return}if(takeOther())again();Coach.fromDevice();if(today()!==lastDay){newDay(lastDay);lastDay=today();again();prayerData();if(!Sync.Y.ses)daily()}else if(["home","prayer"].includes(R.v))again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>60000)Sync.syncNow()};
-document.addEventListener("visibilitychange",wake);addEventListener("online",()=>{prayerData();if(Sync.Y.ses)Sync.syncNow()});
-setInterval(()=>{if(document.hidden)return;Nt.check();if(today()!==lastDay)return wake();if(["home","prayer"].includes(R.v)&&!sheetOpen()&&!Qi.on())again();if(Sync.Y.ses&&(Date.now()-Sync.Y.at>300000||CC.invite&&R.v==="couple"))Sync.syncNow()},60000);
+const wake=()=>{if(document.hidden){Qi.sleep();return}if(takeOther())again();Gc.read();Coach.fromDevice();if(today()!==lastDay){newDay(lastDay);lastDay=today();again();prayerData();if(!Sync.Y.ses)daily()}else if(["home","prayer"].includes(R.v))again();if(Sync.Y.ses&&Date.now()-Sync.Y.at>60000)Sync.syncNow()};
+document.addEventListener("visibilitychange",wake);addEventListener("online",()=>{prayerData();Gc.read();if(Sync.Y.ses)Sync.syncNow()});
+setInterval(()=>{if(document.hidden)return;Nt.check();Gc.read();if(today()!==lastDay)return wake();if(["home","prayer"].includes(R.v)&&!sheetOpen()&&!Qi.on())again();if(Sync.Y.ses&&(Date.now()-Sync.Y.at>300000||CC.invite&&R.v==="couple"))Sync.syncNow()},60000);
 /* ---- start ---- */
 $("#tabs").insertAdjacentHTML("afterend",`<button type="button" id="fab" data-a="addMenu" aria-label="Add">${ic("plus")}</button>`);
-load();Sync.loadSync();Co.news();if(!Coach.fromDevice()){const c=Coach.loadCloud();if(c&&Object.keys(c.rows).length)Coach.useCloud(c)}
+load();Sync.loadSync();Gc.load();Co.news();if(!Coach.fromDevice()){const c=Coach.loadCloud();if(c&&Object.keys(c.rows).length)Coach.useCloud(c)}
 const sp=new URLSearchParams(location.search),q=sp.get("add"),qt=[sp.get("title"),sp.get("text")].filter(Boolean).join(" ").trim().slice(0,300);if(location.search)history.replaceState(null,"",location.pathname+location.hash);
-ownFrom(()=>db.S);db.subs.push(changed);before.push(changed);
+ownFrom(()=>db.S);alsoOwn(Gc.words);db.subs.push(changed);before.push(changed);
 /* with Malay chosen, the first screen waits for the words */
 const start=()=>{
 const mail=email();render();const askCaptured=()=>{if(Sync.Y.ses&&db.S.cfg.capture.on&&!sheetOpen())Q.captured(true)};setTimeout(askCaptured,2500);setTimeout(()=>Pro.remind(),6000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(askCaptured,1500)});

@@ -11,7 +11,8 @@ export const defCfg=()=>({
   zakat:{nisab:"",method:"gross",y:{}},
   dooit:{seen:[],accts:{}},
   capture:{on:false,seen:[],accs:{},ends:{}},
-  couple:{who:"",auto:{shop:true,trips:true}}
+  couple:{who:"",auto:{shop:true,trips:true}},
+  gcal:{url:"",at:0}
 });
 export const blank=()=>({...Object.fromEntries(LISTS.map(l=>[l,[]])),cfg:defCfg(),savedAt:0,backupAt:0});
 const KEY="miyPlanner.v1",DEMO="miyPlanner.demo";
@@ -38,7 +39,8 @@ export function drop(l,id){const back=[],S=db.S;const take=(k,f)=>{for(const x o
   if(l==="tx")take("loans",x=>x.tx===id&&!S.tx.some(t=>t.loan===x.id));
   save();return ()=>{for(const [k,x] of back)put(k,x);save()}}
 export function setCfg(k,patch){db.S.cfg[k]={...db.S.cfg[k],...patch};save()}
-export function exportJson(){return JSON.stringify({app:"miy-planner",v:1,at:new Date().toISOString(),data:db.S})}
+/* without the link to Google Calendar: it opens the calendar for anyone who has it */
+export function exportJson(){return JSON.stringify({app:"miy-planner",v:1,at:new Date().toISOString(),data:{...db.S,cfg:{...db.S.cfg,gcal:undefined}}})}
 export function importJson(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a Nusa Planner backup");const was=db.S;db.S=fill(v.data);for(const f of loaded)f(was);save()}
 /* how a backup differs from what is here: rows only in the backup, rows only here, rows that differ */
 export function compare(text){const v=JSON.parse(text);if(!v||v.app!=="miy-planner"||!v.data)throw new Error("This file is not a Nusa Planner backup");const d=fill(v.data),miss=[];let neu=0,dif=0;for(const l of LISTS){const A=new Map(db.S[l].map(x=>[x.id,x])),B=new Set(d[l].map(x=>x.id));for(const x of d[l]){const o=A.get(x.id);if(!o)miss.push([l,x]);else if(canon(o)!==canon(x))dif++}for(const k of A.keys())if(!B.has(k))neu++}return {miss,neu,dif}}
