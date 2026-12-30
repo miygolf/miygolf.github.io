@@ -1,11 +1,12 @@
 /* Nusa Planner Pro: one year at a time, opened with a code. Who has Pro is kept on the server (supabase_pro.sql).
    Automatic capture is locked there too. The other Pro tools work on the device, so they are locked on the screen only. */
-import {esc,today,addDays,dmy,rm} from "./util.js";
+import {android,esc,today,addDays,dmy,rm} from "./util.js";
 import {db} from "./store.js";
 import {sheet,toast,ic,btn,empty} from "./ui.js";
 import {C as CC} from "./couple.js";
 import {Y,proStatus,redeem,receipts,makeCode,listCodes,stopCode} from "./sync.js";
 import {showReceipt,pickReceipt,receiptNo} from "./receipt.js";
+import {giveFile,download} from "./report.js";
 export const PRICE=79;
 /* what Pro opens: key, name, what it does. The same names stand on the website, nusa-planner/compare/. */
 export const TOOLS=[["couple","Couple Sharing","One Pro for husband and wife. Share shopping, trips, calendar, bills, savings and a family budget."],
@@ -55,7 +56,7 @@ export function proSheet(){const s=me(),until=s.until&&dmy(day(s.until));
     <ul class="tools">${TOOLS.map(t=>`<li>${ic("check")}${esc(t[1])}</li>`).join("")}</ul>
     <p class="soft sm" style="margin-top:12px">Automatic capture works on an iPhone with iOS 27. The Android way is new and still being tested, so ask us before you buy. Everything else in the planner is free. Full refund within 7 days of paying.</p>
     <p class="sm" style="margin-top:8px"><a href="${SITE}compare/" target="_blank" rel="noopener">Compare Free and Pro</a></p></div>
-    <div><a class="btn p" href="${WA}${encodeURIComponent(`Hi, I would like Nusa Planner Pro (RM ${PRICE} for one year).`)}" target="_blank" rel="noopener">Buy on WhatsApp</a></div>
+    <div class="chips wrap">${btn("proPay","Buy Pro",{c:"p"})}<a class="btn" href="${WA}${encodeURIComponent("Hi, I have a question about Nusa Planner Pro.")}" target="_blank" rel="noopener">Ask us first</a></div>
     ${Y.ses&&!db.demo?`<div><label for="prC">Your code</label><input id="prC" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM"><small>Our golf students get a free code. Ask your coach.</small></div><div class="note w hide" id="prM" role="alert"></div>`:`<div class="note">Have a code? Sign in first, in Settings.</div>`}</div>`,Y.ses&&!db.demo?`<button type="button" class="btn p" id="prG">Use this code</button>`:"");
   const g=w.el.querySelector("#prG");if(!g)return;const c=w.el.querySelector("#prC"),m=w.el.querySelector("#prM"),say=t=>{m.textContent=t;m.classList.remove("hide")};
   const go=async()=>{if(c.value.replace(/[^a-z0-9]/gi,"").length!==12){say("A code has 12 letters and numbers.");return}g.disabled=true;let r;try{r=await redeem(c.value)}catch(e){say(e.status===404?"Pro is not switched on yet.":"Could not check the code. Are you online?");return}finally{g.disabled=false}
@@ -64,6 +65,16 @@ export function proSheet(){const s=me(),until=s.until&&dmy(day(s.until));
     /* a paid code brings its receipt at once; without it (no internet now) it stays under Settings */
     if(r.kind==="paid"&&!r.owner)try{const l=await receipts();if(l&&l[0]){showReceipt(l[0]);toast(on)}}catch(e){}};
   g.onclick=go;c.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)go()}}
+/* how to pay: the owner's own DuitNow QR (icons/duitnow-qr.png), unchanged, so the buyer types the amount. The owner checks the payment and sends the code. */
+export function paySheet(){const w=sheet("Buy Pro",`<div class="f">${Y.ses&&!db.demo?"":`<div class="note">You need a free account to use the code. Make it in Settings, before or after you pay.</div>`}
+    <div><h3>1. Pay RM ${PRICE}</h3><img src="icons/duitnow-qr.png" alt="DuitNow QR of MIY GOLF TRADING" width="467" height="660" style="display:block;width:min(100%,264px);height:auto;margin:10px auto;border-radius:12px;background:#fff">
+    <p class="sm">Scan it with your bank or e-wallet app, and type RM ${PRICE} as the amount. Check that the name is MIY GOLF TRADING before you pay.</p>
+    <p class="soft sm" style="margin:8px 0 10px">On this phone? Save the QR, open your bank or e-wallet app, tap Scan, then choose the picture from your photos.</p><button type="button" class="btn" id="ppS">${ic("down")}Save the QR</button></div>
+    <div><h3>2. Send us the payment slip</h3><p class="soft sm" style="margin:4px 0 10px">Add your name. It is printed on your receipt.</p><a class="btn p" href="${WA}${encodeURIComponent(`Hi, I have paid RM ${PRICE} for Nusa Planner Pro (one year). I am sending the payment slip here.\n\nName for the receipt: `)}" target="_blank" rel="noopener">Send on WhatsApp</a></div>
+    <div><h3>3. Type your code</h3><p class="soft sm" style="margin-top:4px">We check the payment by hand and send you a code. Type it in Settings, Nusa Planner Pro. Your receipt opens at once.</p></div></div>`),b=w.el.querySelector("#ppS");let f=null;
+  /* Android's share list has no "save to photos", so there it is a download */
+  const give=async()=>{const r=android()?download(f):await giveFile(f);if(r==="tap")toast("Your file is ready",["Save",give]);else if(r==="saved")toast("Saved to your downloads")};
+  b.onclick=async()=>{try{f=f||new File([await(await fetch("icons/duitnow-qr.png")).blob()],"Nusa-Planner-Pro-DuitNow-QR.png",{type:"image/png"});await give()}catch(e){toast("The file could not be made")}}}
 let redraw=()=>{};export const onPro=f=>{redraw=f};
 /* ---- the owner's page: make codes, see who used them ---- */
 const invite=(c,x)=>`Your Nusa Planner Pro code: ${c}\n\n1. Open ${SITE}planner/ and sign in.\n2. Go to Settings, Nusa Planner Pro.\n3. Type the code.\n\nIt lasts one year from that day. Set-up guide: ${SITE}capture/${x&&x.no?`\n\nYour receipt ${receiptNo(x)} opens when you use the code. It stays in Settings, Nusa Planner Pro.`:""}`;

@@ -1403,7 +1403,18 @@ Add a year~Tambah setahun
 for one year~untuk setahun
 Automatic capture works on an iPhone with iOS 27. The Android way is new and still being tested, so ask us before you buy. Everything else in the planner is free. Full refund within 7 days of paying.~Rekod automatik berfungsi pada iPhone dengan iOS 27. Cara Android masih baharu dan sedang diuji, jadi tanya kami sebelum membeli. Semua yang lain dalam planner adalah percuma. Bayaran balik penuh dalam 7 hari selepas membayar.
 Compare Free and Pro~Bandingkan Percuma dan Pro
-Buy on WhatsApp~Beli di WhatsApp
+Buy Pro~Beli Pro
+Ask us first~Tanya kami dahulu
+You need a free account to use the code. Make it in Settings, before or after you pay.~Anda perlukan akaun percuma untuk guna kod. Buat di Tetapan, sebelum atau selepas membayar.
+1. Pay RM {}~1. Bayar RM {}
+DuitNow QR of MIY GOLF TRADING~QR DuitNow MIY GOLF TRADING
+Scan it with your bank or e-wallet app, and type RM {} as the amount. Check that the name is MIY GOLF TRADING before you pay.~Imbas dengan aplikasi bank atau e-dompet anda, dan taip RM {} sebagai jumlah. Pastikan nama ialah MIY GOLF TRADING sebelum membayar.
+On this phone? Save the QR, open your bank or e-wallet app, tap Scan, then choose the picture from your photos.~Guna telefon ini? Simpan QR, buka aplikasi bank atau e-dompet anda, tekan Imbas, kemudian pilih gambar itu daripada foto anda.
+Save the QR~Simpan QR
+2. Send us the payment slip~2. Hantar slip bayaran kepada kami
+Add your name. It is printed on your receipt.~Tulis nama anda. Ia dicetak pada resit anda.
+3. Type your code~3. Taip kod anda
+We check the payment by hand and send you a code. Type it in Settings, Nusa Planner Pro. Your receipt opens at once.~Kami semak bayaran sendiri dan hantar kod kepada anda. Taip di Tetapan, Nusa Planner Pro. Resit anda terus dibuka.
 Pro is on until {}.~Pro hidup hingga {}.
 Pro ended on {}. Your records are all still here.~Pro tamat pada {}. Semua rekod anda masih di sini.
 Your code~Kod anda
