@@ -44,13 +44,16 @@ export function signOut(){Y.out=false;Y.ses=null;Y.state="";localStorage.removeI
 const inS=(s,x)=>s===Y?!x.sh:!!CC.id&&x.sh===CC.id;
 const rowsNow=(s=Y)=>{const r={};for(const l of s===Y?LISTS:Cp.SH)for(const x of db.S[l])if(inS(s,x))r[l+"/"+x.id]=x;if(s===Y)for(const k in db.S.cfg)r["cfg/"+k]=db.S.cfg[k];return r};
 /* note what changed here since the last sync; untouched settings never overwrite settings from another device */
-export function stamp(s=Y){const cur=rowsNow(s),first=s.last==="",now=Date.now(),M=s.meta,D=defCfg();
+export function stamp(s=Y){
+  /* an older version drops the settings it does not know: a link that got lost that way is put back, not taken for disconnected (that has a time in at) */
+  if(s===Y){const m=Y.meta["cfg/gcal"],g=db.S.cfg.gcal;if(m&&m.b&&m.b.at&&g&&!g.at){db.S.cfg.gcal=copy(m.b);persist()}}
+  const cur=rowsNow(s),first=s.last==="",now=Date.now(),M=s.meta,D=defCfg();
   for(const k in cur){const h=H(cur[k]),m=M[k];if(!m){const plain=k.startsWith("cfg/")&&H(D[k.slice(4)]??null)===h;M[k]={h,u:plain||first?0:now,d:plain?0:1};if(k.startsWith("cfg/"))M[k].b=copy(D[k.slice(4)]??{})}else if(m.h!==h||m.x)M[k]={h,u:Math.max(now,m.u+1),d:1,...(m.b&&!m.x?{b:m.b}:{}),...(m.q?{q:m.q}:{})};else if(!m.d&&!m.b&&joins(k))m.b=copy(cur[k])}
   for(const k in M)if(!(k in cur)&&!M[k].x&&!k.startsWith("cfg/"))M[k]={h:"",u:Math.max(now,M[k].u+1),d:1,x:1}}
 export function apply(rows,s=Y){let ch=false;const O=s===Y?CC:Y;stamp();if(CC.id)stamp(CC);
   for(const r of rows){const l=s===Y?r.col.slice(P.length):r.col,k=l+"/"+r.id,m=s.meta[k];if(s===Y?l!=="cfg"&&!LISTS.includes(l):!Cp.SH.includes(l))continue;const data=r.data&&l!=="cfg"?s===Y?Cp.here(l,r.data):Cp.come(l,r.data):r.data;
     if(joins(k)&&data&&!r.deleted&&m&&!m.x){const def=l==="cfg"?defCfg()[r.id]||{}:{},their={...def,...data};if(m.q===r.u){m.b=copy(their);delete m.q}else{const a=db.S[l],i=l==="cfg"?-1:a.findIndex(x=>x.id===r.id),mine=l==="cfg"?a[r.id]:a[i];
-      if(mine&&H(their)!==H(m.b??null)){const v=merge3(m.b,mine,their,m.u>r.u),h=H(v);if(l==="cfg")a[r.id]=v;else a[i]=v;const same=h===H(their);s.meta[k]={h,u:same?r.u:Math.max(Date.now(),m.u+1,r.u+1),d:same?0:1,b:copy(their)};ch=true;continue}}}
+      if(mine&&H(their)!==H(m.b??null)){/* the Google link is one choice, not two fields: the later one stands */const v=k==="cfg/gcal"?copy((mine.at||0)>(their.at||0)?mine:their):merge3(m.b,mine,their,m.u>r.u),h=H(v);if(l==="cfg")a[r.id]=v;else a[i]=v;const same=h===H(their);s.meta[k]={h,u:same?r.u:Math.max(Date.now(),m.u+1,r.u+1),d:same?0:1,b:copy(their)};ch=true;continue}}}
     if(m&&m.u>=r.u)continue;
     if(l==="cfg"){if(!data)continue;db.S.cfg[r.id]={...(defCfg()[r.id]||{}),...data};s.meta[k]={h:H(db.S.cfg[r.id]),u:r.u,d:0,b:copy(db.S.cfg[r.id])}}
     else{const a=db.S[l],i=a.findIndex(x=>x.id===r.id),mine=i>=0&&inS(s,a[i]),om=O.meta[k];
@@ -117,6 +120,11 @@ async function sendReceipts(){const s=sent(),used=new Set(db.S.tx.flatMap(papers
 export async function getReceipt(k){const have=await fileGet(k);if(have||!Y.ses||db.demo)return have;try{const r=await rest(`outsource_records?select=data&col=eq.${F}&id=eq.${encodeURIComponent(k)}&deleted=is.false`),d=r&&r[0]&&r[0].data;if(!d||!/^data:(image\/|application\/pdf)/.test(d.b64||""))return null;const f={blob:await(await fetch(d.b64)).blob(),name:d.name,type:d.type};await filePut(k,f);const s=sent();s.k[k]=1;localStorage.setItem(SENT,JSON.stringify(s));return f}catch(e){return null}}
 export function soon(){if(!Y.ses||db.demo)return;clearTimeout(timer);timer=setTimeout(syncNow,1500)}
 export const label=()=>{if(db.demo)return"Sample data";if(!Y.ses)return"Not synced";if(Y.out)return"Sign in again";const d=new Date(Y.at),t=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");return {busy:"Syncing…",ok:"Synced "+t,off:"Offline",setup:"Sync not set up",err:"Sync problem"}[Y.state]||"Signed in"};
+/* ---- Google Calendar (js/gcal.js): the coach portal's function reads it; e.said is a message for the person ---- */
+export async function googleEvents(url){for(let t=0;;t++){const k=await token(t>0),r=await fetch(URL_+"/functions/v1/portal-calendar",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+k,"Content-Type":"application/json"},body:JSON.stringify({url,full:true,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})});
+  if(r.status===401&&!t)continue;const j=await r.json().catch(()=>({}));if(r.ok&&Array.isArray(j.events))return j.events;const e=new Error("Error "+r.status);e.said=j.error||"Could not read the calendar. Try again.";throw e}}
+/* the link the same person connected in the coach portal, or "" */
+export const portalLink=async()=>{const r=await rest("outsource_records?select=data&col=eq.pt2_set&id=eq.gcal&deleted=is.false");return r&&r[0]&&r[0].data&&r[0].data.url||""};
 /* ---- automatic capture: the inbox an iPhone Shortcut writes to (supabase_capture.sql) ---- */
 export const captureLink=k=>URL_+"/functions/v1/planner-link?k="+k;
 export const newCaptureKey=()=>rest("rpc/planner_new_capture_key",{method:"POST",body:"{}"});

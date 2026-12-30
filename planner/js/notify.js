@@ -20,7 +20,8 @@ function sent(){try{const v=JSON.parse(localStorage.getItem(SENT)||"null");if(v&
 export function dayPlan(t,c,S=db.S){const out=[],lead=Math.max(0,+c.lead||0),add=(k,at,name,now,body,go)=>out.push({k,at,lead,now,soon:n=>`${name} in ${n} min`,body,go,end:at+30});
   if(c.pray){const pt=P.times(t,S.cfg.salah.zone);
     for(const [k,name] of P.PR)if(k!=="syuruk"&&(c.prayers||PRAYERS).includes(k)&&pt[k])add(`p|${t}|${k}`,toM(pt[k]),name,name+" time",`${name} at ${pt[k]}${pt.est?" (estimate)":""}. Tap to open your prayer times.`,"#/life/prayer")}
-  if(c.events)for(const x of dayItems(t,{noReads:true}))if(x.time&&x.t!=="hol"&&!x.done)add(`e|${t}|${x.id||x.title}|${x.time}`,toM(x.time),x.title,x.title,[x.time,x.sub].filter(Boolean).join(" · "),"#/home");
+  /* Google Calendar reminds of its own events */
+  if(c.events)for(const x of dayItems(t,{noReads:true}))if(x.time&&x.t!=="hol"&&x.t!=="gcal"&&!x.done)add(`e|${t}|${x.id||x.title}|${x.time}`,toM(x.time),x.title,x.title,[x.time,x.sub].filter(Boolean).join(" · "),"#/home");
   if(c.due){const xs=[...duesOn(t).filter(x=>!x.done).map(x=>x.title),...S.tasks.filter(x=>!x.done&&x.due===t).map(x=>x.title)];
     if(xs.length)out.push({k:`d|${t}`,at:540,lead:0,now:`${xs.length} due today`,body:xs.slice(0,4).join(", ")+(xs.length>4?" and more":""),go:"#/home",end:1440})}
   return out}

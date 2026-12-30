@@ -1,6 +1,8 @@
-// MIY Golf Coach Portal — `portal-calendar` Edge Function (Supabase).
-// The browser may not read Google's iCal address itself, so this reads it for the signed-in coach and
+// MIY Golf Coach Portal and Nusa Planner — `portal-calendar` Edge Function (Supabase).
+// The browser may not read Google's iCal address itself, so this reads it for the signed-in person and
 // hands back the events. Nothing is stored or logged here: the link and the events pass straight through.
+// The portal asks for what makes the coach busy. The planner sends full: true and also gets events marked
+// "free" (Google marks all-day events so by itself), the place, and a longer time ahead.
 import ICAL from 'npm:ical.js@2.2.1'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -18,6 +20,8 @@ const AHEAD_DAYS = 120
 const MAX_BYTES = 8_000_000
 const MAX_STEPS = 20000
 const MAX_EVENTS = 1500
+const FULL_AHEAD_DAYS = 400
+const FULL_MAX_EVENTS = 3000
 
 function tzOffsetMs(utcMs: number, tz: string): number {
   const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -34,21 +38,25 @@ function instant(t: any, tz: string): number {
 const day = (t: any) => `${t.year}-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`
 
 // s/e are instants, or plain dates (end not included) for all-day events.
-export interface Ev { t: string; s: string; e: string; all?: 1 }
+// Only with full: p is the place, f marks an event that does not make the person busy.
+export interface Ev { t: string; s: string; e: string; all?: 1; p?: string; f?: 1 }
 
-export function parseEvents(text: string, opts: { tz: string; now: Date; owner?: string }): Ev[] {
-  const { tz, owner = '' } = opts
+export function parseEvents(text: string, opts: { tz: string; now: Date; owner?: string; full?: boolean }): Ev[] {
+  const { tz, owner = '', full = false } = opts
   const from = opts.now.getTime() - BACK_DAYS * DAY
-  const until = opts.now.getTime() + AHEAD_DAYS * DAY
+  const until = opts.now.getTime() + (full ? FULL_AHEAD_DAYS : AHEAD_DAYS) * DAY
   const root = new ICAL.Component(ICAL.parse(text))
   for (const z of root.getAllSubcomponents('vtimezone')) {
     try { ICAL.TimezoneService.register(z) } catch { /* unreadable zone: its events fall back to floating */ }
   }
 
   // Cancelled, "free" and declined events do not make the coach busy.
+  const free = (c: any) => String(c.getFirstPropertyValue('transp') ?? '').toUpperCase() === 'TRANSPARENT'
   const ignorable = (c: any) => {
     if (String(c.getFirstPropertyValue('status') ?? '').toUpperCase() === 'CANCELLED') return true
-    if (String(c.getFirstPropertyValue('transp') ?? '').toUpperCase() === 'TRANSPARENT') return true
+    if (!full && free(c)) return true
+    // what the planner itself sent to Google (planner/js/ics.js) is in the planner already
+    if (full && /@miyplanner$/i.test(String(c.getFirstPropertyValue('uid') ?? ''))) return true
     return !!owner && c.getAllProperties('attendee').some((a: any) =>
       String(a.getFirstValue() ?? '').toLowerCase().replace(/^mailto:/, '') === owner && String(a.getParameter('partstat') ?? '').toUpperCase() === 'DECLINED')
   }
@@ -58,13 +66,15 @@ export function parseEvents(text: string, opts: { tz: string; now: Date; owner?:
     if (!start || ignorable(item.component)) return
     const s = instant(start, tz)
     let e = end ? instant(end, tz) : s
-    if (e <= s) { if (start.isDate) e = s + DAY; else return }
+    if (e <= s) { if (start.isDate) e = s + DAY; else if (!full) return; else e = s }
     if (e <= from || s >= until) return
+    const p = full ? String(item.location ?? '').trim().slice(0, 120) : ''
+    const more = { ...(p ? { p } : {}), ...(full && free(item.component) ? { f: 1 as const } : {}) }
     const t = String(item.summary ?? '').trim().slice(0, 80) || 'Busy'
-    if (!start.isDate) return void out.push({ t, s: new Date(s).toISOString(), e: new Date(e).toISOString(), at: s })
+    if (!start.isDate) return void out.push({ t, s: new Date(s).toISOString(), e: new Date(e).toISOString(), ...more, at: s })
     let last = end && instant(end, tz) > s ? end : null
     if (!last) { last = start.clone(); last.adjust(1, 0, 0, 0) }
-    out.push({ t, s: day(start), e: day(last), all: 1, at: s })
+    out.push({ t, s: day(start), e: day(last), all: 1, ...more, at: s })
   }
 
   const masters = new Map<string, any>()
@@ -72,7 +82,9 @@ export function parseEvents(text: string, opts: { tz: string; now: Date; owner?:
   const singles: any[] = []
   for (const comp of root.getAllSubcomponents('vevent')) {
     let ev: any
-    try { ev = new ICAL.Event(comp) } catch { continue }
+    // exceptions: [] because it would otherwise look through the whole calendar for every event, and take the
+    // moved rounds of other series for its own; they are put with their own series below
+    try { ev = new ICAL.Event(comp, { exceptions: [] }) } catch { continue }
     if (!ev.startDate) continue
     if (ev.isRecurrenceException()) exceptions.set(ev.uid, [...(exceptions.get(ev.uid) ?? []), ev])
     else if (ev.isRecurring()) masters.set(ev.uid, ev)
@@ -84,14 +96,18 @@ export function parseEvents(text: string, opts: { tz: string; now: Date; owner?:
   for (const [uid, master] of masters) {
     for (const ex of exceptions.get(uid) ?? []) { try { master.relateException(ex) } catch { /* ignore a broken change */ } }
     const it = master.iterator()
+    // long past rounds need no closer look, unless one of them may have been moved
+    const len = exceptions.has(uid) ? Infinity : Math.max(DAY, master.duration.toSeconds() * 1000)
     let next: any
     for (let steps = 0; steps < MAX_STEPS && (next = it.next()); steps++) {
-      if (instant(next, tz) >= until) break
+      const at = instant(next, tz)
+      if (at >= until) break
+      if (at + len <= from) continue
       const d = master.getOccurrenceDetails(next)
       consider(d.item, d.startDate, d.endDate)
     }
   }
-  return out.sort((a, b) => a.at - b.at).slice(0, MAX_EVENTS).map(({ at: _, ...ev }) => ev)
+  return out.sort((a, b) => a.at - b.at).slice(0, full ? FULL_MAX_EVENTS : MAX_EVENTS).map(({ at: _, ...ev }) => ev)
 }
 
 class Friendly extends Error {}
@@ -139,7 +155,7 @@ export async function handle(req: Request, getUserId: (token: string) => Promise
     let owner = ''
     try { owner = decodeURIComponent(url.split('/ical/')[1].split('/')[0]).toLowerCase() } catch { /* keep empty */ }
     let events: Ev[]
-    try { events = parseEvents(text, { tz, now: new Date(), owner }) } catch { throw new Friendly('Could not understand the calendar Google sent.') }
+    try { events = parseEvents(text, { tz, now: new Date(), owner, full: body?.full === true }) } catch { throw new Friendly('Could not understand the calendar Google sent.') }
     return json({ events })
   } catch (e) {
     // never echo raw errors: they could carry the secret link

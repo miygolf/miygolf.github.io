@@ -2142,4 +2142,49 @@ Two-step sign-in is off~Log masuk dua langkah sudah dimatikan
 Two-step sign-in is not on~Log masuk dua langkah tidak dihidupkan
 That code is not right. Wait for the next one and type it again.~Kod itu tidak betul. Tunggu kod seterusnya dan taip semula.
 Too many tries. Wait a while, then try again.~Terlalu banyak cubaan. Tunggu sebentar, kemudian cuba lagi.
+Google Calendar~Google Calendar
+until midnight~hingga tengah malam
+See your Google Calendar inside your planner, with a warning when two things are at the same time. The planner only reads it; it never changes it.~Lihat Google Calendar anda dalam planner, dengan amaran apabila dua perkara berlaku pada masa yang sama. Planner hanya membacanya dan tidak pernah mengubahnya.
+Leave the sample first, then connect it.~Keluar dari contoh dahulu, kemudian sambungkannya.
+This needs an account, because our server reads the calendar for you.~Ini memerlukan akaun, kerana pelayan kami membaca kalendar itu untuk anda.
+Connect my calendar~Sambungkan kalendar saya
+Connect Google Calendar~Sambungkan Google Calendar
+Connect~Sambung
+Disconnect~Putuskan sambungan
+Read it now~Baca sekarang
+Reading your calendar…~Membaca kalendar anda…
+Not read yet.~Belum dibaca.
+Sign in again to keep reading your calendar.~Log masuk semula untuk terus membaca kalendar anda.
+Read {} at {}. {#} event coming up.~Dibaca {} pada {}. {} acara akan datang.
+Read {} at {}. {#} events coming up.~Dibaca {} pada {}. {} acara akan datang.
+Google Calendar is connected. {#} events coming up.~Google Calendar sudah disambungkan. {} acara akan datang.
+Google Calendar is disconnected~Sambungan Google Calendar sudah diputuskan
+Saved. Your calendar is read when you are online.~Disimpan. Kalendar anda dibaca apabila anda dalam talian.
+Your calendar is up to date~Kalendar anda sudah dikemas kini
+Could not read the calendar. Try again.~Kalendar tidak dapat dibaca. Cuba lagi.
+Could not read the calendar.~Kalendar tidak dapat dibaca.
+Could not reach the calendar reader. Check your internet and try again.~Pembaca kalendar tidak dapat dihubungi. Semak internet anda dan cuba lagi.
+Google did not answer in time. It will try again.~Google tidak menjawab dalam masa yang ditetapkan. Planner akan mencuba lagi.
+Google moved the link. Copy the secret address in iCal format again.~Google telah menukar pautan itu. Salin semula alamat rahsia dalam format iCal.
+Google says this link does not work any more. Copy the secret address again (it changes if you reset it).~Google menyatakan pautan ini tidak berfungsi lagi. Salin semula alamat rahsia itu (ia berubah jika anda menetapkannya semula).
+Google answered with an error ({}).~Google menjawab dengan ralat ({}).
+Google sent an empty answer.~Google menghantar jawapan kosong.
+The calendar is too big to read.~Kalendar itu terlalu besar untuk dibaca.
+Google did not send a calendar. Copy the secret address in iCal format again.~Google tidak menghantar kalendar. Salin semula alamat rahsia dalam format iCal.
+Could not understand the calendar Google sent.~Kalendar yang dihantar oleh Google tidak dapat difahami.
+Google Calendar settings~tetapan Google Calendar
+. On a phone, use the browser and choose “Desktop site”.~. Pada telefon, gunakan pelayar dan pilih “Laman desktop”.
+On the left, tap your calendar under “Settings for my calendars”.~Di sebelah kiri, ketik kalendar anda di bawah “Settings for my calendars”.
+Scroll to “Integrate calendar”.~Tatal ke “Integrate calendar”.
+Copy “Secret address in iCal format” and paste it here.~Salin “Secret address in iCal format” dan tampal di sini.
+Secret address in iCal format~Alamat rahsia dalam format iCal
+Treat it like a password: anyone who has it can read your calendar.~Jaga seperti kata laluan: sesiapa yang memilikinya boleh membaca kalendar anda.
+That is not the secret address. It starts with https://calendar.google.com/calendar/ical/ and ends with basic.ics.~Itu bukan alamat rahsia. Ia bermula dengan https://calendar.google.com/calendar/ical/ dan berakhir dengan basic.ics.
+Your coach portal is already connected to a Google Calendar.~Portal jurulatih anda sudah disambungkan ke Google Calendar.
+Use the same calendar~Guna kalendar yang sama
+When~Bila
+all day~sepanjang hari
+This event comes from Google Calendar. Change it there and it changes here too.~Acara ini datang dari Google Calendar. Ubah di sana dan ia berubah di sini juga.
+This event is no longer in Google Calendar~Acara ini tiada lagi dalam Google Calendar
+Open in Google Calendar~Buka dalam Google Calendar
 `;
