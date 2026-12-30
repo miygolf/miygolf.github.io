@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, Download, MessageCircle } from 'lucide-react'
-import { PRICE } from '../lib/pro'
+import { PRICE, REFUND } from '../lib/pro'
 import { SELLER } from '../lib/receipt'
 import { download, saveFile } from '../lib/backup'
 import { CodeCard } from '../components/ProCode'
@@ -34,7 +34,7 @@ export default function ProBuy() {
       <SectionTitle>1. Pay RM {PRICE}</SectionTitle>
       <Card>
         <img src={QR} alt={`DuitNow QR of ${SELLER[0]}`} width={467} height={660} className="mx-auto h-auto w-full max-w-[264px] rounded-xl" style={{ background: '#fff' }} />
-        <p className="mt-3 text-sm text-silver-200">Scan it with your bank or e-wallet app and type <b className="font-semibold text-white">RM {PRICE}</b> as the amount. Check that the name is {SELLER[0]} before you pay.</p>
+        <p className="mt-3 text-sm text-silver-200">Scan it with your bank or e-wallet app and type <b className="font-semibold text-white">RM {PRICE}</b> as the amount. Check that the name is {SELLER[0]} before you pay. {REFUND}</p>
         <p className="mt-2 text-sm text-silver-400">On this phone? Save the QR, open your bank or e-wallet app, tap Scan, then choose the picture from your photos.</p>
         <Button className="mt-3 w-full" onClick={save}><Download className="size-4" aria-hidden /> Save the QR</Button>
         {msg && <div className="mt-3"><Notice tone={msg.tone}>{msg.text}</Notice></div>}

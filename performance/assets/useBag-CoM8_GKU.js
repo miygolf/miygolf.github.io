@@ -1,1 +1,0 @@
-import{Cn as e,Qt as t,Sn as n,Sr as r,en as i,pn as a,vn as o}from"./index-BpGVVPAd.js";function s(){let n=t();return e(a(n.bag))}function c(){return r(async()=>{let e=(await i.rounds.toArray()).filter(e=>!e.deleted),t=n(e);return{shots:t,stats:o(t),rounds:e}},[])}export{c as n,s as t};

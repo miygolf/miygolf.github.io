@@ -1,0 +1,1 @@
+import{$t as e,Cn as t,Cr as n,mn as r,tn as i,wn as a,yn as o}from"./index-Dt8Q-qcc.js";function s(){let t=e();return a(r(t.bag))}function c(){return n(async()=>{let e=(await i.rounds.toArray()).filter(e=>!e.deleted),n=t(e);return{shots:n,stats:o(n),rounds:e}},[])}export{c as n,s as t};

@@ -1,3 +1,5 @@
+import { REFUND } from './pro'
+
 /** The receipt of an NGShot Pro payment. The cloud gives every paid code a number (012_pro_receipts.sql); the paper is made here, on the phone. */
 export interface Receipt {
   no: number
@@ -26,11 +28,12 @@ export function receiptWords(x: Receipt) {
     item: x.days === 365 ? 'NGShot Pro, one year' : `NGShot Pro, ${x.days} days`,
     amount: money(x.amount),
     foot: x.stopped ? `Cancelled on ${receiptDay(x.stopped)}. This receipt is no longer valid.` : 'Made by computer, so no signature is needed.',
+    refund: x.stopped ? null : REFUND,
   }
 }
 export function receiptText(x: Receipt) {
   const w = receiptWords(x)
-  return [`${w.title} ${w.no}`, w.date, SELLER.join(', '), w.from.length ? `Received from ${w.from.join(', ')}` : '', w.item, `Total paid ${w.amount}`, w.foot].filter(Boolean).join('. ')
+  return [`${w.title} ${w.no}`, w.date, SELLER.join(', '), w.from.length ? `Received from ${w.from.join(', ')}` : '', w.item, `Total paid ${w.amount}`, w.refund?.replace(/\.$/, ''), w.foot].filter(Boolean).join('. ')
 }
 
 const W = 1240
@@ -115,7 +118,8 @@ export async function drawReceipt(canvas: HTMLCanvasElement, x: Receipt) {
     const wide = c.measureText(w.amount).width
     c.fillRect(R - 44 - wide - 6, 1232, wide + 12, 5)
   }
-  text(w.foot, L, 1390, 30, { color: x.stopped ? '#a8322a' : soft })
+  if (w.refund) text(w.refund, L, 1390, 34, { w: 600 })
+  text(w.foot, L, w.refund ? 1444 : 1390, 30, { color: x.stopped ? '#a8322a' : soft })
 }
 
 /** A one-page A5 PDF around the drawn paper. */
