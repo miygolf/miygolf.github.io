@@ -62,8 +62,14 @@ Other commands:
 
 ## NGShot Pro (version 1.7)
 
-RM 49 for one year (`PRICE` in `src/lib/pro.ts`), paid by hand: WhatsApp, DuitNow, then the owner sends a code from
-*NGShot Pro → Pro codes*. A code opens Pro for 365 days on the account that types it.
+RM 49 for one year (`PRICE` in `src/lib/pro.ts`). *Buy Pro* shows the owner's DuitNow QR (`public/pay/duitnow-qr.png`,
+no amount in it: the buyer types it) and sends the slip on WhatsApp. The owner checks the payment by hand and sends a code
+from *NGShot Pro → Pro codes*. A code opens Pro for 365 days on the account that types it.
+
+- **Receipts** (version 1.8, `supabase/migrations/012_pro_receipts.sql`): a paid code gets a number (NG-0001), the amount
+  and the buyer's name when it is made. The receipt opens when the code is used and stays on the NGShot Pro page; the owner
+  opens it from Pro codes. Taking a code back marks its receipt as cancelled. The seller is `SELLER` in `src/lib/receipt.ts`.
+  Run 012 before putting 1.8 online. After running `011_pro.sql` again, run 012 again.
 
 | | Free | Pro |
 |---|---|---|

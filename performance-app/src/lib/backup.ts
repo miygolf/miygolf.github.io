@@ -145,11 +145,16 @@ export async function saveFile(blob: Blob, name: string, title = name): Promise<
       // Sharing refused (e.g. this file type): download instead.
     }
   }
+  download(blob, name)
+  return 'saved'
+}
+
+/** Straight to the downloads. For pictures on Android, whose share list has no "save to photos". */
+export function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
   const a = Object.assign(document.createElement('a'), { href: url, download: name })
   document.body.append(a)
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  return 'saved'
 }

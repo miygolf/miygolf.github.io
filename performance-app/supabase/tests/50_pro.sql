@@ -73,6 +73,7 @@ select test.as_user(:coach);
 insert into c select 'paid', public.ng_make_code('paid', 'Coach Two');
 insert into c select 'gift', public.ng_make_code('gift');
 insert into c select 'dead', public.ng_make_code('paid');
+select test.eq('paid codes are numbered, a gift is not', (select jsonb_object_agg(c.n, e -> 'no') from c join jsonb_array_elements(public.ng_list_codes()) e on e ->> 'code' = c.code), '{"paid": 1, "gift": null, "dead": 2}'::jsonb);
 select test.throws('only two kinds', $$select public.ng_make_code('student')$$);
 select test.eq('shape', (select bool_and(code ~ '^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$') from c), true);
 select test.eq('stop an unused code', public.ng_stop_code((select code from c where n = 'dead')), true);
@@ -81,11 +82,14 @@ select test.as_user(:coach2);
 select test.eq('typed small and without dashes', public.ng_redeem(lower(replace((select code from c where n = 'paid'), '-', ' '))) ->> 'ok', 'true');
 select test.eq('a year', round(extract(epoch from (public.ng_pro_status() ->> 'until')::timestamptz - now()) / 86400), 365::numeric);
 select test.eq('used by me', public.ng_redeem((select code from c where n = 'paid')) ->> 'why', 'yours');
+select test.eq('receipt of the buyer', (select e - 'made' - 'code' from jsonb_array_elements(public.ng_receipts()) e), '{"no": 1, "amount": 49.00, "payer": "Coach Two", "email": "coach2@example.com", "stopped": null, "days": 365}'::jsonb);
 select test.eq('coach with Pro makes a code', length(public.new_coach_code()), 6);
 select test.eq('stopped code', public.ng_redeem((select code from c where n = 'dead')) ->> 'why', 'wrong');
 select test.eq('a gift adds a year', round(extract(epoch from (public.ng_redeem((select code from c where n = 'gift')) ->> 'until')::timestamptz - now()) / 86400), 730::numeric);
 select test.eq('and paid stays paid', public.ng_pro_status() ->> 'kind', 'paid');
+select test.eq('a gift has no receipt', jsonb_array_length(public.ng_receipts()), 1);
 select test.as_user(:carol);
+select test.eq('nobody sees the receipt of someone else', public.ng_receipts(), '[]'::jsonb);
 select test.eq('used by someone else', public.ng_redeem((select code from c where n = 'paid')) ->> 'why', 'used');
 commit;
 
@@ -109,6 +113,7 @@ select test.eq('two used codes are listed with who', (select count(*) from jsonb
 select public.ng_stop_code((select code from c where n = 'paid'));
 select public.ng_stop_code((select code from c where n = 'gift'));
 select test.as_user(:coach2);
+select test.eq('the receipt says it was cancelled', public.ng_receipts() -> 0 -> 'stopped' <> 'null'::jsonb, true);
 select test.eq('closed after a refund', (select count(*) from public.rounds where user_id = :bob), 0::bigint);
 select test.eq('the student is still linked', (select status from public.coach_links where student_id = :bob), 'approved');
 commit;
@@ -130,5 +135,6 @@ select count(public.ng_redeem('AAAA-AAAA-AA' || g)) from generate_series(10, 19)
 select test.eq('ten wrong codes, then wait', public.ng_redeem('AAAA-AAAA-AAAA') ->> 'why', 'wait');
 select test.as_anon();
 select test.throws('visitors get nothing', 'select public.ng_pro_status()');
+select test.throws('visitors get no receipts', 'select public.ng_receipts()');
 rollback;
 \echo PASSED 50_pro
