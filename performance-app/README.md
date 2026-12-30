@@ -34,6 +34,7 @@ player is signed in and online.
 | 16 | Version 1.3: shots go in while walking, honest strokes gained | **Done** |
 | 17 | Version 1.4: two devices, one account, nothing lost | **Done** |
 | 18 | Version 1.7: NGShot Pro | **Done** (switch it on, see below) |
+| 19 | Version 1.9: Galaxy Watch screen | **Done**, not yet tried on a real watch |
 
 ## Run it on your computer
 
@@ -58,6 +59,7 @@ Other commands:
 | `npm run typecheck` | Type-check only |
 | `npm run test:player` | Rules behind the player's screens: handicap, games, map, wind, backup, shot by shot |
 | `npm run test:player:e2e` | The player's screens in a real browser, offline included (needs Playwright) |
+| `npm run test:e2e watch` | A phone and a watch on one account (needs Docker) |
 | `npm run icons` | Re-make the PNG icons from `brand/logo.svg` |
 
 ## NGShot Pro (version 1.7)
@@ -202,6 +204,20 @@ No SQL is needed.
   scorecard's map button uses the same pin during a round.
 - **Away from the hole** the live distance from the player to the pin is shown above the map, so it can be tried anywhere.
   The map itself still measures from the tee there.
+
+## What version 1.9 added: Galaxy Watch
+
+`/watch` is a screen for a round watch with its own browser (Samsung Internet, Galaxy Watch4 and later). The plain
+address opens it by itself on a screen under 320 px. No app store, no SQL.
+
+- **What it does:** middle (or pin), front and back from the watch's own GPS, previous and next hole, score and putts,
+  pick up, finish, courses nearby, distances without a round. Map, shots, flights and analysis stay on the phone.
+- **One source of rules:** position (`lib/position.ts`), score steps (`lib/score.ts`), par and finishing (`lib/rounds.ts`)
+  are shared with the phone screens. Signed in, the watch is simply a second device for the sync of version 1.4.
+- **No number instead of a wrong one:** while GPS is searching, off or rough the watch shows a dash. A tee distance is grey.
+- **Looks:** `pages/Watch.css` measures everything in hundredths of the screen (`--u`), so 40 to 47 mm get the same picture.
+- **Not known until tried on a watch:** GPS accuracy in the watch browser, whether the screen stays on, and the battery.
+- Tests: `ONLY=watch` in `tests/e2e/player.e2e.cjs`; phone and watch together in `npm run test:e2e watch`.
 
 ## Set up Supabase (accounts + cloud sync)
 

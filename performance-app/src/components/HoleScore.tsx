@@ -3,18 +3,9 @@ import { Minus, MoreHorizontal, Plus } from 'lucide-react'
 import { mutateRound } from '../lib/db'
 import { offLowest, playersOf, stableford } from '../lib/games'
 import { strokesReceived } from '../lib/handicap'
+import { noScore, pickUp, putScore, scoreName, stepScore } from '../lib/score'
 import type { HoleScore, Partner, Round } from '../lib/types'
 import { cx } from './ui'
-
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
-
-/** "Birdie", "Bogey"… for a score on a par. */
-export function scoreName(strokes: number, par: number) {
-  if (strokes === 1) return 'Hole in one'
-  const d = strokes - par
-  if (d <= -3) return 'Albatross'
-  return { '-2': 'Eagle', '-1': 'Birdie', '0': 'Par', '1': 'Bogey', '2': 'Double', '3': 'Triple' }[String(d)] ?? `+${d}`
-}
 
 export function Chip({ on, label, sub, onClick, aria }: { on: boolean; label: ReactNode; sub?: string; onClick: () => void; aria?: string }) {
   return (
@@ -83,8 +74,7 @@ const small = 'grid h-9 place-items-center rounded-lg bg-ink-800 text-silver-100
 function ScoreEntry({ hole, label, note, onChange }: { hole: HoleScore; label: string; note?: string; onChange: Update }) {
   const first = Math.max(1, hole.par - 1)
   const scores = [0, 1, 2, 3, 4].map(i => first + i)
-  const put = (h: HoleScore, strokes: number): Partial<HoleScore> => ({ strokes, picked: undefined, putts: h.putts != null && h.putts > strokes ? strokes : h.putts })
-  const step = (d: 1 | -1) => onChange(h => put(h, h.strokes == null ? (d === 1 ? h.par : Math.max(1, h.par - 1)) : clamp(h.strokes + d, 1, 15)))
+  const step = (d: 1 | -1) => onChange(h => stepScore(h, d))
   const v = hole.strokes
   const up = v == null && !!hole.picked
   return (
@@ -97,16 +87,16 @@ function ScoreEntry({ hole, label, note, onChange }: { hole: HoleScore; label: s
           </span>
           <span className="flex shrink-0 gap-1.5">
             {v != null || up ? (
-              <button type="button" aria-label="Clear your score" onClick={() => onChange(() => ({ strokes: null, picked: undefined, putts: null }))} className={cx(small, 'px-2.5 text-xs font-semibold')}>Clear</button>
+              <button type="button" aria-label="Clear your score" onClick={() => onChange(noScore)} className={cx(small, 'px-2.5 text-xs font-semibold')}>Clear</button>
             ) : (
-              <button type="button" onClick={() => onChange(() => ({ strokes: null, picked: true, putts: null }))} className={cx(small, 'px-2.5 text-xs font-semibold')}>Pick up</button>
+              <button type="button" onClick={() => onChange(pickUp)} className={cx(small, 'px-2.5 text-xs font-semibold')}>Pick up</button>
             )}
             <button type="button" aria-label="Score minus one" disabled={v != null && v <= 1} onClick={() => step(-1)} className={cx(small, 'w-10')}><Minus className="size-4" /></button>
             <button type="button" aria-label="Score plus one" disabled={v != null && v >= 15} onClick={() => step(1)} className={cx(small, 'w-10')}><Plus className="size-4" /></button>
           </span>
         </div>
         <div className="grid grid-cols-5 gap-1.5">
-          {scores.map(n => <Chip key={n} on={v === n} label={n} sub={scoreName(n, hole.par)} aria={`Score ${n}, ${scoreName(n, hole.par)}`} onClick={() => onChange(h => put(h, n))} />)}
+          {scores.map(n => <Chip key={n} on={v === n} label={n} sub={scoreName(n, hole.par)} aria={`Score ${n}, ${scoreName(n, hole.par)}`} onClick={() => onChange(h => putScore(h, n))} />)}
         </div>
       </div>
       <div role="group" aria-label="Putts" className="flex items-center gap-1.5">

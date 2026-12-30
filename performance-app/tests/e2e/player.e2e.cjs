@@ -883,11 +883,153 @@ own('a sign-in ended by the server is said out loud, and signing out leaves othe
   await q.context().close()
 })
 
+/** A Galaxy Watch: 40 mm is the smallest, so what fits there fits all. */
+const WATCH = { viewport: { width: 198, height: 198 }, screen: { width: 198, height: 198 } }
+const shot = (q, name) => process.env.SHOTS && q.waitForTimeout(150).then(() => q.screenshot({ path: path.join(process.env.SHOTS, `watch-${name}.png`) }))
+/** Every button is inside the round glass where it is tapped (its middle) and big enough. */
+const reachable = async q => {
+  const bad = await q.evaluate(() => {
+    const r = innerWidth / 2
+    return [...document.querySelectorAll('.dial > button, .dial .putts button, .dial .row button, .dial .pars button')].map(b => [b.getAttribute('aria-label') || b.textContent, b.getBoundingClientRect()])
+      .filter(([, b]) => Math.hypot(b.x + b.width / 2 - r, b.y + b.height / 2 - r) > r - 8 || b.width < 34 || b.height < (b.y < 60 || b.y > 110 ? 17 : 27)).map(([t, b]) => `${t} ${Math.round(b.width)}x${Math.round(b.height)}`)
+  })
+  assert.deepEqual(bad, [])
+}
+own('watch: a round without a phone, from finding the course to the saved score', async browser => {
+  const q = await open(browser, WATCH)
+  q.setDefaultTimeout(8000)
+  await q.goto(B + '/') // the plain address is enough on a watch
+  await q.waitForURL(/\/watch$/)
+  await q.getByRole('button', { name: 'Courses near me' }).click()
+  await shot(q, 'near')
+  await q.getByRole('button', { name: /Kelab Golf/ }).click()
+  await q.getByText('Start a round').waitFor()
+  await shot(q, 'plans')
+  await q.getByRole('button', { name: 'Hills + Lakes' }).click()
+  const dist = async () => Number(await q.getByTestId('dist').textContent())
+  await q.getByText('Middle · yd').waitFor()
+  const far = await dist()
+  assert.ok(far > 355 && far < 385, `middle ${far}`)
+  const [front, back] = await Promise.all(['front', 'back'].map(async t => Number(await q.getByTestId(t).textContent())))
+  assert.ok(front < far && far < back, `${front} ${far} ${back}`)
+  await reachable(q)
+  await shot(q, 'face')
+  // Walking: the number follows.
+  const [saved] = await idb(q, "(d, q) => q(d.transaction('courses').objectStore('courses').getAll())")
+  const line = saved.loops.find(l => l.name === 'Hills').holes[0].line
+  const half = { latitude: (line[0].lat + line.at(-1).lat) / 2, longitude: (line[0].lng + line.at(-1).lng) / 2, accuracy: 4 }
+  await q.context().setGeolocation(half)
+  await q.waitForFunction(was => Math.abs(Number(document.querySelector('[data-testid=dist]').textContent) - was / 2) < 25, far)
+  await q.context().setGeolocation({ ...half, accuracy: 40 })
+  await q.getByText('±44 yd').waitFor()
+  await q.context().setGeolocation({ ...TEE, accuracy: 900 })
+  await q.getByText('GPS too rough').waitFor()
+  assert.equal(await q.getByTestId('dist').textContent(), '–', 'no made-up number')
+  await q.context().setGeolocation({ latitude: 3.2, longitude: 101.7, accuracy: 5 })
+  await q.getByText(/^You are \d.* away/).waitFor()
+  await shot(q, 'away')
+  await q.context().setGeolocation(TEE)
+  // Score.
+  await q.getByRole('button', { name: 'Score', exact: true }).click()
+  await q.getByRole('button', { name: 'Score plus one' }).click()
+  await q.getByText('Par', { exact: true }).waitFor()
+  assert.equal(await q.getByTestId('score').textContent(), '4')
+  await q.getByRole('button', { name: 'Score plus one' }).click()
+  await q.getByText('Bogey').waitFor()
+  await q.getByRole('button', { name: 'One putt more' }).click()
+  await q.getByText('2 putts').waitFor()
+  await reachable(q)
+  await shot(q, 'score')
+  await q.getByRole('button', { name: 'Hole 2', exact: true }).click()
+  await q.getByRole('button', { name: /^Hole 2\. Open the menu/ }).waitFor()
+  await q.goBack()
+  await q.getByText('Bogey').waitFor()
+  await q.goForward()
+  // The way back in, from the bookmark: the same hole.
+  await q.goto(B + '/watch')
+  await q.getByRole('button', { name: /^Hole 2\. Open the menu/ }).click()
+  await q.getByText('Thru 1 · 5 (+1)').waitFor()
+  await shot(q, 'menu')
+  await q.getByRole('button', { name: 'Pick up' }).click()
+  await q.getByRole('button', { name: 'Picked up' }).waitFor()
+  let [r] = await rounds(q)
+  assert.deepEqual([r.holes[0].strokes, r.holes[0].putts, r.holes[1].picked, r.holesCount, r.partners], [5, 2, true, 18, undefined])
+  for (let i = 2; i < 9; i++) {
+    await q.getByRole('button', { name: 'Next hole' }).click()
+    await q.getByRole('button', { name: new RegExp(`^Hole ${i + 1}\\.`) }).waitFor()
+    await q.getByRole('button', { name: 'Score', exact: true }).click()
+    await q.getByRole('button', { name: 'Score plus one' }).click()
+    await q.getByRole('button', { name: /^Back to the distances/ }).click()
+  }
+  await q.getByRole('button', { name: /Open the menu/ }).click()
+  await q.getByRole('button', { name: 'Finish round' }).click()
+  await shot(q, 'finish')
+  await q.getByRole('button', { name: 'Finish as 9 holes' }).click()
+  await q.getByText('Round saved.').waitFor()
+  await shot(q, 'done')
+  ;[r] = await rounds(q)
+  assert.deepEqual([r.status, r.holesCount, r.holes.filter(h => h.strokes).length], ['complete', 9, 8])
+  // The same round, on the phone's screens.
+  await q.setViewportSize({ width: 390, height: 844 })
+  await q.goto(`${B}/rounds/${r.id}`)
+  await q.getByText('Kelab Golf Perkhidmatan Awam (Hills + Lakes)').first().waitFor()
+  await q.context().close()
+})
+own('watch: distances only, missing par, a green saved by standing on it, GPS refused', async browser => {
+  const q = await open(browser, WATCH)
+  q.setDefaultTimeout(8000)
+  await q.goto(B + '/watch')
+  await q.getByRole('button', { name: 'Courses near me' }).click()
+  await q.getByRole('button', { name: /Kelab Golf/ }).click()
+  await q.getByRole('button', { name: 'Distances only' }).click()
+  await q.getByRole('button', { name: /Open the menu/ }).click()
+  await q.getByRole('button', { name: 'Lakes', exact: true }).click()
+  await q.getByRole('button', { name: /Open the menu/ }).click()
+  await q.getByRole('button', { name: 'Hills', exact: true }).click()
+  await q.getByText('Middle · yd').waitFor()
+  await q.getByRole('button', { name: 'Hole 2', exact: true }).click()
+  await q.getByRole('button', { name: /^Hole 2\./ }).waitFor()
+  assert.equal((await rounds(q)).length, 0, 'looking at distances starts no round')
+  // The tee of hole 1 while hole 2 is on screen: the hole just before is not offered.
+  assert.equal(await q.getByRole('button', { name: 'On hole 1?' }).count(), 0)
+  await q.getByRole('button', { name: 'Next hole' }).click()
+  await q.getByRole('button', { name: 'On hole 1?' }).click()
+  await q.getByRole('button', { name: /^Hole 1\./ }).waitFor()
+  // A course with nothing but its outline on the map.
+  await idb(q, `(d, q) => q(d.transaction('courses', 'readwrite').objectStore('courses').put({ id: 'bare', name: 'Bare Hills', source: 'osm', loops: [], updatedAt: '2026-12-01T00:00:00Z' }))`)
+  await q.goto(B + '/watch?v=start')
+  await q.getByRole('button', { name: /Bare Hills/ }).click()
+  assert.equal(await q.getByRole('button', { name: 'Distances only' }).count(), 0)
+  await q.getByRole('button', { name: '18 holes' }).click()
+  await q.getByText('No green on the map').waitFor()
+  await q.getByRole('button', { name: 'I’m on the green' }).click()
+  await shot(q, 'green')
+  await q.getByRole('button', { name: 'Tap again to save' }).click()
+  await q.waitForFunction(() => document.querySelector('[data-testid=dist]')?.textContent === '0')
+  await q.getByRole('button', { name: 'Score', exact: true }).click()
+  await q.getByText('What is the par?').waitFor()
+  await reachable(q)
+  await shot(q, 'par')
+  await q.getByRole('button', { name: 'Par 5' }).click()
+  await q.getByRole('button', { name: 'Score minus one' }).click()
+  await q.getByText('Birdie').waitFor()
+  const saved = await idb(q, "(d, q) => q(d.transaction('courses').objectStore('courses').get('bare'))")
+  assert.deepEqual([saved.loops[0].holes[0].par, !!saved.loops[0].holes[0].green.middle], [5, true])
+  await q.addInitScript(() => Object.defineProperty(navigator, 'geolocation', { value: { watchPosition: (_, no) => (setTimeout(() => no({ code: 1, PERMISSION_DENIED: 1, TIMEOUT: 3 })), 1), clearWatch() {}, getCurrentPosition() {} } }))
+  await q.goto(B + '/watch')
+  await q.getByRole('button', { name: 'Location is off · try again' }).waitFor()
+  assert.equal(await q.getByTestId('dist').textContent(), '–')
+  await shot(q, 'denied')
+  await q.context().close()
+})
+
 ;(async () => {
   const serve = (port, dir) => spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort', '--bypass-lock', '--outDir', dir], { cwd: path.join(__dirname, '../..'), stdio: 'ignore', detached: true })
   const servers = [serve(PORT, process.env.OUT_DIR || 'dist'), serve(PORT + 1, process.env.CLOUD_DIR || 'node_modules/.cache/dist-cloud')]
   let failed = 0
   // LANES=walk,own runs only those.
+  // ONLY=watch runs only the steps with that in their name.
+  const only = process.env.ONLY
   const lanes = process.env.LANES?.split(',') ?? ['match', 'shots', 'walk', 'own']
   const browser = await chromium.launch()
   try {
@@ -895,7 +1037,7 @@ own('a sign-in ended by the server is said out loud, and signing out leaves othe
     p = await open(browser)
     p.setDefaultTimeout(8000)
     await Promise.all(lanes.map(async l => {
-      for (const [name, fn] of steps.filter(s => s[2] === l)) {
+      for (const [name, fn] of steps.filter(s => s[2] === l && (!only || s[0].includes(only)))) {
         try {
           await fn(browser)
           console.log('ok   ', name)

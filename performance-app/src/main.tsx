@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import './lib/onwatch'
 import App from './App'
 import { AuthProvider } from './lib/auth'
 import { startAutoSync } from './lib/sync'

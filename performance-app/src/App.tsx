@@ -20,6 +20,8 @@ const coachOnly = async (load: Promise<Page>): Promise<Page> => {
 
 const router = createBrowserRouter(
   [
+    // For a smart watch: its own small screen, without the phone's bars.
+    { ...page('watch', () => import('./pages/Watch')), hydrateFallbackElement: <Spinner /> },
     {
       element: <AppShell />,
       errorElement: <Oops />,

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load } from './bundle.mjs'
 
-const [X, L, Sg, W, C, Osm, Geo, R] = await Promise.all(['shots', 'shotlab', 'sg', 'shotwords', 'clubs', 'osm', 'geo', 'rounds'].map(n => load(`src/lib/${n}.ts`)))
+const [X, L, Sg, W, C, Osm, Geo, R, P, Sc] = await Promise.all(['shots', 'shotlab', 'sg', 'shotwords', 'clubs', 'osm', 'geo', 'rounds', 'position', 'score'].map(n => load(`src/lib/${n}.ts`)))
 
 // A straight hole, 350 m due north, with a round green, a bunker and a fairway.
 const O = { lat: 3.1, lng: 101.6 }
@@ -364,4 +364,25 @@ test('the long second on a par 5 is its own thing, not a missed green', () => {
   }
   near(L.longShots(shots, 'yards').leave, yd(90))
   assert.equal(L.longShots(shots.filter(s => s.n !== 2), 'yards'), null)
+})
+
+test('where the player stands: live, lost, too rough or off the hole, the same for phone and watch', () => {
+  const g = (n, o = {}) => ({ fix: { ...at(n), accuracy: 5, at: 0, ...o }, stale: false, age: 1 })
+  const on = P.whereOn(g(100), CH)
+  assert.deepEqual([!!on.live, on.onHole, on.rough, on.from.lat], [true, true, false, at(100).lat])
+  const old = P.whereOn({ ...g(100), stale: true, age: 60 }, CH)
+  assert.deepEqual([old.live, old.from.lat], [null, at(100).lat], 'a lost signal keeps the last place')
+  assert.equal(P.whereOn({ ...g(100), stale: true, age: 400 }, CH).pos, null, 'but not for ever')
+  assert.deepEqual([P.whereOn(g(100, { accuracy: 500 }), CH).from, P.whereOn(g(100, { accuracy: 500 }), CH).rough], [null, true])
+  const away = P.whereOn(g(9000), CH)
+  assert.deepEqual([away.onHole, away.from.lat], [false, CH.line[0].lat], 'from the tee')
+})
+
+test('one tap at a time on the watch: par first, two putts first, never more putts than strokes', () => {
+  assert.equal(Sc.stepScore(hole(), 1).strokes, 4)
+  assert.equal(Sc.stepScore(hole(), -1).strokes, 3)
+  assert.deepEqual(Sc.stepScore(hole({ strokes: 2, putts: 2 }), -1), { strokes: 1, picked: undefined, putts: 1 })
+  assert.equal(Sc.stepPutts(hole({ strokes: 4 }), 1).putts, 2)
+  assert.equal(Sc.stepPutts(hole({ strokes: 1 }), 1).putts, 1)
+  assert.equal(Sc.stepPutts(hole({ strokes: 4, putts: 0 }), -1).putts, 0)
 })

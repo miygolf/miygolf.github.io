@@ -1,6 +1,7 @@
-import { db, mutateCourse, mutateRound, putRound, uid } from './db'
+import { db, mutateCourse, mutateRound, putCourse, putRound, uid } from './db'
 import { holeDone } from './stats'
 import { distanceToLine, nearestHole } from './geo'
+import { loadOsmCourse, type CourseResult } from './osm'
 import { firstGap, greenSet, shotsOf } from './shots'
 import type { Course, CourseHole, GameId, GreenGeo, HoleScore, LatLng, Partner, Round } from './types'
 
@@ -45,6 +46,12 @@ export function findCourseHole(course: Course | undefined, loop: string | undefi
   if (!course || ref == null) return undefined
   const l = course.loops.find(x => x.name === (loop ?? 'Main')) ?? course.loops[0]
   return l?.holes.find(h => h.ref === ref)
+}
+
+/** A course found on the map: the copy saved here, else downloaded and saved. */
+export async function keepCourse(r: Pick<CourseResult, 'type' | 'id'>): Promise<Course> {
+  const existing = (await db.courses.toArray()).find(c => !c.deleted && c.osm?.type === r.type && c.osm.id === r.id)
+  return existing ?? putCourse(await loadOsmCourse(r))
 }
 
 /** Adds the holes being played that the map does not have, with no par, so pars and greens can be kept on them. */
@@ -186,6 +193,25 @@ export function toNine(r: Round, from: 0 | 9): Round {
     ...(r.partners ? { partners: r.partners.map(p => ({ ...p, hcp: half(p.hcp) ?? null, strokes: p.strokes.slice(from, from + 9), ...(p.picked ? { picked: p.picked.filter(i => i >= from && i < from + 9).map(i => i - from) } : {}) })) } : {}),
     ...(r.clash ? { clash: r.clash.filter(c => c.hole >= from && c.hole < from + 9).map(c => ({ ...c, hole: c.hole - from })) } : {}),
   }
+}
+
+/** The round is over. `nine` keeps only that nine of an 18-hole round. */
+export const finishRound = (id: string, course: Course | undefined, nine?: 0 | 9) =>
+  mutateRound(id, r => {
+    const next = { ...withStrokeIndex(r, course), status: 'complete' as const }
+    return nine == null ? next : toNine(next, nine)
+  })
+
+/** Keeps the par of a round's hole in the saved course. */
+export const parToCourse = (course: Course, hole: HoleScore, par: number) =>
+  mutateCourse(course.id, c => ({ ...c, loops: c.loops.map(l => (l.name !== hole.loop ? l : { ...l, holes: l.holes.map(h => (h.ref === hole.ref ? { ...h, par } : h)) })) }))
+
+/** The player checked a par the map did not have: keep it for this round and for the course. */
+export async function checkPar(round: Round, idx: number, par: number, course: Course | undefined) {
+  const hole = round.holes[idx]
+  await mutateRound(round.id, r => ({ ...r, holes: r.holes.map((h, i) => (i === idx || (h.guess && hole.ref != null && h.ref === hole.ref && h.loop === hole.loop) ? { ...h, par, guess: undefined } : h)) }))
+  const ch = findCourseHole(course, hole.loop, hole.ref)
+  if (course && ch && !ch.par) await parToCourse(course, hole, par)
 }
 
 /** Rounds started before stroke indexes were saved in the round: take them from the course. */

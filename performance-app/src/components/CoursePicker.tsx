@@ -3,17 +3,11 @@ import { Link } from 'react-router-dom'
 import { ChevronRight, LocateFixed, MapPinned, Plus, Search } from 'lucide-react'
 import { useCourses } from '../hooks/useData'
 import { useOnline } from '../hooks/useOnline'
-import { coursesByName, coursesNear, courseHoleCount, loadOsmCourse, mappedGreens, type CourseResult } from '../lib/osm'
-import { db, putCourse } from '../lib/db'
+import { coursesByName, coursesNear, courseHoleCount, mappedGreens, type CourseResult } from '../lib/osm'
+import { getPosition } from '../lib/position'
+import { keepCourse } from '../lib/rounds'
 import type { Course } from '../lib/types'
 import { Badge, Button, Notice, SectionTitle, Spinner, inputCls } from './ui'
-
-function getPosition(): Promise<GeolocationPosition> {
-  return new Promise((res, rej) => {
-    if (!('geolocation' in navigator)) return rej(new Error('This phone does not support GPS in the browser.'))
-    navigator.geolocation.getCurrentPosition(res, e => rej(new Error(e.code === e.PERMISSION_DENIED ? 'Location is blocked. Allow location for this site in your phone settings, or search by name.' : 'Could not get your location. Try again outside, or search by name.')), { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 })
-  })
-}
 
 export function CourseRow({ c, onPick, to }: { c: Course; onPick?: (c: Course) => void; to?: string }) {
   const holes = courseHoleCount(c)
@@ -69,8 +63,7 @@ export default function CoursePicker({ onPick, linkTo }: { onPick?: (c: Course) 
   }
   const pick = (r: CourseResult) =>
     run(`Downloading ${r.name}`, async () => {
-      const existing = (await db.courses.toArray()).find(c => !c.deleted && c.osm?.type === r.type && c.osm.id === r.id)
-      const course = existing ?? (await putCourse(await loadOsmCourse(r)))
+      const course = await keepCourse(r)
       setResults(null)
       onPick?.(course)
     })

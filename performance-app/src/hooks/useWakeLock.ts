@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 
-const KEY = 'ng.keepOn'
 export const wakeLockSupported = 'wakeLock' in navigator
 
-/** "Keep screen on", remembered on the phone. Off by default: it uses battery. */
-export function useWakeLock(): [boolean, (on: boolean) => void] {
-  const [on, setOn] = useState(() => wakeLockSupported && localStorage.getItem(KEY) === '1')
+/** "Keep screen on", remembered on the device. Off by default on a phone: it uses battery. */
+export function useWakeLock(key = 'ng.keepOn', standard = false): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => wakeLockSupported && (localStorage.getItem(key) ?? (standard ? '1' : '0')) === '1')
   useEffect(() => {
     if (!on) return
     let lock: WakeLockSentinel | null = null
@@ -30,8 +29,8 @@ export function useWakeLock(): [boolean, (on: boolean) => void] {
     }
   }, [on])
   const set = useCallback((v: boolean) => {
-    localStorage.setItem(KEY, v ? '1' : '0')
+    localStorage.setItem(key, v ? '1' : '0')
     setOn(v)
-  }, [])
+  }, [key])
   return [on, set]
 }

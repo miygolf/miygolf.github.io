@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, ChevronLeft, ChevronRight, MapPin, Minus, Plus, Trophy, Settings2, Sun } from 'lucide-react'
-import { db, mutateCourse, mutateRound } from '../lib/db'
-import { findCourseHole, openHole, otherHole, playingOrder, rememberHole, saveGreen, toNine, withStrokeIndex } from '../lib/rounds'
+import { db, mutateRound } from '../lib/db'
+import { checkPar, findCourseHole, finishRound, openHole, otherHole, parToCourse, playingOrder, rememberHole, saveGreen, withStrokeIndex } from '../lib/rounds'
 import { sendShots } from '../lib/shots'
 import { fmt, holeDone, holeGir, roundTotals } from '../lib/stats'
 import { gameName, standing } from '../lib/games'
@@ -97,12 +97,6 @@ export default function RoundPlay() {
     void mutateRound(round.id, r => ({ ...r, holes: r.holes.map((h, i) => (i === idx ? { ...h, ...(typeof patch === 'function' ? patch(h) : patch) } : h)) }))
   const gir = holeGir(hole)
   const isLast = idx === round.holes.length - 1
-  const parToCourse = (par: number) => course && void mutateCourse(course.id, c => ({ ...c, loops: c.loops.map(l => (l.name !== hole.loop ? l : { ...l, holes: l.holes.map(h => (h.ref === hole.ref ? { ...h, par } : h)) })) }))
-  /** The player checked a par the map did not have: keep it for this round and for the course. */
-  const checkPar = (par: number) => {
-    void mutateRound(round.id, r => ({ ...r, holes: r.holes.map((h, i) => (i === idx || (h.guess && hole.ref != null && h.ref === hole.ref && h.loop === hole.loop) ? { ...h, par, guess: undefined } : h)) }))
-    if (courseHole && !courseHole.par) parToCourse(par)
-  }
 
   const partners = round.partners ?? []
   const game = round.game ?? 'stroke'
@@ -129,10 +123,7 @@ export default function RoundPlay() {
 
   const finish = async (nine?: 0 | 9) => {
     setSaving(true)
-    await mutateRound(round.id, r => {
-      const next = { ...withStrokeIndex(r, course ?? undefined), status: 'complete' as const }
-      return nine == null ? next : toNine(next, nine)
-    })
+    await finishRound(round.id, course ?? undefined, nine)
     nav(`/rounds/${round.id}`, { replace: true })
   }
   const shotLog = (bare: boolean) => (
@@ -235,7 +226,7 @@ export default function RoundPlay() {
           <div className="mb-3 flex items-center gap-1.5 rounded-xl bg-warn/10 py-1.5 pl-3 pr-1.5" role="group" aria-label="Check the par">
             <span className="min-w-0 flex-1 text-sm font-medium text-silver-100">What is the par?</span>
             {[3, 4, 5].map(p => (
-              <button key={p} type="button" aria-label={`This is a par ${p}`} onClick={() => checkPar(p)} className={cx('tabular h-10 w-12 rounded-lg border text-base font-bold', p === hole.par ? 'border-white/40 bg-ink-800 text-white' : 'border-white/10 bg-ink-850 text-silver-200')}>{p}</button>
+              <button key={p} type="button" aria-label={`This is a par ${p}`} onClick={() => void checkPar(round, idx, p, course ?? undefined)} className={cx('tabular h-10 w-12 rounded-lg border text-base font-bold', p === hole.par ? 'border-white/40 bg-ink-800 text-white' : 'border-white/10 bg-ink-850 text-silver-200')}>{p}</button>
             ))}
           </div>
         )}
@@ -292,10 +283,10 @@ export default function RoundPlay() {
           <span className="tabular w-8 text-center text-lg font-bold text-white">{hole.par}</span>
           <button type="button" className="grid size-11 place-items-center rounded-xl bg-ink-800 text-silver-200 disabled:opacity-30" aria-label="Raise par" disabled={hole.par >= 6} onClick={() => update(h => ({ par: Math.min(6, h.par + 1), guess: undefined }))}><Plus className="size-4" /></button>
         </div>
-        {courseHole && !hole.guess && courseHole.par !== hole.par && (
+        {course && courseHole && !hole.guess && courseHole.par !== hole.par && (
           <div className="flex items-center gap-3 py-2 text-sm text-silver-400">
             <span className="flex-1">{courseHole.par ? `The saved course says par ${courseHole.par}.` : 'The saved course has no par here.'}</span>
-            <Button className="!h-10 !px-3 text-sm" onClick={() => parToCourse(hole.par)}>Save par {hole.par} there</Button>
+            <Button className="!h-10 !px-3 text-sm" onClick={() => void parToCourse(course, hole, hole.par)}>Save par {hole.par} there</Button>
           </div>
         )}
         {wakeLockSupported && (
