@@ -1418,6 +1418,21 @@ Pro is on until {}~Pro hidup hingga {}
 Paid, RM {}~Dibayar, RM {}
 Student, free~Pelajar, percuma
 Only you see it.~Hanya anda yang nampak.
+It is printed on the receipt.~Ia dicetak pada resit.
+Cancelled receipt~Resit dibatalkan
+Cancelled on {}~Dibatalkan pada {}
+Receipt number~Nombor resit
+Received from~Diterima daripada
+Payment for~Bayaran untuk
+Nusa Planner Pro, one year~Nusa Planner Pro, setahun
+Nusa Planner Pro, {#} days~Nusa Planner Pro, {} hari
+Amount~Jumlah
+Total paid~Jumlah dibayar
+This receipt was cancelled on {} and is no longer valid.~Resit ini dibatalkan pada {} dan tidak lagi sah.
+Made by computer, so no signature is needed. Full refund within 7 days of paying.~Dibuat oleh komputer, jadi tiada tandatangan diperlukan. Bayaran balik penuh dalam 7 hari selepas membayar.
+No receipts yet. A free code has none.~Belum ada resit. Kod percuma tiada resit.
+Receipts are not switched on yet.~Resit belum dihidupkan.
+Could not load the receipt. Are you online?~Resit tidak dapat dimuatkan. Adakah anda dalam talian?
 Make a code~Buat kod
 Loading…~Memuatkan…
 {} paid ({}), {} student~{} dibayar ({}), {} pelajar

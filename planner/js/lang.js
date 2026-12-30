@@ -29,7 +29,7 @@ export function tr(s){if(!MS||typeof s!=="string"||!s)return s;fresh();let r=mem
 let had=false;
 export async function sayIn(l){if(l!=="ms")return s=>s;if(MS)await ready;else if(!had){load((await import("./ms.js")).default);had=true}changed();return s=>{fresh();return s?piece(s,0):s}}
 /* for a report: every word in it, not the numbers */
-export function trReport(r){if(!MS)return r;const t=v=>typeof v==="string"?(v[0]===">"?">"+tr(v.slice(1)):tr(v)):v,L=a=>a&&a.map(t);return {...r,title:t(r.title),period:t(r.period),hero:{label:t(r.hero.label),value:t(r.hero.value),tiles:r.hero.tiles.map(L)},parts:r.parts.map(p=>({...p,h:t(p.h),cols:L(p.cols),rows:p.rows.map(L),total:L(p.total),note:t(p.note),empty:t(p.empty)}))}}
+export function trReport(r){if(!MS)return r;const t=v=>typeof v==="string"&&!(r.keep||[]).includes(v)?(v[0]===">"?">"+tr(v.slice(1)):tr(v)):v,L=a=>a&&a.map(t);return {...r,title:t(r.title),period:t(r.period),hero:{label:t(r.hero.label),value:t(r.hero.value),tiles:r.hero.tiles.map(L)},parts:r.parts.map(p=>({...p,h:t(p.h),cols:L(p.cols),rows:p.rows.map(L),total:L(p.total),note:t(p.note),empty:t(p.empty)}))}}
 /* ---- the page ---- */
 const did=new WeakMap(),ATT=["placeholder","aria-label","title","alt"],NO="script,style,textarea,code,[data-notr]",TITLE=".m b,.e,.nt,.yb,[data-own]";
 function text(n){const s=n.nodeValue;if(!s||did.get(n)===s)return;const e=n.parentElement;if(!e||e.closest(NO))return;fresh();if(own.has(s.trim())&&e.closest(TITLE))return;const r=tr(s);if(r!==s){did.set(n,r);n.nodeValue=r}}

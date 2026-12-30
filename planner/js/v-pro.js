@@ -4,7 +4,8 @@ import {esc,today,addDays,dmy,rm} from "./util.js";
 import {db} from "./store.js";
 import {sheet,toast,ic,btn,empty} from "./ui.js";
 import {C as CC} from "./couple.js";
-import {Y,proStatus,redeem,makeCode,listCodes,stopCode} from "./sync.js";
+import {Y,proStatus,redeem,receipts,makeCode,listCodes,stopCode} from "./sync.js";
+import {showReceipt,pickReceipt,receiptNo} from "./receipt.js";
 export const PRICE=79;
 /* what Pro opens: key, name, what it does. The same names stand on the website, nusa-planner/compare/. */
 export const TOOLS=[["couple","Couple Sharing","One Pro for husband and wife. Share shopping, trips, calendar, bills, savings and a family budget."],
@@ -46,7 +47,9 @@ export function remind(){if(!Y.ses||db.demo)return;refresh().then(s=>{if(s.off||
   toast(s.pro?`Pro ends on ${dmy(u)}`:"Pro has ended. Your records are all still here.",["Renew",proSheet])}).catch(()=>{})}
 export function card(){const s=me();if(s.off)return "";const until=s.until&&dmy(day(s.until));
   const t=db.demo||!Y.ses?`RM ${PRICE} a year, free for our golf students. Sign in to use a code.`:s.owner?"You are the owner, so Pro is always on.":s.pro&&s.kind==="couple"?`On through ${esc(CC.sp.name||"your husband or wife")}${until?`, until ${until}`:""}.`:s.pro?`On until ${until}.${s.kind==="student"?" Free for students.":""}`:s.until?`Ended on ${until}. Your records are all still here.`:`Opens ${TOOLS.length} more tools, such as automatic capture, tax and reports. RM ${PRICE} a year, free for our golf students.`;
-  return `<section class="card"><h2>Nusa Planner Pro</h2><p class="soft sm" style="margin:4px 0 12px">${t}</p><div class="chips wrap">${s.owner?btn("proCodes","Pro codes",{c:"p"}):btn("pro",s.pro?"Add a year":s.until?"Renew":"See Pro",{c:s.pro?"":"p"})}</div></section>`}
+  return `<section class="card"><h2>Nusa Planner Pro</h2><p class="soft sm" style="margin:4px 0 12px">${t}</p><div class="chips wrap">${s.owner?btn("proCodes","Pro codes",{c:"p"}):btn("pro",s.pro?"Add a year":s.until?"Renew":"See Pro",{c:s.pro?"":"p"})}${!db.demo&&s.kind==="paid"&&!s.owner?btn("proReceipt","Receipt",{i:"bill"}):""}</div></section>`}
+/* the buyer's own receipts, from the server */
+export async function myReceipts(){try{pickReceipt(await receipts()||[])}catch(e){toast(e.status===404?"Receipts are not switched on yet.":"Could not load the receipt. Are you online?")}}
 export function proSheet(){const s=me(),until=s.until&&dmy(day(s.until));
   const w=sheet("Nusa Planner Pro",`<div class="f"><div>${s.pro?`<p class="note g">Pro is on until ${until}.</p>`:s.until?`<p class="note w">Pro ended on ${until}. Your records are all still here.</p>`:""}<p style="font-size:26px;font-weight:720;margin-top:${s.until?14:0}px">RM ${PRICE} <span class="soft" style="font-size:16px;font-weight:500">for one year</span></p>
     <ul class="tools">${TOOLS.map(t=>`<li>${ic("check")}${esc(t[1])}</li>`).join("")}</ul>
@@ -57,22 +60,25 @@ export function proSheet(){const s=me(),until=s.until&&dmy(day(s.until));
   const g=w.el.querySelector("#prG");if(!g)return;const c=w.el.querySelector("#prC"),m=w.el.querySelector("#prM"),say=t=>{m.textContent=t;m.classList.remove("hide")};
   const go=async()=>{if(c.value.replace(/[^a-z0-9]/gi,"").length!==12){say("A code has 12 letters and numbers.");return}g.disabled=true;let r;try{r=await redeem(c.value)}catch(e){say(e.status===404?"Pro is not switched on yet.":"Could not check the code. Are you online?");return}finally{g.disabled=false}
     if(!r||!r.ok){say({used:"This code was already used by someone else.",yours:"You have already used this code.",wait:"Too many wrong codes. Try again in an hour."}[r&&r.why]||"This code is not right. Check it and try again.");return}
-    P={...r,uid:Y.ses.uid};seen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}w.close();redraw();toast(`Pro is on until ${dmy(day(r.until))}`)};
+    P={...r,uid:Y.ses.uid};seen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}w.close();redraw();const on=`Pro is on until ${dmy(day(r.until))}`;toast(on);
+    /* a paid code brings its receipt at once; without it (no internet now) it stays under Settings */
+    if(r.kind==="paid"&&!r.owner)try{const l=await receipts();if(l&&l[0]){showReceipt(l[0]);toast(on)}}catch(e){}};
   g.onclick=go;c.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)go()}}
 let redraw=()=>{};export const onPro=f=>{redraw=f};
 /* ---- the owner's page: make codes, see who used them ---- */
-const invite=c=>`Your Nusa Planner Pro code: ${c}\n\n1. Open ${SITE}planner/ and sign in.\n2. Go to Settings, Nusa Planner Pro.\n3. Type the code.\n\nIt lasts one year from that day. Set-up guide: ${SITE}capture/`;
+const invite=(c,x)=>`Your Nusa Planner Pro code: ${c}\n\n1. Open ${SITE}planner/ and sign in.\n2. Go to Settings, Nusa Planner Pro.\n3. Type the code.\n\nIt lasts one year from that day. Set-up guide: ${SITE}capture/${x&&x.no?`\n\nYour receipt ${receiptNo(x)} opens when you use the code. It stays in Settings, Nusa Planner Pro.`:""}`;
 export async function codes(){let kind="paid",list=null,made="";
   const w=sheet("Pro codes",`<div class="f"><div><span class="fl">For</span><div class="seg" role="group" id="pcK"><button type="button" data-v="paid" aria-pressed="true">Paid, RM ${PRICE}</button><button type="button" data-v="student" aria-pressed="false">Student, free</button></div></div>
-    <div><label for="pcN">Name</label><input id="pcN" autocomplete="off" maxlength="80"><small>Only you see it.</small></div><div><button type="button" class="btn p" id="pcG">Make a code</button></div><div id="pcM"></div><div id="pcL"><p class="soft sm">Loading…</p></div></div>`),q=x=>w.el.querySelector(x);
-  const acts=c=>`<button type="button" class="btn s" data-cp="${esc(c)}">Copy</button><a class="btn s" href="https://wa.me/?text=${encodeURIComponent(invite(c))}" target="_blank" rel="noopener">WhatsApp</a>`;
-  const draw=()=>{q("#pcM").innerHTML=made?`<div class="note g"><p style="font-size:22px;font-weight:700;letter-spacing:.03em">${esc(made)}</p><div class="chips wrap" style="margin-top:8px">${acts(made)}</div></div>`:"";if(!list)return;
-    const live=list.filter(x=>!x.stopped),paid=live.filter(x=>x.kind==="paid").length,free=live.length-paid,left=live.filter(x=>!x.used).length;
-    q("#pcL").innerHTML=list.length?`<h3>${paid} paid (${rm(paid*PRICE)}), ${free} student${free===1?"":"s"}</h3><p class="soft sm">${left?`${left} code${left===1?"":"s"} not used yet.`:"All codes are used."}</p>${list.map(x=>`<div class="row" style="flex-wrap:wrap"><span class="m" style="flex-basis:100%"><b>${esc(x.note||"No name")}</b><span>${kindName(x.kind)} · ${esc(x.code)}<br>${x.stopped?`Stopped on ${dmy(day(x.stopped))}`:x.used?`Used by ${esc(x.email||"a deleted account")}${x.until?`, Pro until ${dmy(day(x.until))}`:""}`:"Not used yet"}</span></span>${x.stopped?"":`<span class="chips">${x.used?"":acts(x.code)}<button type="button" class="btn s d" data-st="${esc(x.code)}">Stop</button></span>`}</div>`).join("")}`:`<p class="soft sm">No codes yet. Make the first one above.</p>`};
+    <div><label for="pcN">Name</label><input id="pcN" autocomplete="off" maxlength="80"><small id="pcH">It is printed on the receipt.</small></div><div><button type="button" class="btn p" id="pcG">Make a code</button></div><div id="pcM"></div><div id="pcL"><p class="soft sm">Loading…</p></div></div>`),q=x=>w.el.querySelector(x);
+  const acts=c=>{const x=(list||[]).find(y=>y.code===c);return `<button type="button" class="btn s" data-cp="${esc(c)}">Copy</button><a class="btn s" href="https://wa.me/?text=${encodeURIComponent(invite(c,x))}" target="_blank" rel="noopener">WhatsApp</a>`},paper=x=>x&&x.no?`<button type="button" class="btn s" data-rc="${esc(x.code)}">Receipt</button>`:"";
+  const draw=()=>{q("#pcM").innerHTML=made?`<div class="note g"><p style="font-size:22px;font-weight:700;letter-spacing:.03em">${esc(made)}</p><div class="chips wrap" style="margin-top:8px">${acts(made)}${paper((list||[]).find(x=>x.code===made))}</div></div>`:"";if(!list)return;
+    const live=list.filter(x=>!x.stopped),bought=live.filter(x=>x.kind==="paid"),paid=bought.length,free=live.length-paid,left=live.filter(x=>!x.used).length;
+    q("#pcL").innerHTML=list.length?`<h3>${paid} paid (${rm(bought.reduce((a,x)=>a+(+(x.amount??PRICE)),0))}), ${free} student${free===1?"":"s"}</h3><p class="soft sm">${left?`${left} code${left===1?"":"s"} not used yet.`:"All codes are used."}</p>${list.map(x=>`<div class="row" style="flex-wrap:wrap"><span class="m" style="flex-basis:100%"><b>${esc(x.note||"No name")}</b><span>${kindName(x.kind)} · ${esc(x.code)}${x.no?` · ${receiptNo(x)}`:""}<br>${x.stopped?`Stopped on ${dmy(day(x.stopped))}`:x.used?`Used by ${esc(x.email||"a deleted account")}${x.until?`, Pro until ${dmy(day(x.until))}`:""}`:"Not used yet"}</span></span>${x.stopped&&!x.no?"":`<span class="chips wrap">${x.used||x.stopped?"":acts(x.code)}${paper(x)}${x.stopped?"":`<button type="button" class="btn s d" data-st="${esc(x.code)}">Stop</button>`}</span>`}</div>`).join("")}`:`<p class="soft sm">No codes yet. Make the first one above.</p>`};
   const load=async()=>{try{list=await listCodes()||[];draw()}catch(e){const l=q("#pcL");if(l)l.innerHTML=`<p class="note w">Could not load the codes. Are you online?</p>`}};
-  w.el.addEventListener("click",async e=>{const t=e.target,v=t.closest("[data-v]"),cp=t.closest("[data-cp]"),st=t.closest("[data-st]"),g=t.closest("#pcG");
-    if(v){kind=v.dataset.v;q("#pcK").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===v)))}
+  w.el.addEventListener("click",async e=>{const t=e.target,v=t.closest("[data-v]"),cp=t.closest("[data-cp]"),st=t.closest("[data-st]"),g=t.closest("#pcG"),rc=t.closest("[data-rc]");
+    if(v){kind=v.dataset.v;q("#pcK").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===v)));q("#pcH").textContent=kind==="paid"?"It is printed on the receipt.":"Only you see it."}
+    else if(rc)showReceipt(list.find(y=>y.code===rc.dataset.rc));
     else if(cp){try{await navigator.clipboard.writeText(cp.dataset.cp);toast("Code copied")}catch(err){toast(cp.dataset.cp)}}
-    else if(g){g.disabled=true;try{made=await makeCode(kind,q("#pcN").value.trim());q("#pcN").value="";draw();await load()}catch(err){toast("Could not make a code. Are you online?")}g.disabled=false}
+    else if(g){g.disabled=true;try{made=await makeCode(kind,q("#pcN").value.trim(),PRICE);q("#pcN").value="";draw();await load()}catch(err){toast("Could not make a code. Are you online?")}g.disabled=false}
     else if(st){const x=list.find(y=>y.code===st.dataset.st);if(!confirm(x.used?`Take back the year from ${x.note||x.email||"this person"}? Their automatic capture stops if no time is left.`:"Stop this code? It can no longer be used."))return;st.disabled=true;try{await stopCode(x.code);if(made===x.code)made="";await load();toast("Code stopped")}catch(err){st.disabled=false;toast("Could not stop the code. Are you online?")}}});
   await load()}

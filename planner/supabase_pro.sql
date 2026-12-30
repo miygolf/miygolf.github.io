@@ -15,6 +15,13 @@ create table if not exists public.planner_codes (
   used_by uuid references auth.users(id) on delete set null,
   used_at timestamptz,
   stopped_at timestamptz);
+-- the receipt of a paid code: its number, what was paid, and the name to print. A student code has none.
+alter table public.planner_codes add column if not exists no int unique, add column if not exists amount numeric(10, 2) check (amount >= 0), add column if not exists payer text;
+create sequence if not exists public.planner_receipt_no;
+revoke all on sequence public.planner_receipt_no from public, anon, authenticated;
+-- paid codes from before there were receipts (RM 79 each). Their name was typed as "only you see it", so it is not printed.
+update public.planner_codes c set amount = 79, no = x.no
+  from (select code, nextval('public.planner_receipt_no') no from (select code from public.planner_codes where kind = 'paid' and no is null and stopped_at is null order by made_at) o) x where c.code = x.code;
 create table if not exists public.planner_code_tries (user_id uuid not null references auth.users(id) on delete cascade, at timestamptz not null default now());
 create index if not exists planner_code_tries_user on public.planner_code_tries (user_id, at);
 alter table public.planner_owners enable row level security;
@@ -54,21 +61,28 @@ begin
 end $$;
 
 -- the owner's page
-create or replace function public.planner_make_code(p_kind text, p_note text default '') returns text language plpgsql security definer set search_path = '' as $$
+drop function if exists public.planner_make_code(text, text);
+create or replace function public.planner_make_code(p_kind text, p_note text default '', p_amount numeric default 79) returns text language plpgsql security definer set search_path = '' as $$
 declare a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; b bytea; k text := '';
 begin
   if not public.planner_is_owner(auth.uid()) then raise exception 'Only for the owner'; end if;
   b := sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8'));
   for i in 0..11 loop k := k || case when i in (4, 8) then '-' else '' end || substr(a, get_byte(b, i) % 32 + 1, 1); end loop;
-  insert into public.planner_codes (code, kind, note) values (k, p_kind, left(btrim(coalesce(p_note, '')), 80));
+  insert into public.planner_codes (code, kind, note, no, amount, payer) values (k, p_kind, left(btrim(coalesce(p_note, '')), 80),
+    case when p_kind = 'paid' then nextval('public.planner_receipt_no') end, case when p_kind = 'paid' then coalesce(p_amount, 79) end, case when p_kind = 'paid' then nullif(left(btrim(coalesce(p_note, '')), 80), '') end);
   return k;
 end $$;
 create or replace function public.planner_list_codes() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.planner_is_owner(auth.uid()) then raise exception 'Only for the owner'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('code', c.code, 'kind', c.kind, 'note', c.note, 'made', c.made_at, 'used', c.used_at, 'stopped', c.stopped_at, 'email', u.email, 'until', p.until) order by c.made_at desc)
+  return coalesce((select jsonb_agg(jsonb_build_object('code', c.code, 'kind', c.kind, 'note', c.note, 'made', c.made_at, 'used', c.used_at, 'stopped', c.stopped_at, 'email', u.email, 'until', p.until,
+      'no', c.no, 'amount', c.amount, 'payer', c.payer, 'days', c.days) order by c.made_at desc)
     from (select * from public.planner_codes order by made_at desc limit 500) c left join auth.users u on u.id = c.used_by left join public.planner_pro p on p.user_id = c.used_by), '[]'::jsonb);
 end $$;
+-- the receipts of the person signed in: only codes they used themselves, newest first
+create or replace function public.planner_receipts() returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('no', c.no, 'amount', c.amount, 'payer', c.payer, 'email', u.email, 'made', c.made_at, 'used', c.used_at, 'stopped', c.stopped_at, 'days', c.days) order by c.used_at desc), '[]'::jsonb)
+    from public.planner_codes c join auth.users u on u.id = c.used_by where c.used_by = auth.uid() and c.no is not null $$;
 -- an unused code stops working; for a used one its days are taken off again (a refund)
 create or replace function public.planner_stop_code(p_code text) returns boolean language plpgsql security definer set search_path = '' as $$
 declare c public.planner_codes;
@@ -106,7 +120,7 @@ begin
   return 'ok';
 end $$;
 
-revoke all on function public.planner_is_owner(uuid), public.planner_is_pro(uuid), public.planner_pro_status(), public.planner_redeem(text), public.planner_make_code(text, text),
-  public.planner_list_codes(), public.planner_stop_code(text), public.planner_new_capture_key(), public.planner_capture(text, text, text) from public, anon, authenticated;
-grant execute on function public.planner_pro_status(), public.planner_redeem(text), public.planner_make_code(text, text), public.planner_list_codes(), public.planner_stop_code(text), public.planner_new_capture_key() to authenticated;
+revoke all on function public.planner_is_owner(uuid), public.planner_is_pro(uuid), public.planner_pro_status(), public.planner_redeem(text), public.planner_make_code(text, text, numeric),
+  public.planner_list_codes(), public.planner_receipts(), public.planner_stop_code(text), public.planner_new_capture_key(), public.planner_capture(text, text, text) from public, anon, authenticated;
+grant execute on function public.planner_pro_status(), public.planner_redeem(text), public.planner_make_code(text, text, numeric), public.planner_list_codes(), public.planner_receipts(), public.planner_stop_code(text), public.planner_new_capture_key() to authenticated;
 grant execute on function public.planner_capture(text, text, text) to anon, authenticated;

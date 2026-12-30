@@ -126,4 +126,4 @@ export const pushKey=async()=>{const r=await fetch(URL_+"/functions/v1/planner-p
 export const push=(n,b)=>fn("planner_push_"+n,b);
 /* ---- Pro (supabase_pro.sql): the status, using a code, and the owner's list ---- */
 const fn=(n,b={})=>rest("rpc/"+n,{method:"POST",body:JSON.stringify(b)});
-export const proStatus=()=>fn("planner_pro_status"),redeem=c=>fn("planner_redeem",{p_code:c}),makeCode=(k,n)=>fn("planner_make_code",{p_kind:k,p_note:n}),listCodes=()=>fn("planner_list_codes"),stopCode=c=>fn("planner_stop_code",{p_code:c});
+export const proStatus=()=>fn("planner_pro_status"),redeem=c=>fn("planner_redeem",{p_code:c}),makeCode=(k,n,a)=>fn("planner_make_code",{p_kind:k,p_note:n,p_amount:a}),receipts=()=>fn("planner_receipts"),listCodes=()=>fn("planner_list_codes"),stopCode=c=>fn("planner_stop_code",{p_code:c});

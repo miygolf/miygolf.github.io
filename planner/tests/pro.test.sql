@@ -41,6 +41,9 @@ select eq('same code again', planner_redeem(v)->>'why', 'yours') from t where k 
 insert into t select 'key', planner_new_capture_key();
 select eq('second code adds', planner_redeem(v)->>'ok', 'true') from t where k = 'c3';
 select eq('two years', round(extract(epoch from (planner_pro_status()->>'until')::timestamptz - now()) / 86400)::int, 730);
+-- his two receipts, made by themselves
+select eq('receipts', jsonb_array_length(planner_receipts()), 2);
+select eq('receipt', (planner_receipts()->1) - array['made', 'used'], '{"no":1,"amount":79.00,"payer":"Demo 1","email":"ali@demo","stopped":null,"days":365}'::jsonb);
 -- siti: a used code, then ten wrong ones
 select me(3);
 select eq('used code', planner_redeem(v)->>'why', 'used') from t where k = 'c1';
@@ -48,17 +51,22 @@ select eq('wrong ' || n, planner_redeem('AAAA-AAAA-AAA' || n)->>'why', 'wrong') 
 select eq('too many', planner_redeem(v)->>'why', 'wait') from t where k = 'c2';
 select fails('still free', 'select planner_new_capture_key()', 'Pro needed');
 reset role; update planner_code_tries set at = at - interval '2 hours'; set role authenticated;
+select eq('nobody else''s receipts', jsonb_array_length(planner_receipts()), 0);
 select eq('student code later', planner_redeem(v)->>'kind', 'student') from t where k = 'c2';
+select eq('a free code has no receipt', jsonb_array_length(planner_receipts()), 0);
 -- capture through ali's link, as the phone does it: not signed in
 reset role; set role anon; select me(0);
-select fails('anon types a code', $q$select planner_redeem('x')$q$, 'permission denied'); select fails('anon status', 'select planner_pro_status()', 'permission denied');
+select fails('anon types a code', $q$select planner_redeem('x')$q$, 'permission denied'); select fails('anon receipts', 'select planner_receipts()', 'permission denied'); select fails('anon status', 'select planner_pro_status()', 'permission denied');
 select eq('capture', planner_capture(v, 'You paid RM9.90 to DEMO'), 'ok') from t where k = 'key';
 select eq('no money', planner_capture(v, 'Hello'), 'skipped') from t where k = 'key'; select eq('otp', planner_capture(v, 'OTP 1234 for RM5'), 'skipped') from t where k = 'key';
 -- a refund: the days go, capture stops, the inbox stays readable
 reset role; set role authenticated; select me(1);
 select eq('stop ' || k, planner_stop_code(v), true) from t where k in ('c1', 'c3', 'c4'); select eq('stop twice', planner_stop_code(v), false) from t where k = 'c1';
 select eq('list', jsonb_array_length(planner_list_codes()), 4); select eq('list knows who', (select x->>'email' from jsonb_array_elements(planner_list_codes()) x, t where k = 'c2' and x->>'code' = v), 'siti@demo');
+select eq('numbers run on, students have none', (select string_agg(coalesce(x->>'no', '-'), ' ' order by x->>'note') from jsonb_array_elements(planner_list_codes()) x), '1 - 2 3');
+insert into t select 'c5', planner_make_code('paid', '', 50); select eq('another price, no name', (select (x->>'amount') || coalesce(x->>'payer', '-') from jsonb_array_elements(planner_list_codes()) x, t where k = 'c5' and x->>'code' = v), '50.00-');
 select me(2);
+select eq('a stopped receipt says so', planner_receipts()->0->>'stopped' is not null, true);
 select eq('ali is free again', planner_pro_status()->>'pro', 'false'); select fails('no new link', 'select planner_new_capture_key()', 'Pro needed');
 select eq('inbox still there', count(*)::int, 1) from planner_captures;
 select eq('stopped code', planner_redeem(v)->>'why', 'wrong') from t where k = 'c4';
@@ -66,4 +74,10 @@ reset role; set role anon; select me(0);
 select eq('capture refused', left(planner_capture(v, 'You paid RM1.00 to DEMO 2'), 26), 'Nusa Planner Pro has ended') from t where k = 'key';
 select fails('bad key', $q$select planner_capture('nc_x','RM1')$q$, 'Unknown key');
 reset role; select eq('nothing added', count(*)::int, 1) from planner_captures;
+-- codes from before there were receipts: a number for the live paid one, no name, and nothing changes when the file is run again
+insert into planner_codes (code, kind, note, stopped_at) values ('OLD1', 'paid', 'private words', null), ('OLD2', 'paid', '', now()), ('OLD3', 'student', '', null);
+\i supabase_pro.sql
+\i supabase_pro.sql
+select eq('old codes', string_agg(code || ':' || coalesce(no::text, '-') || ':' || coalesce(amount::text, '-') || ':' || coalesce(payer, '-'), ' ' order by code), 'OLD1:5:79.00:- OLD2:-:-:- OLD3:-:-:-') from planner_codes where code like 'OLD%';
+select eq('numbers stay', string_agg(no::text, ' ' order by no), '1 2 3 4 5') from planner_codes;
 \echo all passed
