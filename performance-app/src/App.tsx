@@ -49,6 +49,7 @@ const router = createBrowserRouter(
         page('coaching/bookings', () => import('./pages/Bookings')),
         page('coaching/availability', () => coachOnly(import('./pages/Availability'))),
         page('pro', () => import('./pages/Pro')),
+        page('pro/buy', () => import('./pages/ProBuy')),
         page('pro/codes', () => import('./pages/ProCodes')),
         page('profile', () => import('./pages/Profile')),
         page('more', () => import('./pages/More')),

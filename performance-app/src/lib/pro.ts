@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { useAuth } from './auth'
+import type { Receipt } from './receipt'
 import { cloudConfigured, supabase } from './supabase'
 
 /**
@@ -135,6 +136,11 @@ export interface ProCode {
   stopped: string | null
   email: string | null
   until: string | null
+  /** Paid codes only (012_pro_receipts.sql): the receipt number, what was paid, and the name printed on it. */
+  no?: number | null
+  amount?: number | null
+  payer?: string | null
+  days?: number
 }
 const call = async <T,>(fn: string, args?: object) => {
   if (!supabase) throw new Error('Cloud accounts are not set up in this build.')
@@ -142,7 +148,9 @@ const call = async <T,>(fn: string, args?: object) => {
   if (error) throw new Error(error.message)
   return data as T
 }
-export const makeCode = (kind: ProCode['kind'], note: string) => call<string>('ng_make_code', { p_kind: kind, p_note: note })
+export const makeCode = (kind: ProCode['kind'], note: string) => call<string>('ng_make_code', { p_kind: kind, p_note: note, p_amount: PRICE })
+/** The receipts of the person signed in, newest first. */
+export const myReceipts = () => call<(Receipt & { code: string })[]>('ng_receipts')
 export const listCodes = () => call<ProCode[]>('ng_list_codes')
 export const stopCode = (code: string) => call<boolean>('ng_stop_code', { p_code: code })
 

@@ -49,8 +49,8 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,png,svg,woff2,ico}'],
-          // Only the Latin font files are needed offline.
-          globIgnores: ['**/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*'],
+          // Only the Latin font files are needed offline, and paying needs internet anyway.
+          globIgnores: ['pay/**', '**/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*'],
           navigateFallback: base + 'index.html',
           // Phone notifications (push and tap handling).
           importScripts: ['push-sw.js'],

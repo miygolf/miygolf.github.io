@@ -1,5 +1,7 @@
 // NGShot Pro in the browser: locked, opened with a code, free for the owner's students, coach's tools closed without it.
 const { chromium } = require("playwright");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
 const { reset, BASE, sql, check, signUp, login, finish } = require("./lib.cjs");
 (async () => {
   reset();
@@ -26,7 +28,7 @@ const { reset, BASE, sql, check, signUp, login, finish } = require("./lib.cjs");
   const text = async (p) => words((await p.locator("main").innerText()).replace(/\s+/g, " "));
   const go = async (p, path, wait) => { await p.goto(BASE + path); await p.waitForSelector(wait); return text(p); };
   let n = 0;
-  const shot = async (p, name) => process.env.SHOT_DIR && p.screenshot({ path: `${process.env.SHOT_DIR}/pro-${String(++n).padStart(2, "0")}-${name}.png`, fullPage: false });
+  const shot = async (p, name) => process.env.SHOT_DIR && (await p.waitForTimeout(500), p.screenshot({ path: `${process.env.SHOT_DIR}/pro-${String(++n).padStart(2, "0")}-${name}.png`, fullPage: false }));
 
   // 1. Not switched on: everything is open
   const bp = await mk("bob@example.com");
@@ -82,22 +84,49 @@ const { reset, BASE, sql, check, signUp, login, finish } = require("./lib.cjs");
   const op = await mk("coach@example.com");
   await go(op, "/pro", "text=You are the owner");
   await op.click("main a:has-text('Pro codes')");
-  await op.fill("input[placeholder^='Name']", "Bob, DuitNow");
+  await op.fill("input[placeholder^='Name']", "Bob Lee");
   await op.click("text=Make a code");
   const code = await op.locator("[data-testid=new-code]").innerText();
   await op.waitForSelector("text=Not used");
+  await op.waitForSelector("text=Receipt NG-0001");
+  const sent = decodeURIComponent(await op.locator("a[href^='https://wa.me/?text=']").getAttribute("href"));
+  check("the message names the code and the receipt", sent.includes(code) && sent.includes("Your receipt NG-0001 opens"), sent);
   await shot(op, "codes");
   check("others cannot open the codes page", (await go(bp, "/pro/codes", "text=Only the owner")).includes("Only the owner"));
 
   // 5. Bob types it
   await go(bp, "/pro", "input[placeholder^='ABCD']");
   await shot(bp, "pro-page");
+  await bp.click("text=Buy Pro");
+  await bp.waitForURL(/\/pro\/buy$/);
+  check("the DuitNow QR is shown", await bp.locator("img[alt='DuitNow QR of MIY GOLF TRADING']").evaluate(async (i) => (await i.decode(), i.naturalWidth === 467)));
+  await shot(bp, "buy");
+  const [qr] = await Promise.all([bp.waitForEvent("download"), bp.click("button:has-text('Save the QR')")]);
+  check("the saved QR is the owner's picture, unchanged", readFileSync(await qr.path()).equals(readFileSync(path.join(__dirname, "../../public/pay/duitnow-qr.png"))));
+  const slip = decodeURIComponent(await bp.locator("a:has-text('Send on WhatsApp')").getAttribute("href"));
+  check("the slip goes to the owner with the price", slip.startsWith("https://wa.me/60198728829") && slip.includes("RM 49"), slip);
+  await bp.locator("text=Send on WhatsApp").scrollIntoViewIfNeeded();
+  await bp.evaluate(() => scrollTo(0, 1e6));
+  await shot(bp, "buy-steps");
   await bp.fill("input[placeholder^='ABCD']", "AAAA-AAAA-AAAA");
   await bp.click("text=Use this code");
   await bp.waitForSelector("text=This code is not right");
   await bp.fill("input[placeholder^='ABCD']", code.toLowerCase());
   await bp.click("text=Use this code");
+  await bp.waitForSelector("dialog[aria-label='Receipt NG-0001']");
+  const paper = await bp.locator("dialog canvas").getAttribute("aria-label");
+  check("the receipt opens by itself", ["NG-0001", "Bob Lee", "bob@example.com", "RM 49.00", "MIY GOLF TRADING", "one year"].every((x) => paper.includes(x)), paper);
+  await bp.waitForSelector("dialog button:has-text('Save as PDF'):enabled");
+  await shot(bp, "receipt");
+  const [pdf] = await Promise.all([bp.waitForEvent("download"), bp.click("text=Save as PDF")]);
+  check("the receipt is saved as a PDF", pdf.suggestedFilename() === "NGShot-receipt-NG-0001.pdf" && readFileSync(await pdf.path()).subarray(0, 5).toString() === "%PDF-");
+  if (process.env.SHOT_DIR) await pdf.saveAs(process.env.SHOT_DIR + "/receipt.pdf");
+  await bp.click("dialog button[aria-label=Close]");
   await bp.waitForSelector("text=Pro is on until");
+  await go(bp, "/pro", "text=Your receipts");
+  await bp.click("button:has-text('NG-0001')");
+  await bp.waitForSelector("dialog[aria-label='Receipt NG-0001']");
+  check("the receipt stays on the Pro page", true);
   check("tracker opens", (await go(bp, "/shots", "text=Rounds with shots")).includes("Strokes gained, per 18 holes"));
   t = await go(bp, `/rounds/${id}02`, "text=Replay the round");
   check("round opens", t.includes("Cost you most") || t.includes("Best shots"));
@@ -130,10 +159,21 @@ const { reset, BASE, sql, check, signUp, login, finish } = require("./lib.cjs");
   await go(op, "/pro/codes", "text=bob@example.com");
   await op.click("button:has-text('Take back')");
   await op.waitForSelector("text=Stopped");
+  await op.click("button[aria-label='Receipt NG-0001']");
+  await op.waitForSelector("dialog[aria-label='Cancelled receipt NG-0001'] button:has-text('Save as PDF'):enabled");
+  await shot(op, "receipt-cancelled");
+  await op.click("dialog button[aria-label=Close]");
+  await op.getByRole("radio", { name: "Free" }).click();
+  await op.fill("input[placeholder^='Name']", "Tester");
+  await op.click("text=Make a code");
+  await op.waitForSelector("text=Free · Tester");
+  check("a free code has no receipt", (await op.locator("button[aria-label^='Receipt']").count()) === 1);
   await bp.unroute(/ng_pro_status/);
   await bp.reload();
   await go(bp, "/shots", "text=See NGShot Pro");
   check("closed after a refund", (await go(bp, "/pro", "text=Pro ended on")).includes("Everything you recorded is still here"));
+  await bp.waitForSelector("text=Cancelled on");
+  check("and the buyer's receipt is cancelled", true);
 
   // 8. Signed out
   const sp = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
@@ -142,7 +182,7 @@ const { reset, BASE, sql, check, signUp, login, finish } = require("./lib.cjs");
   check("sample rounds show everything", true);
   check("signed out: sign in first", (await go(sp, "/pro", "text=Sign in or create an account")).includes("works on all your devices"));
   const wide = [];
-  for (const u of ["/pro", "/more", "/shots"]) { await sp.goto(BASE + u); await sp.waitForTimeout(300); if (await sp.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wide.push(u); }
+  for (const u of ["/pro", "/pro/buy", "/more", "/shots"]) { await sp.goto(BASE + u); await sp.waitForTimeout(300); if (await sp.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wide.push(u); }
   check("nothing is wider than the phone", !wide.length, wide.join());
   check("no errors in the browser", !errors.length, errors.join(" | "));
   await b.close();

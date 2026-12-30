@@ -1,1 +1,0 @@
-import{$t as e,Sn as t,Zt as n,_n as r,fn as i,xn as a,xr as o}from"./index-D5-Zit_H.js";function s(){let e=n();return t(i(e.bag))}function c(){return o(async()=>{let t=(await e.rounds.toArray()).filter(e=>!e.deleted),n=a(t);return{shots:n,stats:r(n),rounds:t}},[])}export{c as n,s as t};
