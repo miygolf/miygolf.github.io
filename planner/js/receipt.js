@@ -3,8 +3,8 @@
 import {esc,dmy} from "./util.js";
 import {sheet,toast,ic} from "./ui.js";
 import {reportHtml,makePdf,giveFile} from "./report.js";
-/* who the money went to. A registered business name and number go here, one line each. */
-const SELLER=["Nusa Golf","WhatsApp 019-872 8829","planner.nusagolf.com"];
+/* who the money went to: the registered business (SSM), then how to reach it. The PDF has room for four lines. */
+const SELLER=["MIY GOLF TRADING","SSM NS0327967-T","Nusa Golf, WhatsApp 019-872 8829","planner.nusagolf.com"];
 const day=t=>dmy(new Date(t).toLocaleDateString("en-CA"));
 export const receiptNo=x=>"NP-"+String(x.no).padStart(4,"0");
 export function receiptReport(x){const who=[x.payer,x.email].filter(Boolean),off=x.stopped&&day(x.stopped),amt=+x.amount;
