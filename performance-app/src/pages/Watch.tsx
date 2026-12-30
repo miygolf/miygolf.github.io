@@ -4,15 +4,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { ChevronLeft, ChevronRight, ChevronDown, Minus, Plus } from 'lucide-react'
 import { db, mutateRound } from '../lib/db'
-import { activeRound, checkPar, findCourseHole, finishRound, keepCourse, onlyNine, openHole, openShots, otherHole, planOptions, playingOrder, rememberHole, saveGreen, startRound } from '../lib/rounds'
-import { distance, greenDistances } from '../lib/geo'
-import { WEAK, getPosition, whereOn } from '../lib/position'
+import { activeRound, checkPar, findCourseHole, finishRound, keepCourse, onlyNine, openHole, openShots, planOptions, playingOrder, rememberHole, saveGreen, startRound } from '../lib/rounds'
+import { face } from '../lib/face'
+import { getPosition } from '../lib/position'
 import { noScore, pickUp, scoreName, stepPutts, stepScore } from '../lib/score'
 import { fmt, holeDone, roundTotals } from '../lib/stats'
 import { blanks } from '../lib/games'
 import { loadPin } from '../lib/pins'
 import { coursesNear, courseHoleCount, type CourseResult } from '../lib/osm'
-import { fromMetres, unitShort } from '../lib/units'
 import { giveCode, signInWithPassword, useAuth } from '../lib/auth'
 import { cloudConfigured } from '../lib/supabase'
 import { syncNow } from '../lib/sync'
@@ -233,30 +232,9 @@ function Hole({ round, course, params, go, update }: { round: Round | null; cour
   }
 
   // The distances.
-  const { live, pos, onHole, rough, from, mid } = whereOn(gps, ch)
-  const n = (m: number | null) => (m == null ? '–' : String(Math.round(fromMetres(m, units))))
   const flag = h ? (h.pin ?? null) : course && loop && ch ? loadPin(course.id, loop.name, ch.ref) : null
-  const goal = flag ?? mid
-  // Off the course the tee distance is shown, greyed. While the watch is still looking there is no number to be mistaken for a live one.
-  const at = onHole || pos ? from : null
-  const green = at ? greenDistances(at, ch?.green) : { front: null, middle: null, back: null }
-  const main = at && goal ? distance(at, goal) : null
-  const away = pos && !onHole && goal ? distance(pos, goal) : null
-  const lost = !pos && !rough && gps.status !== 'asking' && gps.status !== 'active'
-  const say = !course ? 'No map for this round'
-    : lost ? (gps.status === 'denied' ? 'Location is off' : gps.status === 'timeout' || gps.status === 'idle' ? 'No GPS yet' : 'No GPS here')
-    : rough ? 'GPS too rough'
-    : !pos ? 'Finding you…'
-    : away != null ? `You are ${away < 1000 ? `${n(away)} ${unitShort(units)}` : `${(away / 1000).toFixed(away < 100_000 ? 1 : 0)} km`} away`
-    : !live ? `${gps.age < 90 ? `${gps.age} s` : `${Math.round(gps.age / 60)} min`} ago`
-    : live.accuracy > WEAK ? `±${n(live.accuracy)} ${unitShort(units)}`
-    : !goal ? 'No green on the map'
-    : `${flag ? 'Pin' : 'Middle'} · ${unitShort(units)}`
-  const calm = !!live && onHole && live.accuracy <= WEAK && !!goal
-  // Walked on without tapping? Offer the hole, never switch by itself. On the way from the last green to the tee it stays quiet.
-  const other = otherHole(live, round ? playingOrder(round, course ?? undefined, idx) : (loop?.holes ?? []), idx)
-  const jump = other != null && other !== idx - 1 ? other : null
-  const canSave = !!live && live.accuracy <= 15 && !!course && !!ch
+  const f = face({ gps, mapped: !!course, ch, flag, units, order: round ? playingOrder(round, course ?? undefined, idx) : (loop?.holes ?? []), idx })
+  const { live, jump, canSave } = f
   const keep = () => {
     if (!canSave || !course) return
     if (!armed) return setArmed(true)
@@ -268,19 +246,19 @@ function Hole({ round, course, params, go, update }: { round: Round | null; cour
   return (
     <>
       <button type="button" className="top" aria-label={`Hole ${no}. Open the menu`} onClick={() => go({ v: 'menu' })}>{label} <ChevronDown aria-hidden /></button>
-      {lost ? <button type="button" className="say warn" onClick={gps.start}>{say} · try again</button> : <div className={calm ? 'say' : 'say warn'} role="status">{say}</div>}
+      {f.lost ? <button type="button" className="say warn" onClick={gps.start}>{f.say} · try again</button> : <div className={f.calm ? 'say' : 'say warn'} role="status">{f.say}</div>}
       <button type="button" className="side" style={{ left: 0 }} aria-label="Previous hole" disabled={idx === 0} onClick={() => hole(idx - 1)}><ChevronLeft aria-hidden /></button>
-      <div className={away != null || !live ? 'big faint' : 'big'} data-testid="dist" aria-label={main == null ? 'No distance' : `${n(main)} ${units} to the ${flag ? 'pin' : 'middle of the green'}`}>{n(main)}</div>
+      <div className={f.faint ? 'big faint' : 'big'} data-testid="dist" aria-label={f.spoken}>{f.main}</div>
       <button type="button" className="side" style={{ right: 0 }} aria-label="Next hole" disabled={last} onClick={() => hole(idx + 1)}><ChevronRight aria-hidden /></button>
-      <div className={away != null || !live ? 'row faint' : 'row'}>
+      <div className={f.faint ? 'row faint' : 'row'}>
         {jump != null ? (
           <button type="button" className="pill warn" style={{ minHeight: 'calc(var(--u) * 14)', paddingBlock: 0 }} onClick={() => hole(jump)}>On hole {round ? round.holes[jump].number : loop!.holes[jump].ref}?</button>
-        ) : course && ch && !goal ? (
+        ) : course && ch && !f.goal ? (
           <button type="button" className="pill" style={{ minHeight: 'calc(var(--u) * 14)', paddingBlock: 0 }} disabled={!canSave} onClick={keep}>{armed ? 'Tap again to save' : 'I’m on the green'}</button>
         ) : course ? (
           <>
-            <span>Front<b data-testid="front">{n(green.front)}</b></span>
-            <span>Back<b data-testid="back">{n(green.back)}</b></span>
+            <span>Front<b data-testid="front">{f.front}</b></span>
+            <span>Back<b data-testid="back">{f.back}</b></span>
           </>
         ) : null}
       </div>

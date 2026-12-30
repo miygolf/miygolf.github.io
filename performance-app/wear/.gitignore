@@ -1,0 +1,8 @@
+.gradle
+build
+local.properties
+# Made from wear/brain and src/lib at every build.
+app/src/main/assets/brain.js
+# The real signing key never goes into this public repository.
+*.jks
+keystore.properties

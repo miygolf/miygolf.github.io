@@ -1,0 +1,14 @@
+<!-- brand/logo.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:strokeWidth="22" android:strokeLineCap="round" android:pathData="M158,350 C186,268 246,208 332,186">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="158" android:startY="350" android:endX="346" android:endY="182">
+                <item android:offset="0" android:color="#6b7079" />
+                <item android:offset="0.6" android:color="#d9dce1" />
+                <item android:offset="1" android:color="#f6f7f9" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#f4f5f7" android:pathData="M346,182 m-24,0 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0" />
+</vector>

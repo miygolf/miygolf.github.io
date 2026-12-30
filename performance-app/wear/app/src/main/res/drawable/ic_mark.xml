@@ -1,0 +1,8 @@
+<!-- brand/logo.svg in one colour, for the small icon on the watch face -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="272" android:viewportHeight="272">
+    <group android:translateX="-118" android:translateY="-122">
+        <path android:strokeColor="#fff" android:strokeWidth="26" android:strokeLineCap="round" android:pathData="M158,350 C186,268 246,208 332,186" />
+        <path android:fillColor="#fff" android:pathData="M346,182 m-26,0 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0" />
+    </group>
+</vector>

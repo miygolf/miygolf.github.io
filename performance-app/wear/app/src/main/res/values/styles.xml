@@ -1,0 +1,7 @@
+<resources>
+    <style name="Watch" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@android:color/black</item>
+        <!-- The app has its own back swipe: one screen back, not out of the app. -->
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+</resources>

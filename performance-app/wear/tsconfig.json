@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "types": ["vite/client"], "tsBuildInfoFile": "../node_modules/.cache/wear.tsbuildinfo" },
+  "include": ["brain"]
+}
