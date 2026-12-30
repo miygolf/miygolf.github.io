@@ -1424,6 +1424,7 @@ Use this code~Guna kod ini
 Pro is not switched on yet.~Pro belum dihidupkan.
 This code was already used by someone else.~Kod ini sudah digunakan oleh orang lain.
 You have already used this code.~Anda sudah menggunakan kod ini.
+This code was stopped. Ask us for a new one.~Kod ini sudah dihentikan. Minta kod baharu daripada kami.
 This code is not right. Check it and try again.~Kod ini salah. Semak dan cuba lagi.
 Pro is on until {}~Pro hidup hingga {}
 Paid, RM {}~Dibayar, RM {}
