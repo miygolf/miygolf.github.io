@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ClipboardList, Download, Flag, MapPin, Play, Sparkles } from 'lucide-react'
 import { useProfile, useRounds } from '../hooks/useData'
 import { useInstall } from '../hooks/useInstall'
+import { usePro } from '../lib/pro'
 import { playerStats } from '../lib/stats'
 import { loadSampleRounds } from '../lib/sample'
 import { nextGoal, roundInsights } from '../lib/insights'
@@ -26,6 +27,8 @@ export default function Home() {
   const first = profile.fullName.split(/\s+/)[0]
   const inPlay = rounds?.find(r => r.status === 'in_progress')
   const { worked } = useIndex()
+  // The next goal and what stood out are part of Pro.
+  const { open } = usePro()
   const goal = useMemo(() => (rounds ? nextGoal(rounds) : null), [rounds])
   // The latest finished round, for a week after it was played.
   const last = rounds?.find(r => r.status === 'complete' && !r.sample)
@@ -91,14 +94,14 @@ export default function Home() {
 
       <Updates />
 
-      {stood.length > 0 && !inPlay && (
+      {open && stood.length > 0 && !inPlay && (
         <>
           <SectionTitle action={<Link to={`/rounds/${last!.id}`} className="text-xs font-semibold text-silver-300">Open round</Link>}>Last round</SectionTitle>
           <Card><InsightList items={stood} /></Card>
         </>
       )}
 
-      {goal && (
+      {open && goal && (
         <div className="mt-3">
           <Link to="/performance" className="block"><GoalCard goal={goal} /></Link>
         </div>

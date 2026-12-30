@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom'
 import AppShell from './components/AppShell'
+import { CoachGate } from './components/Pro'
 import { Spinner } from './components/ui'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
@@ -11,6 +12,11 @@ const page = (path: string, load: () => Promise<Page>): RouteObject => ({ path, 
 const pick = <K extends string>(load: Promise<Record<K, React.ComponentType>>, name: K): Promise<Page> => load.then(m => ({ default: m[name] }))
 const coaching = () => import('./pages/Coaching')
 const courses = () => import('./pages/Courses')
+/** A coach's screen: needs NGShot Pro. */
+const coachOnly = async (load: Promise<Page>): Promise<Page> => {
+  const Screen = (await load).default
+  return { default: () => <CoachGate><Screen /></CoachGate> }
+}
 
 const router = createBrowserRouter(
   [
@@ -35,13 +41,15 @@ const router = createBrowserRouter(
         page('handicap', () => import('./pages/Handicap')),
         page('report', () => import('./pages/Report')),
         page('coaching', () => import('./pages/Coaching')),
-        page('coaching/students/:id', () => pick(coaching(), 'CoachStudent')),
-        page('coaching/students/:id/report', () => pick(coaching(), 'CoachReport')),
-        page('coaching/students/:id/rounds/:rid/shots', () => pick(coaching(), 'CoachRoundShots')),
-        page('coaching/students/:id/progress', () => pick(coaching(), 'CoachProgress')),
+        page('coaching/students/:id', () => coachOnly(pick(coaching(), 'CoachStudent'))),
+        page('coaching/students/:id/report', () => coachOnly(pick(coaching(), 'CoachReport'))),
+        page('coaching/students/:id/rounds/:rid/shots', () => coachOnly(pick(coaching(), 'CoachRoundShots'))),
+        page('coaching/students/:id/progress', () => coachOnly(pick(coaching(), 'CoachProgress'))),
         page('coaching/progress', () => pick(coaching(), 'MyProgress')),
         page('coaching/bookings', () => import('./pages/Bookings')),
-        page('coaching/availability', () => import('./pages/Availability')),
+        page('coaching/availability', () => coachOnly(import('./pages/Availability'))),
+        page('pro', () => import('./pages/Pro')),
+        page('pro/codes', () => import('./pages/ProCodes')),
         page('profile', () => import('./pages/Profile')),
         page('more', () => import('./pages/More')),
         { path: '*', element: <NotFound /> },

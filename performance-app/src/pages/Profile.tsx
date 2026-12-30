@@ -8,11 +8,12 @@ import { useInstall } from '../hooks/useInstall'
 import { db, saveProfile } from '../lib/db'
 import { changePassword, giveCode, sendMagicLink, sendPasswordReset, signInWithPassword, signOut, signUp, useAuth } from '../lib/auth'
 import { cloudConfigured } from '../lib/supabase'
+import { usePro } from '../lib/pro'
 import { lastSync, syncNow } from '../lib/sync'
 import { clearSampleRounds, loadSampleRounds } from '../lib/sample'
 import type { Role, Units } from '../lib/types'
 import { formatHandicap } from '../lib/stats'
-import { Button, Card, Field, Notice, PageHeader, SectionTitle, Segmented, inputCls } from '../components/ui'
+import { Button, ButtonLink, Card, Field, Notice, PageHeader, SectionTitle, Segmented, inputCls } from '../components/ui'
 import { localDay, makeBackup, readBackup, restoreBackup, roundsCsv, saveFile } from '../lib/backup'
 import { loadTheme, saveTheme, type Theme } from '../lib/theme'
 import { isIOS } from '../lib/platform'
@@ -28,6 +29,7 @@ export default function Profile() {
       <ThemeCard />
       <SectionTitle>Account</SectionTitle>
       <div id="account" className="scroll-mt-20"><AccountCard /></div>
+      <ProRow />
       {cloudConfigured && (
         <>
           <SectionTitle>Notifications</SectionTitle>
@@ -107,6 +109,20 @@ function PlayerForm() {
           Save profile
         </Button>
       </form>
+    </Card>
+  )
+}
+
+function ProRow() {
+  const { known, status: s, own, student } = usePro()
+  if (!known || s.off || !cloudConfigured) return null
+  return (
+    <Card className="mt-3 flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <div className="font-semibold text-white">NGShot Pro</div>
+        <div className="text-sm text-silver-400">{s.owner ? 'Always on: you are the owner' : own ? `On until ${new Date(s.until!).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : student ? 'On, free for students' : s.until ? 'Ended' : 'Not on'}</div>
+      </div>
+      <ButtonLink to={s.owner ? '/pro/codes' : '/pro'} className="!h-10 shrink-0 !px-3.5 text-sm">{s.owner ? 'Pro codes' : own || student ? 'Details' : 'See Pro'}</ButtonLink>
     </Card>
   )
 }

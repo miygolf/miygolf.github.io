@@ -10,6 +10,8 @@ import { collect, extremes } from '../lib/shotlab'
 import ShotList from '../components/ShotList'
 import { roundInsights } from '../lib/insights'
 import { gameName, lines, system36 } from '../lib/games'
+import { usePro } from '../lib/pro'
+import { ProTag, ProWall } from '../components/Pro'
 import InsightList from '../components/Insights'
 import Leaderboard from '../components/Leaderboard'
 import RoundEdit from '../components/RoundEdit'
@@ -43,6 +45,7 @@ export default function RoundDetail() {
   const rounds = useRounds()
   const insights = useMemo(() => (round && rounds ? roundInsights(round, rounds) : []), [round, rounds])
   const [sheet, setSheet] = useState<'share' | 'edit' | null>(null)
+  const pro = usePro()
 
   if (round === undefined) return <Spinner />
   if (round === null || round.deleted)
@@ -53,6 +56,8 @@ export default function RoundDetail() {
       </>
     )
 
+  // Sample rounds show everything, so players can look before they buy.
+  const open = pro.open || !!round.sample
   const t = roundTotals(round)
   const me = lines(round)[0]
   const empty = round.holes.filter(h => !holeDone(h)).map(h => h.number)
@@ -79,7 +84,7 @@ export default function RoundDetail() {
         <StatTile label="GIR" value={t.gir.of ? `${t.gir.hit}/${t.gir.of}` : '—'} />
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <Button variant="primary" disabled={!t.holesPlayed} onClick={() => setSheet('share')}><Share2 className="size-4" aria-hidden /> Share</Button>
+        <Button variant="primary" disabled={!t.holesPlayed} onClick={() => (open ? setSheet('share') : nav('/pro'))}><Share2 className="size-4" aria-hidden /> Share{!open && pro.known && <ProTag className="!border-black/20 !text-ink-950" />}</Button>
         <Button disabled={!!round.sample} onClick={() => setSheet('edit')}><Settings2 className="size-4" aria-hidden /> Details</Button>
       </div>
 
@@ -98,7 +103,7 @@ export default function RoundDetail() {
         </p>
       )}
 
-      {insights.length > 0 && (
+      {open && insights.length > 0 && (
         <>
           <SectionTitle>What stood out</SectionTitle>
           <Card><InsightList items={insights} /></Card>
@@ -130,8 +135,8 @@ export default function RoundDetail() {
           {extras.length % 2 === 1 && <div className="bg-ink-900" aria-hidden />}
         </dl>
       )}
-      <RoundShotsCard round={round} units={units} />
-      {round.holes.some(h => h.track?.length) && <RoundSgCard round={round} />}
+      <RoundShotsCard round={round} units={units} locked={!open} />
+      {open && round.holes.some(h => h.track?.length) && <RoundSgCard round={round} />}
       {!round.sample && (
         <>
           <SectionTitle>Notes</SectionTitle>
@@ -155,7 +160,7 @@ export default function RoundDetail() {
 }
 
 /** The way into the replay, with the shots that decided the round. Without shots: how to add them now. */
-function RoundShotsCard({ round, units }: { round: Round; units: Units }) {
+function RoundShotsCard({ round, units, locked }: { round: Round; units: Units; locked: boolean }) {
   const [bench] = useSgBench()
   const bag = useBag()
   const courses = useCourses()
@@ -166,7 +171,11 @@ function RoundShotsCard({ round, units }: { round: Round; units: Units }) {
   return (
     <>
       <SectionTitle>Shot by shot</SectionTitle>
-      {holes.length ? (
+      {holes.length && locked ? (
+        <ProWall tool="sg" note={`${n} shot${n === 1 ? '' : 's'} on ${holes.length === round.holesCount ? 'every hole' : `${holes.length} of ${round.holesCount} holes`} ${n === 1 ? 'is' : 'are'} saved and ready to look at.`}>
+          {!round.sample && <ButtonLink to={`/rounds/${round.id}/play?hole=${holes[0].number}&shots=1`} className="mt-3 w-full"><Pencil className="size-4" aria-hidden /> Change shots</ButtonLink>}
+        </ProWall>
+      ) : holes.length ? (
         <>
           <Card>
             <p className="text-sm text-silver-300">{n} shot{n === 1 ? '' : 's'} on {holes.length === round.holesCount ? 'every hole' : `${holes.length} of ${round.holesCount} holes`}. See each one again and what it was worth.</p>
