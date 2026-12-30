@@ -9,6 +9,8 @@ import { cloudConfigured, supabase } from './supabase'
  * without signal, and are locked on the screen only.
  */
 export const PRICE = 49
+/** The owner's promise, shown before paying and printed on the receipt. */
+export const REFUND = 'Full refund within 7 days of paying.'
 
 export type ProTool = 'sg' | 'tracker' | 'replay' | 'share' | 'trends' | 'coaching'
 export const PRO_TOOLS: { id: ProTool; name: string; what: string }[] = [

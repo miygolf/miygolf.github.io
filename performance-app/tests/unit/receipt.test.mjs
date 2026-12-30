@@ -9,6 +9,7 @@ test('words on the paper', () => {
   assert.equal(receiptNo(12345), 'NG-12345')
   const w = receiptWords(x)
   assert.deepEqual([w.title, w.no, w.item, w.amount, w.from], ['Receipt', 'NG-0007', 'NGShot Pro, one year', 'RM 49.00', ['Aminah', 'a@example.com']])
+  assert.match(receiptText(x), /Full refund within 7 days of paying\. Made by computer/)
   assert.match(receiptText(x), /MIY GOLF TRADING, SSM NS0327967-T/)
 })
 test('cancelled, and without a name', () => {
@@ -16,6 +17,7 @@ test('cancelled, and without a name', () => {
   assert.equal(w.title, 'Cancelled receipt')
   assert.match(w.foot, /2 January 2027.*no longer valid/)
   assert.deepEqual(w.from, [])
+  assert.equal(w.refund, null)
 })
 test('PDF: every object is where the table says, the picture is unchanged', () => {
   const jpeg = Uint8Array.from({ length: 999 }, (_, i) => (i * 7) % 256)

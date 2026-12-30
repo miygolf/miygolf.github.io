@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, ChevronRight, Tickets } from 'lucide-react'
-import { FREE_TOOLS, myReceipts, PRICE, PRO_TOOLS, usePro } from '../lib/pro'
+import { FREE_TOOLS, myReceipts, PRICE, PRO_TOOLS, REFUND, usePro } from '../lib/pro'
 import { receiptDay, receiptNo, type Receipt } from '../lib/receipt'
 import { cloudConfigured } from '../lib/supabase'
 import ReceiptSheet from '../components/ReceiptSheet'
@@ -37,7 +37,7 @@ export default function Pro() {
           ))}
         </ul>
         {!s.owner && <ButtonLink to="/pro/buy" variant="primary" className="mt-5 w-full">{own || ended ? 'Renew for one year' : 'Buy Pro'}</ButtonLink>}
-        {!s.owner && <p className="mt-2 text-center text-xs text-silver-500">Pay with DuitNow. You get a code and a receipt.</p>}
+        {!s.owner && <p className="mt-2 text-center text-xs text-silver-500">Pay with DuitNow. You get a code and a receipt. {REFUND}</p>}
       </Card>
 
       {!s.owner && (
