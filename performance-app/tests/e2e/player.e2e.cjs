@@ -23,7 +23,7 @@ async function open(browser, o = {}) {
     const elements = /out tags bb/.test(q) ? [fx.course] : /around/.test(q) ? [{ ...fx.course, center: { lat: 3.135, lon: 101.642 } }] : fx.features
     return r.fulfill({ json: { elements } })
   })
-  await c.route(/arcgisonline/, r => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#355e3b"/></svg>' }))
+  await c.route(/arcgisonline|ibasemaps-api\.arcgis/, r => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#355e3b"/></svg>' }))
   const p = await c.newPage()
   p.on('pageerror', e => errors.push(e.message))
   p.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errors.push(m.text()))
@@ -786,6 +786,40 @@ own('offline: screens never opened before still load, and a round can be scored'
   await q.context().close()
 })
 
+own('satellite photos: a refusal is never kept as a photo, photos are, and the credits open in full', async browser => {
+  const q = await open(browser, { serviceWorkers: 'allow' })
+  await q.goto(B + '/')
+  await q.evaluate(() => navigator.serviceWorker.ready)
+  const photo = await q.screenshot({ type: 'jpeg', clip: { x: 0, y: 0, width: 256, height: 256 } })
+  const cors = { 'access-control-allow-origin': '*' }
+  let refuse = true
+  const asked = new Set()
+  await q.context().route(/ibasemaps-api\.arcgis/, r => {
+    asked.add(new URL(r.request().url()).searchParams.get('token')?.slice(0, 4))
+    // This is how Esri says no: status 200, and the reason as JSON.
+    return refuse ? r.fulfill({ json: { error: { code: 498, message: 'Token Invalid.' } }, headers: cors }) : r.fulfill({ contentType: 'image/jpeg', body: photo, headers: cors })
+  })
+  const kept = () => q.evaluate(async () => (await (await caches.open('sat-tiles')).keys()).length)
+  await q.goto(B + '/courses')
+  await q.getByRole('button', { name: 'Courses near me' }).click()
+  await q.getByText('Kelab Golf Perkhidmatan Awam').click()
+  await q.waitForURL(/courses\/[0-9a-f-]{36}/)
+  await q.goto(`${B}/gps?course=${q.url().split('/').pop()}&loop=Hills&hole=1`)
+  await q.getByRole('button', { name: 'Photos are not loading. Use the drawn map' }).waitFor()
+  assert.deepEqual([...asked], ['AAPT'], 'the photos are asked for with the key')
+  assert.equal(await kept(), 0)
+  refuse = false
+  await q.reload()
+  await q.waitForFunction(() => [...document.querySelectorAll('[data-testid=caddie-map] img')].some(i => i.naturalWidth === 256))
+  assert.equal(await q.getByRole('button', { name: /Photos are not loading/ }).count(), 0)
+  await q.waitForFunction(async () => (await (await caches.open('sat-tiles')).keys()).length > 3)
+  const credits = q.getByRole('button', { name: /^Powered by Esri/ })
+  const small = await credits.boundingBox()
+  await credits.click()
+  assert.ok((await credits.boundingBox()).height > small.height * 2, 'all names are readable after a tap')
+  await credits.click()
+  await q.context().close()
+})
 own('a sign-in ended by the server is said out loud, and signing out leaves other phones alone', async browser => {
   const q = await open(browser)
   const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', email: 'demo@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' }

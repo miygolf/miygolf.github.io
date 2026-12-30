@@ -84,8 +84,13 @@ from *NGShot Pro → Pro codes*. A code opens Pro for 365 days on the account th
 - **Sample rounds and sample students** show everything, so people can look first.
 - **Switch it on:** run `011_pro.sql` (or `setup_all.sql`). Nothing is locked yet. Then name the owner once:
   `insert into public.ng_owners values ('<account id>');`. Deleting that row opens everything again.
-- **Satellite pictures:** an app that is sold needs its own key. Make an ArcGIS Location Platform account, limit the key
-  to the app's web addresses, put it in `.env.production` and `.env.pages` as `VITE_ESRI_KEY`, and build again.
+- **Satellite pictures:** an app that is sold needs its own key. It is in `.env.production` and `.env.pages` as
+  `VITE_ESRI_KEY` (version 1.8.2), from the ArcGIS Location Platform account of organization NGSHOT, item *NGShot map*,
+  privilege *Basemap styles service*. **The key ends on 29 December 2027.** Before that: open the item, *Settings* >
+  *Generate a secondary API key*, put the new key in both files and build again.
+- 2 million map tiles a month are free. With pay-as-you-go off nothing can be charged; past that the photos stop and
+  the drawn map stays. Esri checks the web address on its styles, not on the photo tiles, so a copied key could use up
+  the free tiles: if that happens, regenerate the key.
 
 ## What version 1.0 added for players
 
@@ -568,7 +573,7 @@ Services the phone talks to (no keys needed):
 |---|---|---|
 | Course data | `overpass-api.de` (two public mirrors as backup) | Free public service; fine for normal use |
 | Course name search | `nominatim.openstreetmap.org` | Max about 1 search per second |
-| Satellite map | Esri World Imagery | Attribution shown on the map; set `VITE_ESRI_KEY` before selling Pro |
+| Satellite map | Esri World Imagery | Credits on the map (tap to read all); key in `VITE_ESRI_KEY`, ends 29 December 2027 |
 | Street map | `tile.openstreetmap.org` | Light use only |
 
 If the app grows to many daily users, switch the map tiles to a paid provider
@@ -576,5 +581,5 @@ If the app grows to many daily users, switch the map tiles to a paid provider
 services ask heavy users to do.
 
 **Offline on the course:** a course is stored on the phone once downloaded,
-and map tiles you have looked at are kept (satellite for 60 days). Scores and
+and map tiles you have looked at are kept (satellite for one day, by Esri's terms). Scores and
 marked shots save on the phone straight away and sync later.

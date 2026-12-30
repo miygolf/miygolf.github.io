@@ -25,6 +25,8 @@ const SAT = (z: number, x: number, y: number) =>
   ESRI_KEY
     ? `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=${ESRI_KEY}`
     : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
+/** Esri asks for both: its own name, and everyone the photos come from (the service's own list, checked 30 December 2026). */
+const CREDITS = 'Powered by Esri · Sources: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community · © OpenStreetMap contributors'
 const LAYER_KEY = 'ng.mapLayer'
 const RINGS = [100, 150, 200]
 
@@ -83,6 +85,7 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
   const [moved, setMoved] = useState(false)
   const [layer, setLayer] = useState<MapLayer>(() => (localStorage.getItem(LAYER_KEY) === 'book' ? 'book' : 'satellite'))
   const [noTiles, setNoTiles] = useState(false)
+  const [credits, setCredits] = useState(false)
 
   useLayoutEffect(() => {
     const el = box.current!
@@ -308,6 +311,8 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
           {tiles.tiles.map(t => (
             <img
               key={t.key}
+              // Readable for the service worker, so that it never keeps a refusal as a photo (see vite.config.ts).
+              crossOrigin="anonymous"
               src={SAT(t.z, t.x, t.y)}
               alt=""
               draggable={false}
@@ -479,10 +484,22 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
 
       {noTiles && !book && (
         <button type="button" onClick={() => setLayer('book')} className="absolute left-1/2 top-14 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-950/85 px-3 py-1.5 text-xs font-semibold text-white">
-          No signal for photos. Use the drawn map
+          Photos are not loading. Use the drawn map
         </button>
       )}
-      <div className="pointer-events-none absolute bottom-0 right-0 max-w-[70%] truncate bg-black/45 px-1.5 text-[9px] leading-4 text-white/80">{book ? '© OpenStreetMap contributors' : 'Imagery © Esri, Maxar · © OpenStreetMap'}</div>
+      {book ? (
+        <div className="pointer-events-none absolute bottom-0 right-0 max-w-[70%] truncate bg-black/45 px-1.5 text-[9px] leading-4 text-white/80">© OpenStreetMap contributors</div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setCredits(o => !o)}
+          aria-expanded={credits}
+          title="Map credits"
+          className={cx('absolute bottom-0 right-0 px-1.5 text-left text-[10px] leading-4 text-white/90', credits ? 'left-0 bg-ink-950 py-1.5' : 'max-w-[70%] truncate bg-black/60')}
+        >
+          {CREDITS}
+        </button>
+      )}
     </div>
   )
 }
