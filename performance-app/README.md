@@ -60,6 +60,7 @@ Other commands:
 | `npm run test:player` | Rules behind the player's screens: handicap, games, map, wind, backup, shot by shot |
 | `npm run test:player:e2e` | The player's screens in a real browser, offline included (needs Playwright) |
 | `npm run test:e2e watch` | A phone and a watch on one account (needs Docker) |
+| `npm run test:wear` | The Wear OS app's rules, without a watch |
 | `npm run icons` | Re-make the PNG icons from `brand/logo.svg` |
 
 ## NGShot Pro (version 1.7)
@@ -218,6 +219,23 @@ address opens it by itself on a screen under 320 px. No app store, no SQL.
 - **Looks:** `pages/Watch.css` measures everything in hundredths of the screen (`--u`), so 40 to 47 mm get the same picture.
 - **Not known until tried on a watch:** GPS accuracy in the watch browser, whether the screen stays on, and the battery.
 - Tests: `ONLY=watch` in `tests/e2e/player.e2e.cjs`; phone and watch together in `npm run test:e2e watch`.
+
+## The Wear OS app (`wear/`)
+
+A real watch app for Wear OS 3 and later (Galaxy Watch4+, Pixel Watch, OnePlus Watch 2, Xiaomi Watch 2, TicWatch Pro 3+),
+for watches whose browser is missing or gives no position. It needs no phone app.
+
+- **`wear/brain/`** says what the screen shows. It runs the phone's own files (`src/lib`: rounds, scores, courses, merge, sync)
+  unchanged, on a small stand-in for Dexie and supabase-js. `scripts/build-wear.mjs` bundles it into one file.
+- **`wear/app/`** is Kotlin: it runs that file (QuickJS), draws it, and gives it the GPS, the storage and the internet.
+- **GPS:** the watch's own. While a hole is open it also runs with the arm down (a location service with the NGShot mark on
+  the watch face) and stops by itself after half an hour without a look.
+- **Look:** the same measures as `src/pages/Watch.css`. Change both. The rules for what may be shown are shared (`lib/face.ts`).
+- **Build:** `npm ci`, then `cd wear && ./gradlew :app:assembleTryout` (needs JDK 21 and the Android SDK, `sdk.dir` in `wear/local.properties`).
+  This makes a test app with its own name, `com.nusagolf.ngshot.test`, signed with a key that is public on purpose.
+- **Google Play:** `:app:bundleRelease`, signed with a key that is **never** put in this repository.
+- **Tests:** `npm run test:wear` (rules and screens as data), `npm run test:e2e wear` (watch and phone on one account, needs Docker),
+  `cd wear && ./gradlew :app:testDebugUnitTest` (the real app on a round screen, pictures in `wear/app/build/screens`).
 
 ## Set up Supabase (accounts + cloud sync)
 
