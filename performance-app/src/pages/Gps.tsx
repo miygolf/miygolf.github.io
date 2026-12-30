@@ -19,7 +19,8 @@ import { useSettle } from '../hooks/useSettle'
 import { useWakeLock, wakeLockSupported } from '../hooks/useWakeLock'
 import { clubLabel, suggestClub } from '../lib/clubs'
 import { loadWind, playsLike, saveWind, type Wind } from '../lib/wind'
-import { ROUGH, WEAK, exact, useGeolocation } from '../hooks/useGeolocation'
+import { WEAK, exact, whereOn } from '../lib/position'
+import { useGeolocation } from '../hooks/useGeolocation'
 import AddHoles from '../components/AddHoles'
 import HoleHint from '../components/HoleHint'
 import CaddieMap, { type PlaceMode } from '../components/CaddieMap'
@@ -33,10 +34,6 @@ import { GpsStatus, LiveDot } from '../components/GpsPanel'
 import { Button, ButtonLink, Card, Notice, PageHeader, SectionTitle, Spinner, cx } from '../components/ui'
 
 const LAST = 'miy.gpsCourse'
-/** Further from the hole than this, the phone is not on it: plan from the tee instead. */
-const ON_HOLE = 350
-/** How long the last position is still shown (marked as old) when the GPS signal is lost, in seconds. */
-const KEEP = 300
 const MAP_PAD = { top: 44, right: 66, bottom: 104, left: 96 }
 const PLACE_PAD = { top: 44, right: 66, bottom: 84, left: 30 }
 /** Placing shots: the panel keeps its height, so the map does not move between two taps. */
@@ -260,16 +257,7 @@ export default function Gps() {
       </>
     )
 
-  const mid = greenCenter(ch?.green)
-  const tee = ch?.line?.[0] ?? null
-  // When the signal goes quiet the last position stays, marked as old: never a silent jump to the tee.
-  const pos = live ?? (gps.fix && gps.stale && gps.age < KEEP && gps.fix.accuracy <= ROUGH ? gps.fix : null)
-  const offBy = (p: LatLng | null) => (p ? Math.min(ch?.line ? distanceToLine(p, ch.line) : Infinity, mid ? distance(p, mid) - 250 : Infinity) : Infinity)
-  // On a hole with no map at all, the player's position is still worth showing.
-  const onHole = !!pos && (offBy(pos) <= ON_HOLE || (!ch?.line && !mid))
-  // Too rough to measure from, and the player may well be on the hole: show no yardage instead of a made-up one.
-  const rough = !!gps.fix && gps.age < KEEP && gps.fix.accuracy > ROUGH && offBy(gps.fix) - gps.fix.accuracy <= ON_HOLE
-  const from: LatLng | null = onHole ? pos : rough ? null : tee
+  const { pos, onHole, rough, from, mid, tee } = whereOn(gps, ch)
   const end = mid ?? (ch?.line ? ch.line[ch.line.length - 1] : null)
   const back = from ?? tee
   /** Compass direction of play, or null when the map has nothing to work it out from. */

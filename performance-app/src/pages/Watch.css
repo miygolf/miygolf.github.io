@@ -1,0 +1,64 @@
+/*
+ * NGShot on a round watch (Galaxy Watch, about 200 to 240 px across).
+ * Everything is measured in --u: one hundredth of the screen, so every watch size gets the same picture.
+ * On a phone or computer the same page shows as a watch face in the middle.
+ */
+.watch { --u: calc(min(100vw, 100vh, 480px) / 100); position: fixed; inset: 0; display: grid; place-items: center; background: #000; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+@supports (height: 100dvh) { .watch { --u: calc(min(100vw, 100dvh, 480px) / 100); } }
+.watch .dial { position: relative; width: calc(var(--u) * 100); height: calc(var(--u) * 100); border-radius: 50%; overflow: hidden; background: #000; text-align: center; font-size: calc(var(--u) * 7.4); line-height: 1.15; }
+.watch button { font: inherit; color: inherit; }
+.watch button:disabled { opacity: .25; }
+.watch :focus-visible { outline-offset: calc(var(--u) * -1.5); }
+
+/* The face: distances and score */
+.watch .top { position: absolute; top: 0; left: 18%; right: 18%; height: 20%; padding-top: calc(var(--u) * 6.5); font-weight: 700; font-size: calc(var(--u) * 7.6); white-space: nowrap; }
+.watch .top small { font-size: inherit; font-weight: 500; color: var(--color-silver-400); }
+.watch .top svg { display: inline; width: 1em; height: 1em; vertical-align: -.14em; color: var(--color-silver-400); }
+.watch .say { position: absolute; top: 20%; left: 12%; right: 12%; height: 9%; display: grid; place-content: center; font-size: calc(var(--u) * 6.4); font-weight: 600; color: var(--color-silver-400); white-space: nowrap; }
+.watch .warn { color: var(--color-warn); }
+.watch .big { position: absolute; top: 29%; left: 17%; right: 17%; height: 31%; display: grid; place-content: center; font-size: calc(var(--u) * 33); line-height: 1; font-weight: 700; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.watch .big.faint { color: var(--color-silver-500); }
+.watch .side { position: absolute; top: 25%; width: 18%; height: 38%; display: grid; place-items: center; color: var(--color-silver-300); }
+.watch .side svg { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
+.watch .side:active, .watch .top:active { color: var(--color-silver-500); }
+.watch .row { position: absolute; top: 60%; left: 9%; right: 9%; height: 16%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6); font-variant-numeric: tabular-nums; }
+.watch .row span { font-size: calc(var(--u) * 6.4); color: var(--color-silver-400); }
+.watch .row b { margin-left: calc(var(--u) * 1.4); font-size: calc(var(--u) * 10.5); font-weight: 700; color: #fff; }
+.watch .row.faint b { color: var(--color-silver-500); }
+/* The whole bottom of the glass is one button: the easiest thing to hit while walking. */
+.watch .edge { position: absolute; bottom: 0; left: 0; right: 0; height: 23%; padding-bottom: calc(var(--u) * 5); display: grid; place-content: center; background: #fff; color: #0a0a0b; font-weight: 700; font-size: calc(var(--u) * 8.6); }
+.watch .edge:active { background: var(--color-silver-300); }
+.watch .edge.quiet { background: var(--color-ink-700); color: #fff; }
+
+/* Score */
+.watch .step { position: absolute; top: 25%; width: 25%; height: 25%; display: grid; place-items: center; border-radius: 50%; background: var(--color-ink-700); }
+.watch .step svg { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
+.watch .step:active, .watch .mini:active, .watch .pill:active, .watch .cell:active { background: var(--color-ink-600); }
+.watch .score { position: absolute; top: 20%; left: 32%; right: 32%; height: 25%; display: grid; place-content: center; font-size: calc(var(--u) * 28); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.watch .score.faint { color: var(--color-silver-600); }
+.watch .name { position: absolute; top: 45%; left: 32%; right: 32%; font-size: calc(var(--u) * 6.8); font-weight: 600; color: var(--color-silver-300); white-space: nowrap; }
+.watch .putts { position: absolute; top: 54.5%; left: 13%; right: 13%; height: 20%; display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-variant-numeric: tabular-nums; }
+.watch .mini { width: calc(var(--u) * 19); height: calc(var(--u) * 19); display: grid; place-items: center; border-radius: 50%; background: var(--color-ink-800); }
+.watch .mini svg { width: calc(var(--u) * 8); height: calc(var(--u) * 8); }
+.watch .pars { position: absolute; top: 36%; left: 9%; right: 9%; display: flex; justify-content: space-between; }
+.watch .pars button { width: calc(var(--u) * 25); height: calc(var(--u) * 25); border-radius: 50%; background: var(--color-ink-700); font-size: calc(var(--u) * 14); font-weight: 700; }
+
+/* Lists scroll under the round glass, so the first and last lines get room to come to the middle. */
+.watch .list { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: calc(var(--u) * 10) calc(var(--u) * 9) calc(var(--u) * 24); display: flex; flex-direction: column; gap: calc(var(--u) * 3); user-select: text; }
+.watch .list::-webkit-scrollbar { display: none; }
+.watch .list h1 { padding: 0 calc(var(--u) * 12); font-size: calc(var(--u) * 8.4); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.watch .list h2 { margin-top: calc(var(--u) * 3); font-size: calc(var(--u) * 6.2); font-weight: 600; color: var(--color-silver-400); }
+.watch .list p { padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 6.8); line-height: 1.3; color: var(--color-silver-300); }
+.watch .list p.warn { color: var(--color-warn); }
+.watch .list img { width: calc(var(--u) * 19); height: calc(var(--u) * 19); margin: 0 auto; border-radius: 24%; }
+.watch .pill { flex: none; min-height: calc(var(--u) * 21); padding: calc(var(--u) * 2.5) calc(var(--u) * 6); border-radius: calc(var(--u) * 11); background: var(--color-ink-800); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.watch .pill small { display: block; margin-top: .1em; font-size: calc(var(--u) * 6); font-weight: 500; color: var(--color-silver-400); }
+.watch .pill.main { background: #fff; color: #0a0a0b; }
+.watch .pill.main small { color: #5b6068; }
+.watch .cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 2.5); }
+.watch .cell { height: calc(var(--u) * 21); border-radius: calc(var(--u) * 7); background: var(--color-ink-800); font-weight: 700; font-size: calc(var(--u) * 9); line-height: 1; font-variant-numeric: tabular-nums; }
+.watch .cell[aria-current="true"] { background: #fff; color: #0a0a0b; }
+.watch .cell small { display: block; margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 5.8); font-weight: 500; opacity: .7; }
+.watch .total { font-size: calc(var(--u) * 24); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.watch input { flex: none; width: 100%; height: calc(var(--u) * 21); padding: 0 calc(var(--u) * 6); border-radius: calc(var(--u) * 11); border: 1px solid var(--color-ink-600); background: var(--color-ink-850); color: #fff; font-size: 16px; text-align: center; }
+.watch label { font-size: calc(var(--u) * 6.4); font-weight: 600; color: var(--color-silver-300); display: grid; gap: calc(var(--u) * 1.5); }

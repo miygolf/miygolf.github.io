@@ -40,6 +40,8 @@ export default function Profile() {
       <SyncCard />
       <SectionTitle>App</SectionTitle>
       <AppCard />
+      <SectionTitle>Galaxy Watch</SectionTitle>
+      <WatchCard />
       <SectionTitle>Your data</SectionTitle>
       <DataCard />
     </>
@@ -454,6 +456,22 @@ function AppCard() {
         )
       )}
       <Row label="Version" value={__APP_VERSION__} />
+    </Card>
+  )
+}
+
+/** The watch screen has no shop to come from: the player opens its address on the watch. */
+function WatchCard() {
+  const { session } = useAuth()
+  return (
+    <Card className="space-y-2 text-sm text-silver-300">
+      <p>Distances and score on your wrist, for Galaxy Watch4 and later.</p>
+      <ol className="list-decimal space-y-1 pl-5">
+        <li>On the watch, open Samsung Internet. If it is not there, get it from the Play Store on the watch.</li>
+        <li>Go to <b className="break-all text-white">{location.host}{import.meta.env.BASE_URL}watch</b> and allow location.</li>
+        {cloudConfigured && <li>Sign in there {session ? 'with the same account' : 'and on this phone with the same account'}. A round started here is then on the watch too.</li>}
+      </ol>
+      <p className="text-xs text-silver-400">The watch screen is new and uses the watch's own GPS. Keep the phone's GPS page at hand on your first round.</p>
     </Card>
   )
 }

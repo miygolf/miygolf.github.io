@@ -1,26 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { GeoFix } from '../lib/position'
+
+export { ROUGH, WEAK, exact } from '../lib/position'
+export type { GeoFix } from '../lib/position'
 
 export type GeoStatus = 'idle' | 'asking' | 'active' | 'denied' | 'unavailable' | 'timeout' | 'unsupported' | 'insecure'
-
-export interface GeoFix {
-  lat: number
-  lng: number
-  accuracy: number
-  at: number
-}
 
 /** '1' = the player had GPS on, '0' = the player said no: then it is not asked again by itself. */
 const KEY = 'miy.gpsOn'
 /** Some phones never answer at all. After this long the screen says so (milliseconds). */
 const PATIENCE = 25000
-
-/** Beyond this the distances may be off (metres). */
-export const WEAK = 25
-/** Beyond this a yardage would be made up: Android's "approximate location" is hundreds of metres out. */
-export const ROUGH = 100
-
-/** The position, only when it is fresh and good enough to measure from. */
-export const exact = (g: { fix: GeoFix | null; stale: boolean }) => (g.fix && !g.stale && g.fix.accuracy <= ROUGH ? g.fix : null)
 
 /**
  * Live GPS position from the phone. Nothing is ever estimated: if there is no
