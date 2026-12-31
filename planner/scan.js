@@ -8,9 +8,17 @@ export function fit(src,maxSide,maxPx=Infinity,maxUp=1){const k=Math.min(maxUp,m
   let c=src;while(k<.5&&c.width*.5>src.width*k){const h=mk(c.width/2,c.height/2);ctx(h).drawImage(c,0,0,h.width,h.height);c=h}   /* halving first keeps thin print readable */
   const o=mk(src.width*k,src.height*k),g=ctx(o);g.imageSmoothingQuality="high";g.drawImage(c,0,0,o.width,o.height);return o}
 
+/* what a file is, from its first bytes: phones often give a file without a type or a proper name */
+export function kind(buf){const b=new Uint8Array(buf,0,Math.min(1024,buf.byteLength)),t=String.fromCharCode(...b);return t.includes("%PDF-")?"pdf":t.slice(4,8)==="ftyp"&&/^(hei[cxms]|hev[cxms]|mif1|msf1)/.test(t.slice(8,12))?"heic":"photo"}
+/* HEIC and HEIF, what iPhones and many Samsungs take: Safari opens them itself, Chrome cannot, so the opener (2 MB) is loaded only then */
+let hf=null;
+async function heic(buf){hf??=import(V+"libheif.min.mjs").then(m=>m.default());let lib;try{lib=await hf}catch(e){hf=null;throw new Error("load")}
+  const all=new lib.HeifDecoder().decode(new Uint8Array(buf));if(!all||!all.length)throw new Error("picture");
+  try{const i=all.find(x=>x.is_primary&&x.is_primary())||all[0],w=i.get_width(),h=i.get_height(),c=mk(w,h),g=ctx(c),I=g.createImageData(w,h);await new Promise((ok,no)=>i.display(I,d=>d?ok():no(new Error("picture"))));g.putImageData(I,0,0);return c}finally{for(const i of all)i.free()}}
+
 /* ---- open a photo, the right way up ---- */
 export async function photo(file){let b=null;
-  try{b=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){const u=URL.createObjectURL(file);try{b=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("picture"));i.src=u})}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}}
+  try{b=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){const u=URL.createObjectURL(file);try{b=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("picture"));i.src=u})}catch(x){const f=await file.arrayBuffer();if(kind(f)!=="heic")throw x;b=await heic(f)}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}}
   const w=b.naturalWidth||b.width,h=b.naturalHeight||b.height,k=Math.min(1,3000/Math.max(w,h)),c=mk(w*k,h*k),g=ctx(c);g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality="high";g.drawImage(b,0,0,c.width,c.height);if(b.close)b.close();return c}
 export function turn(src){const c=mk(src.height,src.width),g=ctx(c);g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(src,0,0);return c}
 

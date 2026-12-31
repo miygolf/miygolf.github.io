@@ -1692,6 +1692,7 @@ Opening the photo…~Membuka foto…
 That password is not right. Try again:~Kata laluan itu salah. Cuba lagi:
 This PDF has a password. Type it to open the PDF:~PDF ini ada kata laluan. Taip untuk membukanya:
 Only the first {} pages were kept.~Hanya {} muka pertama disimpan.
+Your phone did not hand over this file. Save it on the phone first, then choose it again.~Telefon anda tidak menyerahkan fail ini. Simpan pada telefon dahulu, kemudian pilih semula.
 The scanner could not load. Connect to the internet once, then try again.~Pengimbas tidak dapat dimuatkan. Sambung ke internet sekali, kemudian cuba lagi.
 This PDF could not be opened. Take a photo of it instead.~PDF ini tidak dapat dibuka. Ambil fotonya.
 This picture could not be opened. Try a JPG or PNG, or take a new photo.~Gambar ini tidak dapat dibuka. Cuba JPG atau PNG, atau ambil foto baharu.
