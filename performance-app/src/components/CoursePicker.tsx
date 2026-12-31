@@ -6,6 +6,7 @@ import { useOnline } from '../hooks/useOnline'
 import { coursesByName, coursesNear, courseHoleCount, mappedGreens, type CourseResult } from '../lib/osm'
 import { getPosition } from '../lib/position'
 import { keepCourse } from '../lib/rounds'
+import { coachOf } from '../lib/sharemap'
 import type { Course } from '../lib/types'
 import { Badge, Button, Notice, SectionTitle, Spinner, inputCls } from './ui'
 
@@ -22,6 +23,7 @@ export function CourseRow({ c, onPick, to }: { c: Course; onPick?: (c: Course) =
         <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-silver-400">
           {holes ? `${holes} holes` : 'Holes not on the map yet'}{c.loops.length > 1 ? ` · ${c.loops.map(l => l.name).join(' / ')}` : ''}
           {greens ? <Badge tone="good">{greens} {greens === 1 ? 'green' : 'greens'} mapped</Badge> : holes > 0 && <Badge>No green data</Badge>}
+          {coachOf(c) && <Badge>From your coach</Badge>}
         </span>
       </span>
       <ChevronRight className="size-4 text-silver-500" aria-hidden />

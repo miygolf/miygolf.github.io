@@ -2,6 +2,7 @@ import { liveQuery } from 'dexie'
 import { db, defaultProfile, getMeta, getProfile, queue, setMeta, uid } from './db'
 import { mergeCourse, mergeProfile, mergeRound } from './merge'
 import { same, sameRecord } from './same'
+import { syncMaps } from './sharemap'
 import { supabase } from './supabase'
 import type { Course, Profile, Rev, Round } from './types'
 
@@ -96,7 +97,12 @@ async function doSync(): Promise<SyncResult> {
     pulled += r.pulled
   })
   const me = await deviceId()
-  for (const kind of [ROUNDS, COURSES] as Kind<Doc>[]) await step(async () => void (pulled += await pull(kind, user.id, me)))
+  await step(async () => void (pulled += await pull(ROUNDS as Kind<Doc>, user.id, me)))
+  await step(async () => {
+    pulled += await pull(COURSES as Kind<Doc>, user.id, me)
+    // Course maps shared by a coach. Only on top of the newest courses, so an older map is never sent to the students.
+    pulled += await syncMaps()
+  })
 
   // 2. Send what is new here.
   for (const item of await db.outbox.where('table').anyOf('rounds', 'courses').sortBy('id')) {

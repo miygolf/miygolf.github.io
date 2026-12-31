@@ -178,6 +178,8 @@ export interface Course {
   detail?: number
   /** Greens, bunkers and water on a map that has no holes: they join a hole once the player draws it. */
   spare?: { greens: LatLng[][]; features: HoleFeature[] }
+  /** Maps a coach shared, by their id in the cloud: what the coach had last time, as short marks per hole. */
+  coach?: Record<string, { at: string; by: string; seen: Record<string, { par: string; handicap: string; line: string; green: string; features: string[] }> }>
   rev?: Rev
   deleted?: boolean
   updatedAt: string
