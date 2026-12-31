@@ -138,6 +138,46 @@ test('a map without holes keeps its greens and water for later, and says so', ()
   const fx = JSON.parse(readFileSync(new URL('../fixtures/kgpa.json', import.meta.url)))
   assert.equal(Osm.buildCourse(fx.course, fx.features).spare, undefined, 'not for a course with holes')
 })
+const kl = JSON.parse(readFileSync(new URL('../fixtures/klgcc.json', import.meta.url)))
+const kgpa = { ...kl, course: kl.features.find(e => e.id === 9519925) }
+const sets = c => Object.fromEntries(c.loops.map(l => [l.name, l.holes.length]))
+/** What the app saved before it knew the outlines. */
+const old = x => ({ ...Osm.buildCourse(x.course, x.features.filter(e => !e.tags.leisure)), id: 'k' })
+test('KLGCC and KGPA share a fence, and each keeps only its own holes', () => {
+  assert.deepEqual(sets(old(kl)), { Forest: 1, Hills: 6, Lakes: 2, West: 18 })
+  assert.deepEqual(sets(Osm.buildCourse(kl.course, kl.features)), { West: 18 })
+  assert.deepEqual(sets(Osm.buildCourse(kgpa.course, kgpa.features)), { Forest: 9, Hills: 9, Lakes: 9 })
+})
+test('an update takes the holes of the club next door out of a saved course, once, and says so', () => {
+  const fresh = Osm.buildCourse(kl.course, kl.features)
+  const mine = old(kl)
+  assert.deepEqual(Osm.mapChange(mine, fresh), { brings: null, out: 9 })
+  const m = Osm.mergeCourse(mine, fresh)
+  assert.deepEqual(sets(m), { West: 18 })
+  assert.equal(m.nextDoor, undefined, 'not saved')
+  assert.equal(Osm.mapChange(m, fresh), null)
+  const k = Osm.mergeCourse(old(kgpa), Osm.buildCourse(kgpa.course, kgpa.features))
+  assert.deepEqual(sets(k), { Forest: 9, Hills: 9, Lakes: 9 })
+})
+test('a hole next door that the player drew or measured stays, and so does an added course', () => {
+  const fresh = Osm.buildCourse(kl.course, kl.features)
+  let c = old(kl)
+  const hills = c.loops.find(l => l.name === 'Hills').holes
+  hills[0] = { ...hills[0], own: { line: true } }
+  hills[1] = { ...hills[1], green: { ...hills[1].green, middle: at(0, 0) } }
+  c = { ...c, loops: [...c.loops, { name: 'East', holes: Array.from({ length: 18 }, (_, i) => ({ ref: i + 1, par: 0 })) }] }
+  assert.deepEqual(sets(Osm.mergeCourse(c, fresh)), { Hills: 2, West: 18, East: 18 })
+})
+test('without outlines on the map nothing is taken out', () => {
+  const fresh = Osm.buildCourse(kl.course, kl.features.filter(e => e.id !== 9519926))
+  assert.equal(fresh.nextDoor, undefined)
+  assert.deepEqual(sets(Osm.mergeCourse(old(kl), fresh)), { Forest: 1, Hills: 6, Lakes: 2, West: 18 })
+})
+test('a course is searched by its name first, then without the words every club has', () => {
+  assert.deepEqual(Osm.courseSearches(' KLGCC '), ['[golf_course] KLGCC', 'KLGCC golf'])
+  assert.deepEqual(Osm.courseSearches('Kuala Lumpur Golf and Country Club'), ['[golf_course] Kuala Lumpur Golf and Country Club', '[golf_course] Kuala Lumpur', 'Kuala Lumpur Golf and Country Club golf'])
+  assert.deepEqual(Osm.courseSearches('Golf Club'), ['[golf_course] Golf Club', 'Golf Club golf'])
+})
 test('a drawn course goes through a backup', () => {
   const c = { ...D.setGreen(bare(), 'Main', 1, at(350, 0), at(0, 0)), id: 'dddddddd-0000-4000-8000-000000000009' }
   const back = B.readBackup(JSON.stringify({ app: 'ngshot', version: 1, exportedAt: '2026-12-31T00:00:00.000Z', profile: null, rounds: [], courses: [c] }))

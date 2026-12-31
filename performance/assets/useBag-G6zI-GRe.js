@@ -1,1 +1,0 @@
-import{An as e,Bn as t,Fn as n,gn as r,mn as i,zn as a,zr as o}from"./index-CaegMA3d.js";function s(){let n=i();return t(e(n.bag))}function c(){return o(async()=>{let e=(await r.rounds.toArray()).filter(e=>!e.deleted),t=a(e);return{shots:t,stats:n(t),rounds:e}},[])}export{c as n,s as t};

@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, Download, Flag, MapPin, Minus, PenLine, Plus, Trash2, X } from 'lucide-react'
+import AddCourse from '../components/AddCourse'
 import CourseOverview from '../components/CourseOverview'
 import CoursePicker from '../components/CoursePicker'
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, Notice, PageHeader, SectionTitle, Segmented, Spinner, cx, inputCls } from '../components/ui'
@@ -140,7 +141,7 @@ export function CourseDetail() {
           <ButtonLink to={`/courses/${course.id}/map`} variant={drawn < holes || !holes ? 'primary' : 'secondary'} className="mt-3 w-full"><PenLine className="size-4" aria-hidden /> {drawn < holes || !holes ? (drawn ? 'Draw the missing holes' : 'Draw the course map') : 'Change the map'}</ButtonLink>
           {course.osm && (
             <div className="mt-3 border-t border-white/[0.06] pt-3">
-              {map.news && <p className="mb-2 text-sm text-white" role="status"><b>A newer map is ready:</b> {map.news}.</p>}
+              {map.news && <p className="mb-2 text-sm text-white" role="status"><b>A newer map is ready.</b> {map.news}</p>}
               <Button className="w-full" disabled={map.busy || !online} onClick={() => void map.update()}><Download className="size-4" aria-hidden /> {map.busy ? 'Updating…' : online ? 'Update course map' : 'Needs internet'}</Button>
               <p className="mt-2 text-xs text-silver-400">From OpenStreetMap. What you drew or set yourself stays.</p>
             </div>
@@ -148,6 +149,7 @@ export function CourseDetail() {
           {map.done && <div className="mt-3"><Notice tone="success">{map.done}</Notice></div>}
           {map.error && <div className="mt-3"><Notice tone="error">{map.error}</Notice></div>}
         </Card>
+        {holes > 0 && <AddCourse course={course} />}
       </div>
       {course.loops.map(l => (
         <div key={l.name}>

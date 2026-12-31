@@ -578,7 +578,7 @@ export default function Gps() {
       {(mapNews.news || mapNews.done || mapNews.error || (course.osm && (course.detail ?? 0) < COURSE_DETAIL)) && (
         <Card className="mt-3">
           <p className="font-semibold text-white">{mapNews.news ? 'A newer map of this course is ready' : mapNews.done ? 'Course map' : 'Bunkers and water for this course'}</p>
-          <p className="mt-0.5 text-sm text-silver-400" role="status">{mapNews.news ? `It brings ${mapNews.news}. ` : (mapNews.done ?? 'You saved this course before the app could show them. ')}{!mapNews.done && 'Your own greens, pars and rounds stay as they are.'}</p>
+          <p className="mt-0.5 text-sm text-silver-400" role="status">{mapNews.news ? `${mapNews.news} ` : (mapNews.done ?? 'You saved this course before the app could show them. ')}{!mapNews.done && 'Your own greens, pars and rounds stay as they are.'}</p>
           {(mapNews.news || !mapNews.done) && (
             <Button className="mt-3 w-full" disabled={mapNews.busy || !online} onClick={() => void mapNews.update()}>
               <Download className="size-4" aria-hidden /> {mapNews.busy ? 'Updating…' : online ? 'Update course map' : 'Needs internet'}
