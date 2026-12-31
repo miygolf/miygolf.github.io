@@ -221,6 +221,18 @@ address opens it by itself on a screen under 320 px. No app store, no SQL.
 - **Not known until tried on a watch:** GPS accuracy in the watch browser, whether the screen stays on, and the battery.
 - Tests: `ONLY=watch` in `tests/e2e/player.e2e.cjs`; phone and watch together in `npm run test:e2e watch`.
 
+## What version 1.12 added: every club keeps its own holes
+
+No SQL is needed. KLGCC and KGPA share a fence, and holes used to be picked by the box around a club, so KLGCC came with
+nine holes of KGPA. On 31 December 2026 that was so for 17 clubs in and around Malaysia, Saujana among them.
+
+- **The outlines decide** (`buildCourse` in `lib/osm.ts`): a hole of which more runs inside another club's outline belongs
+  to that club. Without outlines on the map nothing changes.
+- **Saved courses are cleaned by the map update**, which says how many holes go. A hole the player drew or measured stays.
+- **Another course at the same club** (`components/AddCourse.tsx`): OpenStreetMap has KLGCC West but not East. Add it on the
+  course page and draw it.
+- **Search by the full name works** (`courseSearches`): "Kuala Lumpur Golf & Country Club" used to find nothing.
+
 ## What version 1.11 added: the course map, also where there is none
 
 No SQL is needed. On 31 December 2026 OpenStreetMap had 212 golf courses in and around Malaysia, and 154 of them without a

@@ -52,7 +52,9 @@ export function findCourseHole(course: Course | undefined, loop: string | undefi
 /** A course found on the map: the copy saved here, else downloaded and saved. */
 export async function keepCourse(r: Pick<CourseResult, 'type' | 'id'>): Promise<Course> {
   const existing = (await db.courses.toArray()).find(c => !c.deleted && c.osm?.type === r.type && c.osm.id === r.id)
-  return existing ?? putCourse(await loadOsmCourse(r))
+  if (existing) return existing
+  const { nextDoor: _, ...course } = await loadOsmCourse(r)
+  return putCourse(course)
 }
 
 /** Adds the holes being played that the map does not have, with no par, so pars and greens can be kept on them. */

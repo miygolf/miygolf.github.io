@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { loadOsmCourse, mapNews, mergeCourse } from '../lib/osm'
+import { loadOsmCourse, mapChange, mergeCourse, nextDoorText, type FreshCourse } from '../lib/osm'
 import { changeMap } from '../lib/rounds'
 import type { Course } from '../lib/types'
 import { useOnline } from './useOnline'
 
-const KEY = 'ng.mapCheck'
+/** The 2 is from version 1.12: every course is looked up once more, for holes of the club next door. */
+const KEY = 'ng.mapCheck2'
 const DAY = 86400_000
 /** The map services are free and run by volunteers, so each course is looked up once a week at most. */
 const EVERY = 7 * DAY
@@ -20,11 +21,11 @@ function due(): Record<string, number> {
 const wait = (id: string, ms: number) => localStorage.setItem(KEY, JSON.stringify({ ...due(), [id]: Date.now() + ms }))
 
 /** Newer maps that were found and not used yet, for as long as the app is open. */
-const found = new Map<string, Course>()
+const found = new Map<string, FreshCourse>()
 
 export interface MapUpdate {
   busy: boolean
-  /** What the newer map brings, when there is one waiting. */
+  /** What the newer map changes, in full sentences, when there is one waiting. */
   news: string | null
   done: string | null
   error: string | null
@@ -49,7 +50,7 @@ export function useMapNews(course: Course | null | undefined): MapUpdate {
       try {
         const fresh = await loadOsmCourse(osm, stop.signal)
         // Something new that is not taken yet is found again tomorrow, also when the app was closed.
-        wait(id, mapNews(course, mergeCourse(course, fresh)) ? DAY : EVERY)
+        wait(id, mapChange(course, fresh) ? DAY : EVERY)
         found.set(id, fresh)
         seen(n => n + 1)
       } catch {
@@ -65,7 +66,8 @@ export function useMapNews(course: Course | null | undefined): MapUpdate {
   }, [id, osm?.type, osm?.id, online])
 
   const fresh = id ? found.get(id) : undefined
-  const news = course && fresh ? mapNews(course, mergeCourse(course, fresh)) : null
+  const change = course && fresh ? mapChange(course, fresh) : null
+  const news = change && [change.brings && `It brings ${change.brings}.`, change.out && `It takes out ${nextDoorText(change.out)}.`].filter(Boolean).join(' ')
 
   const update = async () => {
     if (!id || !osm) return
@@ -75,8 +77,8 @@ export function useMapNews(course: Course | null | undefined): MapUpdate {
       const r = await changeMap(id, c => mergeCourse(c, map))
       wait(id, EVERY)
       found.delete(id)
-      const got = r && mapNews(r.before, r.after)
-      set({ done: got ? `New on the map: ${got}.` : map.loops.length ? 'Nothing new. You have the latest map.' : 'OpenStreetMap has no holes for this course yet. You can draw them yourself.' })
+      const got = r && mapChange(r.before, map)
+      set({ done: got ? [got.brings && `New on the map: ${got.brings}.`, got.out && `Taken out: ${nextDoorText(got.out)}.`].filter(Boolean).join(' ') : map.loops.length ? 'Nothing new. You have the latest map.' : 'OpenStreetMap has no holes for this course yet. You can draw them yourself.' })
     } catch (e) {
       set({ error: e instanceof Error ? e.message : 'Could not update the course map. Please try again.' })
     }

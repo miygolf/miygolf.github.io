@@ -18,6 +18,7 @@ interface OsmEl {
   lon?: number
   bounds?: { minlat: number; minlon: number; maxlat: number; maxlon: number }
   geometry?: { lat: number; lon: number }[]
+  members?: { type: string; role?: string; geometry?: ({ lat: number; lon: number } | null)[] }[]
 }
 
 const BUSY = 'The course map service is busy right now. Please try again in a minute.'
@@ -63,15 +64,32 @@ export async function coursesNear(p: LatLng, radiusKm = 25, signal?: AbortSignal
     .sort((a, b) => a.distance! - b.distance!)
 }
 
+/** Words nearly every club has in its name, and that people write in many ways ("&", "and", "dan"). */
+const COMMON = /\b(golf|country|club|resort|course|kelab|padang|dan|and)\b|&/gi
+
+/**
+ * What to ask for, best first. "[golf_course]" makes the search look at golf courses only. The full name with one more
+ * "golf" behind it finds nothing, so that is only the last try.
+ */
+export function courseSearches(q: string): string[] {
+  const name = q.trim().replace(/\s+/g, ' ')
+  const core = name.replace(COMMON, ' ').replace(/\s+/g, ' ').trim()
+  return [...new Set([`[golf_course] ${name}`, ...(core.length >= 3 ? [`[golf_course] ${core}`] : []), `${name} golf`])]
+}
+
 /** Finds golf courses by name (OpenStreetMap Nominatim search). */
 export async function coursesByName(q: string, signal?: AbortSignal): Promise<CourseResult[]> {
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&q=${encodeURIComponent(q + ' golf')}`
-  const res = await fetch(url, { signal, headers: { Accept: 'application/json' } })
-  if (!res.ok) throw new Error(BUSY)
-  const rows = (await res.json()) as { osm_type: string; osm_id: number; category: string; type: string; name: string; display_name: string; lat: string; lon: string }[]
-  return rows
-    .filter(r => r.type === 'golf_course' && (r.osm_type === 'way' || r.osm_type === 'relation'))
-    .map(r => ({ type: r.osm_type as 'way' | 'relation', id: r.osm_id, name: r.name || r.display_name.split(',')[0], center: { lat: +r.lat, lng: +r.lon } }))
+  for (const [i, ask] of courseSearches(q).entries()) {
+    if (i) await new Promise(r => setTimeout(r, 1000)) // the free service allows one question a second
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&q=${encodeURIComponent(ask)}`, { signal, headers: { Accept: 'application/json' } })
+    if (!res.ok) throw new Error(BUSY)
+    const rows = (await res.json()) as { osm_type: string; osm_id: number; category: string; type: string; name: string; display_name: string; lat: string; lon: string }[]
+    const found = rows
+      .filter(r => r.type === 'golf_course' && (r.osm_type === 'way' || r.osm_type === 'relation'))
+      .map(r => ({ type: r.osm_type as 'way' | 'relation', id: r.osm_id, name: r.name || r.display_name.split(',')[0], center: { lat: +r.lat, lng: +r.lon } }))
+    if (found.length) return found
+  }
+  return []
 }
 
 const r6 = (n: number) => Math.round(n * 1e6) / 1e6 // about 10 cm: plenty, and keeps the saved course small
@@ -129,8 +147,45 @@ function splitLoop(name: string, holes: CourseHole[]): [string, CourseHole[]][] 
   return courses.map((c, i) => [`${name === 'Main' ? 'Course' : name} ${String.fromCharCode(65 + i)}`, c])
 }
 
+/** The outline of a golf course: one closed line, or for a relation the pieces of its outline joined end to end. */
+function outline(e: OsmEl): LatLng[][] {
+  if (e.type === 'way') return e.geometry && e.geometry.length > 2 ? [e.geometry.map(ll)] : []
+  const parts = (e.members ?? []).filter(m => m.type === 'way' && m.role !== 'inner' && (m.geometry?.length ?? 0) > 1).map(m => m.geometry!.filter(g => !!g).map(ll))
+  const same = (a: LatLng, b: LatLng) => a.lat === b.lat && a.lng === b.lng
+  const rings: LatLng[][] = []
+  while (parts.length) {
+    let ring = parts.shift()!
+    while (!same(ring[0], ring[ring.length - 1])) {
+      const end = ring[ring.length - 1]
+      const i = parts.findIndex(p => same(p[0], end) || same(p[p.length - 1], end))
+      if (i < 0) break
+      const [next] = parts.splice(i, 1)
+      ring = [...ring, ...(same(next[0], end) ? next : next.slice().reverse()).slice(1)]
+    }
+    if (ring.length > 3) rings.push(ring)
+  }
+  return rings
+}
+
+/** How much of a line (0 to 1) runs inside an outline. */
+function inside(line: LatLng[], rings: LatLng[][]): number {
+  const pts = line.slice(1).flatMap((b, i) => Array.from({ length: 11 }, (_, k) => ({ lat: line[i].lat + ((b.lat - line[i].lat) * k) / 10, lng: line[i].lng + ((b.lng - line[i].lng) * k) / 10 })))
+  return pts.filter(p => rings.some(r => pointInPolygon(p, r))).length / (pts.length || 1)
+}
+
+/** A course straight from the map, with the holes nearby that belong to the club next door. Those are never saved. */
+export interface FreshCourse extends Course {
+  nextDoor?: { ref: number; line: LatLng[] }[]
+}
+
 /** Builds a course from its OpenStreetMap holes and greens. */
-export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
+export function buildCourse(course: OsmEl, features: OsmEl[]): FreshCourse {
+  // Two clubs can share a fence (KLGCC and KGPA), so the box around one holds holes of the other. The outlines decide.
+  const clubs = features.filter(e => e.tags?.leisure === 'golf_course')
+  const isOwn = (e: OsmEl) => e.type === course.type && e.id === course.id
+  const own = clubs.filter(isOwn).flatMap(outline)
+  const others = clubs.filter(e => !isOwn(e)).map(outline)
+  const elsewhere = (line: LatLng[]) => own.length > 0 && others.some(o => inside(line, o) > inside(line, own))
   const greens = features
     .filter(e => e.tags?.golf === 'green' && e.geometry && e.geometry.length >= 3)
     .map(e => {
@@ -145,7 +200,9 @@ export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
   const b = course.bounds
   const pad = 0.0005
   const inCourse = (p: { lat: number; lon: number }) => !b || (p.lat >= b.minlat - pad && p.lat <= b.maxlat + pad && p.lon >= b.minlon - pad && p.lon <= b.maxlon + pad)
-  const holes = features.filter(e => e.tags?.golf === 'hole' && e.geometry && e.geometry.length >= 2 && inCourse(e.geometry[0]) && inCourse(e.geometry[e.geometry.length - 1]))
+  const nearby = features.filter(e => e.tags?.golf === 'hole' && e.geometry && e.geometry.length >= 2)
+  const holes = nearby.filter(e => inCourse(e.geometry![0]) && inCourse(e.geometry![e.geometry!.length - 1]) && !elsewhere(e.geometry!.map(ll)))
+  const nextDoor = nearby.filter(e => elsewhere(e.geometry!.map(ll))).map(e => ({ ref: parseInt(e.tags?.ref ?? '', 10), line: e.geometry!.map(ll) }))
 
   const found: { loop: string; hole: CourseHole }[] = []
   for (const h of holes) {
@@ -179,6 +236,7 @@ export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
     .map(([name, hs]) => ({ name, holes: hs.sort((a, b) => a.ref - b.ref) }))
     .sort((a, b) => (a.name === 'Main' ? -1 : b.name === 'Main' ? 1 : a.name.localeCompare(b.name)))
 
+  const spare = { greens: greens.map(g => g.polygon).filter(p => !elsewhere(p)), features: shapes.filter(f => !elsewhere(f.poly)) }
   const c = course.center ?? (course.bounds ? { lat: (course.bounds.minlat + course.bounds.maxlat) / 2, lon: (course.bounds.minlon + course.bounds.maxlon) / 2 } : undefined)
   return {
     id: uid(),
@@ -188,21 +246,22 @@ export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
     ...(c ? { center: ll(c) } : {}),
     loops,
     // No holes on the map, but perhaps its greens or water: kept for when the player draws the holes.
-    ...(!loops.length && (greens.length || shapes.length) ? { spare: { greens: greens.map(g => g.polygon), features: shapes } } : {}),
+    ...(!loops.length && spare.greens.length + spare.features.length ? { spare } : {}),
+    ...(nextDoor.length ? { nextDoor } : {}),
     detail: COURSE_DETAIL,
     updatedAt: new Date().toISOString(),
   }
 }
 
 /** Downloads one course's holes and greens. */
-export async function loadOsmCourse(ref: { type: 'way' | 'relation'; id: number }, signal?: AbortSignal): Promise<Course> {
+export async function loadOsmCourse(ref: { type: 'way' | 'relation'; id: number }, signal?: AbortSignal): Promise<FreshCourse> {
   const [course] = await overpass(`[out:json][timeout:25];${ref.type}(${ref.id});out tags bb;`, signal)
   if (!course?.bounds) throw new Error('That course could not be found on the map.')
   // A little margin: tees and greens are sometimes mapped just outside the course outline.
   const m = 0.002
   const b = course.bounds
   const bbox = `${b.minlat - m},${b.minlon - m},${b.maxlat + m},${b.maxlon + m}`
-  const features = await overpass(`[out:json][timeout:25];(way["golf"~"^(hole|green|bunker|fairway|tee|water_hazard|lateral_water_hazard)$"](${bbox});way["natural"="water"](${bbox}););out tags geom;`, signal)
+  const features = await overpass(`[out:json][timeout:25];(way["golf"~"^(hole|green|bunker|fairway|tee|water_hazard|lateral_water_hazard)$"](${bbox});way["natural"="water"](${bbox}););out tags geom;(way["leisure"="golf_course"](${bbox});relation["leisure"="golf_course"](${bbox}););out geom;`, signal)
   return buildCourse(course, features)
 }
 
@@ -220,12 +279,25 @@ function twin(l: CourseLoop, c: Course, fresh: Course): CourseLoop | undefined {
   return free.length === 1 && fresh.loops.length === 1 && c.loops.length === 1 ? free[0] : undefined
 }
 
+/** The saved holes that turn out to be the club next door's. A hole the player drew or set something on stays. */
+function strays(c: Course, fresh: FreshCourse): Set<CourseHole> {
+  const all = fresh.nextDoor ?? []
+  const touched = (h: CourseHole) => h.own?.line || h.own?.green || h.green?.front || h.green?.middle || h.green?.back || h.features?.some(f => f.own)
+  const ends = (a: LatLng[], b: LatLng[]) => distance(a[0], b[0]) < 60 && distance(a[a.length - 1], b[b.length - 1]) < 60
+  return new Set(c.loops.flatMap(l => l.holes).filter(h => h.line && h.line.length > 1 && !touched(h) && all.some(n => n.ref === h.ref && ends(n.line, h.line!))))
+}
+function withoutStrays(c: Course, fresh: FreshCourse): Course {
+  const out = strays(c, fresh)
+  return out.size ? { ...c, loops: c.loops.map(l => ({ ...l, holes: l.holes.filter(h => !out.has(h)) })).filter(l => l.holes.length) } : c
+}
+
 /**
  * Puts a freshly downloaded map into the saved course: the new map shapes come in, while everything the player set
  * (own green points, pars, stroke indexes, tees) or drew stays as it is. A hole set keeps the name it has here,
  * because the rounds played on it are kept under that name.
  */
-export function mergeCourse(c: Course, fresh: Course): Course {
+export function mergeCourse(saved: Course, fresh: FreshCourse): Course {
+  const c = withoutStrays(saved, fresh)
   const used = new Set<CourseLoop>()
   const loops = c.loops.length
     ? c.loops.map(l => {
@@ -261,6 +333,14 @@ export function mapNews(before: Course, after: Course): string | null {
   const more = (Object.keys(b) as (keyof typeof b)[]).filter(k => b[k] > a[k]).map(k => `${b[k] - a[k]} ${k}${b[k] - a[k] === 1 ? '' : 's'}`)
   return more.length ? (more.length > 1 ? `${more.slice(0, -1).join(', ')} and ${more[more.length - 1]}` : more[0]) : null
 }
+
+/** The same for a map that is still to be taken: what comes in, and which holes go to the club they belong to. */
+export function mapChange(c: Course, fresh: FreshCourse): { brings: string | null; out: number } | null {
+  const brings = mapNews(withoutStrays(c, fresh), mergeCourse(c, fresh))
+  const out = strays(c, fresh).size
+  return brings || out ? { brings, out } : null
+}
+export const nextDoorText = (n: number) => `${n} hole${n === 1 ? ' that belongs' : 's that belong'} to the club next door`
 
 export const courseHoleCount = (c: Course) => c.loops.reduce((s, l) => s + l.holes.length, 0)
 export const mappedGreens = (c: Course) => c.loops.reduce((s, l) => s + l.holes.filter(h => h.green).length, 0)
