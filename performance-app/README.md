@@ -35,6 +35,7 @@ player is signed in and online.
 | 17 | Version 1.4: two devices, one account, nothing lost | **Done** |
 | 18 | Version 1.7: NGShot Pro | **Done** (switch it on, see below) |
 | 19 | Version 1.9: Galaxy Watch screen | **Done**, not yet tried on a real watch |
+| 20 | Version 1.11: draw the course map by hand, honest map updates | **Done**, not yet tried on a course |
 
 ## Run it on your computer
 
@@ -219,6 +220,24 @@ address opens it by itself on a screen under 320 px. No app store, no SQL.
 - **Looks:** `pages/Watch.css` measures everything in hundredths of the screen (`--u`), so 40 to 47 mm get the same picture.
 - **Not known until tried on a watch:** GPS accuracy in the watch browser, whether the screen stays on, and the battery.
 - Tests: `ONLY=watch` in `tests/e2e/player.e2e.cjs`; phone and watch together in `npm run test:e2e watch`.
+
+## What version 1.11 added: the course map, also where there is none
+
+No SQL is needed. On 31 December 2026 OpenStreetMap had 212 golf courses in and around Malaysia, and 154 of them without a
+single hole. *Update course map* could bring nothing there, and still said that the map was up to date.
+
+- **Draw the course map** (`/courses/:id/map`, `pages/CourseDraw.tsx`): tap the tee, tap the green, next hole. A bend, the
+  edge of the green, bunkers and water when wanted. Everything can be dragged, removed and undone, and a tee or green can
+  be put where the player stands (GPS of ±12 m or better). Also for moving a hole the map has wrong.
+- **What is drawn is marked** (`CourseHole.own`, `HoleFeature.own`) and `mergeCourse` in `lib/osm.ts` never replaces it.
+  The rules for drawing are in `lib/coursemap.ts`.
+- **Greens and water on a map without holes** are kept in `Course.spare` and join the hole that is drawn past them.
+- **An update says what came in**, or that OpenStreetMap still has no holes. The app looks by itself once a week per course
+  (`hooks/useMapNews.ts`), and nothing changes until the player taps *Update course map*.
+- **Holes keep their name.** A club that got its course names since (Saujana: Main, now Bunga Raya and Palm) used to be
+  saved twice. Now the saved holes get the new map under their old name, where their rounds are kept.
+- **The whole course as a drawing** on the course page (`components/CourseOverview.tsx`), without signal too.
+- A drawn map stays with the player's account. Sharing it with other players is not built.
 
 ## The Wear OS app (`wear/`)
 

@@ -27,10 +27,32 @@ const SAT = (z: number, x: number, y: number) =>
     : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
 /** Esri asks for both: its own name, and everyone the photos come from (the service's own list, checked 30 December 2026). */
 const CREDITS = 'Powered by Esri · Sources: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community · © OpenStreetMap contributors'
+/** Drawing the course: what can be dragged, what is being drawn, and the rest of the course around it. */
+export interface MapDraw {
+  /** The tee, the corners and the green of this hole, in order. */
+  points: LatLng[]
+  /** The tee that waits for its green. */
+  tee?: LatLng | null
+  picked: number | null
+  onMove: (i: number, p: LatLng) => void
+  onPick: (i: number) => void
+  onTap: (p: LatLng) => void
+  /** The outline being drawn. */
+  shape: LatLng[]
+  shapeKind: 'green' | 'bunker' | 'water' | null
+  /** The bunker or water that was tapped. */
+  marked?: LatLng[]
+  others: CourseHole[]
+  /** Greens the map has, that belong to no hole yet. */
+  greens: LatLng[][]
+  /** What to show first. A new `key` shows it again. */
+  view: { key: string; points: LatLng[]; zoom: number }
+}
+
 const LAYER_KEY = 'ng.mapLayer'
 const RINGS = [100, 150, 200]
 
-const BOOK = { bunker: '#efe3c0', water: '#6fb1dd', fairway: '#7fbf74', tee: '#a5d79a', green: '#b9e8a6' }
+export const BOOK = { bunker: '#efe3c0', water: '#6fb1dd', fairway: '#7fbf74', tee: '#a5d79a', green: '#b9e8a6' }
 
 interface Props {
   hole: CourseHole | undefined
@@ -69,6 +91,7 @@ interface Props {
   className?: string
   /** Space the page's own overlays take, so the hole is fitted beside them. */
   pad?: { top: number; right: number; bottom: number; left: number }
+  draw?: MapDraw
   children?: ReactNode
 }
 
@@ -78,12 +101,12 @@ const PAD = { top: 28, right: 28, bottom: 28, left: 28 }
  * The hole, always playing up the screen, on satellite imagery or as a drawn yardage book (which
  * needs no signal). Tap to measure, drag the target to fine-tune, pinch or drag to look around.
  */
-export default function CaddieMap({ hole, units, player, old, close, from, target, onTarget, shots, placeMode, onPlace, center, className, pad = PAD, children, holedAt, pin, onShotMove, onShotTap, onPinMove, picked, upTo, review, focus, onLocate }: Props) {
+export default function CaddieMap({ hole, units, player, old, close, from, target, onTarget, shots, placeMode, onPlace, center, className, pad = PAD, children, holedAt, pin, onShotMove, onShotTap, onPinMove, picked, upTo, review, focus, onLocate, draw }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [view, setView] = useState<View | null>(null)
   const [moved, setMoved] = useState(false)
-  const [layer, setLayer] = useState<MapLayer>(() => (localStorage.getItem(LAYER_KEY) === 'book' ? 'book' : 'satellite'))
+  const [layer, setLayer] = useState<MapLayer>(() => (!draw && localStorage.getItem(LAYER_KEY) === 'book' ? 'book' : 'satellite'))
   const [noTiles, setNoTiles] = useState(false)
   const [credits, setCredits] = useState(false)
 
@@ -114,6 +137,11 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
 
   const holeView = useMemo(() => {
     if (!size.w || !size.h) return null
+    // While drawing, north stays up and the map stays where it is: only the next hole moves it.
+    if (draw) {
+      const [p] = draw.view.points
+      return !p ? null : draw.view.points.length > 1 ? fit(draw.view.points, 0, size.w, size.h, pad, draw.view.zoom) : { center: { lat: p.lat, lng: p.lng }, zoom: draw.view.zoom, up: 0 }
+    }
     if (zone != null && player && end) return fit([player, end, ...(hole?.green?.polygon ?? [])], bearing(player, end), size.w, size.h, pad, 19.5)
     const pts = [...(line ?? []), ...(hole?.green?.polygon ?? []), ...(green ? [green] : []), ...(review ? shots : []), ...(review && holedAt ? [holedAt] : [])]
     if (pts.length > 1) return fit(pts, up, size.w, size.h, pad)
@@ -122,10 +150,10 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
     return only ? { center: { lat: only.lat, lng: only.lng }, zoom: pts.length ? 17.5 : 16, up: 0 } : null
     // The player is only a last resort for a course with no map at all.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size.w, size.h, hole, up, zone, pad.top, pad.right, pad.bottom, pad.left, center, !player, here, review && shots])
+  }, [size.w, size.h, draw ? draw.view.key : hole, up, zone, pad.top, pad.right, pad.bottom, pad.left, center, !player, here, review && shots])
 
   // A new hole starts at the whole-hole view.
-  useEffect(() => setMoved(false), [hole])
+  useEffect(() => setMoved(false), [draw ? draw.view.key : hole])
   const v = (moved && view) || holeView
 
   // Replay glides between the whole hole and the green instead of jumping.
@@ -192,9 +220,9 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
       const p = local(e)
       s.onTarget = !placeMode && !!t && Math.hypot(t.x - p.x, t.y - p.y) < 30
       s.held = null
-      if (v && (onShotMove || onShotTap || onPinMove)) {
+      if (v && (draw || onShotMove || onShotTap || onPinMove)) {
         const on = toScreen(v, size.w, size.h)
-        const near = [...(onShotMove || onShotTap ? shots.map(x => ({ i: x.i as number | 'pin', at: on(x) })) : []), ...(onPinMove && end ? [{ i: 'pin' as const, at: { x: on(end).x, y: on(end).y - 12 } }] : [])]
+        const near = [...(draw ? draw.points.map((x, i) => ({ i: i as number | 'pin', at: on(x) })) : []), ...(onShotMove || onShotTap ? shots.map(x => ({ i: x.i as number | 'pin', at: on(x) })) : []), ...(onPinMove && end ? [{ i: 'pin' as const, at: { x: on(end).x, y: on(end).y - 12 } }] : [])]
           .map(x => ({ ...x, d: Math.hypot(x.at.x - p.x, x.at.y - p.y) }))
           .sort((a, b) => a.d - b.d)[0]
         // Placing a new ball beside an old one must stay possible.
@@ -228,7 +256,7 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
     const p = ps[0]
     if (!s.dragging && Math.hypot(p.x - s.start.x, p.y - s.start.y) < 8) return
     s.dragging = true
-    if (s.held && (s.held.i === 'pin' ? onPinMove : onShotMove)) {
+    if (s.held && (s.held.i === 'pin' ? onPinMove : (draw ?? onShotMove))) {
       // The ball keeps its distance from the finger, so it can be seen while it moves.
       return setDrag({ i: s.held.i, p: fromScreen(s.view, size.w, size.h, { x: s.held.at.x + p.x - s.start.x, y: s.held.at.y + p.y - s.start.y }) })
     }
@@ -245,15 +273,16 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
     s.held = null
     if (drag) {
       setDrag(null)
-      if (!cancelled) drag.i === 'pin' ? onPinMove?.(drag.p) : onShotMove?.(drag.i, drag.p)
+      if (!cancelled) drag.i === 'pin' ? onPinMove?.(drag.p) : (draw?.onMove ?? onShotMove)?.(drag.i, drag.p)
       return
     }
     if (held && !cancelled && !s.dragging && !s.multi) {
-      if (held.i !== 'pin') return onShotTap?.(held.i)
+      if (held.i !== 'pin') return (draw?.onPick ?? onShotTap)?.(held.i)
     }
     if (cancelled || s.dragging || s.multi || !v) return
     const p = fromScreen(v, size.w, size.h, local(e))
-    if (placeMode) onPlace(p)
+    if (draw) draw.onTap(p)
+    else if (placeMode) onPlace(p)
     else if (!review) onTarget(s.onTarget ? null : p)
   }
 
@@ -303,7 +332,7 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
       onPointerUp={e => release(e)}
       onPointerCancel={e => release(e, true)}
       role="application"
-      aria-label={review ? 'Map of the hole with your shots' : 'Map of the hole. Tap to measure a distance.'}
+      aria-label={draw ? 'Map to draw the hole on' : review ? 'Map of the hole with your shots' : 'Map of the hole. Tap to measure a distance.'}
       data-testid="caddie-map"
     >
       {tiles && (
@@ -341,9 +370,10 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
               ) : null,
             )}
           {hole?.green?.polygon && <path d={path(hole.green.polygon, true)} fill={book ? BOOK.green : '#7ee2b8'} fillOpacity={book ? 1 : 0.22} stroke={book ? '#1d3d22' : '#eafff5'} strokeWidth={1.6} />}
-          {line && line.length > 1 && <path d={path(line)} fill="none" stroke="#fff" strokeOpacity={target ? 0.35 : 0.75} strokeWidth={1.6} strokeDasharray="5 6" />}
+          {!draw && line && line.length > 1 && <path d={path(line)} fill="none" stroke="#fff" strokeOpacity={target ? 0.35 : 0.75} strokeWidth={1.6} strokeDasharray="5 6" />}
 
           {end &&
+            !draw &&
             !placeMode &&
             !review &&
             RINGS.map(r => {
@@ -405,7 +435,8 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
           })}
 
           {[hole?.green?.front, hole?.green?.back].map((p, i) => p && <circle key={i} cx={at(p).x} cy={at(p).y} r={4} fill="#c7c9ce" stroke="#0a0a0b" strokeWidth={1.5} />)}
-          {flag && <FlagMark p={at(flag)} held={!!onPinMove} />}
+          {draw && <Drawing draw={draw} drag={drag?.i === 'pin' ? null : (drag as { i: number; p: LatLng } | null)} at={at} path={path} />}
+          {flag && !draw && <FlagMark p={at(flag)} held={!!onPinMove} />}
 
           {toPin && <path d={path([player!, flag!])} fill="none" stroke={old ? '#c7c9ce' : '#fff'} strokeWidth={2.4} strokeDasharray={old ? '3 5' : undefined} strokeLinecap="round" />}
           {toPin?.long && (
@@ -452,12 +483,12 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
           onClick={() => {
             const n = book ? 'satellite' : 'book'
             setLayer(n)
-            localStorage.setItem(LAYER_KEY, n)
+            if (!draw) localStorage.setItem(LAYER_KEY, n)
           }}
         >
           <Layers className="size-5" />
         </MapButton>
-        {green && (
+        {green && !draw && (
           <MapButton label="Zoom to the green" onClick={greenView}>
             <Flag className="size-5" />
           </MapButton>
@@ -482,7 +513,8 @@ export default function CaddieMap({ hole, units, player, old, close, from, targe
 
       {children}
 
-      {noTiles && !book && (
+      {noTiles && draw && !book && <p className="pointer-events-none absolute left-1/2 top-14 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-950/85 px-3 py-1.5 text-xs font-semibold text-white">Photos need internet</p>}
+      {noTiles && !book && !draw && (
         <button type="button" onClick={() => setLayer('book')} className="absolute left-1/2 top-14 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-950/85 px-3 py-1.5 text-xs font-semibold text-white">
           Photos are not loading. Use the drawn map
         </button>
@@ -510,6 +542,62 @@ const bow = (p: Pt, q: Pt, putt: boolean): Pt => ({ x: (p.x + q.x) / 2 + (putt ?
 const along = (p: Pt, c: Pt, q: Pt, t: number): Pt => ({ x: (1 - t) ** 2 * p.x + 2 * (1 - t) * t * c.x + t * t * q.x, y: (1 - t) ** 2 * p.y + 2 * (1 - t) * t * c.y + t * t * q.y })
 
 const ORDER = { fairway: 0, water: 1, tee: 2, bunker: 3 }
+
+/** The hole being drawn, with handles to drag, on top of the holes that are already there. */
+function Drawing({ draw, drag, at, path }: { draw: MapDraw; drag: { i: number; p: LatLng } | null; at: (p: LatLng) => Pt; path: (ps: LatLng[], close?: boolean) => string }) {
+  const points = draw.points.map((p, i) => (drag?.i === i ? drag.p : p))
+  const tone = draw.shapeKind === 'water' ? '#8fd0ff' : draw.shapeKind === 'bunker' ? '#ffe9ad' : '#7ee2b8'
+  return (
+    <>
+      {draw.greens.map((g, i) => <path key={`g${i}`} d={path(g, true)} fill="#7ee2b8" fillOpacity={0.12} stroke="#eafff5" strokeOpacity={0.7} strokeDasharray="4 3" />)}
+      {draw.others.map(h => {
+        const t = at(h.line![0])
+        return (
+          <g key={h.ref}>
+            {h.green?.polygon && <path d={path(h.green.polygon, true)} fill="#7ee2b8" fillOpacity={0.14} stroke="#eafff5" strokeOpacity={0.6} />}
+            <path d={path(h.line!)} fill="none" stroke="#0a0a0b" strokeOpacity={0.45} strokeWidth={4} strokeLinecap="round" />
+            <path d={path(h.line!)} fill="none" stroke="#fff" strokeOpacity={0.75} strokeWidth={1.8} strokeLinecap="round" />
+            <circle cx={at(h.line![h.line!.length - 1]).x} cy={at(h.line![h.line!.length - 1]).y} r={4} fill="#7ee2b8" stroke="#0a0a0b" />
+            <circle cx={t.x} cy={t.y} r={10} fill="#0a0a0b" fillOpacity={0.8} stroke="#fff" strokeOpacity={0.6} />
+            <text x={t.x} y={t.y + 4} fontSize={11} fontWeight={700} textAnchor="middle" fill="#fff">{h.ref}</text>
+          </g>
+        )
+      })}
+      {draw.marked && <path d={path(draw.marked, true)} fill={GOLD} fillOpacity={0.35} stroke={GOLD} strokeWidth={2.6} />}
+      {points.length > 1 && (
+        <>
+          <path d={path(points)} fill="none" stroke="#0a0a0b" strokeOpacity={0.55} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={path(points)} fill="none" stroke={GOLD} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {points.map((p, i) => {
+        const c = at(p)
+        const last = i === points.length - 1
+        return (
+          <g key={i} data-testid={i === 0 ? 'draw-tee' : last ? 'draw-green' : 'draw-bend'}>
+            <circle cx={c.x} cy={c.y} r={17} fill="#fff" fillOpacity={0.16} stroke="#fff" strokeOpacity={0.7} strokeDasharray="3 3" />
+            {last && points.length > 1 ? <FlagMark p={c} /> : i ? <circle cx={c.x} cy={c.y} r={draw.picked === i ? 9 : 6.5} fill={draw.picked === i ? '#fff' : GOLD} stroke="#0a0a0b" strokeWidth={2} /> : <TeeMark p={c} />}
+          </g>
+        )
+      })}
+      {draw.tee && <TeeMark p={at(draw.tee)} />}
+      {draw.shape.length > 0 && (
+        <>
+          <path d={path(draw.shape, draw.shape.length > 2)} fill={draw.shape.length > 2 ? tone : 'none'} fillOpacity={0.3} stroke="#0a0a0b" strokeOpacity={0.5} strokeWidth={4.5} />
+          <path d={path(draw.shape, draw.shape.length > 2)} fill="none" stroke={tone} strokeWidth={2.2} />
+          {draw.shape.map((p, i) => <circle key={i} cx={at(p).x} cy={at(p).y} r={4.5} fill="#fff" stroke="#0a0a0b" strokeWidth={1.5} />)}
+        </>
+      )}
+    </>
+  )
+}
+
+const TeeMark = ({ p }: { p: Pt }) => (
+  <g transform={`translate(${p.x},${p.y})`}>
+    <circle r={11} fill={GOLD} stroke="#0a0a0b" strokeWidth={2} />
+    <text y={4} fontSize={11.5} fontWeight={800} textAnchor="middle" fill="#0a0a0b">T</text>
+  </g>
+)
 
 function FlagMark({ p, held }: { p: Pt; held?: boolean }) {
   return (

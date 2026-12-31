@@ -123,7 +123,7 @@ export default function CoursePicker({ onPick, linkTo }: { onPick?: (c: Course) 
             <Notice>No golf courses found. Try another name, or create your own course below.</Notice>
           )
         )}
-        <p className="text-[11px] leading-relaxed text-silver-500">Course maps come from OpenStreetMap (© OpenStreetMap contributors). Some courses have every green mapped, some only the outline. You can add missing greens yourself on the GPS screen.</p>
+        <p className="text-[11px] leading-relaxed text-silver-500">Course maps come from OpenStreetMap (© OpenStreetMap contributors). Some courses have every green mapped, some only the outline. What is missing you can draw yourself: open the course, then Draw the course map.</p>
       </div>
 
       <Link to="/courses/new" className="mt-3 flex h-14 items-center gap-3 rounded-2xl border border-dashed border-white/15 px-4 text-silver-200 active:bg-white/[0.03]">

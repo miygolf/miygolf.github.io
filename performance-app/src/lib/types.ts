@@ -130,21 +130,25 @@ export interface GreenGeo {
 
 export type FeatureKind = 'bunker' | 'water' | 'fairway' | 'tee'
 
-/** A bunker, water, fairway or tee outline from OpenStreetMap. */
+/** A bunker, water, fairway or tee outline from OpenStreetMap, or drawn by the player. */
 export interface HoleFeature {
   kind: FeatureKind
   poly: LatLng[]
+  /** Drawn by the player. */
+  own?: boolean
 }
 
 export interface CourseHole {
   ref: number
   par: number
   handicap?: number
-  /** Tee-to-green line from OpenStreetMap. */
+  /** Tee-to-green line from OpenStreetMap, or drawn by the player. */
   line?: LatLng[]
   green?: GreenGeo
   /** Bunkers, water, fairways and tees near this hole. */
   features?: HoleFeature[]
+  /** What the player drew here. A map update leaves it alone. */
+  own?: { line?: boolean; green?: boolean }
 }
 
 /** A set of tees with the numbers printed on the course's scorecard (18-hole rating). */
@@ -172,6 +176,8 @@ export interface Course {
   tees?: CourseTee[]
   /** 2 = downloaded with bunkers, water, fairways and tees. */
   detail?: number
+  /** Greens, bunkers and water on a map that has no holes: they join a hole once the player draws it. */
+  spare?: { greens: LatLng[][]; features: HoleFeature[] }
   rev?: Rev
   deleted?: boolean
   updatedAt: string

@@ -1,5 +1,5 @@
 import { uid } from './db'
-import { centroid, distance, distanceToLine, pointInPolygon } from './geo'
+import { centroid, distance, distanceToLine, hasGreen, pointInPolygon } from './geo'
 import type { Course, CourseHole, CourseLoop, FeatureKind, HoleFeature, LatLng } from './types'
 
 /**
@@ -86,7 +86,8 @@ const kindOf = (t: Record<string, string> | undefined): FeatureKind | null =>
 /** How close to the hole's line something must be to belong to the hole (metres). */
 const NEAR: Record<FeatureKind, number> = { bunker: 45, water: 50, fairway: 12, tee: 25 }
 
-function featuresFor(line: LatLng[], all: HoleFeature[]): HoleFeature[] {
+/** The shapes that belong to a hole: those its line runs through or passes close by. */
+export function featuresFor(line: LatLng[], all: HoleFeature[]): HoleFeature[] {
   const green = line[line.length - 1]
   return all.filter(f => {
     if (f.kind === 'tee' && distance(centroid(f.poly), green) < 60) return false // next hole's tee, beside this green
@@ -95,7 +96,6 @@ function featuresFor(line: LatLng[], all: HoleFeature[]): HoleFeature[] {
   })
 }
 
-/** Builds a course from its OpenStreetMap holes and greens. */
 /**
  * Clubs with more than one course are sometimes mapped without course names, so hole numbers repeat.
  * Holes are then followed from green to next tee to tell the courses apart, instead of mixing them.
@@ -129,6 +129,7 @@ function splitLoop(name: string, holes: CourseHole[]): [string, CourseHole[]][] 
   return courses.map((c, i) => [`${name === 'Main' ? 'Course' : name} ${String.fromCharCode(65 + i)}`, c])
 }
 
+/** Builds a course from its OpenStreetMap holes and greens. */
 export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
   const greens = features
     .filter(e => e.tags?.golf === 'green' && e.geometry && e.geometry.length >= 3)
@@ -186,6 +187,8 @@ export function buildCourse(course: OsmEl, features: OsmEl[]): Course {
     osm: { type: course.type as 'way' | 'relation', id: course.id },
     ...(c ? { center: ll(c) } : {}),
     loops,
+    // No holes on the map, but perhaps its greens or water: kept for when the player draws the holes.
+    ...(!loops.length && (greens.length || shapes.length) ? { spare: { greens: greens.map(g => g.polygon), features: shapes } } : {}),
     detail: COURSE_DETAIL,
     updatedAt: new Date().toISOString(),
   }
@@ -204,32 +207,62 @@ export async function loadOsmCourse(ref: { type: 'way' | 'relation'; id: number 
 }
 
 /**
- * Downloads the course again and merges it into the saved one: the new map shapes come in, while
- * everything the player set (own green points, pars, stroke indexes, tees) stays as it is.
+ * Which hole set of the fresh map a saved one is: the one with the same name, else the one whose holes end on the same
+ * greens (a club that got its course names since), else, for holes that were only numbered here, the only one there is.
  */
-export async function refreshOsmCourse(c: Course, signal?: AbortSignal): Promise<Course> {
-  if (!c.osm) return c
-  return mergeCourse(c, await loadOsmCourse(c.osm, signal))
+function twin(l: CourseLoop, c: Course, fresh: Course): CourseLoop | undefined {
+  const named = fresh.loops.find(x => x.name === l.name)
+  if (named) return named
+  const free = fresh.loops.filter(x => !c.loops.some(y => y.name === x.name))
+  const lines = l.holes.filter(h => h.line)
+  const ends = (h: CourseHole) => h.line![h.line!.length - 1]
+  if (lines.length) return free.find(x => lines.filter(h => x.holes.some(n => n.ref === h.ref && n.line && distance(ends(n), ends(h)) < 60)).length * 2 > lines.length)
+  return free.length === 1 && fresh.loops.length === 1 && c.loops.length === 1 ? free[0] : undefined
 }
 
+/**
+ * Puts a freshly downloaded map into the saved course: the new map shapes come in, while everything the player set
+ * (own green points, pars, stroke indexes, tees) or drew stays as it is. A hole set keeps the name it has here,
+ * because the rounds played on it are kept under that name.
+ */
 export function mergeCourse(c: Course, fresh: Course): Course {
+  const used = new Set<CourseLoop>()
   const loops = c.loops.length
     ? c.loops.map(l => {
-        const f = fresh.loops.find(x => x.name === l.name)
-        if (!f) return l
+        const f = twin(l, c, fresh)
+        if (!f || used.has(f)) return l
+        used.add(f)
         const holes = l.holes.map(h => {
           const n = f.holes.find(x => x.ref === h.ref)
           if (!n) return h
-          const own = h.green && (h.green.front || h.green.middle || h.green.back) ? { front: h.green.front, middle: h.green.middle, back: h.green.back } : null
+          const points = h.green && (h.green.front || h.green.middle || h.green.back) ? { front: h.green.front, middle: h.green.middle, back: h.green.back } : null
           const poly = n.green?.polygon ?? h.green?.polygon
-          const green = poly || own ? { ...(own ?? {}), ...(poly ? { polygon: poly } : {}) } : undefined
-          return { ...n, par: h.par || n.par, handicap: h.handicap ?? n.handicap, line: n.line ?? h.line, green, features: n.features }
+          const green = h.own?.green ? h.green : poly || points ? { ...(points ?? {}), ...(poly ? { polygon: poly } : {}) } : undefined
+          const drawn = (h.features ?? []).filter(x => x.own)
+          const features = [...(n.features ?? []), ...drawn]
+          return { ...h, par: h.par || n.par, handicap: h.handicap ?? n.handicap, line: h.own?.line ? h.line : (n.line ?? h.line), green, features: features.length ? features : undefined }
         })
         return { ...l, holes: [...holes, ...f.holes.filter(x => !l.holes.some(h => h.ref === x.ref))].sort((a, b) => a.ref - b.ref) }
       })
     : fresh.loops
-  return { ...c, loops: [...loops, ...fresh.loops.filter(f => !loops.some(l => l.name === f.name))], detail: COURSE_DETAIL }
+  const { spare: _, ...rest } = c
+  return { ...rest, loops: [...loops, ...(c.loops.length ? fresh.loops.filter(f => !used.has(f)) : [])], ...(fresh.spare ? { spare: fresh.spare } : {}), detail: COURSE_DETAIL }
+}
+
+/** What a map update brings, in words. Null when there is nothing the player would notice. */
+export function mapNews(before: Course, after: Course): string | null {
+  const count = (c: Course) => {
+    const holes = c.loops.flatMap(l => l.holes)
+    const shapes = (kind: FeatureKind) => new Set([...holes.flatMap(h => h.features ?? []), ...(c.spare?.features ?? [])].filter(f => f.kind === kind).map(f => JSON.stringify(f.poly))).size
+    return { hole: holes.filter(h => h.line).length, green: holes.filter(h => h.green).length + (c.spare?.greens.length ?? 0), bunker: shapes('bunker'), 'water hazard': shapes('water') }
+  }
+  const a = count(before)
+  const b = count(after)
+  const more = (Object.keys(b) as (keyof typeof b)[]).filter(k => b[k] > a[k]).map(k => `${b[k] - a[k]} ${k}${b[k] - a[k] === 1 ? '' : 's'}`)
+  return more.length ? (more.length > 1 ? `${more.slice(0, -1).join(', ')} and ${more[more.length - 1]}` : more[0]) : null
 }
 
 export const courseHoleCount = (c: Course) => c.loops.reduce((s, l) => s + l.holes.length, 0)
 export const mappedGreens = (c: Course) => c.loops.reduce((s, l) => s + l.holes.filter(h => h.green).length, 0)
+/** Holes that are on the map from tee to green. */
+export const drawnHoles = (c: Course) => c.loops.reduce((s, l) => s + l.holes.filter(h => h.line && h.line.length > 1 && hasGreen(h.green)).length, 0)
