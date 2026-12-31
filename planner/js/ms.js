@@ -1849,7 +1849,7 @@ Bring in a calendar~Bawa masuk kalendar
 Bank statement~Penyata bank
 From Dooit~Dari Dooit
 The full list for this year is not in the planner yet; only fixed dates are shown.~Senarai penuh untuk tahun ini belum ada dalam planner; hanya tarikh tetap ditunjukkan.
-Lessons show in the calendar and coaching money counts as income. The planner only reads the portal; it never changes it.~Kelas ditunjukkan dalam kalendar dan wang kejurulatihan dikira sebagai pendapatan. Planner hanya membaca portal; ia tidak pernah mengubahnya.
+Lessons show in the calendar and coaching money counts as income. Its expenses show as spending. The planner only reads the portal; it never changes it.~Kelas ditunjukkan dalam kalendar dan wang kejurulatihan dikira sebagai pendapatan. Perbelanjaannya ditunjukkan sebagai belanja. Planner hanya membaca portal; ia tidak pernah mengubahnya.
 Usable income~Pendapatan boleh guna
 Money received~Wang diterima
 Off~Mati
@@ -1941,7 +1941,7 @@ Monthly budgets~Bajet bulanan
 Net worth history~Sejarah nilai bersih
 Everything else stays: calendar, tasks, goals, family, habits, notes, your categories and your tax and zakat settings.~Yang lain semua kekal: kalendar, tugasan, matlamat, keluarga, tabiat, nota, kategori anda serta tetapan cukai dan zakat anda.
 What you share with {} stays too, with the payments that belong to it.~Apa yang anda kongsi dengan {} juga kekal, bersama bayaran yang berkaitan dengannya.
-Coaching money still shows, because it comes from your coach portal.~Wang kejurulatihan masih dipaparkan, kerana ia datang dari portal jurulatih anda.
+Coaching money and costs still show, because they come from your coach portal.~Wang dan kos kejurulatihan masih dipaparkan, kerana ia datang dari portal jurulatih anda.
 Goals that count your money start again from what is left.~Matlamat yang mengira wang anda bermula semula daripada apa yang tinggal.
 Receipt photos in your account are deleted too.~Foto resit dalam akaun anda juga dipadam.
 A copy is kept on this device first, under Backup, Daily copies. Save a backup file as well to be sure.~Satu salinan disimpan pada peranti ini dahulu, di Salinan, Salinan harian. Simpan juga satu fail salinan untuk lebih selamat.
@@ -2196,4 +2196,15 @@ all day~sepanjang hari
 This event comes from Google Calendar. Change it there and it changes here too.~Acara ini datang dari Google Calendar. Ubah di sana dan ia berubah di sini juga.
 This event is no longer in Google Calendar~Acara ini tiada lagi dalam Google Calendar
 Open in Google Calendar~Buka dalam Google Calendar
+Coaching costs~Kos kejurulatihan
+{} from the coach portal~{} dari portal jurulatih
+Coaching costs, from the coach portal~Kos kejurulatihan, dari portal jurulatih
+already in your spending~sudah ada dalam belanja anda
+Add or change these in the coach portal.~Tambah atau ubah di portal jurulatih.
+Financial year {#}~Tahun kewangan {}
+1 January to 31 December~1 Januari hingga 31 Disember
+Your own spending~Belanja anda sendiri
+Portal expenses~Perbelanjaan portal
+Count as spending~Kira sebagai belanja
+Leave out~Tidak dikira
 `;
