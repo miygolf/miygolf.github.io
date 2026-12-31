@@ -240,7 +240,7 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
 .ppr{background:var(--bg);border-radius:12px;padding:12px;margin-bottom:14px}.ppr .bs{margin-top:0}.ppr .bs button{flex:1;height:46px;padding:0 8px;background:var(--card)}.ppr .bs button.p{background:var(--green)}
 .ths{display:flex;gap:10px;overflow-x:auto;padding:2px 0 12px}.ths>div{position:relative;flex:none}.ths .pg{display:block;width:92px;height:122px;padding:0;border:1px solid var(--edge);border-radius:8px;background:#fff;color:#5d6d64;font:500 12px Inter;overflow:hidden;cursor:pointer}.ths img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
 .ths .x{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:start end}.ths .x i{font:600 16px/24px Inter;width:24px;height:24px;margin:4px;border-radius:50%;background:rgba(14,26,20,.82);color:#fff;text-align:center}
-.ppr .seg{margin:12px 0 0}#eHint:empty{display:none}#eHint{margin:10px 0 0;font-size:14px}#eHint p{margin:0}#eHint button{margin-top:8px}
+.ppr .seg{margin:12px 0 0}#eHint:empty{display:none}#eHint{margin:10px 0 0;font-size:14px}#eHint p{margin:0}#eHint button{margin-top:8px}#eMore:empty{display:none}#eMore{font-size:14px}#eMore p{margin:12px 0 0}.ppr .sums{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ppr .sums button{flex:none;padding:0 14px}
 .spin{display:inline-block;width:14px;height:14px;margin-right:8px;border:2px solid var(--edge);border-top-color:transparent;border-radius:50%;vertical-align:-2px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)}
 .crop{position:relative;margin:6px auto 4px;touch-action:none;user-select:none;-webkit-user-select:none}.crop>canvas:first-child{display:block;width:100%;height:100%;border-radius:4px}.crop svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
@@ -515,7 +515,7 @@ input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)
 <div class="sheet" id="eSheet" role="dialog" aria-modal="true" aria-labelledby="eTitle"><form class="panel" id="eForm">
   <h2 id="eTitle">New expense</h2>
   <div class="ppr" id="ePaper"><div class="ths hide" id="eThumbs"></div><div class="bs"><button type="button" class="b" data-scan="cam" id="eCamB"></button><button type="button" class="b" data-scan="file" id="eFileB"></button></div>
-    <div id="eHint" role="status"></div>
+    <div id="eHint" role="status"></div><div id="eMore"></div>
     <div id="eKindBox" class="hide"><div class="seg" id="eKind"></div><label for="eNo" id="eNoL" style="margin-top:10px">Receipt no. (optional)</label><input id="eNo" autocomplete="off" autocapitalize="characters"></div></div>
   <div class="g">
     <div><label for="eAmt">Amount (RM)</label><input type="number" id="eAmt" step="0.01" min="0" required inputmode="decimal"></div>
@@ -1144,12 +1144,15 @@ function moneyInvoices(){
     return `<div class="card" ${i.at}><div class="l1"><button type="button" class="who" ${i.at}>${esc(sName(i.sid))}</button><b class="mv" style="white-space:nowrap">${rm(i.t)}</b></div><div class="l1"><span class="meta">${esc(i.n)} · ${esc(i.what)}${i.by&&i.due>0?` · due ${dot(i.by)}`:""}</span><span class="pill ${st[1]}">${st[0]}</span></div></div>`}).join("")}</section>`;
 }
 const EXCATS=["Range fee","Balls & gear","Travel","Food","Marketing","Phone & software","Training","Other"];
+const expRow=x=>`<div class="row" data-exp="${esc(x.id)}"><div class="d"><b>${x.date.slice(8)}</b><i>${DAYS[parse(x.date).getDay()]}</i></div><div><button type="button" class="who" data-exp="${esc(x.id)}">${esc(x.cat||"Other")}</button><div class="meta">${hasDoc(x)?`<svg class="i clip" role="img" aria-label="${esc(x.paper||"Receipt")} kept"><use href="#iPaper"/></svg>`:""}${esc(x.note)||(hasDoc(x)?esc(x.paper||"Receipt"):"&nbsp;")}</div></div><div class="amt"><b>${rm(x.amt)}</b></div></div>`;
+/* a date read wrongly, or an old paper, puts the expense in another month: what was scanned in the last week stays in sight */
+const scannedLately=()=>S.exps.filter(x=>hasDoc(x)&&x.date.slice(0,7)<today().slice(0,7)&&!inYM(x.date,curKey())&&Date.now()-parseInt(x.id.slice(0,8),36)<7*864e5).sort((a,b)=>b.id.localeCompare(a.id)).slice(0,5);
 function moneyExpenses(){
   const xs=expOf(curKey()),t=sumAmt(xs),by={};xs.forEach(x=>by[x.cat||"Other"]=(by[x.cat||"Other"]||0)+(+x.amt||0));const cs=Object.entries(by).sort((a,b)=>b[1]-a[1]),top=cs.length?cs[0][1]:1;
-  const papers=xs.filter(hasDoc).length,scan=`<section class="box scan"><b>Scan a receipt or invoice</b><span class="meta">Reads the shop, date and total for you, and keeps the paper with the expense.</span><div class="bs"><button type="button" class="b p" data-scan="cam">Take photo</button><button type="button" class="b" data-scan="file">Photo or PDF</button></div></section>`;
+  const late=scannedLately(),papers=xs.filter(hasDoc).length,scan=`<section class="box scan"><b>Scan a receipt or invoice</b><span class="meta">Reads the shop, date and total for you, and keeps the paper with the expense.</span><div class="bs"><button type="button" class="b p" data-scan="cam">Take photo</button><button type="button" class="b" data-scan="file">Photo or PDF</button></div></section>${late.length?`<section class="box"><h2>Scanned lately, in an earlier month<span>${late.length}</span></h2><p class="meta" style="margin:0;padding:10px 14px 0">Tap one to correct its date or amount.</p>${late.map(x=>`<div class="kv" data-exp="${esc(x.id)}"><button type="button" class="who" data-exp="${esc(x.id)}">${esc(x.note||x.cat||"Other")}<span class="meta" style="display:block">${dot(x.date)}</span></button><b>${rm2(x.amt)}</b></div>`).join("")}</section>`:""}`;
   if(!xs.length)return scan+`<div class="empty">No expenses in ${MONTHS[ym[1]]}.<br>Log range fees, balls and petrol to see what is left after costs. They do not change your usable amount or your payslip.</div>`;
   return scan+`<section class="box" style="padding-bottom:8px"><h2>By type<span class="mv">${rm(t)}</span></h2>${cs.map(([c,v])=>`<div class="hb"><div><span>${esc(c)}</span><b class="mv">${rm(r2(v))}</b></div><u style="width:${(v/top*100).toFixed(1)}%"></u></div>`).join("")}</section>
-  <section class="box"><h2>${MONTHS[ym[1]]}<span>${papers?`<button type="button" class="b" data-scpdf>Scans PDF</button>`:xs.length}</span></h2>${papers?`<div class="kv"><span>With a receipt or invoice</span><b>${papers} of ${xs.length}</b></div>`:""}${xs.map(x=>`<div class="row" data-exp="${esc(x.id)}"><div class="d"><b>${x.date.slice(8)}</b><i>${DAYS[parse(x.date).getDay()]}</i></div><div><button type="button" class="who" data-exp="${esc(x.id)}">${esc(x.cat||"Other")}</button><div class="meta">${hasDoc(x)?`<svg class="i clip" role="img" aria-label="${esc(x.paper||"Receipt")} kept"><use href="#iPaper"/></svg>`:""}${esc(x.note)||(hasDoc(x)?esc(x.paper||"Receipt"):"&nbsp;")}</div></div><div class="amt"><b>${rm(x.amt)}</b></div></div>`).join("")}</section>`;
+  <section class="box"><h2>${MONTHS[ym[1]]}<span>${papers?`<button type="button" class="b" data-scpdf>Scans PDF</button>`:xs.length}</span></h2>${papers?`<div class="kv"><span>With a receipt or invoice</span><b>${papers} of ${xs.length}</b></div>`:""}${xs.map(expRow).join("")}</section>`;
 }
 const addrHtml=a=>String(a||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>`<div>${esc(x)}</div>`).join("");
 function bizHead(title,sub){const b=S.biz;return `<div class="dh"><div><b>${esc(b.name||"MIY GOLF")}</b>${b.reg?`<div>SSM ${esc(b.reg)}</div>`:""}${addrHtml(b.addr)}${b.person?`<div>${esc(b.person)}</div>`:""}${b.phone?`<div>${esc(b.phone)}</div>`:""}</div><div><div class="k">${title}</div><div style="text-align:right">${sub}</div></div></div>`}
@@ -1921,7 +1924,7 @@ $("kSheet").addEventListener("click",e=>{const q=n=>{const x=e.target.closest(`[
 /* an expense may keep its paper: docs = [{id,w,h}] (the pictures themselves are in their own store, see below), paper = Receipt or Invoice, pno = its number */
 function openExp(x,scan){ed.e=x?x.id:null;$("eTitle").textContent=x?"Edit expense":"New expense";$("eDel").classList.toggle("hide",!x);
   $("eCat").innerHTML=EXCATS.map(c=>`<option>${esc(c)}</option>`).join("");$("eAmt").value=x?x.amt:"";$("eDate").value=x?x.date:inYM(today(),curKey())?today():curKey()+"-01";$("eCat").value=x?x.cat:EXCATS[0];$("eNote").value=x?x.note||"":"";
-  endPapers();EP={pages:(x&&x.docs||[]).map(d=>({...d})),kind:x&&x.paper||"Receipt",no:x&&x.pno||"",touched:new Set(),wait:0,busy:""};$("eNo").value=EP.no;paperMsg("");for(const id of EFIELDS)$(id).classList.remove("got");$("eSave").disabled=false;drawPapers();
+  endPapers();EP={pages:(x&&x.docs||[]).map(d=>({...d})),kind:x&&x.paper||"Receipt",no:x&&x.pno||"",touched:new Set(),wait:0,busy:"",sums:[],old:""};$("eNo").value=EP.no;paperMsg("");for(const id of EFIELDS)$(id).classList.remove("got");$("eSave").disabled=false;drawPapers();
   open("eSheet");if(!x&&!scan)setTimeout(()=>$("eAmt").focus(),60);
   const ep=EP;for(const p of ep.pages)scGet(p.id).then(r=>{if(EP!==ep)return;if(r)p.url=URL.createObjectURL(new Blob([r.buf],{type:"image/jpeg"}));else p.none=true;drawPapers()})}
 $("eForm").addEventListener("submit",async e=>{e.preventDefault();const amt=r2($("eAmt").value),ep=EP;if(!(amt>0)){toast("Enter an amount");return}
@@ -1929,14 +1932,20 @@ $("eForm").addEventListener("submit",async e=>{e.preventDefault();const amt=r2($
   if(fresh.length){$("eSave").disabled=true;try{for(const p of fresh)await scPut(p)}catch(err){$("eSave").disabled=false;toast("The scan could not be kept. Clear some space on this phone, then save again");return}if(EP!==ep)return}
   const {docs,paper,pno,...was}=S.exps.find(y=>y.id===id)||{},x={...was,id,date:$("eDate").value||today(),amt,cat:$("eCat").value,note:$("eNote").value.trim()};
   if(ep.pages.length)Object.assign(x,{docs:ep.pages.map(({id,w,h})=>({id,w,h})),paper:ep.kind},$("eNo").value.trim()?{pno:$("eNo").value.trim()}:{});
-  upsert(S.exps,x);close("eSheet");save();toast(fresh.length?`Expense saved with its ${x.paper.toLowerCase()}`:"Expense saved",!inYM(x.date,curKey())&&["Show "+MONTHS[+x.date.slice(5,7)-1],()=>{ym=[+x.date.slice(0,4),+x.date.slice(5,7)-1];mSeg="Expenses";goTab("Money")}])});
+  upsert(S.exps,x);close("eSheet");save();toast(fresh.length?`Expense saved with its ${x.paper.toLowerCase()}`:"Expense saved",!inYM(x.date,curKey())&&["Show "+inMonth(x.date),()=>{ym=[+x.date.slice(0,4),+x.date.slice(5,7)-1];mSeg="Expenses";goTab("Money")}])});
 $("eDel").onclick=()=>{const x=S.exps.find(y=>y.id===ed.e);if(!x)return;S.exps=S.exps.filter(y=>y!==x);close("eSheet");save();toast("Expense deleted",["Undo",()=>{upsert(S.exps,x);save()}])};
 
 /* ---- scan a receipt or invoice ---- */
 let EP=null,CR=null;const EFIELDS=["eAmt","eDate","eCat","eNote","eNo"];
 const scanLib=()=>import("./scan.js");
 function endPapers(){if(!EP)return;for(const p of EP.pages)if(p.url)URL.revokeObjectURL(p.url);if(EP.used)scanLib().then(m=>m.rest()).catch(()=>{});EP=null}
-const paperMsg=(t,btn)=>{$("eHint").innerHTML=t?`<p>${t}</p>${btn||""}`:""};
+const paperMsg=(t,btn)=>{$("eHint").innerHTML=t?`<p>${t}</p>${btn||""}`:"";drawMore()};
+const inMonth=k=>MONTHS[+k.slice(5,7)-1]+" "+k.slice(0,4);
+/* the reader can be wrong: the other amounts on the paper are one tap away, and a date in an earlier month is said before it is saved there */
+function drawMore(){const e=$("eMore");if(!EP||!EP.pages.length){e.innerHTML="";return}const a=r2($("eAmt").value),xs=EP.sums.filter(n=>n!==a).slice(0,3),k=EP.old&&$("eDate").value===EP.old?EP.old:"";
+  e.innerHTML=(xs.length?`<p>Wrong amount? Also on the paper:</p><div class="sums">${xs.map(n=>`<button type="button" class="b" data-sum="${n}">${rm2(n)}</button>`).join("")}</div>`:"")+(k?`<p>Dated ${dot(k)}, so it is listed under ${inMonth(k)}.</p><div class="sums"><button type="button" class="b" data-now>Use today's date</button></div>`:"")}
+$("eMore").addEventListener("click",e=>{const b=e.target.closest("[data-sum]"),n=e.target.closest("[data-now]"),set=(id,v)=>{$(id).value=v;EP.touched.add(id);dirty.add("eSheet");drawMore()};
+  if(b){set("eAmt",(+b.dataset.sum).toFixed(2));$("eAmt").classList.add("got")}else if(n){set("eDate",today());$("eDate").classList.remove("got")}});
 const paperBusy=t=>paperMsg(`<i class="spin"></i>${esc(t)}`);
 function drawPapers(){const n=EP.pages.length;$("eThumbs").classList.toggle("hide",!n);$("eKindBox").classList.toggle("hide",!n);
   $("eCamB").textContent=n?"Add a page":"Scan with camera";$("eCamB").classList.toggle("p",!n);$("eFileB").textContent=n?"Add a file":"Photo or PDF";
@@ -1946,23 +1955,24 @@ $("eKind").addEventListener("click",e=>{const b=e.target.closest("[data-ek]");if
 $("eThumbs").addEventListener("click",e=>{const x=e.target.closest("[data-rmpg]"),o=e.target.closest("[data-pg]");
   if(x){const [p]=EP.pages.splice(+x.dataset.rmpg,1);if(!EP.pages.length)paperMsg("");dirty.add("eSheet");drawPapers();const ep=EP;toast("Page removed",["Undo",()=>{if(EP!==ep)return;EP.pages.splice(Math.min(+x.dataset.rmpg,EP.pages.length),0,p);drawPapers()}])}
   else if(o)showPages(+o.dataset.pg)});
-$("eForm").addEventListener("input",e=>{if(EP&&EFIELDS.includes(e.target.id)){EP.touched.add(e.target.id);e.target.classList.remove("got")}});
+$("eForm").addEventListener("input",e=>{if(EP&&EFIELDS.includes(e.target.id)){EP.touched.add(e.target.id);e.target.classList.remove("got");drawMore()}});
 function scanFrom(how){if(!stack.includes("eSheet"))openExp(null,true);const i=$(how==="cam"?"eCam":"eFile");i.value="";i.click()}
 for(const id of ["eCam","eFile"])$(id).onchange=()=>{const f=$(id).files[0];if(f)takeFile(f)};
-async function takeFile(f){if(!EP)openExp(null,true);const ep=EP;if(ep.busy){toast("One moment, the last page is still opening");return}ep.busy="1";ep.used=true;const isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name);paperBusy(isPdf?"Opening the PDF…":"Opening the photo…");
-  try{const m=await scanLib();if(EP!==ep)return;
+async function takeFile(f){if(!EP)openExp(null,true);const ep=EP;if(ep.busy){toast("One moment, the last page is still opening");return}ep.busy="1";ep.used=true;let isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name),have=false;paperBusy(isPdf?"Opening the PDF…":"Opening the photo…");
+  /* read at once: a phone may take the file back later. What it is comes from its first bytes, not its name */
+  try{const buf=await f.arrayBuffer();if(!buf.byteLength)throw new Error("empty");have=true;const m=await scanLib();if(EP!==ep)return;isPdf=m.kind(buf)==="pdf";f=new Blob([buf],{type:isPdf?"application/pdf":f.type});
     if(!isPdf){const c=await m.photo(f);if(EP!==ep)return;paperMsg("");openCrop(m,c);return}
     const d=await m.pdf(f,bad=>prompt(bad?"That password is not right. Try again:":"This PDF has a password. Type it to open the PDF:"),t=>EP===ep&&paperBusy(t)),add=[];
     for(const p of d.pages)add.push([await m.pack(p.canvas),p]);if(EP!==ep)return;
     addPages(m,add.map(([k,p])=>({...k,text:p.text,canvas:p.text?null:p.canvas})),d.left?`Only the first ${d.pages.length} pages were kept.`:"")
-  }catch(e){if(EP===ep)paperMsg(e&&e.stop?"":e&&/import|module|fetch|load/i.test(e.message||"")?"The scanner could not load. Connect to the internet once, then try again.":isPdf?"This PDF could not be opened. Take a photo of it instead.":"This picture could not be opened. Try a JPG or PNG, or take a new photo.")}
+  }catch(e){if(EP===ep)paperMsg(e&&e.stop?"":!have?"Your phone did not hand over this file. Save it on the phone first, then choose it again.":e&&/import|module|fetch|load/i.test(e.message||"")?"The scanner could not load. Connect to the internet once, then try again.":isPdf?"This PDF could not be opened. Take a photo of it instead.":"This picture could not be opened. Try a JPG or PNG, or take a new photo.")}
   finally{ep.busy=""}}
 function addPages(m,ps,say){const ep=EP;for(const p of ps){p.id="sc"+nid();p.url=URL.createObjectURL(new Blob([p.buf],{type:"image/jpeg"}));ep.pages.push(p)}dirty.add("eSheet");drawPapers();readPages(m,ep,say)}
 /* the words of every new page together: the total is often on the last one */
 async function readPages(m,ep,say){ep.wait++;let bad=false;paperBusy("Reading the paper…");
   for(const p of ep.pages.slice())if(p.canvas&&!p.text){const c=p.canvas;p.canvas=null;try{p.text=await m.read(c)}catch(e){bad=true}c.width=c.height=0;if(EP!==ep)return}
   if(--ep.wait||EP!==ep)return;const text=ep.pages.flatMap(p=>p.text||[]),u=m.understand(text,today()),isNew=!ed.e,got=(id,v)=>{if(!v||ep.touched.has(id)||(!isNew&&$(id).value))return;$(id).value=v;$(id).classList.add("got")};
-  got("eAmt",u.total?u.total.toFixed(2):"");got("eDate",u.date);got("eCat",EXCATS.includes(u.cat)?u.cat:"");got("eNote",u.shop);got("eNo",u.no);if(!ep.touched.has("kind")&&(isNew||!S.exps.some(x=>x.id===ed.e&&x.paper)))ep.kind=u.kind;drawPapers();
+  got("eAmt",u.total?u.total.toFixed(2):"");got("eDate",u.date);ep.sums=isNew&&u.total?[u.total,...u.other]:[];ep.old=isNew&&u.date&&$("eDate").value===u.date&&!inYM(u.date,today().slice(0,7))?u.date:"";got("eCat",EXCATS.includes(u.cat)?u.cat:isNew&&text.length?"Other":"");got("eNote",u.shop);got("eNo",u.no);if(!ep.touched.has("kind")&&(isNew||!S.exps.some(x=>x.id===ed.e&&x.paper)))ep.kind=u.kind;drawPapers();
   const amt=r2($("eAmt").value),date=$("eDate").value,near=isNew&&amt?S.exps.filter(x=>r2(x.amt)===amt&&Math.abs(parse(x.date)-parse(date))<=3*864e5):[],bare=near.find(x=>!hasDoc(x)),same=S.exps.find(x=>x.id!==ed.e&&hasDoc(x)&&(near.includes(x)||(u.no.length>4&&x.pno===u.no&&r2(x.amt)===amt)));
   const more=say?esc(say)+" ":"";
   if(bare){paperMsg(more+`You already have ${rm(bare.amt)} for ${esc(bare.note||bare.cat)} on ${dot(bare.date)}, without a receipt.`,`<button type="button" class="b" id="eJoin">Add this paper to it</button>`);$("eJoin").onclick=()=>joinPaper(bare.id)}
