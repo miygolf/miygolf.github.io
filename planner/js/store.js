@@ -48,8 +48,9 @@ export function addMissing(miss){for(const [l,x] of miss)if(!get(l,x.id))put(l,x
 export const isEmpty=()=>LISTS.every(l=>!db.S[l].length);
 /* ---- files (receipts) stay on this device, in IndexedDB. A record holds the key of the first page in receipt and of further pages in more ---- */
 export const papers=x=>[x.receipt,...(x.more||[])].filter(Boolean);
-let idb;const open=()=>idb||(idb=new Promise((ok,no)=>{const q=indexedDB.open("miyPlanner",1);q.onupgradeneeded=()=>q.result.createObjectStore("files");q.onsuccess=()=>ok(q.result);q.onerror=()=>{idb=null;no(q.error)}}));
-const run=async(mode,f)=>{const d=await open();return new Promise((ok,no)=>{const t=d.transaction("files",mode),q=f(t.objectStore("files"));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})};
+let idb;const open=()=>idb||(idb=new Promise((ok,no)=>{const q=indexedDB.open("miyPlanner",1);q.onupgradeneeded=()=>q.result.createObjectStore("files");q.onsuccess=()=>{const d=q.result;d.onclose=()=>{idb=null};d.onversionchange=()=>{d.close();idb=null};ok(d)};q.onerror=()=>{idb=null;no(q.error)}}));
+/* a phone can drop the connection while another app is in front, such as the photo picker: open it again once */
+const run=async(mode,f)=>{let d=await open();try{d.transaction("files")}catch(e){idb=null;d=await open()}return new Promise((ok,no)=>{const t=d.transaction("files",mode),q=f(t.objectStore("files"));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})};
 export const fileGet=k=>run("readonly",s=>s.get(k)).catch(()=>null);
 export const filePut=(k,v)=>run("readwrite",s=>s.put(v,k));
 export const fileDel=k=>run("readwrite",s=>s.delete(k)).catch(()=>{});

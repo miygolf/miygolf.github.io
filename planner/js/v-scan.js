@@ -24,6 +24,8 @@ export function desk(x,given,o){const was=x?papers(x):[],isNew=!x,touched=new Se
   D.html=()=>`<div class="ppr">${inner()}</div>`;
   const draw=()=>{if(over||!F)return;F.redraw();const e=F.el.querySelector(".ppr");if(e)e.innerHTML=inner();for(const k of got){const f=F.el.querySelector(`[data-k="${k}"]`);if(f)f.classList.add("got")}};
   const tell=(t,label,f)=>{say=t?`<p>${t}</p>${label?`<button type="button" class="btn s" data-pact>${esc(label)}</button>`:""}`:"";act=f||null;draw()},wait=t=>tell(`<i class="spin"></i>${esc(t)}`);
+  /* in a form filled in by hand the buttons are at the bottom, and the paper goes to the top: go there, or it looks as if nothing happened */
+  const seen=()=>{const e=F&&!over&&F.el.querySelector(".ppr");if(e)e.scrollIntoView({block:"nearest"})};
   const show=(p,blob)=>{p.blob=blob;p.url=URL.createObjectURL(blob)};
   D.bind=f=>{F=f;if(given)F.mark();
     F.el.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){touched.add(k);got.delete(k);e.target.classList.remove("got")}});
@@ -34,15 +36,16 @@ export function desk(x,given,o){const was=x?papers(x):[],isNew=!x,touched=new Se
       else if(at("[data-pact]")&&act)act()});
     if(given)tell("The scan is added to this spending. Save to keep it.");
     for(const p of D.pages)if(p.k&&!p.url)getReceipt(p.k).then(r=>{if(over)return;if(!r)p.none=true;else if(/^image/.test(r.type))show(p,r.blob);else p.file=r;draw()})};
-  D.take=async f=>{if(over)return;if(busy){toast("One moment, the last page is still opening");return}busy=true;D.used=true;const isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name);wait(isPdf?"Opening the PDF…":"Opening the photo…");
-    try{const m=await lib();if(over)return;
+  D.take=async f=>{if(over)return;if(busy){toast("One moment, the last page is still opening");return}busy=true;D.used=true;let isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name),have=false;wait(isPdf?"Opening the PDF…":"Opening the photo…");seen();
+    /* read at once: a file from a cloud folder can be gone a moment later */
+    try{const buf=await f.arrayBuffer();if(!buf.byteLength)throw new Error("empty");have=true;const m=await lib();if(over)return;isPdf=m.kind(buf)==="pdf";f=new Blob([buf],{type:isPdf?"application/pdf":f.type});
       if(!isPdf){const c=await m.photo(f);if(over){c.width=0;return}tell("");crop(m,c,(k,flat)=>add(m,[{...k,canvas:flat}]),D.take);return}
       const d=await m.pdf(f,bad=>prompt(bad?"That password is not right. Try again:":"This PDF has a password. Type it to open the PDF:"),t=>over||wait(t)),ps=[];
       for(const p of d.pages)ps.push({...await m.pack(p.canvas),text:p.text,canvas:p.text?null:p.canvas});if(over)return;
       add(m,ps,d.left?`Only the first ${d.pages.length} pages were kept. `:"")
-    }catch(e){if(!over)tell(e&&e.stop?"":e&&/import|module|fetch|load/i.test(e.message||"")?"The scanner could not load. Connect to the internet once, then try again.":isPdf?"This PDF could not be opened. Take a photo of it instead.":"This picture could not be opened. Try a JPG or PNG, or take a new photo.")}
+    }catch(e){if(!over)tell(e&&e.stop?"":!have?"Your phone did not hand over this file. Save it on the phone first, then choose it again.":e&&/import|module|fetch|load/i.test(e.message||"")?"The scanner could not load. Connect to the internet once, then try again.":isPdf?"This PDF could not be opened. Take a photo of it instead.":"This picture could not be opened. Try a JPG or PNG, or take a new photo.")}
     finally{busy=false}};
-  function add(m,ps,pre=""){if(over)return;for(const p of ps){show(p,new Blob([p.buf],{type:"image/jpeg"}));delete p.buf;D.pages.push(p)}F.mark();read(m,pre)}
+  function add(m,ps,pre=""){if(over)return;for(const p of ps){show(p,new Blob([p.buf],{type:"image/jpeg"}));delete p.buf;D.pages.push(p)}F.mark();read(m,pre);seen()}
   /* the words of every new page together: the total is often on the last one */
   async function read(m,pre){reads++;let bad=false;wait("Reading the paper…");const slow=setTimeout(()=>over||!reads||wait("Reading the paper… The first scan takes longer, because the reader is downloaded once."),8000);
     try{for(const p of D.pages.slice())if(p.canvas&&!p.text){const c=p.canvas;p.canvas=null;try{p.text=await m.read(c)}catch(e){bad=true}c.width=c.height=0;if(over)return}}finally{clearTimeout(slow);reads--}
