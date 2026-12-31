@@ -1,15 +1,16 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, Download, Flag, MapPin, Minus, Plus, Trash2, X } from 'lucide-react'
-import AddHoles from '../components/AddHoles'
+import { ChevronLeft, Download, Flag, MapPin, Minus, PenLine, Plus, Trash2, X } from 'lucide-react'
+import CourseOverview from '../components/CourseOverview'
 import CoursePicker from '../components/CoursePicker'
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, Notice, PageHeader, SectionTitle, Segmented, Spinner, cx, inputCls } from '../components/ui'
 import { TeeForm } from '../components/RoundSetup'
 import { useRounds } from '../hooks/useData'
+import { useMapNews } from '../hooks/useMapNews'
 import { useOnline } from '../hooks/useOnline'
 import { holeHistory } from '../lib/insights'
-import { COURSE_DETAIL, refreshOsmCourse } from '../lib/osm'
+import { courseHoleCount, drawnHoles } from '../lib/osm'
 import { db, deleteCourse, mutateCourse, putCourse, uid } from '../lib/db'
 import { DEFAULT_PARS } from '../lib/rounds'
 import type { Course } from '../lib/types'
@@ -51,7 +52,7 @@ export function CourseNew() {
   }
   return (
     <>
-      <PageHeader title="Create a course" subtitle="Set the pars now. Add each green's location on the GPS screen when you are there." back={backTo('/courses', 'Courses')} />
+      <PageHeader title="Create a course" subtitle="Set the pars now. Then draw the holes on the satellite photo, or add each green when you are there." back={backTo('/courses', 'Courses')} />
       <Card>
         <form className="space-y-4" onSubmit={submit} noValidate>
           <Field label="Course name">
@@ -77,7 +78,7 @@ export function CourseDetail() {
   const history = useMemo(() => holeHistory((rounds ?? []).filter(r => !r.sample), id), [rounds, id])
   const [siEdit, setSiEdit] = useState(false)
   const [addTee, setAddTee] = useState(false)
-  const [map, setMap] = useState<{ busy?: boolean; ok?: boolean; error?: string }>({})
+  const map = useMapNews(course)
   if (course === undefined) return <Spinner />
   if (course === null || course.deleted)
     return <EmptyState icon={<MapPin className="size-5" />} title="Course not found" body="It may have been removed." action={<ButtonLink to="/courses">All courses</ButtonLink>} />
@@ -90,17 +91,9 @@ export function CourseDetail() {
     const si = v.trim() && Number.isInteger(n) && n >= 1 && n <= 18 ? n : undefined
     void mutateCourse(course.id, c => ({ ...c, loops: c.loops.map(l => (l.name !== loop ? l : { ...l, holes: l.holes.map(h => (h.ref === ref ? { ...h, handicap: si } : h)) })) }))
   }
-  const update = async () => {
-    setMap({ busy: true })
-    try {
-      const fresh = await refreshOsmCourse(course)
-      await mutateCourse(course.id, c => ({ ...c, loops: fresh.loops, detail: fresh.detail }))
-      setMap({ ok: true })
-    } catch (e) {
-      setMap({ error: e instanceof Error ? e.message : 'Could not update the course map. Please try again.' })
-    }
-  }
   const past = (loop: string, ref: number) => history.get(`${loop}#${ref}`)
+  const holes = courseHoleCount(course)
+  const drawn = drawnHoles(course)
   const played = (rounds ?? []).filter(r => r.courseId === course.id && !r.sample).length
 
   return (
@@ -129,18 +122,33 @@ export function CourseDetail() {
       )}
       {addTee ? <TeeForm course={course} onSaved={() => setAddTee(false)} onCancel={() => setAddTee(false)} /> : !course.tees?.length && <p className="text-sm text-silver-400">Add the rating and slope from the scorecard, so your handicap is right here.</p>}
 
-      {course.osm && (
-        <>
-          <SectionTitle>Course map</SectionTitle>
-          <Card>
-            <p className="text-sm text-silver-400">{(course.detail ?? 0) < COURSE_DETAIL ? 'Saved before the app could show bunkers and water. Update it to get them.' : 'Greens, bunkers and water come from OpenStreetMap. Update when the course has changed.'} Your own greens, pars and stroke indexes stay.</p>
-            <Button className="mt-3 w-full" disabled={map.busy || !online} onClick={update}><Download className="size-4" aria-hidden /> {map.busy ? 'Updating…' : online ? 'Update course map' : 'Needs internet'}</Button>
-            {map.ok && <div className="mt-3"><Notice tone="success">The course map is up to date.</Notice></div>}
-            {map.error && <div className="mt-3"><Notice tone="error">{map.error}</Notice></div>}
-          </Card>
-        </>
-      )}
-      {course.loops.length === 0 && <div className="mt-6"><AddHoles course={course} /></div>}
+      <SectionTitle>Course map</SectionTitle>
+      <div className="space-y-3">
+        {course.loops.filter(l => l.holes.some(h => h.line && h.line.length > 1)).map(l => (
+          <div key={l.name}>
+            {course.loops.length > 1 && <p className="mb-1.5 text-sm font-semibold text-white">{l.name}</p>}
+            <CourseOverview course={course} loop={l.name} />
+          </div>
+        ))}
+        <Card>
+          <p className="font-semibold text-white">{!holes ? 'No holes on the map yet' : drawn < holes ? `${drawn} of ${holes} holes on the map` : `All ${holes} holes on the map`}</p>
+          <p className="mt-0.5 text-sm text-silver-400">
+            {!holes || drawn < holes
+              ? 'Tap each tee and green on the satellite photo, once. Then you get distances, the hole map and your shots here every time.'
+              : `${drawn ? 'Tap a hole number to open it. ' : ''}Something wrong or changed? Move the tee, the green or a corner, or add bunkers and water.`}
+          </p>
+          <ButtonLink to={`/courses/${course.id}/map`} variant={drawn < holes || !holes ? 'primary' : 'secondary'} className="mt-3 w-full"><PenLine className="size-4" aria-hidden /> {drawn < holes || !holes ? (drawn ? 'Draw the missing holes' : 'Draw the course map') : 'Change the map'}</ButtonLink>
+          {course.osm && (
+            <div className="mt-3 border-t border-white/[0.06] pt-3">
+              {map.news && <p className="mb-2 text-sm text-white" role="status"><b>A newer map is ready:</b> {map.news}.</p>}
+              <Button className="w-full" disabled={map.busy || !online} onClick={() => void map.update()}><Download className="size-4" aria-hidden /> {map.busy ? 'Updating…' : online ? 'Update course map' : 'Needs internet'}</Button>
+              <p className="mt-2 text-xs text-silver-400">From OpenStreetMap. What you drew or set yourself stays.</p>
+            </div>
+          )}
+          {map.done && <div className="mt-3"><Notice tone="success">{map.done}</Notice></div>}
+          {map.error && <div className="mt-3"><Notice tone="error">{map.error}</Notice></div>}
+        </Card>
+      </div>
       {course.loops.map(l => (
         <div key={l.name}>
           <SectionTitle action={<button type="button" aria-pressed={siEdit} className="-my-2 h-9 text-xs font-semibold text-silver-300" onClick={() => setSiEdit(e => !e)}>{siEdit ? 'Done' : 'Edit stroke index'}</button>}>{l.name === 'Main' ? 'Holes' : l.name}</SectionTitle>

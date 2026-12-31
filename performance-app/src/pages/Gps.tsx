@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Check, Crosshair, Download, Flag, MapPin, Maximize2, Minimize2, Sun, Undo2, Wind as WindIcon, X } from 'lucide-react'
-import { db, mutateCourse, mutateRound } from '../lib/db'
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Check, Crosshair, Download, Flag, MapPin, Maximize2, Minimize2, PenLine, Sun, Undo2, Wind as WindIcon, X } from 'lucide-react'
+import { db, mutateRound } from '../lib/db'
 import { activeRound, findCourseHole, openHole, otherHole, playingOrder, rememberHole, saveGreen as keepGreen } from '../lib/rounds'
 import { loadPin, savePin } from '../lib/pins'
 import { bearing, distance, distanceToLine, greenCenter, greenDistances, hasGreen, hazardsAhead, nearestHole } from '../lib/geo'
-import { COURSE_DETAIL, refreshOsmCourse } from '../lib/osm'
+import { COURSE_DETAIL } from '../lib/osm'
 import { formatDistance, fromMetres, unitShort } from '../lib/units'
 import { holeOut, moveShot, movePin, placeShot, relie, sendShots, shotAt, shotsOf, TAP_ACC, toPlace, withShots } from '../lib/shots'
 import { showDist } from '../lib/shotwords'
 import { fromGreenUnit, lieName, trackStrokes } from '../lib/sg'
 import type { CourseHole, GreenGeo, HoleScore, LatLng, Lie, TrackedShot } from '../lib/types'
+import { useMapNews } from '../hooks/useMapNews'
 import { useProfile } from '../hooks/useData'
 import { useBag, useClubData } from '../hooks/useBag'
 import { useOnline } from '../hooks/useOnline'
@@ -62,7 +63,7 @@ export default function Gps() {
   const [wind, setWindState] = useState<Wind | null>(loadWind)
   const [windOpen, setWindOpen] = useState(false)
   const [keepOn, setKeepOn] = useWakeLock()
-  const [refresh, setRefresh] = useState<{ busy?: boolean; error?: string }>({})
+  const mapNews = useMapNews(course)
   const [scoring, setScoring] = useState(false)
   const [offGreen, setOffGreen] = useState(false)
   const [skipHole, setSkipHole] = useState<string | null>(null)
@@ -199,18 +200,6 @@ export default function Gps() {
     void changeShots(t => t.map((s, k) => (k === i ? { ...s, ...patch } : s)))
     if (done) setPickFor(null)
   }
-  const getDetail = async () => {
-    if (!course) return
-    setRefresh({ busy: true })
-    try {
-      const fresh = await refreshOsmCourse(course)
-      await mutateCourse(course.id, c => ({ ...c, loops: fresh.loops, detail: fresh.detail }))
-      setRefresh({})
-    } catch (e) {
-      setRefresh({ error: e instanceof Error ? e.message : 'Could not update the course map. Please try again.' })
-    }
-  }
-
   // "Place on the map" on the scorecard opens straight into placing.
   const wantPlace = params.get('place') === '1' && !!roundReady
   useEffect(() => {
@@ -247,6 +236,8 @@ export default function Gps() {
       </>
     )
   }
+
+  const drawLink = sel ? `/courses/${course.id}/map?loop=${encodeURIComponent(sel.loop ?? 'Main')}&hole=${sel.ref ?? 1}` : `/courses/${course.id}/map`
 
   if (!sel)
     return (
@@ -579,18 +570,21 @@ export default function Gps() {
               <Button className="!h-11 !px-2 text-sm" onClick={() => (setPlaceMode(placeMode ? null : 'middle'), window.scrollTo({ top: 0, behavior: 'smooth' }))}>{placeMode ? 'Cancel' : 'Tap it on the map'}</Button>
               <Button className="!h-11 !px-2 text-sm" disabled={!live} onClick={standOn}>I’m on the green</Button>
             </div>
+            {!ch.line && <Link to={drawLink} className="-mb-1.5 mt-1 flex h-10 items-center justify-center gap-1.5 text-sm font-semibold text-silver-200"><PenLine className="size-4" aria-hidden /> Draw the whole hole, tee to green</Link>}
           </div>
         )}
       </div>
 
-      {course.osm && (course.detail ?? 0) < COURSE_DETAIL && (
+      {(mapNews.news || mapNews.done || mapNews.error || (course.osm && (course.detail ?? 0) < COURSE_DETAIL)) && (
         <Card className="mt-3">
-          <p className="font-semibold text-white">Bunkers and water for this course</p>
-          <p className="mt-0.5 text-sm text-silver-400">You saved this course before the app could show them. Update it once: your own greens, pars and rounds stay as they are.</p>
-          <Button className="mt-3 w-full" disabled={refresh.busy || !online} onClick={getDetail}>
-            <Download className="size-4" aria-hidden /> {refresh.busy ? 'Updating…' : online ? 'Update course map' : 'Needs internet'}
-          </Button>
-          {refresh.error && <div className="mt-3"><Notice tone="error">{refresh.error}</Notice></div>}
+          <p className="font-semibold text-white">{mapNews.news ? 'A newer map of this course is ready' : mapNews.done ? 'Course map' : 'Bunkers and water for this course'}</p>
+          <p className="mt-0.5 text-sm text-silver-400" role="status">{mapNews.news ? `It brings ${mapNews.news}. ` : (mapNews.done ?? 'You saved this course before the app could show them. ')}{!mapNews.done && 'Your own greens, pars and rounds stay as they are.'}</p>
+          {(mapNews.news || !mapNews.done) && (
+            <Button className="mt-3 w-full" disabled={mapNews.busy || !online} onClick={() => void mapNews.update()}>
+              <Download className="size-4" aria-hidden /> {mapNews.busy ? 'Updating…' : online ? 'Update course map' : 'Needs internet'}
+            </Button>
+          )}
+          {mapNews.error && <div className="mt-3"><Notice tone="error">{mapNews.error}</Notice></div>}
         </Card>
       )}
 
@@ -659,11 +653,11 @@ export default function Gps() {
       {/* Green location editing */}
       <details className="group mt-3 rounded-2xl border border-white/[0.08] bg-ink-900" >
         <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3.5 font-medium text-white">
-          Green location <ChevronDown className="size-5 text-silver-400 transition group-open:rotate-180" aria-hidden />
+          Hole and green on the map <ChevronDown className="size-5 text-silver-400 transition group-open:rotate-180" aria-hidden />
         </summary>
         <div className="space-y-3 border-t border-white/[0.06] p-4">
           <p className="text-sm text-silver-400">
-            {ch?.green?.polygon ? 'This green comes from OpenStreetMap. You can set your own front, middle or back if it looks wrong.' : ch?.green ? 'You set this green yourself.' : 'No green location yet. Add it so the app can show distances.'}
+            {ch?.green?.polygon ? ch.own?.green ? 'You drew this green yourself.' : 'This green comes from OpenStreetMap. You can set your own front, middle or back if it looks wrong.' : ch?.green ? 'You set this green yourself.' : 'No green location yet. Add it so the app can show distances.'}
           </p>
           <Button
             className="w-full"
@@ -693,6 +687,7 @@ export default function Gps() {
               Remove my green points
             </Button>
           )}
+          <ButtonLink to={drawLink} className="w-full"><PenLine className="size-4" aria-hidden /> Draw or change this hole</ButtonLink>
           {msg && <Notice tone="success">{msg}</Notice>}
         </div>
       </details>

@@ -1023,6 +1023,120 @@ own('watch: distances only, missing par, a green saved by standing on it, GPS re
   await q.context().close()
 })
 
+own('draw a course by hand: tee, green, next hole; then edge, bunker, bend, undo; and play it', async browser => {
+  const q = await open(browser, { permissions: [] })
+  q.setDefaultTimeout(8000)
+  // OpenStreetMap knows this course, but has no holes for it.
+  await q.context().route(/overpass|maps\.mail\.ru/, r => {
+    const body = decodeURIComponent((r.request().postData() || '').replace(/\+/g, ' '))
+    return r.fulfill({ json: { elements: /out tags bb/.test(body) ? [fx.course] : [] } })
+  })
+  await q.goto(B + '/courses')
+  await q.getByRole('heading', { name: 'Courses' }).waitFor()
+  const id = 'dddddddd-0000-4000-8000-000000000003'
+  await idb(q, "async (d, q, id) => q(d.transaction('courses', 'readwrite').objectStore('courses').put({ id, name: 'Draw Me', source: 'osm', osm: { type: 'way', id: 3 }, center: { lat: 3.135, lng: 101.642 }, loops: [], detail: 2, updatedAt: '2026-12-01T00:00:00.000Z' }))", id)
+  const holes = async () => (await idb(q, "(d, q, id) => q(d.transaction('courses').objectStore('courses').get(id))", id)).loops[0].holes
+  const until = async (fn, what) => {
+    for (let i = 0; i < 40; i++) if (fn(await holes())) return
+      else await q.waitForTimeout(50)
+    assert.fail(what)
+  }
+  await q.goto(`${B}/courses/${id}`)
+  await q.getByRole('button', { name: 'Update course map' }).click()
+  await q.getByText('OpenStreetMap has no holes for this course yet. You can draw them yourself.').waitFor()
+  await q.getByRole('link', { name: 'Draw the course map' }).click()
+  await q.getByRole('button', { name: 'Add 18 holes' }).click()
+  await q.getByText('Tap the tee of hole 1').waitFor()
+  await q.getByTestId('caddie-map').locator('svg').first().waitFor()
+  await q.touchscreen.tap(200, 600)
+  await q.getByText('Now tap the middle of green 1').waitFor()
+  await q.touchscreen.tap(200, 520)
+  await q.getByTestId('progress').getByText('1 of 18').waitFor()
+  await q.getByRole('radio', { name: 'Par 5' }).click()
+  await until(h => h[0].par === 5 && h[0].line?.length === 2 && h[0].own.line && h[0].own.green, 'hole 1 is saved')
+  const long = Number((await q.getByTestId('length').textContent()).match(/\d+/)[0])
+  assert.ok(long > 200 && long < 450, `length ${long}`)
+
+  await q.getByRole('button', { name: 'Bend' }).click()
+  await q.touchscreen.tap(225, 560)
+  await until(h => h[0].line.length === 3, 'a bend')
+  await q.touchscreen.tap(225, 560) // tapping it offers to take it out
+  await q.getByRole('button', { name: 'Remove bend' }).click()
+  await until(h => h[0].line.length === 2, 'no bend')
+  await q.getByRole('button', { name: 'Undo' }).click()
+  await until(h => h[0].line.length === 3, 'the bend is back')
+
+  await q.getByRole('button', { name: 'Green edge' }).click()
+  assert.equal(await q.getByRole('button', { name: 'Finish' }).isDisabled(), true)
+  for (const [x, y] of [[190, 512], [210, 512], [210, 528], [190, 528]]) await q.touchscreen.tap(x, y)
+  await q.getByRole('button', { name: 'Finish' }).click()
+  await until(h => h[0].green.polygon?.length === 4, 'the edge of the green')
+  await q.getByRole('button', { name: 'Bunker' }).click()
+  for (const [x, y] of [[240, 525], [260, 525], [250, 540], [280, 560]]) await q.touchscreen.tap(x, y)
+  await q.getByRole('button', { name: 'Undo' }).click() // the last corner was a slip
+  await q.getByRole('button', { name: 'Finish' }).click()
+  await until(h => h[0].features?.length === 1 && h[0].features[0].poly.length === 3 && h[0].features[0].own, 'a bunker')
+  await q.touchscreen.tap(250, 530)
+  await q.getByRole('button', { name: 'Remove bunker' }).waitFor()
+  await q.getByRole('button', { name: 'Keep it' }).click()
+
+  // The green is dragged: its edge and the line come along.
+  const was = (await holes())[0]
+  const cdp = await q.context().newCDPSession(q)
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  await touch('touchStart', 200, 520)
+  for (let i = 1; i <= 5; i++) await touch('touchMove', 200, 520 - i * 6)
+  await touch('touchEnd')
+  await until(h => h[0].green.polygon[0].lat > was.green.polygon[0].lat && h[0].line[2].lat > was.line[2].lat, 'the green moved')
+
+  await q.getByRole('button', { name: 'Hole 2', exact: true }).click()
+  await q.getByText('Tap the tee of hole 2').waitFor()
+  await q.touchscreen.tap(120, 400)
+  await q.getByRole('button', { name: 'Undo' }).click()
+  await q.getByText('Tap the tee of hole 2').waitFor()
+  await q.touchscreen.tap(120, 400)
+  await q.getByText('Now tap the middle of green 2').waitFor()
+  await q.touchscreen.tap(120, 200)
+  await q.getByTestId('progress').getByText('2 of 18').waitFor()
+  await q.getByRole('button', { name: 'Done' }).click()
+
+  // On the course page: the drawing of the course, and a number opens the hole.
+  await q.getByText('2 of 18 holes on the map').waitFor()
+  await q.getByRole('link', { name: 'Hole 2' }).click()
+  await q.waitForURL(/gps.*hole=2/)
+  await q.getByText('Hole 2', { exact: true }).waitFor()
+  assert.ok(Number(await q.getByTestId('mid').textContent()) > 50)
+  // An update leaves all of it alone.
+  const before = JSON.stringify(await holes())
+  await q.goto(`${B}/courses/${id}`)
+  await q.getByRole('button', { name: 'Update course map' }).click()
+  await q.getByText('You can draw them yourself').waitFor()
+  assert.equal(JSON.stringify(await holes()), before)
+  await q.context().close()
+})
+own('a newer map is found by itself, and only comes in when the player says so', async browser => {
+  const q = await open(browser)
+  q.setDefaultTimeout(8000)
+  await q.goto(B + '/courses')
+  await q.getByRole('heading', { name: 'Courses' }).waitFor()
+  const id = 'dddddddd-0000-4000-8000-000000000004'
+  await idb(q, "async (d, q, id) => q(d.transaction('courses', 'readwrite').objectStore('courses').put({ id, name: 'Was Empty', source: 'osm', osm: { type: 'way', id: 4 }, center: { lat: 3.135, lng: 101.642 }, loops: [{ name: 'Main', holes: [{ ref: 1, par: 5 }] }], detail: 2, updatedAt: '2026-12-01T00:00:00.000Z' }))", id)
+  const get = () => idb(q, "(d, q, id) => q(d.transaction('courses').objectStore('courses').get(id))", id)
+  await q.goto(`${B}/gps?course=${id}`)
+  await q.getByText('A newer map of this course is ready').waitFor()
+  assert.equal((await get()).loops.length, 1, 'nothing changed yet')
+  await q.getByRole('button', { name: 'Update course map' }).click()
+  await q.getByText(/^New on the map: \d+ holes, \d+ greens/).waitFor()
+  assert.ok((await get()).loops.length > 1)
+  let asked = 0
+  q.on('request', r => /overpass|maps\.mail\.ru/.test(r.url()) && asked++)
+  await q.goto(`${B}/courses/${id}`)
+  await q.getByTestId('course-overview').first().waitFor()
+  await q.waitForTimeout(2200)
+  assert.equal(asked, 0, 'once a week is enough')
+  await q.context().close()
+})
+
 ;(async () => {
   const serve = (port, dir) => spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort', '--bypass-lock', '--outDir', dir], { cwd: path.join(__dirname, '../..'), stdio: 'ignore', detached: true })
   const servers = [serve(PORT, process.env.OUT_DIR || 'dist'), serve(PORT + 1, process.env.CLOUD_DIR || 'node_modules/.cache/dist-cloud')]

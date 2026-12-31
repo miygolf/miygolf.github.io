@@ -36,6 +36,7 @@ const router = createBrowserRouter(
         page('rounds/:id/shots', () => import('./pages/RoundShots')),
         page('courses', () => pick(courses(), 'Courses')),
         page('courses/new', () => pick(courses(), 'CourseNew')),
+        page('courses/:id/map', () => import('./pages/CourseDraw')),
         page('courses/:id', () => pick(courses(), 'CourseDetail')),
         page('shots', () => import('./pages/Shots')),
         page('bag', () => import('./pages/Bag')),

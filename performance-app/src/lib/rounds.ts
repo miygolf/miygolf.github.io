@@ -2,6 +2,7 @@ import { db, mutateCourse, mutateRound, putCourse, putRound, uid } from './db'
 import { holeDone } from './stats'
 import { distanceToLine, nearestHole } from './geo'
 import { loadOsmCourse, type CourseResult } from './osm'
+import { same as alike } from './same'
 import { firstGap, greenSet, shotsOf } from './shots'
 import type { Course, CourseHole, GameId, GreenGeo, HoleScore, LatLng, Partner, Round } from './types'
 
@@ -164,11 +165,29 @@ export async function saveGreen(course: Course, loop: string | undefined, ref: n
     loops: c.loops.map(l => (l.name !== own?.name ? l : { ...l, holes: l.holes.map(h => (h.ref !== ref ? h : { ...h, green: patch === null ? (h.green?.polygon ? { polygon: h.green.polygon } : undefined) : { ...h.green, ...patch } })) })),
   }))
   if (!saved) return
-  // The round being played follows the green. Older rounds only get the distances they never had.
-  const same = (h: HoleScore) => h.ref === ref && findCourseHole(saved, h.loop, h.ref) === findCourseHole(saved, own.name, ref)
+  await greenMoved(saved, own.name, ref, round?.id)
+}
+
+/** The round being played follows the green. Older rounds only get the distances they never had. */
+async function greenMoved(saved: Course, loop: string, ref: number | undefined, playing?: string) {
+  const same = (h: HoleScore) => h.ref === ref && findCourseHole(saved, h.loop, h.ref) === findCourseHole(saved, loop, ref)
   const waiting = (h: HoleScore) => same(h) && firstGap(shotsOf(h).filter(s => s.pos && s.lie !== 'G')) >= 0
-  const rounds = await db.rounds.filter(r => r.courseId === course.id && !r.deleted && r.holes.some(r.id === round?.id ? h => same(h) && shotsOf(h).length > 0 : waiting)).toArray()
-  for (const r of rounds) await mutateRound(r.id, x => ({ ...x, holes: x.holes.map(h => ((x.id === round?.id ? same(h) : waiting(h)) ? greenSet(h, findCourseHole(saved, h.loop, h.ref)) : h)) }))
+  const rounds = await db.rounds.filter(r => r.courseId === saved.id && !r.deleted && r.holes.some(r.id === playing ? h => same(h) && shotsOf(h).length > 0 : waiting)).toArray()
+  for (const r of rounds) await mutateRound(r.id, x => ({ ...x, holes: x.holes.map(h => ((x.id === playing ? same(h) : waiting(h)) ? greenSet(h, findCourseHole(saved, h.loop, h.ref)) : h)) }))
+}
+
+/** Changes the map of a course (drawn by hand, or a newer one from the internet). Rounds follow the greens that moved. */
+export async function changeMap(id: string, fn: (c: Course) => Course) {
+  let before: Course | undefined
+  const saved = await mutateCourse(id, c => fn((before = c)))
+  if (!saved || !before) return null
+  const playing = (await activeRound())?.id
+  for (const l of saved.loops)
+    for (const h of l.holes) {
+      const was = findCourseHole({ ...before, loops: before.loops.filter(x => x.name === l.name) }, l.name, h.ref)
+      if (h.green && !alike(was?.green, h.green)) await greenMoved(saved, l.name, h.ref, playing)
+    }
+  return { before, after: saved }
 }
 
 /** Holes that have shots but no score: played, and not finished on the card. */
