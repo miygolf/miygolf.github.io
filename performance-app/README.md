@@ -221,6 +221,18 @@ address opens it by itself on a screen under 320 px. No app store, no SQL.
 - **Not known until tried on a watch:** GPS accuracy in the watch browser, whether the screen stays on, and the battery.
 - Tests: `ONLY=watch` in `tests/e2e/player.e2e.cjs`; phone and watch together in `npm run test:e2e watch`.
 
+## What version 1.13 added: a coach shares a course map
+
+**Run `supabase/migrations/013_shared_maps.sql` first** (or `setup_all.sql` again). Without it the app works as before.
+
+- **Share with my students** on the course page (`components/ShareMap.tsx`), for a coach with Pro. Every approved student
+  gets the holes, pars, stroke indexes, greens, bunkers and water at the next sync. Tees, rounds and scores are not sent.
+- **It follows by itself** (`lib/sharemap.ts`, part of every sync). A student's course remembers in short marks what the
+  coach had last time (`Course.coach`). What still looks like that is replaced; what the student drew, measured or cleared
+  is left alone. A course the student removes does not come back.
+- Pending and suspended students, other coaches and visitors cannot read a map (tests: `60_shared_maps.sql`,
+  `maps.e2e.cjs`). When sharing or the link ends, the student keeps the map as it is.
+
 ## What version 1.12 added: every club keeps its own holes
 
 No SQL is needed. KLGCC and KGPA share a fence, and holes used to be picked by the box around a club, so KLGCC came with
@@ -274,7 +286,7 @@ for watches whose browser is missing or gives no position. It needs no phone app
    players (e.g. Singapore) and save the database password somewhere safe.
 2. **SQL Editor → New query.** Paste everything from
    `supabase/setup_all.sql` and press **Run**. The result at the bottom should
-   list 10 tables. (That file is the 6 files in `supabase/migrations/` in order,
+   list 16 tables. (That file is the files in `supabase/migrations/` in order,
    plus table grants and a schema reload. Running it twice does no harm.)
 3. **Authentication → Sign In / Providers → Email:** keep it on. *Confirm
    email* is safer, but Supabase's built-in email only sends about 2 emails an

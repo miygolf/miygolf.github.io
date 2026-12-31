@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, Download, Flag, MapPin, Minus, PenLine, Plus, Trash2, X } from 'lucide-react'
 import AddCourse from '../components/AddCourse'
 import CourseOverview from '../components/CourseOverview'
+import ShareMap from '../components/ShareMap'
 import CoursePicker from '../components/CoursePicker'
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, Notice, PageHeader, SectionTitle, Segmented, Spinner, cx, inputCls } from '../components/ui'
 import { TeeForm } from '../components/RoundSetup'
@@ -12,6 +13,7 @@ import { useMapNews } from '../hooks/useMapNews'
 import { useOnline } from '../hooks/useOnline'
 import { holeHistory } from '../lib/insights'
 import { courseHoleCount, drawnHoles } from '../lib/osm'
+import { coachOf } from '../lib/sharemap'
 import { db, deleteCourse, mutateCourse, putCourse, uid } from '../lib/db'
 import { DEFAULT_PARS } from '../lib/rounds'
 import type { Course } from '../lib/types'
@@ -138,6 +140,7 @@ export function CourseDetail() {
               ? 'Tap each tee and green on the satellite photo, once. Then you get distances, the hole map and your shots here every time.'
               : `${drawn ? 'Tap a hole number to open it. ' : ''}Something wrong or changed? Move the tee, the green or a corner, or add bunkers and water.`}
           </p>
+          {coachOf(course) && <p className="mt-2 text-sm text-silver-300">With the map {coachOf(course)} shared. What you change here stays yours.</p>}
           <ButtonLink to={`/courses/${course.id}/map`} variant={drawn < holes || !holes ? 'primary' : 'secondary'} className="mt-3 w-full"><PenLine className="size-4" aria-hidden /> {drawn < holes || !holes ? (drawn ? 'Draw the missing holes' : 'Draw the course map') : 'Change the map'}</ButtonLink>
           {course.osm && (
             <div className="mt-3 border-t border-white/[0.06] pt-3">
@@ -149,6 +152,7 @@ export function CourseDetail() {
           {map.done && <div className="mt-3"><Notice tone="success">{map.done}</Notice></div>}
           {map.error && <div className="mt-3"><Notice tone="error">{map.error}</Notice></div>}
         </Card>
+        <ShareMap course={course} />
         {holes > 0 && <AddCourse course={course} />}
       </div>
       {course.loops.map(l => (

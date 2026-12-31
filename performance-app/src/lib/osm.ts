@@ -269,7 +269,7 @@ export async function loadOsmCourse(ref: { type: 'way' | 'relation'; id: number 
  * Which hole set of the fresh map a saved one is: the one with the same name, else the one whose holes end on the same
  * greens (a club that got its course names since), else, for holes that were only numbered here, the only one there is.
  */
-function twin(l: CourseLoop, c: Course, fresh: Course): CourseLoop | undefined {
+export function twin(l: CourseLoop, c: Course, fresh: Course): CourseLoop | undefined {
   const named = fresh.loops.find(x => x.name === l.name)
   if (named) return named
   const free = fresh.loops.filter(x => !c.loops.some(y => y.name === x.name))
