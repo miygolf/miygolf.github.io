@@ -1,7 +1,7 @@
 /* small helpers shared by every part of the planner */
 import {MS} from "./lang.js";
 /* the same number as VERSION in sw.js; shown in Settings (a test compares the two) */
-export const VER=40;
+export const VER=41;
 /* an Android phone, also when its browser asks for the desktop site */
 export const android=()=>/Android/.test(navigator.userAgent)||/Linux/.test(navigator.userAgent)&&matchMedia("(pointer:coarse)").matches;
 export const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
