@@ -1,6 +1,6 @@
 /* scan a receipt or invoice: take or choose it, fit the corners, read it into the spending form, look at it later.
    The heavy part (scan.js, vendor/scan) is loaded at the first scan. Nothing is sent to a reading service. */
-import {esc,today,diff,dm,dmy,rm,rm2,r2,nid,num} from "./util.js";
+import {esc,today,diff,ymName,dm,dmy,rm,rm2,r2,nid,num} from "./util.js";
 import {db,get,put,save,filePut,fileDel,papers} from "./store.js";
 import {sheet,toast,ic,later} from "./ui.js";
 import {getReceipt,Y} from "./sync.js";
@@ -18,9 +18,12 @@ const n_=(x,w)=>`${x} ${w}${x===1?"":"s"}`;
 
 /* ---- the paper inside the spending form ----
    a page: k = its key once it is kept, blob and url = the picture, text = its words, canvas = still to be read */
-export function desk(x,given,o){const was=x?papers(x):[],isNew=!x,touched=new Set(isNew?["amt","desc","cat","date"].filter(k=>o.given[k]):[]),got=new Set();let F=null,over=false,moved=false,busy=false,reads=0,say="",act=null;
+export function desk(x,given,o){const was=x?papers(x):[],isNew=!x,touched=new Set(isNew?["amt","desc","cat","date"].filter(k=>o.given[k]):[]),got=new Set();let F=null,over=false,moved=false,busy=false,reads=0,say="",act=null,sums=[],old="";
   const D={pages:[...was.map(k=>({k})),...(given||[])],used:!!given};
-  const inner=()=>`${D.pages.length?`<div class="ths">${D.pages.map((p,i)=>`<div><button type="button" class="pg" data-pg="${i}" aria-label="Open page ${i+1}">${p.url?`<img src="${p.url}" alt="">`:p.file?"PDF":p.none?"On another device":"…"}</button><button type="button" class="rx" data-rp="${i}" aria-label="Remove page ${i+1}"><i>${ic("x")}</i></button></div>`).join("")}</div>`:""}${scanBtns("data-scan",D.pages.length)}<div class="say" role="status">${say}</div>`;
+  /* the total is a reading, not a fact: the other amounts are one tap away. A date in another month is said, because the spending is listed there */
+  const more=()=>{if(!F||!D.pages.length)return "";const a=r2(num(F.v.amt)),xs=sums.filter(n=>n!==a).slice(0,3),k=old&&F.v.date===old?old:"";
+    return (xs.length?`<div class="alt"><p>Wrong amount? Also on the paper:</p>${xs.map(n=>`<button type="button" class="btn s" data-sum="${n}">${rm2(n)}</button>`).join("")}</div>`:"")+(k?`<div class="alt"><p>${`Dated ${dmy(k)}, so it is listed under ${ymName(k.slice(0,7))}.`}</p><button type="button" class="btn s" data-now>Use today's date</button></div>`:"")};
+  const inner=()=>`${D.pages.length?`<div class="ths">${D.pages.map((p,i)=>`<div><button type="button" class="pg" data-pg="${i}" aria-label="Open page ${i+1}">${p.url?`<img src="${p.url}" alt="">`:p.file?"PDF":p.none?"On another device":"…"}</button><button type="button" class="rx" data-rp="${i}" aria-label="Remove page ${i+1}"><i>${ic("x")}</i></button></div>`).join("")}</div>`:""}${scanBtns("data-scan",D.pages.length)}<div class="say" role="status">${say}</div>${more()}`;
   D.html=()=>`<div class="ppr">${inner()}</div>`;
   const draw=()=>{if(over||!F)return;F.redraw();const e=F.el.querySelector(".ppr");if(e)e.innerHTML=inner();for(const k of got){const f=F.el.querySelector(`[data-k="${k}"]`);if(f)f.classList.add("got")}};
   const tell=(t,label,f)=>{say=t?`<p>${t}</p>${label?`<button type="button" class="btn s" data-pact>${esc(label)}</button>`:""}`:"";act=f||null;draw()},wait=t=>tell(`<i class="spin"></i>${esc(t)}`);
@@ -33,6 +36,8 @@ export function desk(x,given,o){const was=x?papers(x):[],isNew=!x,touched=new Se
       if(b=at("[data-scan]"))pickFile(b.dataset.scan,D.take);
       else if(b=at("[data-rp]")){const i=+b.dataset.rp,[p]=D.pages.splice(i,1);F.mark();tell("");toast("Page removed",["Undo",()=>{if(over)return;D.pages.splice(Math.min(i,D.pages.length),0,p);draw()}])}
       else if(b=at("[data-pg]"))look(F.v.desc||"Receipt",D.pages,+b.dataset.pg);
+      else if(b=at("[data-sum]")){F.fill("amt",(+b.dataset.sum).toFixed(2));got.add("amt");touched.add("amt");tell("Amount changed. Save to keep it.")}
+      else if(at("[data-now]")){F.fill("date",today());got.delete("date");touched.add("date");draw()}
       else if(at("[data-pact]")&&act)act()});
     if(given)tell("The scan is added to this spending. Save to keep it.");
     for(const p of D.pages)if(p.k&&!p.url)getReceipt(p.k).then(r=>{if(over)return;if(!r)p.none=true;else if(/^image/.test(r.type))show(p,r.blob);else p.file=r;draw()})};
@@ -51,7 +56,7 @@ export function desk(x,given,o){const was=x?papers(x):[],isNew=!x,touched=new Se
     try{for(const p of D.pages.slice())if(p.canvas&&!p.text){const c=p.canvas;p.canvas=null;try{p.text=await m.read(c)}catch(e){bad=true}c.width=c.height=0;if(over)return}}finally{clearTimeout(slow);reads--}
     if(reads)return;const u=m.understand(D.pages.flatMap(p=>p.text||[]),today()),v=F.v,cats=catList();
     const set=(k,x)=>{if(!x||touched.has(k)||(!isNew&&v[k]))return;F.fill(k,x);got.add(k)};
-    set("amt",u.total?u.total.toFixed(2):"");set("date",u.date);set("desc",u.shop);set("rno",u.no);
+    set("amt",u.total?u.total.toFixed(2):"");set("date",u.date);sums=isNew&&u.total?[u.total,...u.other]:[];old=isNew&&got.has("date")&&u.date.slice(0,7)!==today().slice(0,7)?u.date:"";set("desc",u.shop);set("rno",u.no);
     const cat=guess(u.shop)||guess(u.about);if(u.shop||u.total)set("cat",cat||(cats.includes("Other")?"Other":""));draw();
     const amt=r2(num(v.amt)),near=isNew&&amt?db.S.tx.filter(t=>t.kind==="exp"&&r2(t.amt)===amt&&Math.abs(diff(t.date,v.date||today()))<=3):[],bare=near.find(t=>!t.receipt);
     const same=db.S.tx.find(t=>!(x&&t.id===x.id)&&t.receipt&&(near.includes(t)||(u.no.length>4&&t.rno===u.no&&r2(t.amt)===amt))),nm=t=>esc(t.desc||t.cat);
