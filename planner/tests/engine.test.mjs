@@ -120,6 +120,31 @@ t("scanned papers: total, date, shop, number",()=>{const u=(x,k)=>{const r=Sc.un
   assert.deepEqual(u(D.mart,"total date shop no"),[23.2,"2026-12-24","99 Demo Mart","18294-102-0098213"]);assert.deepEqual(u(D.burger,"total shop"),[21.35,"McDonald's Demo DT"]);assert.deepEqual(u(D.wallet,"total shop"),[18.9,"Zus Coffee Demo"]);assert.deepEqual(u(D.bank,"total date shop"),[350,"2026-12-24","Tadika Ceria Demo"]);assert.deepEqual(u(D.power,"total date shop no"),[1187.35,"2026-12-15","Tenaga Nasional","123456789"]);assert.deepEqual(u(D.fuel,"total shop"),[50,"Petronas"]);assert.deepEqual(u(D.none,"total date no"),[0,"",""]);assert.deepEqual(u("Kedai|RESIT RASMI No : A-77|Total 1.00 2.50","total no"),[2.5,"A-77"]);
   assert.deepEqual(Object.values(D).map(q),["","Food & drinks","Food & drinks","Childcare","Utilities","Fuel",""]);
   assert(!/\(\?<[=!]/.test(readFileSync(new URL("../scan.js",import.meta.url),"utf8")),"older iPhones cannot read a lookbehind")});
+t("scanned papers: the total on many kinds of receipt, and dates that cannot be right",()=>{const T={
+ mydin:[95.55,"MYDIN MOHAMED HOLDINGS|28/12/26 14:22|BERAS 10KG 1 38.90 38.90|MINYAK 56.60|Total Item 2|Total (Incl. SST) 95.50|Rounding Adj 0.05|Net Total 95.55|Cash 100.00|Change 4.45"],
+ sst:[21.20,"RESTORAN DEMO|28/12/2026|Subtotal 20.00|SST 6% 1.20|Total 21.20|Total Tax 1.20"],
+ sep:[37.40,"KEDAI DEMO|28/12/2026|Milo 32.90|Roti 4.50|Subtotal|37.40|TOTAL|37.40|CASH|50.00|CHANGE|12.60"],
+ colsplit:[37.40,"KEDAI DEMO|28/12/2026|Milo 32.90|Roti 4.50|TOTAL|CASH|CHANGE|37.40|50.00|12.60"],
+ nodot:[37.40,"KEDAI DEMO|28/12/2026|Milo 32 90|Roti 4,50|TOTAL RM 37,40|CASH 50,00|CHANGE 12,60"],
+ disc:[45.00,"SHOP|28/12/2026|Item 50.00|Total Discount 5.00|Total 45.00|You saved 5.00"],
+ before:[45.00,"SHOP|28/12/2026|Item 50.00|Total before discount 50.00|Discount 5.00|Total after discount 45.00"],
+ amt0:[12.90,"SHOP|28/12/2026|Qty Description Amount|1 Teh 12.90|Amount 12.90|T0TAL 12.90|TNG 12.90"],
+ fuel:[50.00,"PETRONAS|28/12/2026|PRIMAX 95 25.125L 1.99|Total RM 50.00"],
+ tng:[15.50,"Touch 'n Go eWallet|Payment|-RM15.50|Merchant KEDAI DEMO|Date/Time 28/12/2026 10:22:11|Wallet balance RM 230.10"],
+ maybank:[120.00,"Maybank2u|Successful|Transfer to DEMO|RM 120.00|28 Dec 2026, 10:22 AM|Reference ID 12345"],
+ shopee:[52.30,"Order Total|Merchandise Subtotal RM60.00|Shipping RM4.90|Shipping Discount -RM4.90|Voucher -RM7.70|Order Total RM52.30"],
+ ptsafter:[88.00,"JAYA GROCER|28/12/2026|Total 88.00|Visa 88.00|Total Points 1,234.00|Total Points Balance 1,234.00"],
+ whole:[25,"WARUNG|28/12/2026|Nasi 15|Air 10|JUMLAH RM25"],
+ exc:[106.00,"SHOP|28/12/2026|Total Excl. SST 100.00|SST 6.00|Total Incl. SST 106.00"],
+ svc:[23.20,"CAFE|28/12/2026|Total 20.00|Service charge 10% 2.00|SST 6% 1.20|Rounding 0.00|Grand Total 23.20"],
+ totalthen:[23.20,"CAFE|28/12/2026|Total 20.00|Service charge 10% 2.00|SST 6% 1.20|Total 23.20"],
+ oldyr:[10,"SHOP|28/12/2016|Total 10.00"], us:[10,"SHOP|12/28/2026|Total 10.00"], regno:[10,"SHOP|Reg 12-05-08|28/12/2026|Total 10.00"],
+  };for(const k in T)assert.equal(Sc.understand(T[k][1].split("|"),"2026-12-31").total,T[k][0],k);const d=x=>Sc.understand(["SHOP",...x.split("|"),"Total 10.00"],"2026-12-31").date;
+  assert.equal(d("28/12/2016"),"","a year read wrongly");assert.equal(d("Reg 12-05-08|28/12/2026"),"2026-12-28");assert.equal(d("12/28/2026"),"2026-12-28");assert.equal(d("03/02/2026"),"2026-02-03");
+  /* a made-up copy of the invoice that was read as RM 2.51 on 14 July 2012 */
+  const v=Sc.understand("Streamdemo Pte. Ltd.|9 Demo View|Demo One West Tower #14-07/12|Singapore 018900|Tax number: 20000000|Invoice # AB123-45C67|Description Service Period Amount SST % SST Total|Basic plan 29/12/2026—28/01/2027 RM 31.39 8% RM 2.51 RM 33.90|SUBTOTAL RM 31.39|TAX TOTAL RM 2.51|TOTAL RM 33.90|Paid on 31/12/2026|Payment Method: VISA 7000".split("|"),"2026-12-31");
+  assert.deepEqual([v.total,v.date,v.shop,v.no],[33.9,"2026-12-31","Streamdemo","AB123-45C67"]);
+  assert.deepEqual(Sc.understand(["SHOP","Nasi 12.00","Teh 8.00","Total 20.00","Wallet balance 99.00"],"2026-12-31").other,[12,8])});
 /* it once counted on from December to month 13 and never stopped, on every day from 1 January to 14 February */
 const Sa=await import("../js/sample.js");
 t("sample data opens on every day of the year",()=>{const D0=Date,at=d=>{const x=new D0(d+"T09:00:00").getTime();globalThis.Date=class extends D0{constructor(...a){a.length?super(...a):super(x)}static now(){return x}}};

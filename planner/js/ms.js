@@ -399,6 +399,7 @@ More than the amount~Lebih daripada jumlah
 For~Untuk
 {} saved~{} disimpan
 {} recorded~{} direkod
+{} recorded under {}~{} direkod di bawah {}
 {} income~{} pendapatan
 Add receipt~Tambah resit
 Edit regular income~Edit pendapatan tetap
@@ -1126,7 +1127,10 @@ Search name, place, tag, amount~Cari nama, tempat, tag, jumlah
 Search money history~Cari sejarah wang
 {} records~{} rekod
 {} record~{} rekod
-{} records, the latest 200 are shown~{} rekod, 200 terkini ditunjukkan
+{} records, the latest {} are shown~{} rekod, {} terkini ditunjukkan
+Show more~Tunjuk lagi
+Scanned lately, with an earlier date~Baru diimbas, dengan tarikh lebih awal
+Tap one to correct its date or amount.~Tekan satu untuk membetulkan tarikh atau jumlahnya.
 Bring in a bank statement~Bawa masuk penyata bank
 Bring in from Dooit~Bawa masuk dari Dooit
 Captured payments~Bayaran automatik
@@ -1704,6 +1708,10 @@ This is the payment for it~Ini bayarannya
 Add this paper to it~Tambah kertas ini padanya
 Is this the same one?~Adakah ini yang sama?
 {} for {} on {} already has a receipt.~{} untuk {} pada {} sudah ada resit.
+Wrong amount? Also on the paper:~Jumlah salah? Turut ada pada kertas:
+Amount changed. Save to keep it.~Jumlah ditukar. Simpan untuk mengekalkannya.
+Dated {}, so it is listed under {}.~Bertarikh {}, jadi ia disenaraikan di bawah {}.
+Use today's date~Guna tarikh hari ini
 The paper says {}, this spending is {}.~Kertas menyatakan {}, belanja ini {}.
 The words could not be read, but the scan is kept. Type the details.~Tulisan tidak dapat dibaca, tetapi imbasan disimpan. Taip butirannya.
 The total could not be read. Type it in.~Jumlah tidak dapat dibaca. Taip sendiri.

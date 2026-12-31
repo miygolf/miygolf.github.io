@@ -105,7 +105,8 @@ export function tx(id,{file,pages,over,...p}={}){const w=id&&get("tx",id),D=desk
       if(v.kind==="inc")o.tax=v.tax||"biz";if(v.kind==="save"){o.sav=v.sav;if(v.acc2)o.acc2=v.acc2}if(v.kind==="loan"||v.kind==="back")o.loan=v.loan;if(v.kind==="xfer")o.acc2=v.acc2;if(!["exp","inc"].includes(v.kind))o.st="done";
       o.id=o.id||nid();if(o.kind==="exp"&&o.desc&&!(v0.cat===o.cat&&!w&&!D.used))learn(o.desc,o.cat);if(w&&w.bill&&o.kind==="inc"){o.bill=w.bill;o.for=w.for}
       if(v.kind==="exp"&&v.hasOwe)put("loans",{...(L||{id:nid(),lent:true,paid0:0,start:o.date,note:"For "+(o.desc||o.cat),tx:o.id}),name:v.oweN,total:r2(v.oweA)});else if(L)del("loans",L.id);
-      keep("tx",o,w,w?"Saved":`${rm(o.amt)} ${o.kind==="inc"?"income":o.kind==="save"?"saved":"recorded"}`);if(!w&&o.kind==="exp"&&o.st==="done"&&!o.receipt)toast(`${rm(o.amt)} recorded`,["Add receipt",()=>attach(o.id)])}),
+      keep("tx",o,w,w?"Saved":`${rm(o.amt)} ${o.kind==="inc"?"income":o.kind==="save"?"saved":"recorded"}`);if(!w&&o.receipt&&o.date.slice(0,7)<today().slice(0,7))toast(`${rm(o.amt)} recorded under ${ymName(o.date.slice(0,7))}`,["See",()=>go("#/money/finance/history")]);
+      if(!w&&o.kind==="exp"&&o.st==="done"&&!o.receipt)toast(`${rm(o.amt)} recorded`,["Add receipt",()=>attach(o.id)])}),
     del:w&&(()=>{M.stopAuto(w);undo("tx",id)}),change:(k,v)=>{if(k==="time")v.timeSet=1;if(k==="hasItems"&&v.hasItems&&!v.items.length)v.items.push({n:"",q:"",p:""});if(k==="hasFees"&&v.hasFees&&!v.fees.length)v.fees.push({n:"",v:""});if(k==="desc"&&v.kind==="exp"&&!w&&!v.touched){const g=guess(v.desc);if(g){v.cat=g;const e=document.querySelector('.shade:last-child [data-k="cat"]');if(e)e.value=g}}if(k==="cat")v.touched=1}});
   D.bind(fm);bindRecord(fm,aft);if(file)D.take(file)}
 const paidOnce=id=>S().tx.some(t=>t.bill===id)||S().fam.some(t=>t.bill===id);
