@@ -8,3 +8,8 @@ export const keyOf=t=>String(t||"").toLowerCase().replace(/[^\p{L}\s&'-]/gu," ")
 export function guess(text){const R=db.S.cfg.cats.rules||{},cats=db.S.cfg.cats.list.map(c=>c.n),k=keyOf(text);if(k&&R[k]&&cats.includes(R[k]))return R[k];const w=k.split(" ")[0];if(w&&R[w]&&cats.includes(R[w]))return R[w];for(const [c,r] of D)if(r.test(text)&&cats.includes(c))return c;return ""}
 /* remember a choice that differs from the guess, so the next one is right */
 export function learn(text,cat){const k=keyOf(text);if(!k||!cat||guess(text)===cat)return false;const r={...(db.S.cfg.cats.rules||{}),[k]:cat},ks=Object.keys(r);if(ks.length>300)delete r[ks[0]];setCfg("cats",{rules:r});return true}
+/* Business costs of a golf coach. Toll, range fee, golf balls, equipment, green fee and fuel count by themselves; the tick on a spending
+   wins (biz true or false). The business portal has the same words (business-portal/src/lib/coach/plan.ts): change both. */
+export const COSTWORDS=/\b(tolls?|tol|range fees?|driving range|golf balls?|bola golf|equipment|green ?fees?|golf business|fuel|petrol|diesel|minyak petrol)\b/i;
+export const costWords=x=>COSTWORDS.test(`${x.cat||""} ${x.desc||""}`);
+export const isCost=x=>x.kind==="exp"&&(x.biz===true||x.biz!==false&&costWords(x));

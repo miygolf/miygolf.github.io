@@ -1,11 +1,12 @@
 /**
  * What the business portal should hold for the records of the MIY coach portal. Pure rules, no network and no database.
  * One "unit" is one student, one package (its sale, lessons, payments, end), one single lesson (and its payment) or one expense.
+ * An expense is one of the coach portal, or a business cost of Nusa Planner (same account, rows pln_tx).
  * Each record in it has a fixed name (ref) and a fingerprint (hash) of what matters for the accounts, so that the database
  * posts it once, sees when it was changed, and leaves everything else alone (public.coach_sync).
  */
 import { createHash } from "node:crypto";
-import { isDate } from "../dates";
+import { addDays, isDate } from "../dates";
 import { fromSen } from "../money";
 import { cleanPhone, lessonKind, match, normal, phoneKey, studentFor, type Person } from "../miy-portal";
 
@@ -16,7 +17,7 @@ export interface Unit { unit: string; kind: "student" | "package" | "lesson" | "
 export interface State { units: Record<string, { h: string; s: "ok" | "issue" | "ignored" }>; records: Record<string, [string, string]> }
 export interface Bank { id: string; kind: string }
 
-export const COLS = ["portal_students", "portal_packs", "portal_lessons", "pt2_exps"] as const;
+export const COLS = ["portal_students", "portal_packs", "portal_lessons", "pt2_exps", "pln_tx"] as const;
 /** The payment and expense types the coach portal offers. "Other" also stands for a payment without a type. */
 export const WAYS = ["Cash", "DuitNow / QR", "Bank transfer", "E-wallet", "Card", "Other"] as const;
 const CODES: Record<string, string> = { Cash: "cash", "DuitNow / QR": "duitnow_qr", "Bank transfer": "bank_transfer", "E-wallet": "e_wallet", Card: "card" };
@@ -88,12 +89,34 @@ export function plan(rows: CoachRow[], set: CoachSettings, banks: Bank[], today:
     if (records.length) add({ unit, kind: "lesson", student: who, label: `${students.get(who) ?? "Unknown"}: ${name}, ${date}`, old: before, records, ...(problem ? { problem } : {}) });
   }
 
-  for (const x of alive("pt2_exps")) {
-    const date = day(x.date), id = str(x.id, 80), cat = str(x.cat, 60) || "Other"; if (!now(date) || sen(x.amt) <= 0) continue;
-    const owner = set.expenseFrom === "owner", unit = `exp:${id}`;
-    add({ unit, kind: "expense", label: `${cat}${str(x.note) ? `: ${str(x.note)}` : ""}, ${date}`, records: [rec(unit, "expense", date, { amount: fromSen(sen(x.amt)), cat, description: str(x.note, 200) || cat }, { category_id: set.categories[cat] ?? set.categories.Other ?? "", pay: owner ? "owner" : "bank", ...(owner ? {} : { bank_account_id: set.expenseFrom, method: code("Other", set.expenseFrom, banks) }) })] });
+  const owner = set.expenseFrom === "owner";
+  const expense = (unit: string, date: string, amt: number, cat: string, description: string, label: string) => add({ unit, kind: "expense", label: `${label}, ${date}`, records: [rec(unit, "expense", date, { amount: fromSen(amt), cat, description }, { category_id: set.categories[cat] ?? set.categories.Other ?? "", pay: owner ? "owner" : "bank", ...(owner ? {} : { bank_account_id: set.expenseFrom, method: code("Other", set.expenseFrom, banks) }) })] });
+  const costs = (col: string) => alive(col).map((x) => ({ x, id: str(x.id, 80), date: day(x.date), amt: sen(x.amt) })).filter((c) => now(c.date) && c.amt > 0).sort((a, b) => `${a.date}${a.id}`.localeCompare(`${b.date}${b.id}`));
+  const portal = costs("pt2_exps");
+  for (const { x, id, date, amt } of portal) { const cat = str(x.cat, 60) || "Other"; expense(`exp:${id}`, date, amt, cat, str(x.note, 200) || cat, `${cat}${str(x.note) ? `: ${str(x.note)}` : ""}`); }
+  const own = costs("pln_tx").filter((c) => isCost(c.x) && c.x.st !== "plan"), twins = twinsOf(own, portal);
+  for (const c of own) {
+    if (twins.has(c.id)) continue; // the coach portal has it already: once is enough
+    const theirs = str(c.x.cat, 60), text = str(c.x.desc, 180) || theirs || "Business cost", word = WORD_TYPE.find(([w]) => w.test(text))?.[1];
+    expense(`pexp:${c.id}`, c.date, c.amt, word ?? PLANNER_TYPE[theirs] ?? "Other", `${text} (Planner)`, `Planner: ${text}`);
   }
   return { units, known: new Set(rows.map((r) => `${r.col}/${r.id}`)), late: lessons.filter((l) => l.status === "booked" && !l.void && day(l.date) >= start && day(l.date) < today).length };
+}
+/** The same rule as Planner (planner/js/rules.js): the tick wins; without one, these words make it a business cost. */
+export const COSTWORDS = /\b(tolls?|tol|range fees?|driving range|golf balls?|bola golf|equipment|green ?fees?|golf business|fuel|petrol|diesel|minyak petrol)\b/i;
+const isCost = (x: Obj) => x.kind === "exp" && (x.biz === true || (x.biz !== false && COSTWORDS.test(`${str(x.cat, 60)} ${str(x.desc)}`)));
+/** Planner category > expense type of the coach portal, so that one Set-up covers both. */
+const PLANNER_TYPE: Record<string, string> = { Transport: "Travel", Fuel: "Travel", Tolls: "Travel", "Golf business": "Other", "Food & drinks": "Food", Groceries: "Food", "Phone & internet": "Phone & software", Education: "Training" };
+const WORD_TYPE: [RegExp, string][] = [[/range|green ?fee/i, "Range fee"], [/ball|bola|equipment/i, "Balls & gear"], [/\b(tolls?|fuel|petrol|diesel)\b/i, "Travel"]];
+interface Cost { id: string; date: string; amt: number }
+/** Planner costs that are the same money as a portal expense: the same amount, the same day or else a day apart, one for one. */
+function twinsOf(own: Cost[], portal: Cost[]): Set<string> {
+  const twins = new Set<string>(), used = new Set<string>(), at = group(own, (c) => `${c.date}|${c.amt}`);
+  for (const gaps of [[0], [-1, 1]]) for (const p of portal) for (const g of used.has(p.id) ? [] : gaps) {
+    const c = at.get(`${addDays(p.date, g)}|${p.amt}`)?.find((o) => !twins.has(o.id));
+    if (c) { twins.add(c.id); used.add(p.id); break; }
+  }
+  return twins;
 }
 const clock = (v: unknown) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(str(v, 5)) ? str(v, 5) : "");
 const info = (l: Obj, name: string) => ({ time: clock(l.time), mins: String(Math.round(num(l.mins)) || 60), place: str(l.venue, 120), type: lessonKind(name), noshow: l.status === "noshow" });
@@ -125,8 +148,9 @@ export interface Work { send: Unit[]; held: number }
  */
 export function diff(p: Plan, state: State, all = false): Work {
   const plans = new Map(p.units.map((u) => [u.unit, u])), send: Unit[] = [], undo: Unit[] = [], posted = group(Object.entries(state.records), ([, [unit]]) => unit);
-  const rowOf = (ref: string) => { const [k, id, what, id2] = ref.split(":"); return what === "lesson" ? `portal_lessons/${id2}` : k === "pack" ? `portal_packs/${id}` : k === "lesson" ? `portal_lessons/${id}` : `pt2_exps/${id}`; };
-  for (const unit of new Set([...plans.keys(), ...posted.keys()])) {
+  const rowOf = (ref: string) => { const [k, id, what, id2] = ref.split(":"); return what === "lesson" ? `portal_lessons/${id2}` : k === "pack" ? `portal_packs/${id}` : k === "lesson" ? `portal_lessons/${id}` : k === "pexp" ? `pln_tx/${id}` : `pt2_exps/${id}`; };
+  const stale = Object.keys(state.units).filter((u) => u.startsWith("pexp:") && state.units[u]!.s === "issue");
+  for (const unit of new Set([...plans.keys(), ...posted.keys(), ...stale])) {
     if (unit.startsWith("student:") || state.units[unit]?.s === "ignored") continue;
     const u = plans.get(unit) ?? { unit, kind: unit.startsWith("pack:") ? "package" : unit.startsWith("lesson:") ? "lesson" : "expense", label: "", hash: "", records: [] } as Unit;
     if (u.student && !state.records[`student:${u.student}`]) continue; // waits until we know who it is

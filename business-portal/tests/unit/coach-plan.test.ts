@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MANY, diff, plan, planStudents, type CoachRow, type CoachSettings, type State } from "@/lib/coach/plan";
+import { readFileSync } from "node:fs";
+import { COSTWORDS, MANY, diff, plan, planStudents, type CoachRow, type CoachSettings, type State } from "@/lib/coach/plan";
 
 const set: CoachSettings = { start: "2027-01-01", accounts: { Cash: "c", "DuitNow / QR": "b" }, expenseFrom: "b", categories: { "Range fee": "r", Other: "o" } }, banks = [{ id: "c", kind: "cash" }, { id: "b", kind: "bank" }], today = "2027-03-10";
 const row = (col: string, id: string, data: object | null): CoachRow => ({ col, id, data: data as never, deleted: !data });
@@ -36,6 +37,26 @@ describe("MIY portal link: what is posted", () => {
   it("expenses, and how many past lessons are still booked", () => {
     const p = plan([row("pt2_exps", "e", { date: "2027-01-03", amt: 80.5, cat: "Range fee", note: "Bay 3" }), row("pt2_exps", "f", { date: "2026-12-31", amt: 10 }), L("b", "2027-03-01", { status: "booked" })], set, banks, today);
     expect(p.units).toMatchObject([{ kind: "expense", records: [{ amount: "80.50", category_id: "r", description: "Bay 3", method: "bank_transfer" }] }]); expect(p.late).toBe(1);
+  });
+  it("Planner business costs come in too, but never one the portal already has", () => {
+    const T = (id: string, date: string, amt: number, more = {}) => row("pln_tx", id, { id, kind: "exp", biz: true, date, amt, cat: "Fuel", desc: "Petrol", ...more });
+    const portal = row("pt2_exps", "e", { date: "2027-01-03", amt: 80, cat: "Range fee" });
+    const u = go(portal, T("same", "2027-01-04", 80), T("second", "2027-01-03", 80), T("other", "2027-02-01", 45.5), T("private", "2027-02-01", 10, { biz: false }), T("later", "2027-02-01", 11, { st: "plan" }), T("old", "2026-12-30", 12), T("in", "2027-02-01", 13, { kind: "inc" }));
+    expect(u.map((x) => x.unit)).toEqual(["exp:e", "pexp:same", "pexp:other"]); // "second" is the exact day, so it is the twin
+    expect(u[2]!.records[0]).toMatchObject({ amount: "45.50", cat: "Travel", category_id: "o", description: "Petrol (Planner)" });
+  });
+  it("toll, range fee, golf ball, equipment, green fee and fuel are costs without the tick; unticked stays out", () => {
+    const T = (id: string, desc: string, more = {}) => row("pln_tx", id, { id, kind: "exp", date: "2027-02-01", amt: 10, cat: "Other", desc, ...more });
+    const u = go(T("a", "Toll PLUS"), T("b", "Range fee"), T("c", "golf balls"), T("d", "New equipment"), T("e", "Green fee KLGCC"), row("pln_tx", "f", { id: "f", kind: "exp", date: "2027-02-01", amt: 3, cat: "Tolls" }), T("i", "Petrol Shell"), T("g", "Toll balik kampung", { biz: false }), T("h", "Nasi lemak, Stollen"));
+    expect(u.map((x) => x.unit).sort()).toEqual(["a", "b", "c", "d", "e", "f", "i"].map((i) => `pexp:${i}`));
+    expect(readFileSync("../planner/js/rules.js", "utf8")).toContain(`COSTWORDS=${COSTWORDS}`);
+  });
+  it("a Planner cost posted first is taken out when the portal gets the same one", () => {
+    const t = row("pln_tx", "t", { id: "t", kind: "exp", biz: true, date: "2027-02-01", amt: 20, cat: "Other" }), before = go(t)[0]!;
+    const st: State = { units: { [before.unit]: { h: before.hash, s: "ok" } }, records: { [before.unit]: [before.unit, before.records[0]!.hash] } };
+    const p = plan([t, row("pt2_exps", "e", { date: "2027-02-01", amt: 20 })], set, banks, today);
+    expect(diff(p, st).send.map((x) => [x.unit, x.records.length])).toEqual([["pexp:t", 0], ["exp:e", 1]]);
+    expect(diff(plan([row("pln_tx", "t", null)], set, banks, today), st).send).toMatchObject([{ unit: "pexp:t", records: [] }]);
   });
   it("a new choice of account does not post old records again; a new amount does", () => {
     const h = (s: CoachSettings, amt = 550) => plan([P("p", { pays: [{ id: "y1", date: "2027-01-10", amt, method: "Cash" }] })], s, banks, today).units[0]!.hash;

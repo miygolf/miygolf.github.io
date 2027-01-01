@@ -4,14 +4,15 @@ import {btn,chip,bar,empty,tile,form,toast} from "./ui.js";
 import {estimate,codeList,CHECKED} from "./tax.js";
 import {coachMonth,hasCoach} from "./coach.js";
 import {catList,coachCosts} from "./money.js";
+import {isCost} from "./rules.js";
 export const V={y:0,all:false};
 export const taxY=()=>V.y||(V.y=+today().slice(0,4));
 export const rulesFor=y=>y<2027||db.S.cfg.tax.rules==="old"?"old":"b27";
 /* everything the estimate needs for one year */
 export function taxYear(y){const S=db.S,T=S.cfg.tax,own=(T.y||{})[y]||{},Y=String(y),tx=S.tx.filter(x=>x.date.slice(0,4)===Y&&x.st!=="plan"),inc=k=>sum(tx.filter(x=>x.kind==="inc"&&(x.tax||"biz")===k),x=>x.amt);
   let cv=0,ce=0,cl=0;if(T.coach&&hasCoach())for(let m=0;m<12;m++){const c=coachMonth(ym(y,m));cv+=c.value;cl+=c.lessons}if(T.coach&&hasCoach())ce=r2(sum(coachCosts(true).filter(x=>!x.twin&&x.date.slice(0,4)===Y),x=>x.amt));
-  const bizx=tx.filter(x=>x.kind==="exp"&&x.biz),I={emp:r2(inc("emp")+(+own.emp||0)),biz:r2(inc("biz")+cv),bizExp:r2(sum(bizx,x=>x.amt)+ce),rent:r2(inc("rent")+(+own.rent||0)),other:r2(inc("other")+(+own.other||0))};
-  const cand=tx.filter(x=>x.kind==="exp"&&x.relief&&x.relief.c&&!x.biz),ok=cand.filter(x=>x.relief.ok),wait=cand.filter(x=>!x.relief.ok&&!x.relief.no),claims={...(own.claims||{})};for(const x of ok)claims[x.relief.c]=r2((+claims[x.relief.c]||0)+ +x.amt);claims.zakat=r2((+claims.zakat||0)+(+own.zakat||0));
+  const bizx=tx.filter(isCost),I={emp:r2(inc("emp")+(+own.emp||0)),biz:r2(inc("biz")+cv),bizExp:r2(sum(bizx,x=>x.amt)+ce),rent:r2(inc("rent")+(+own.rent||0)),other:r2(inc("other")+(+own.other||0))};
+  const cand=tx.filter(x=>x.kind==="exp"&&x.relief&&x.relief.c&&!isCost(x)),ok=cand.filter(x=>x.relief.ok),wait=cand.filter(x=>!x.relief.ok&&!x.relief.no),claims={...(own.claims||{})};for(const x of ok)claims[x.relief.c]=r2((+claims[x.relief.c]||0)+ +x.amt);claims.zakat=r2((+claims.zakat||0)+(+own.zakat||0));
   return {y,own,inc:I,coach:{value:r2(cv),exp:r2(ce),lessons:cl},claims,ok,wait,est:estimate({...T,rules:rulesFor(y),paid:own.paid},I,claims)}}
 const setOwn=(y,p)=>setCfg("tax",{y:{...(db.S.cfg.tax.y||{}),[y]:{...((db.S.cfg.tax.y||{})[y]||{}),...p}}});
 export function details(){const T=db.S.cfg.tax,K=T.kids||{};form("My tax details",[{k:"status",l:"Status",t:"sel",o:[["single","Single, or taxed separately"],["spouse","Married, claiming for my husband or wife"]]},{k:"u18",l:"Children under 18",t:"num",h:1},{k:"preu",l:"18+, STPM or matriculation",t:"num",h:1},{k:"uni",l:"18+, diploma or degree",t:"num",h:1},{k:"dis",l:"Disabled children",t:"num",h:1},{k:"me",l:"I am registered as disabled (OKU)",t:"chk"},{k:"sd",l:"My husband or wife is registered as disabled",t:"chk",show:v=>v.status==="spouse"},{k:"house",l:"First home loan (agreement signed 2025 to 2027)",t:"sel",o:[["","No"],["500","Home up to RM 500,000"],["750","Home RM 500,001 to 750,000"]]},...(hasCoach()?[{k:"coach",l:"Count lessons from the coach portal as business income",t:"chk"}]:[]),{k:"rules",l:"Tax rules from 2027",t:"sel",o:[["b27","Budget 2027"],["old","Old rules, to compare"]]}],{status:T.status,u18:K.u18||"",preu:K.preu||"",uni:K.uni||"",dis:K.dis||"",me:!!T.dis,sd:!!T.spouseDis,house:T.house,coach:T.coach,rules:T.rules},{save:v=>{setCfg("tax",{status:v.status,kids:{u18:v.u18,preu:v.preu,uni:v.uni,dis:v.dis},dis:v.me,spouseDis:v.sd,house:v.house,coach:v.coach,rules:v.rules});toast("Saved")}})}
