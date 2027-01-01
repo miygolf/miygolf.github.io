@@ -1735,12 +1735,22 @@ function slipData(){const k=curKey(),m=monthData(k),sl=S.slip,d=S.ded[k]||{};
   const epf=sl.epfAuto?Math.ceil(gross*(+sl.epfRate||0)/100):(+d.epf||0);
   const items=[["EPF (employee)",epf],["SOCSO",+d.socso||0],["EIS",+d.eis||0],["PCB",+d.pcb||0]];
   const ded=r2(items.reduce((a,x)=>a+x[1],0));return {k,m,gross,items,ded,net:r2(gross-ded)}}
+/* where the coach's pay comes from, lesson by lesson. Each line is the running total's step, so the lines always add up to the gross */
+function commRows(m,k){const packs=S.packs.map(p=>{const v=r2(packUsable(p,monthEnd(k))-packUsable(p,prevEnd(k))),ls=m.ls.filter(l=>l.packId===p.id);
+    return {date:ls.map(l=>l.date).sort().pop()||"",who:sName(p.studentId),what:`${p.name} (${p.size}) · ${plural(sumU(ls),"session")}${v?"":" · not paid yet"}`,v,n:ls.length}}).filter(x=>x.v||x.n);
+  const singles=S.lessons.filter(l=>!l.packId&&l.paidOn&&coached(l)&&!l.void&&inYM(usableOn(l),k)).map(l=>({date:l.date,who:sName(l.studentId),what:l.trial?"Trial lesson":l.itemName||"Lesson",v:+l.fee||0}));
+  const add=rows=>{let t=0;return rows.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>{const was=r2(t*m.share/100);t=r2(t+x.v);return {...x,c:r2(r2(t*m.share/100)-was)}})};
+  return {packs:add(packs),singles:add(singles)}}
+function commHtml(m,k){const c=commRows(m,k);
+  const part=(title,rows,value,pay)=>rows.length?`<h4>Commission: ${title}</h4><table><tr><th>Date</th><th>Student</th><th class="a">Value</th><th class="a">${m.share}%</th></tr>${rows.map(x=>`<tr><td>${dot(x.date).slice(0,5)}</td><td><b>${esc(x.who)}</b><br><small>${esc(x.what)}</small></td><td class="a">${x.v.toFixed(2)}</td><td class="a">${x.c.toFixed(2)}</td></tr>`).join("")}<tr class="tt"><td colspan="2">Total</td><td class="a">${value.toFixed(2)}</td><td class="a">${pay.toFixed(2)}</td></tr></table>`:"";
+  return part("package sessions",c.packs,m.cPack,m.uPack)+part("single &amp; trial lessons",c.singles,m.cSingle,m.uSingle)}
 function slipHtml(){const x=slipData(),sl=S.slip,m=x.m;
-  return `${bizHead("PAYSLIP",`${MONTHS[ym[1]]} ${ym[0]}`)}
+  return `<img src="icons/icon-192.png" alt="MIY Golf" style="display:block;width:72px;height:72px;object-fit:contain;margin-bottom:6px">${bizHead("PAYSLIP",`${MONTHS[ym[1]]} ${ym[0]}`)}
    <table style="margin-bottom:8px"><tr><td>Employee</td><td><b>${esc(sl.name||S.biz.person||"")}</b></td></tr><tr><td>Position</td><td>${esc(sl.position)}</td></tr>${sl.tin?`<tr><td>Tax no.</td><td>${esc(sl.tin)}</td></tr>`:""}${sl.epfNo?`<tr><td>EPF no.</td><td>${esc(sl.epfNo)}</td></tr>`:""}${sl.bank?`<tr><td>Bank</td><td>${esc(sl.bank)}</td></tr>`:""}</table>
    <h4>Earnings</h4><table>${sl.basis==="received"?`<tr><td>Package payments received</td><td class="a">${r2(m.inPack).toFixed(2)}</td></tr><tr><td>Single &amp; trial lesson payments</td><td class="a">${r2(m.inSingle).toFixed(2)}</td></tr>`
      :`<tr><td>Package sessions coached (${m.hrsPack})${m.share<100?` · ${m.share}% share`:""}</td><td class="a">${m.uPack.toFixed(2)}</td></tr><tr><td>Single &amp; trial lessons coached and paid${m.share<100?` · ${m.share}% share`:""}</td><td class="a">${m.uSingle.toFixed(2)}</td></tr>`}
      <tr class="tt"><td>Gross pay</td><td class="a">${x.gross.toFixed(2)}</td></tr></table>
+   ${sl.basis==="received"?"":commHtml(m,x.k)}
    <h4>Deductions</h4><table>${x.items.map(([n,v])=>`<tr><td>${n}</td><td class="a">${r2(v).toFixed(2)}</td></tr>`).join("")}<tr class="tt"><td>Total deductions</td><td class="a">${x.ded.toFixed(2)}</td></tr></table>
    <div class="net"><span>Net pay</span><span>${rm2(x.net)}</span></div>
    <div class="ft">Generated ${dot(today())} · ${esc(S.biz.name)}</div>`}
