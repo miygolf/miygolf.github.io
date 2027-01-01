@@ -22,11 +22,13 @@ function useAct() {
 }
 
 export function ConnectForm({ email }: { email?: string }) {
-  const { act, busy, error } = useAct(), [mail, setMail] = useState(email ?? ""), [pass, setPass] = useState("");
-  return <form className="max-w-md space-y-4 rounded-xl border bg-card p-4" onSubmit={(e) => { e.preventDefault(); act(() => connectCoach({ email: mail, password: pass }), () => setPass("")); }}>
+  const { act, busy, error } = useAct(), [mail, setMail] = useState(email ?? ""), [pass, setPass] = useState(""), [ask, setAsk] = useState(false), [code, setCode] = useState("");
+  const link = async () => { const r = await connectCoach({ email: mail, password: pass, code }); if (!r.ok && r.fieldErrors?.code) { setAsk(true); setCode(""); } return r; };
+  return <form className="max-w-md space-y-4 rounded-xl border bg-card p-4" onSubmit={(e) => { e.preventDefault(); act(link, () => setPass("")); }}>
     <p className="text-sm text-muted-foreground">Sign in with the email and password you use in MIY portal. The password is used once and not kept.</p>
     <div className="space-y-1.5"><Label htmlFor="cl-mail">MIY portal email</Label><Input id="cl-mail" type="email" autoComplete="off" value={mail} onChange={(e) => setMail(e.target.value)} required /></div>
     <div className="space-y-1.5"><Label htmlFor="cl-pass">MIY portal password</Label><PasswordInput id="cl-pass" autoComplete="off" value={pass} onChange={(e) => setPass(e.target.value)} required /></div>
+    {ask && <div className="space-y-1.5"><Label htmlFor="cl-code">6-digit code</Label><Input id="cl-code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus value={code} onChange={(e) => setCode(e.target.value)} required /></div>}
     {error && <Alert variant="error">{error}</Alert>}
     <Button type="submit" className="w-full" loading={busy}>Link MIY portal</Button>
   </form>;

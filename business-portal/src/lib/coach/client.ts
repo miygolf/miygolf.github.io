@@ -19,16 +19,30 @@ async function call(path: string, init: RequestInit): Promise<Response> {
   try { return await fetch(COACH_URL + path, { ...init, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000), headers: { apikey: KEY, "Content-Type": "application/json", ...init.headers } }); }
   catch { throw new CoachError(OFFLINE); }
 }
-interface Token { access_token?: string; refresh_token?: string; expires_in?: number; user?: { id?: string; email?: string } }
+interface Token { access_token?: string; refresh_token?: string; expires_in?: number; user?: { id?: string; email?: string; factors?: { id: string; factor_type: string; status: string }[] } }
 const toSession = (t: Token): Session => ({ access: t.access_token!, refresh: t.refresh_token!, exp: Math.floor(Date.now() / 1000) + (t.expires_in ?? 3600) });
 
-export async function signIn(email: string, password: string): Promise<{ session: Session; user: string; email: string }> {
+export async function signIn(email: string, password: string): Promise<{ session: Session; user: string; email: string; factor: string }> {
   const r = await call("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email, password }) });
   if (r.status === 429) throw new CoachError("Too many attempts. Wait a few minutes and try again.");
   if (r.status >= 500) throw new CoachError(OFFLINE);
   const t = (await r.json().catch(() => ({}))) as Token;
   if (!r.ok || !t.access_token || !t.refresh_token || !t.user?.id) throw new CoachError("Incorrect email or password for MIY portal.");
-  return { session: toSession(t), user: t.user.id, email: t.user.email ?? email };
+  const factor = t.user.factors?.find((f) => f.factor_type === "totp" && f.status === "verified")?.id ?? "";
+  return { session: toSession(t), user: t.user.id, email: t.user.email ?? email, factor };
+}
+/** Two-step sign-in: the code of the authenticator app turns the password sign-in into one the portal lets read. */
+export async function verifyCode(s: Session, factor: string, code: string): Promise<Session> {
+  const post = async (step: string, body: object) => {
+    const r = await call(`/auth/v1/factors/${encodeURIComponent(factor)}/${step}`, { method: "POST", headers: { Authorization: `Bearer ${s.access}` }, body: JSON.stringify(body) });
+    if (r.status === 429) throw new CoachError("Too many attempts. Wait a few minutes and try again.");
+    if (r.status >= 500) throw new CoachError(OFFLINE);
+    if (!r.ok) throw new CoachError("That code is not right. Wait for the next one in your authenticator app and try again.");
+    return (await r.json()) as Token & { id?: string };
+  };
+  const t = await post("verify", { challenge_id: (await post("challenge", {})).id, code });
+  if (!t.access_token || !t.refresh_token) throw new CoachError(OFFLINE);
+  return toSession(t);
 }
 /** A new pass when the old one is about to end. The old refresh token cannot be used again, so the caller must store the answer. */
 export async function refresh(s: Session): Promise<Session> {
@@ -44,6 +58,7 @@ export async function signOut(s: Session): Promise<void> { await call("/auth/v1/
 async function get<T>(s: Session, query: string): Promise<T> {
   const r = await call(`/rest/v1/outsource_records?${query}`, { method: "GET", headers: { Authorization: `Bearer ${s.access}` } });
   if (r.status === 401) throw new CoachError("The sign-in to MIY portal has ended. Sign in again.", true);
+  if (r.status === 403) throw new CoachError("MIY portal asks for your two-step code. Sign in again.", true);
   if (!r.ok) throw new CoachError(OFFLINE);
   return (await r.json()) as T;
 }
