@@ -23,6 +23,8 @@ t("capture: money that someone sent to you is money in",()=>{const r=x=>{const y
 t("capture: the bank's wording and the last digits of both sides",()=>{const r=x=>{const y=Cp.readNote(x);return [y.shape,y.mine,y.theirs]};
   assert.deepEqual(r("Your QR payment of RM20.00 to DEMO CAFE is SUCCESSFUL."),["your qr payment of","",""]);assert.deepEqual(r("You've transferred RM 1.00 to A DEMO's TOUCH N GO eWALLET account ending ****2222. REF: 123456789M"),["you've transferred","","2222"]);
   assert.deepEqual(r("RM5.00 was charged to your card ending 4444 at DEMO."),["was charged to your","4444",""]);assert.deepEqual(r("RM9 transferred from your account ending 5555 to DEMO account ending 6666"),["transferred from your account","5555","6666"]);assert.deepEqual(r("You received RM9 from DEMO into your account ****5555").slice(1),["5555",""])});
+t("accounts: a balance adjustment moves the balance only, from the balance day on",()=>{reset();St.put("accts",{id:"a",open:100,on:"2027-01-01",adj:[{id:"1",date:"2027-03-05",amt:-12.5},{id:"2",date:"2026-12-01",amt:999}]});const a=St.get("accts","a");
+  assert.equal(M.balance(a),87.5);assert.equal(M.balance(a,"2027-02-01"),100);assert.equal(M.totalCash(),87.5);const m=M.month("2027-03");assert.equal(m.spent,0);assert.equal(m.income,0)});
 t("tax bands match published worked examples",()=>{const b=(x,r)=>T.banded(x,T.RULES[r].bands).tax;
   assert.equal(b(50000,"b27"),1500);assert.equal(b(120000,"b27"),13900);assert.equal(b(150000,"b27"),21100);assert.equal(b(1e6,"b27"),247600);
   assert.equal(b(120000,"old"),14400);assert.equal(b(150000,"old"),21900);assert.equal(b(1e6,"old"),248400);assert.equal(b(2e6,"old"),528400)});
