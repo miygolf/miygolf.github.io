@@ -1,6 +1,7 @@
 /**
  * What the business portal should hold for the records of the MIY coach portal. Pure rules, no network and no database.
- * One "unit" is one student, one package (its sale, lessons, payments, end), one single lesson (and its payment) or one expense.
+ * One "unit" is one student, one package (its sale, lessons, payments, end), one single lesson (and its payment), one expense
+ * or one time of own pay ("My pay" there, an owner drawing here: never an expense).
  * An expense is one of the coach portal, or a business cost of Nusa Planner (same account, rows pln_tx).
  * Each record in it has a fixed name (ref) and a fingerprint (hash) of what matters for the accounts, so that the database
  * posts it once, sees when it was changed, and leaves everything else alone (public.coach_sync).
@@ -14,10 +15,10 @@ export interface CoachRow { col: string; id: string; data: Record<string, unknow
 export interface CoachSettings { start: string; accounts: Record<string, string>; expenseFrom: string; categories: Record<string, string> }
 export interface UnitRecord { ref: string; kind: string; date: string; hash: string; [k: string]: unknown }
 export interface Unit { unit: string; kind: "student" | "package" | "lesson" | "expense"; student?: string; label: string; hash: string; old?: boolean; problem?: string; data?: Record<string, unknown>; records: UnitRecord[] }
-export interface State { units: Record<string, { h: string; s: "ok" | "issue" | "ignored" }>; records: Record<string, [string, string]> }
+export interface State { units: Record<string, { h: string; s: "ok" | "issue" | "ignored" }>; records: Record<string, [string, string]>; drawings?: boolean }
 export interface Bank { id: string; kind: string; account_name?: string }
 
-export const COLS = ["portal_students", "portal_packs", "portal_lessons", "pt2_exps", "pln_tx"] as const;
+export const COLS = ["portal_students", "portal_packs", "portal_lessons", "pt2_exps", "pt2_draws", "pln_tx"] as const;
 /** The payment and expense types the coach portal offers. "Other" also stands for a payment without a type. */
 export const WAYS = ["Cash", "DuitNow / QR", "Bank transfer", "E-wallet", "Card", "Other"] as const;
 const CODES: Record<string, string> = { Cash: "cash", "DuitNow / QR": "duitnow_qr", "Bank transfer": "bank_transfer", "E-wallet": "e_wallet", Card: "card" };
@@ -109,6 +110,10 @@ export function plan(rows: CoachRow[], set: CoachSettings, banks: Bank[], today:
   const costs = (col: string) => alive(col).map((x) => ({ x, id: str(x.id, 80), date: day(x.date), amt: sen(x.amt) })).filter((c) => now(c.date) && c.amt > 0).sort((a, b) => `${a.date}${a.id}`.localeCompare(`${b.date}${b.id}`));
   const portal = costs("pt2_exps");
   for (const { x, id, date, amt } of portal) { const cat = str(x.cat, 60) || "Other"; expense(`exp:${id}`, date, amt, cat, str(x.note, 200) || cat, `${cat}${str(x.note) ? `: ${str(x.note)}` : ""}`, str(x.acct, 60)); }
+  for (const { x, id, date, amt } of costs("pt2_draws")) {
+    const acct = str(x.acct, 60), note = str(x.note, 200), bank = acct ? bankFor(acct, banks, set.accounts.Cash ?? "") : set.expenseFrom === "owner" ? "" : set.expenseFrom;
+    add({ unit: `draw:${id}`, kind: "expense", label: `Paid to myself${note ? `: ${note}` : ""}, ${date}`, records: [rec(`draw:${id}`, "drawing", date, { amount: fromSen(amt), description: `Paid to myself${note ? `: ${note}` : ""}`, ...(acct ? { acct } : {}) }, { bank_account_id: bank })] });
+  }
   const own = costs("pln_tx").filter((c) => isCost(c.x) && c.x.st !== "plan"), twins = twinsOf(own, portal);
   for (const c of own) {
     if (twins.has(c.id)) continue; // the coach portal has it already: once is enough
@@ -155,6 +160,9 @@ export function planStudents(rows: CoachRow[], state: State, people: Person[], t
   return out;
 }
 
+/** Until the database knows drawings (coach_state says so), own pay waits in "Please check" with the reason. */
+export const waitFor = (units: Unit[], st: State): Unit[] => st.drawings ? units : units.map((u) => (u.unit.startsWith("draw:") && u.records.length ? { ...u, problem: "The database needs its latest update first. After that this comes in by itself." } : u));
+
 export const MANY = 10;
 export interface Work { send: Unit[]; held: number }
 /**
@@ -163,8 +171,8 @@ export interface Work { send: Unit[]; held: number }
  */
 export function diff(p: Plan, state: State, all = false): Work {
   const plans = new Map(p.units.map((u) => [u.unit, u])), send: Unit[] = [], undo: Unit[] = [], posted = group(Object.entries(state.records), ([, [unit]]) => unit);
-  const rowOf = (ref: string) => { const [k, id, what, id2] = ref.split(":"); return what === "lesson" ? `portal_lessons/${id2}` : k === "pack" ? `portal_packs/${id}` : k === "lesson" ? `portal_lessons/${id}` : k === "pexp" ? `pln_tx/${id}` : `pt2_exps/${id}`; };
-  const stale = Object.keys(state.units).filter((u) => u.startsWith("pexp:") && state.units[u]!.s === "issue");
+  const rowOf = (ref: string) => { const [k, id, what, id2] = ref.split(":"); return what === "lesson" ? `portal_lessons/${id2}` : k === "pack" ? `portal_packs/${id}` : k === "lesson" ? `portal_lessons/${id}` : k === "pexp" ? `pln_tx/${id}` : k === "draw" ? `pt2_draws/${id}` : `pt2_exps/${id}`; };
+  const stale = Object.keys(state.units).filter((u) => /^(pexp|draw):/.test(u) && state.units[u]!.s === "issue");
   for (const unit of new Set([...plans.keys(), ...posted.keys(), ...stale])) {
     if (unit.startsWith("student:") || state.units[unit]?.s === "ignored") continue;
     const u = plans.get(unit) ?? { unit, kind: unit.startsWith("pack:") ? "package" : unit.startsWith("lesson:") ? "lesson" : "expense", label: "", hash: "", records: [] } as Unit;

@@ -49,6 +49,6 @@ ok=0; for p in "${pids[@]}"; do wait "$p" && ok=$((ok + 1)) || true; done
 [ "$ok" = 8 ] && [ "$(val "select count(*) from invoices where opening_ref is not null")" = 1 ] || { echo "FAIL opening balances sent 8 times: ok=$ok"; cat "$WORK"/err.*; exit 1; }
 echo "race     the same opening balances sent 8 times at once: added once"
 [ "$(val "select (app.books_check(test.biz()) ->> 'ok')")" = t ] || [ "$(val "select (app.books_check(test.biz()) ->> 'ok')")" = true ] || { echo "FAIL books after races"; exit 1; }
-[ "$(val "select count(*) from (select split_part(journal_number,'-',3)::int n, row_number() over (order by journal_number) r from journal_entries) q where n<>r")" = 0 ] || { echo "FAIL gap in journal numbers"; exit 1; }
+[ "$(val "select count(*) from (select split_part(journal_number,'-',3)::int n, row_number() over (partition by split_part(journal_number,'-',2) order by journal_number) r from journal_entries) q where n<>r")" = 0 ] || { echo "FAIL gap in journal numbers"; exit 1; }
 echo "numbers  journal numbers have no gaps after failed attempts"
 echo "ALL DATABASE TESTS PASSED"

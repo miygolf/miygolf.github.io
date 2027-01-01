@@ -11,7 +11,7 @@ import * as Coach from "./coach.js";
 import * as Sync from "./sync.js";
 import {strava,gpx} from "./importer.js";
 import {sample} from "./sample.js";
-import {setBudget} from "./money.js";
+import {setBudget,ownPay} from "./money.js";
 import {num} from "./util.js";
 import {ownFrom,alsoOwn,changed,ready,setLang,LANG} from "./lang.js";
 import {home} from "./v-home.js";
@@ -100,6 +100,7 @@ const A={...Co.T,coPay:()=>F.tx("",{kind:"exp",lock:1,_fam:true}),
   fm:x=>{Life.V.fm=ymAdd(Life.V.fm,+x);again()},fitGoal:()=>form("Weekly goal",[{k:"days",l:"Active days",t:"num",req:1},{k:"mins",l:"Minutes",t:"num",req:1,h:1},{k:"km",l:"Distance (km)",t:"num",h:1}],{...db.S.cfg.fit},{save:v=>setCfg("fit",v)}),
   strava:()=>F.pickFile(".csv,.gpx,text/csv,application/gpx+xml",async f=>{try{const t=await f.text(),xs=/^\s*</.test(t)?[gpx(t)]:strava(t),neu=xs.filter(x=>!get("workouts",x.id));for(const x of neu)put("workouts",x);save();if(neu.length)Life.V.fm=neu.map(x=>x.date).sort().pop().slice(0,7);again();toast(neu.length?`${neu.length} activities added${xs.length>neu.length?`, ${xs.length-neu.length} were already here`:""}`:"These activities are already here",...(neu.length?[["Undo",()=>{for(const x of neu)db.S.workouts=db.S.workouts.filter(w=>w.id!==x.id);save()}]]:[]))}catch(e){toast(e.message)}}),
   rtab:x=>{Fam.V.rtab=x;again()},readBook:x=>F.read("",x),ttab:x=>{Fam.V.ttab=x;again()},titem:x=>F.titem((get("titems",x)||{}).trip,"",x),titemNew:(x,y)=>F.titem(x,y),tcheck:x=>{const t=get("titems",x);put("titems",{...t,done:!t.done});save()},
+  payIn:x=>{const p=ownPay("").find(y=>y.id===x);if(p)F.payIn(p)},payFix:x=>{const t=get("tx",x);if(!t)return;put("tx",{...t,tax:"own"});save();toast("Counted once now",["Undo",()=>{put("tx",t);save()}])},
   histMore:()=>{Mon.V.n+=200;again()},mtab:x=>{Mon.V.tab=x;Mon.V.n=200;history.replaceState(null,"","#/money/finance/"+x);R.id=x;render();scrollTo(0,0)},mk:x=>{Mon.V.k=ymAdd(Mon.V.k,+x);again()},cat:x=>{Mon.V.cat=x;again()},cats:()=>F.cats(),rcp:x=>F.showReceipt(x),rcAdd:x=>F.attach(x),scan:x=>F.scan(x),invSel:x=>{Mon.V.inv=Mon.V.inv===x?"":x;again()},invtx:(x,y)=>F.invtx(x,y),
   rPdf:x=>Pro.need(()=>Mon.out(x,"pdf")),rXls:x=>Pro.need(()=>Mon.out(x,"xls")),rView:x=>Pro.need(()=>Mon.preview(x)),
   taxY:x=>{Tax.V.y=+x;again()},taxMe:()=>Tax.details(),taxAmt:()=>Tax.amounts(Tax.taxY()),claimMore:()=>{Tax.V.all=true;again()},claimYes:x=>Tax.confirmClaim(x,true),claimNo:x=>Tax.confirmClaim(x,false),

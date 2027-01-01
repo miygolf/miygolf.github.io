@@ -36,5 +36,10 @@ async function figure(p, slug, row, params = "p=year") {
 }
 /** The amount shown under a small heading (Outstanding, Total, ...). */
 const fact = async (p, label) => num(await p.locator("dt", { hasText: new RegExp(`^${label}$`) }).first().locator("xpath=following-sibling::dd[1]").textContent());
+/** The month the financial year starts in: 0 = this month, 1 = next month, null = January. Keeps the tests right on any day of the year. */
+const THIS_YEAR = new Date(Date.now() + 8 * 3600e3).getUTCFullYear(), fyStart = async (p, n) => {
+  const m = n === null ? 0 : (new Date(Date.now() + 8 * 3600e3).getUTCMonth() + n) % 12; await go(p, "/settings"); await p.locator("section", { hasText: "Accounting rules" }).last().getByRole("button", { name: "Edit" }).click();
+  await form(p, null, { "Financial year starts in": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m] });
+};
 const done = async (b) => { await b.close(); if (problems.length) { failed++; console.log("  FAIL  script errors in the browser:\n        " + [...new Set(problems)].join("\n        ")); } console.log(failed ? `${failed} FAILED` : "ALL PASSED"); process.exit(failed ? 1 : 0); };
-module.exports = { chromium, assert, path, BASE, PASSWORD, step, open, login, go, fits, set, form, figure, fact, num, done };
+module.exports = { THIS_YEAR, fyStart, chromium, assert, path, BASE, PASSWORD, step, open, login, go, fits, set, form, figure, fact, num, done };

@@ -37,6 +37,11 @@ export function coachCosts(bizOnly){const rows=C.exps.filter(x=>+x.amt>0&&x.date
 export const costsOn=()=>db.S.cfg.app.cost!==false&&!(db.S.cfg.app.hide||[]).includes("coach");
 /* shown in Money for a day range, twins included */
 export const costsIn=(a,b)=>costsOn()?coachCosts().filter(x=>x.date>=a&&x.date<=b):[];
+/* own pay from the coach portal: money moved from the business to me. Lesson money is counted already, so this is never income again.
+   "tx" is the record here of the same money (same amount, the same day or a day apart), if there is one. */
+export function ownPay(k){if((db.S.cfg.app.hide||[]).includes("coach"))return [];const rows=C.draws.filter(x=>+x.amt>0&&x.date).map(x=>({id:x.id,date:x.date,amt:+x.amt,acct:x.acct||"",note:x.note||"",tx:null})).sort(by("date","id")),used=new Set(),mine=db.S.tx.filter(x=>x.st!=="plan"&&(x.kind==="inc"||x.kind==="xfer"));
+  for(const gaps of [[0],[-1,1]])for(const r of rows)if(!r.tx)for(const g of gaps){const d=addDays(r.date,g),t=mine.find(x=>!used.has(x.id)&&x.date===d&&r2(+x.amt)===r2(r.amt));if(t){used.add(t.id);r.tx=t;break}}
+  return rows.filter(x=>inK(x.date,k))}
 /* a refund or money moved from an own account comes in, but is not income: not for the totals, zakat or goals */
 export const isInc=x=>x.kind==="inc"&&x.tax!=="own";
 export function month(k){const T=db.S.tx.filter(x=>inK(x.date,k)),done=T.filter(x=>x.st!=="plan"),plan=T.filter(x=>x.st==="plan");

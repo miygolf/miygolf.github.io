@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { COSTWORDS, MANY, diff, plan, planStudents, type CoachRow, type CoachSettings, type State } from "@/lib/coach/plan";
+import { COSTWORDS, MANY, diff, plan, planStudents, waitFor, type CoachRow, type CoachSettings, type State } from "@/lib/coach/plan";
 
 const set: CoachSettings = { start: "2027-01-01", accounts: { Cash: "c", "DuitNow / QR": "b" }, expenseFrom: "b", categories: { "Range fee": "r", Other: "o" } }, banks = [{ id: "c", kind: "cash" }, { id: "b", kind: "bank" }], today = "2027-03-10";
 const row = (col: string, id: string, data: object | null): CoachRow => ({ col, id, data: data as never, deleted: !data });
@@ -44,6 +44,16 @@ describe("MIY portal link: what is posted", () => {
     const u = go(portal, T("same", "2027-01-04", 80), T("second", "2027-01-03", 80), T("other", "2027-02-01", 45.5), T("private", "2027-02-01", 10, { biz: false }), T("later", "2027-02-01", 11, { st: "plan" }), T("old", "2026-12-30", 12), T("in", "2027-02-01", 13, { kind: "inc" }));
     expect(u.map((x) => x.unit)).toEqual(["exp:e", "pexp:same", "pexp:other"]); // "second" is the exact day, so it is the twin
     expect(u[2]!.records[0]).toMatchObject({ amount: "45.50", cat: "Travel", category_id: "o", description: "Petrol (Planner)" });
+  });
+  it("own pay is a drawing from the named account, never an expense, and follows a delete", () => {
+    const two = [...banks, { id: "o", kind: "bank", account_name: "Octa Biz" }, { id: "h", kind: "bank", account_name: "HLB Biz" }], D = (id: string, more = {}) => row("pt2_draws", id, { id, date: "2027-02-01", amt: 500, acct: "HLB Biz", note: "", ...more });
+    const p = plan([D("1"), D("2", { acct: "Octa Biz", note: "January pay" }), D("3", { acct: "Maybank" }), D("4", { date: "2026-12-30" }), D("5", { acct: "Cash" })], set, two, today);
+    expect(p.units.map((u) => [u.unit, u.records[0]!.kind, u.records[0]!.bank_account_id, !!u.problem])).toEqual([["draw:1", "drawing", "h", false], ["draw:2", "drawing", "o", false], ["draw:3", "drawing", "", true], ["draw:5", "drawing", "c", false]]);
+    expect(p.units[1]!.records[0]).toMatchObject({ amount: "500.00", description: "Paid to myself: January pay" });
+    const u = p.units[0]!, st: State = { units: { [u.unit]: { h: u.hash, s: "ok" } }, records: { [u.unit]: [u.unit, u.records[0]!.hash] } };
+    expect(diff(plan([D("1")], set, two, today), st).send).toEqual([]); expect(diff(plan([row("pt2_draws", "1", null)], set, two, today), st).send).toMatchObject([{ unit: "draw:1", records: [] }]);
+    expect(diff(plan([row("pt2_draws", "1", null)], set, two, today), { units: { "draw:1": { h: "x", s: "issue" } }, records: {} }).send, "a question about one that was deleted goes away").toHaveLength(1);
+    expect(waitFor([u], st)[0]!.problem).toMatch(/latest update/); expect(waitFor([u], { ...st, drawings: true })[0]!.problem).toBeUndefined();
   });
   it("toll, range fee, golf ball, equipment, green fee and fuel are costs without the tick; unticked stays out", () => {
     const T = (id: string, desc: string, more = {}) => row("pln_tx", id, { id, kind: "exp", date: "2027-02-01", amt: 10, cat: "Other", desc, ...more });

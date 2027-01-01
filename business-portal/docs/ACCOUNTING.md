@@ -137,6 +137,7 @@ Coaching > **MIY portal link**, owner only. It goes one way: the MIY portal is r
 | Payment | Receipt on the invoice. Paid before the lesson: a deposit until the lesson is given |
 | Package stopped early, money given back | Ended here too: what was kept is income, the rest is a refund |
 | Expense | Approved, paid expense in the chosen category and account |
+| My pay (the owner's own pay) | Owner drawing from the named account. Never an expense, so profit does not change |
 
 - The Accounts page of the MIY portal counts money on the day it is **paid**. The books here count income when the lesson is **given**. Both are right, and the months can differ.
 - Every record is remembered by its MIY portal number (`coach_records`), so it is posted once, however often the link runs.
