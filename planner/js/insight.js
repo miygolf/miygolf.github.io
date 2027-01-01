@@ -1,3 +1,4 @@
+import {isCost} from "./rules.js";
 /* what the planner works out by itself: cash ahead, net worth, streaks, things to notice, zakat */
 import {today,addDays,ym,ymAdd,ymEnd,r2,sum,diff,by,rm,dm,mondayOf,parse,pct} from "./util.js";
 import {db,get,put,save} from "./store.js";
@@ -45,7 +46,7 @@ export function notices(){const S=db.S,t=today(),k=t.slice(0,7),out=[],N=(p,text
   if(m.budget){const over=Object.entries(m.cats).filter(([,c])=>c.budget&&c.used>c.budget).sort((a,b)=>(b[1].used-b[1].budget)-(a[1].used-a[1].budget));if(over.length)N(3,`${over[0][0]} is ${rm(over[0][1].used-over[0][1].budget)} over budget${over.length>1?`, and ${over.length-1} more`:""}`,"go","#/money/finance/overview");else if(dn>7&&dn<dl-2&&m.used/m.budget>dn/dl+.15)N(3,`${Math.round(m.used/m.budget*100)}% of the budget is used, ${dl-dn} days to go`,"go","#/money/finance/overview")}
   if(!hidden("habits"))for(const h of S.habits.filter(h=>!h.off)){const s=streak(h);if(s.n>=5&&h.per!=="week"&&dueOn(h,t)&&!doneOn(h,t))N(4,`${h.name}: keep your ${s.n}-day streak going today`,"go","#/life/habits")}
   const g=S.goals.find(g=>g.main&&g.from<=t&&g.by>=t);if(g&&!g.src){const L=S.glogs.filter(x=>x.goal===g.id).map(x=>x.date).sort().pop()||g.from;if(diff(L,t)>=30)N(4,`No result logged for your main goal since ${dm(L)}`,"glog",g.id)}
-  if(!hidden("tax")){const w=S.tx.filter(x=>x.relief&&x.relief.c&&!x.relief.ok&&!x.relief.no&&x.kind==="exp"&&!x.biz&&x.date.slice(0,4)===t.slice(0,4)).length;if(w)N(5,`${w} ${w===1?"payment":"payments"} may count as tax relief`,"go","#/money/tax")}
+  if(!hidden("tax")){const w=S.tx.filter(x=>x.relief&&x.relief.c&&!x.relief.ok&&!x.relief.no&&x.kind==="exp"&&!isCost(x)&&x.date.slice(0,4)===t.slice(0,4)).length;if(w)N(5,`${w} ${w===1?"payment":"payments"} may count as tax relief`,"go","#/money/tax")}
   const bk=S.backupAt?(Date.now()-S.backupAt)/864e5:0;if(!db.demo&&S.tx.length+S.events.length>40&&(!S.backupAt||bk>60))N(6,S.backupAt?"Last backup file: over 2 months ago":"No backup file saved yet","go","#/settings");
   return out.sort((a,b)=>a.p-b.p)}
 /* ---- zakat ---- */

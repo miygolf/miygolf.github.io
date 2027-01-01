@@ -3,7 +3,7 @@
    st "plan" = expected, not yet paid or received. */
 import {r2,sum,ym,ymAdd,ymEnd,addDays,dayIn,by,today,parse} from "./util.js";
 import {db,get,put,save} from "./store.js";
-import {reliefOf} from "./rules.js";
+import {reliefOf,isCost} from "./rules.js";
 import {C,coachMonth,hasCoach} from "./coach.js";
 import {iPay,theirPay,theirSaved,byMe,info} from "./couple.js";
 export const LOANCAT="Loan repayments",SAVECAT="Savings",COSTCAT="Coaching costs";
@@ -31,7 +31,7 @@ export const coachMode=()=>hasCoach()?db.S.cfg.app.coach||"off":"off";
 export function coachIn(k){const m=coachMode();if(m==="off")return 0;const c=coachMonth(k);return m==="received"?c.received:c.usable}
 /* the coach portal's expenses. One that is also recorded here (same amount, the same day or a day apart) is a "twin" and is not counted again. */
 export function coachCosts(bizOnly){const rows=C.exps.filter(x=>+x.amt>0&&x.date).map(x=>({id:x.id,date:x.date,amt:+x.amt,type:x.cat||"Other",note:x.note||"",twin:false})).sort(by("date","id"));if(!rows.length)return rows;
-  const used=new Set(),own=new Map();for(const x of db.S.tx)if(x.kind==="exp"&&x.st!=="plan"&&(!bizOnly||x.biz)){const k=x.date+"|"+r2(+x.amt),l=own.get(k);l?l.push(x.id):own.set(k,[x.id])}
+  const used=new Set(),own=new Map();for(const x of db.S.tx)if(x.kind==="exp"&&x.st!=="plan"&&(!bizOnly||isCost(x))){const k=x.date+"|"+r2(+x.amt),l=own.get(k);l?l.push(x.id):own.set(k,[x.id])}
   for(const gaps of [[0],[-1,1]])for(const r of rows)if(!r.twin)for(const g of gaps){const id=(own.get(addDays(r.date,g)+"|"+r2(r.amt))||[]).find(i=>!used.has(i));if(id){used.add(id);r.twin=true;break}}
   return rows}
 export const costsOn=()=>db.S.cfg.app.cost!==false&&!(db.S.cfg.app.hide||[]).includes("coach");
