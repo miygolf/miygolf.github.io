@@ -1,5 +1,5 @@
 // What needs doing, money owed, the plan, month end, search and the look.   (needs: reset.sh, seed.mjs)
-const { chromium, assert, step, open, login, go, fits, set, form, figure, num, done, BASE } = require("./lib.cjs"), { execFileSync } = require("child_process");
+const { fyStart, chromium, assert, step, open, login, go, fits, set, form, figure, num, done, BASE } = require("./lib.cjs"), { execFileSync } = require("child_process");
 const D = (n = 0) => new Date(Date.now() + 8 * 3600e3 + n * 864e5).toISOString().slice(0, 10), eq = (a, b, w) => assert.equal(a, b, `${w}: expected ${b}, got ${a}`);
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], lastMonth = (() => { const d = new Date(D() + "T00:00:00Z"); d.setUTCDate(0); return { from: d.toISOString().slice(0, 8) + "01", to: d.toISOString().slice(0, 10), name: `${MONTH[d.getUTCMonth()]} ${d.getUTCFullYear()}` }; })();
 (async () => {
@@ -22,9 +22,10 @@ const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "O
     await go(p, "/expenses/regular"); assert.doesNotMatch(await main(), /Was due/); await p.getByRole("button", { name: "Skip" }).first().click().catch(() => {}); if (await p.getByRole("dialog").count()) { await p.getByRole("button", { name: "Skip this time" }).click(); await p.getByRole("dialog").waitFor({ state: "detached" }); } eq(await figure(p, "profit-loss", "Total operating expenses"), Math.round((cost + 905.5) * 100) / 100, "a skipped bill costs nothing");
   });
   await step("safe to take out follows the reserve", async () => {
+    await fyStart(p, 1); // a financial year with profit in it, in January too
     const before = await safe(); await form(p, "Change the reserve", { "Keep aside for income tax": "10", "Months of normal costs": "0" }); await go(p, "/plan"); const t = await main(), v = (l) => num(t.match(new RegExp(l + ".*?(-?RM [\\d,.]+)"))?.[1]?.replace("-RM ", "RM -") ?? "0");
     const all = ["Money in bank and cash", "Bills you still have to pay", "Lessons paid for, not given yet", "Kept aside for tax \\(10%"].map(v); assert.ok(all[3] < 0, "tax is kept aside"); eq(num(await p.locator("[data-safe]").innerText()), Math.round(all.reduce((x, y) => x + y, 0) * 100) / 100, "sum of the lines"); assert.notEqual(before, num(await p.locator("[data-safe]").innerText()));
-    await p.getByRole("button", { name: "Show table" }).click(); eq(await p.locator("figure tbody tr").count(), 15, "today and 14 weeks");
+    await p.getByRole("button", { name: "Show table" }).click(); eq(await p.locator("figure tbody tr").count(), 15, "today and 14 weeks"); await fyStart(p, null);
   });
   await step("monthly targets, on the plan and in the report", async () => {
     await go(p, "/plan?tab=targets"); await form(p, "Set targets", { "Income: Golf Coaching": "4000", "Limit: Phone and internet": "100" }); await p.locator('[data-target="Golf Coaching"]').getByText("of RM 4,000.00").waitFor(); await go(p, "/dashboard"); await p.getByText("Targets this month").waitFor();
