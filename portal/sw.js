@@ -1,10 +1,10 @@
 /* MIY Golf Coach Portal service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-portal-";
-const VERSION = PREFIX + "v17";
+const VERSION = PREFIX + "v18";
 /* the receipt reader (9 MB) is fetched at the first scan and stays through updates; change the number when a file in vendor/scan changes */
 const SCAN = PREFIX + "scan-1";
 const HOME = "./";
-const CORE = [HOME, "./scan.js", "./manifest.webmanifest", "./vendor/html2canvas.min.js", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
+const CORE = [HOME, "./scan.js", "./manifest.webmanifest", "./vendor/html2canvas.min.js", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png", "./icons/duitnow-qr.png"];
 /* must match the stylesheet link in index.html */
 const FONTS = "https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap";
 const SLOW = 4000; /* weak signal at the range: stop waiting and open the saved copy */
