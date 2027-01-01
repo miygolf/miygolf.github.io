@@ -34,6 +34,8 @@ const T=[];const test=(n,f)=>T.push([n,f]);
 test("money figures of a known month",async()=>{const p=await phone(),m=await p.evaluate(()=>{const m=__portal.monthData("2026-12"),n=__portal.monthData("2026-11");return [m.usable,m.prepaid,m.inTotal,m.ls.length,m.sold.length,n.usable,n.sold.length]});
   /* Dec: package session 220 + single 250 = 470 x 70%. Void lesson and void package do not count. */
   assert.deepStrictEqual(m,[329,110,250,3,0,154,1])});
+test("payslip lists the commission lesson by lesson, adding up to the gross",async()=>{const p=await phone();await p.click("[data-tab=Money]");await p.click("[data-ms=Statement]");await p.click("#slipBtn");const t=await p.textContent("#vDoc");
+  assert.match(t,/Commission: package sessions.*Puan Aida Demo.*220\.00154\.00.*Total220\.00154\.00.*Commission: single.*Ben Demo.*250\.00175\.00.*Total250\.00175\.00.*Net pay/s)});
 test("editing a lesson keeps its void mark and invoice number",async()=>{const p=await phone();await p.click("[data-tab=Lessons]");await p.click("[data-ls=List]");await p.click('#lessonList .who[data-lesson=v1]');await p.fill("#lNotes","typed");await p.click("#lForm [type=submit]");const l=(await S(p)).lessons.find(x=>x.id==="v1");assert.equal(l.void,true);assert.equal(l.inv,"INV-2026-001");assert.equal(l.notes,"typed")});
 test("a void package is not offered for a lesson",async()=>{const p=await phone();await p.click("#fab");await p.selectOption("#lPick","b");assert.equal(await p.locator("#lPay option").count(),1)});
 test("Today: mark attended, undo, report message",async()=>{const p=await phone();const before=(await p.evaluate(()=>__portal.todos().map(t=>t.k)));assert(before.includes("mk/bk")&&before.includes("ow/a")&&before.includes("ow/b"));
