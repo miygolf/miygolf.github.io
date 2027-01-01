@@ -273,6 +273,7 @@ input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)
 .fmwrap .sum{display:flex;justify-content:space-between;gap:12px;margin-top:8px}
 .fmwrap .sum .t{min-width:200px}.fmwrap .sum .t div{display:flex;justify-content:space-between;gap:14px;padding:2px 0}.fmwrap .sum .t .b{font-weight:700}
 .fmwrap h6{margin:14px 0 3px;font:700 12px Inter}
+.fmwrap .payqr{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:16px;padding:14px;border:1px solid #ccd3ce;border-radius:8px;break-inside:avoid}.fmwrap .payqr img{width:184px;height:auto;flex:none;margin:0 auto}.fmwrap .payqr>div{flex:1 1 170px}.fmwrap .payqr b{display:block;font:700 15px Inter}.fmwrap .payqr .am{font:700 24px "Barlow Semi Condensed";color:#0d3b2c;margin:2px 0 6px}.fmwrap .payqr p{margin:0;font-size:11px}
 .fmwrap .tc{font-size:11px;margin:0}.fmwrap .pg{text-align:center;font-size:10px;margin-top:18px;color:#4b5a52}
 .fmwrap .st.p{color:#15803d}.fmwrap .st.u{color:#b91c1c}.fmwrap .st.h{color:#b45309}.fmwrap .st.v{color:#6b7280}
 @media(max-width:480px){.doc{padding:12px;font-size:12px}.doc td,.doc th{padding:5px 4px}}
@@ -1302,7 +1303,7 @@ async function makePdf(html){
   const host=document.createElement("div");host.className="doc";host.style.cssText="-webkit-text-size-adjust:100%;text-size-adjust:100%;position:fixed;left:-10000px;top:0;width:760px;padding:36px 40px;box-sizing:border-box;box-shadow:none;border-radius:0";host.innerHTML=html;document.body.appendChild(host);
   try{
     await Promise.all([...host.querySelectorAll("img")].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));
-    const y0=host.getBoundingClientRect().top,cuts=[...host.querySelectorAll("tr,h4,h6,.ft,.net,.sum")].filter(e=>!e.querySelector("th")).map(e=>{const r=e.getBoundingClientRect();return ((e.tagName==="TR"?r.bottom:r.top)-y0)*2});   /* a page may end here, never through a row */
+    const y0=host.getBoundingClientRect().top,cuts=[...host.querySelectorAll("tr,h4,h6,.ft,.net,.sum,.payqr")].filter(e=>!e.querySelector("th")).map(e=>{const r=e.getBoundingClientRect();return ((e.tagName==="TR"?r.bottom:r.top)-y0)*2});   /* a page may end here, never through a row */
     const cv=await html2canvas(host,{scale:2,backgroundColor:"#ffffff",useCORS:true});
     const ph=Math.floor(cv.width*841.89/595.28),pages=[];
     for(let y=0,h=0;y<cv.height||!pages.length;y+=h){
@@ -1654,10 +1655,13 @@ function fmDoc(o){
    <div class="ttl">${o.heading}</div>
    <table class="ln"><tr><th>No</th><th>Description</th><th class="a">Unit</th><th class="a">Price</th><th class="a">Discount</th><th class="a">Amount</th></tr>${line}</table>
    <div class="sum"><div>${o.remarks?`<h6>Remarks</h6><p class="tc">${o.remarks}</p>`:""}</div><div class="t">${o.totals.map(([k,v,bold])=>`<div class="${bold?"b":""}"><span>${k}:</span><span>${v}</span></div>`).join("")}</div></div>
+   ${o.qr||""}
    ${o.terms?`<h6>Terms &amp; Conditions</h6><p class="tc">${o.terms}</p>`:""}
    <p class="tc" style="margin-top:12px">Generated automatically. No signature is required.</p><div class="pg">Page 1/1</div></div>`;
 }
-const fmTerms=()=>{const b=S.biz,pay=[b.bank?`Bank transfer: ${esc(b.bank)}`:"",b.ewallet?`E-wallet: ${esc(b.ewallet)}`:""].filter(Boolean).join("<br>");return `1. Payment by cash, bank transfer or e-wallet.${pay?`<br>${pay}`:""}<br>2. Please send the payment slip to us on WhatsApp${b.phone?` (${esc(b.phone)})`:""} after paying.<br>3. Lessons are booked with 24 hours notice; late cancellations may be charged.`};
+/* the business DuitNow QR (OCTO Biz account). The code holds no amount, so the amount to type is written next to it */
+const payQr=(due,no)=>`<div class="payqr"><img src="icons/duitnow-qr.png" alt="DuitNow QR, MIY GOLF TRADING"><div><b>Scan to pay</b><div class="am">${rm2(due)}</div><p>Open your bank or e-wallet app, scan this DuitNow QR and type the amount above.</p><p style="margin-top:6px">Pay to: MIY GOLF TRADING<br>Reference: ${esc(no||"")}</p></div></div>`;
+const fmTerms=()=>{const b=S.biz,pay=[b.bank?`Bank transfer: ${esc(b.bank)}`:"",b.ewallet?`E-wallet: ${esc(b.ewallet)}`:""].filter(Boolean).join("<br>");return `1. Payment by DuitNow QR, cash, bank transfer or e-wallet.${pay?`<br>${pay}`:""}<br>2. Please send the payment slip to us on WhatsApp${b.phone?` (${esc(b.phone)})`:""} after paying.<br>3. Lessons are booked with 24 hours notice; late cancellations may be charged.`};
 /* line for a package: full price, discount, amount */
 const fmLines=(kind,i)=>{if(kind==="Package"){const full=i.disc?r2(i.total/(1-i.disc/100)):i.total;return [{d:esc(i.what),u:1,p:full,disc:r2(full-i.total),a:i.total}]}return [{d:esc(i.what),u:1,p:i.total,disc:0,a:i.total}]};
 
@@ -1727,7 +1731,7 @@ function invoiceHtml(kind,ref){
   const totals=[["Subtotal",x.total.toFixed(2)],["Total (MYR)",x.total.toFixed(2),1],["Payment",x.paid.toFixed(2)],["Balance",(x.st?0:Math.max(x.due,0)).toFixed(2),1]];
   return fmDoc({title:"INVOICE",toLabel:"Bill To:",heading:esc(kind==="Package"?"Lesson package":"Golf lesson"),client:c,
     det:[["INV#",esc(ref.inv||"")],["Date",dot(ref.issued||ref.date||today())],["Due",ref.due?dot(ref.due):"-"],["By",esc(b.person||b.name||"")],["Status",`<span class="st ${st[1]}">${st[0]}</span>`]],
-    lines:fmLines(kind,{what:x.what,total:x.total,disc:kind==="Package"&&!pk.end?discOf(pk):0}),totals,remarks:ref.notes?esc(ref.notes):"",terms:fmTerms()});
+    lines:fmLines(kind,{what:x.what,total:x.total,disc:kind==="Package"&&!pk.end?discOf(pk):0}),totals,remarks:ref.notes?esc(ref.notes):"",qr:!x.st&&x.due>0?payQr(x.due,ref.inv):"",terms:fmTerms()});
 }
 function showInvoice(kind,ref,editable){
   if(!ref.inv){ref.inv=nextInv(today());if(kind==="Package"&&!ref.issued)ref.issued=today();save()}
@@ -2515,7 +2519,7 @@ if("serviceWorker" in navigator){const sw=navigator.serviceWorker,had=!!sw.contr
   /* never reload by itself: a lesson may be half typed */
   sw.addEventListener("controllerchange",()=>{if(had)$("upBar").classList.remove("hide")});
   $("upBar").onclick=()=>location.reload()}
-window.__portal={get S(){return S},waNum,waOk,waUser,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,gcRead,gcClashes,addMonths,makePdf,statementHtml,syNow,accounts,accountsCsv,scSync,scGet,get SC(){return SC}};
+window.__portal={get S(){return S},waNum,waOk,waUser,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,gcRead,gcClashes,addMonths,makePdf,statementHtml,invoiceHtml,syNow,accounts,accountsCsv,scSync,scGet,get SC(){return SC}};
 }
 </script>
 </body>
