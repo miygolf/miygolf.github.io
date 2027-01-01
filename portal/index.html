@@ -525,7 +525,20 @@ input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)
     <div class="full"><label for="eAcct">Paid from</label><select id="eAcct"></select></div>
     <div class="full"><label for="eNote">Note (optional)</label><input id="eNote" placeholder="e.g. KWASA bay, 2 hours"></div>
   </div>
+  <p class="meta" id="eOwn">Paying yourself is not an expense. <button type="button" class="b" id="eToPay">Pay myself</button></p>
   <div class="acts end"><button type="button" class="btn del" id="eDel">Delete</button><button type="button" class="btn alt" data-close="eSheet">Cancel</button><button type="submit" class="btn" id="eSave">Save</button></div>
+</form></div>
+<!-- own pay: the owner takes money out of the business; never an expense -->
+<div class="sheet" id="oSheet" role="dialog" aria-modal="true" aria-labelledby="oTitle"><form class="panel" id="oForm">
+  <h2 id="oTitle">Pay myself</h2>
+  <div class="g">
+    <div><label for="oAmt">Amount (RM)</label><input type="number" id="oAmt" step="0.01" min="0" required inputmode="decimal"></div>
+    <div><label for="oDate">Date</label><input type="date" id="oDate" required></div>
+    <div class="full"><label for="oAcct">From which account</label><select id="oAcct"></select></div>
+    <div class="full"><label for="oNote">Note (optional)</label><input id="oNote" placeholder="e.g. January pay"></div>
+  </div>
+  <p class="meta" id="oHint">This is not an expense, so your profit stays the same. Record it here only: Business and Planner get it from here.</p>
+  <div class="acts end"><button type="button" class="btn del" id="oDel">Delete</button><button type="button" class="btn alt" data-close="oSheet">Cancel</button><button type="submit" class="btn">Save</button></div>
 </form></div>
 <input type="file" id="eCam" accept="image/*" capture="environment" hidden><input type="file" id="eFile" accept="image/*,application/pdf" hidden>
 
@@ -652,8 +665,8 @@ const DEF_CAT=[
 ];
 const DEF_BIZ={share:70,name:"MIY GOLF TRADING",person:"",phone:"",reg:"",addr:"",bank:"",warn:14,senior:5,accts:"Octa Biz, HLB Biz"};
 const DEF_SLIP={name:"",position:"Golf Coach",basis:"earned",epfAuto:true,epfRate:11,tin:"",epfNo:"",bank:""};
-/* exps = costs, prog = progress check-ins, msg = own message wording, snz = to-do items hidden until a date */
-const blank=()=>({students:[],packs:[],lessons:[],invs:[],exps:[],prog:[],cat:DEF_CAT.map(x=>({...x})),biz:{...DEF_BIZ},slip:{...DEF_SLIP},ded:{},seq:{},msg:{lang:"en",en:{},ms:{}},snz:{},savedAt:0,backupAt:0});
+/* exps = costs, draws = what went to the owner as own pay (not a cost), prog = progress check-ins, msg = own message wording, snz = to-do items hidden until a date */
+const blank=()=>({students:[],packs:[],lessons:[],invs:[],exps:[],draws:[],prog:[],cat:DEF_CAT.map(x=>({...x})),biz:{...DEF_BIZ},slip:{...DEF_SLIP},ded:{},seq:{},msg:{lang:"en",en:{},ms:{}},snz:{},savedAt:0,backupAt:0});
 let S=blank();
 let tab="Today",filter="All",sFilter="Active",ed={l:null,c:null,p:null,pStudent:null,i:null,e:null,g:null,gS:null};
 const now=new Date();let ym=[now.getFullYear(),now.getMonth()];
@@ -843,7 +856,7 @@ function draw(){
   const n=new Date();
   $("mname").textContent=mon?MONTHS[ym[1]]+" "+ym[0]:tab==="Today"?`${DAYS_FULL.en[n.getDay()].slice(0,3)}, ${n.getDate()} ${MONTHS[n.getMonth()]}`:tab;
   $("hBody").innerHTML=tab==="Today"?headToday():tab==="Lessons"?headLessons(m):tab==="Students"?headStudents():tab==="Money"?headMoney(m):`<p class="hsub">Prices, business details, messages, sync and backup</p>`;
-  const fab={Today:"+ Lesson",Lessons:"+ Lesson",Students:"+ Student",Money:mSeg==="Expenses"?"+ Expense":""}[tab]||"";
+  const fab={Today:"+ Lesson",Lessons:"+ Lesson",Students:"+ Student",Money:mSeg==="Expenses"?"+ Expense":mSeg==="My pay"?"+ Pay myself":""}[tab]||"";
   $("fab").textContent=fab;$("fab").classList.toggle("hide",!fab);
   $("saved").textContent=syLabelText();
   if(tab==="Today")renderToday();else if(tab==="Lessons")renderLessons();else if(tab==="Students")renderStudents();else if(tab==="Money")renderMoney(m);else renderSettings();
@@ -1052,6 +1065,7 @@ function lineChart(xs,k,name){
 /* ---- Money ---- */
 const hasDoc=x=>!!(x.docs&&x.docs.length);
 const expOf=k=>(S.exps||[]).filter(x=>inYM(x.date,k)).sort((a,b)=>b.date.localeCompare(a.date));
+const drawOf=k=>S.draws.filter(x=>inYM(x.date,k)).sort((a,b)=>b.date.localeCompare(a.date));
 const sumAmt=xs=>r2(xs.reduce((a,x)=>a+(+x.amt||0),0));
 /* if every lesson still booked this month goes ahead and is paid for (package lessons: up to what is already paid) */
 function projected(k,m){
@@ -1067,12 +1081,12 @@ function headMoney(m){
     ${goal?`<div class="goal" role="img" aria-label="${Math.round(m.usable/goal*100)}% of the target"><i style="width:${Math.max(Math.min(m.usable/goal*100,100),0).toFixed(1)}%"></i></div><p class="hsub">${m.usable>=goal?"Target reached":`<span class="mv">${rm(r2(goal-m.usable))}</span> to go`} · target <span class="mv">${rm(goal)}</span></p>`:""}
     <div class="stats"><div><b>${m.ls.length}</b><span>Lessons coached</span></div><div><b>${m.conv.length}</b><span>Converted</span></div><div><b>${m.newS.length}</b><span>New students</span></div><div><b class="mv">${rm(totalOwed())}</b><span>Owed today</span></div></div>`;
 }
-const MSEGS=["Accounts","Owed","Invoices","Expenses","Statement"];
+const MSEGS=["Accounts","Owed","Invoices","Expenses","My pay","Statement"];
 function renderMoney(m){
   $("mSeg").innerHTML=segHtml(MSEGS,mSeg,"data-ms");const son=$("mSeg").querySelector(".on");if(son)$("mSeg").scrollLeft=son.offsetLeft-$("mSeg").offsetLeft-60;
   $("mStatement").classList.toggle("hide",mSeg!=="Statement");$("mBody").classList.toggle("hide",mSeg==="Statement");
   if(mSeg==="Statement"){renderStatement(m);return}
-  $("mBody").innerHTML=mSeg==="Accounts"?moneyAccounts(m)+moneyOverview(m):mSeg==="Owed"?moneyOwed():mSeg==="Invoices"?moneyInvoices():moneyExpenses();
+  $("mBody").innerHTML=mSeg==="Accounts"?moneyAccounts(m)+moneyOverview(m):mSeg==="Owed"?moneyOwed():mSeg==="Invoices"?moneyInvoices():mSeg==="My pay"?moneyPay(m):moneyExpenses();
   if(mSeg==="Accounts")drawChart();
 }
 /* ---- accounts of one month: money that really came in and went out, by the date it was paid ----
@@ -1080,14 +1094,14 @@ function renderMoney(m){
 function unpaidItems(){return withIx(()=>[...S.packs.filter(p=>stu(p.studentId)&&dueOf(p)>0).map(p=>({date:p.date||"",sid:p.studentId,kind:"Package",what:p.name,amt:dueOf(p),part:paidOf(p)>0,at:`data-pack="${esc(p.id)}"`})),
   ...S.lessons.filter(l=>stu(l.studentId)&&lessonOwed(l)).map(l=>({date:l.date||"",sid:l.studentId,kind:l.trial?"Trial":"Lesson fee",what:l.itemName||"Lesson",amt:lessonOwed(l),part:false,at:`data-lesson="${esc(l.id)}"`}))].sort((a,b)=>a.date.localeCompare(b.date)))}
 function accounts(k,m=monthData(k)){
-  const ex=expOf(k),all=unpaidItems(),un=all.filter(x=>inYM(x.date,k)),sum=xs=>r2(xs.reduce((a,x)=>a+x.amt,0)),got=f=>sum(m.pays.filter(x=>!x.refund&&f(x)));
+  const ex=expOf(k),draw=sumAmt(drawOf(k)),all=unpaidItems(),un=all.filter(x=>inYM(x.date,k)),sum=xs=>r2(xs.reduce((a,x)=>a+x.amt,0)),got=f=>sum(m.pays.filter(x=>!x.refund&&f(x)));
   const inPack=got(x=>x.kind==="Package"),inLesson=got(x=>x.kind!=="Package"),out=sumAmt(ex),total=r2(m.inTotal);
-  return {k,pays:m.pays,ex,un,inPack,inLesson,nPack:m.pays.filter(x=>x.kind==="Package"&&!x.refund).length,nLesson:m.pays.filter(x=>x.kind!=="Package").length,back:m.back,total,out,profit:r2(total-out),unpaid:sum(un),other:r2(sum(all)-sum(un)),owed:sum(all)}}
+  return {k,pays:m.pays,ex,un,inPack,inLesson,nPack:m.pays.filter(x=>x.kind==="Package"&&!x.refund).length,nLesson:m.pays.filter(x=>x.kind!=="Package").length,back:m.back,total,out,draw,profit:r2(total-out),unpaid:sum(un),other:r2(sum(all)-sum(un)),owed:sum(all)}}
 function moneyAccounts(m){
   const a=accounts(curKey(),m),n=MONTHS[ym[1]],kv=(l,v,c="")=>`<div class="kv ${c}"><span>${l}</span><b class="mv">${v}</b></div>`,times=(x,w)=>x?` <span class="meta">${plural(x,w)}</span>`:"";
   return `<section class="box" id="acBox"><h2>Accounts · ${n}<span><button type="button" class="b" data-acsv>Download CSV</button></span></h2>
    <div class="acs${[a.total,a.out,a.profit].some(v=>rm(Math.abs(v)).length>11)?" tall":""}"><div><span>Money in</span><b class="num mv">${rm(a.total)}</b></div><div><span>Money out</span><b class="num mv">${rm(a.out)}</b></div><div class="${a.profit<0?"neg":""}"><span>${a.profit<0?"Loss":"Profit"}</span><b class="num mv">${rm(Math.abs(a.profit))}</b></div></div>
-   ${kv("Lesson fees paid"+times(a.nLesson,"payment"),rm(a.inLesson))}${kv("Packages paid"+times(a.nPack,"payment"),rm(a.inPack))}${a.back?kv("Given back to students","− "+rm(a.back)):""}${kv("Expenses"+times(a.ex.length,"item"),a.out?"− "+rm(a.out):rm(0))}
+   ${kv("Lesson fees paid"+times(a.nLesson,"payment"),rm(a.inLesson))}${kv("Packages paid"+times(a.nPack,"payment"),rm(a.inPack))}${a.back?kv("Given back to students","− "+rm(a.back)):""}${kv("Expenses"+times(a.ex.length,"item"),a.out?"− "+rm(a.out):rm(0))}${a.draw?kv("Paid to myself, not an expense","− "+rm(a.draw))+kv("Left in the business",(a.profit<a.draw?"− ":"")+rm(Math.abs(r2(a.profit-a.draw))),"t"):""}
    <p class="meta acn">Counted on the day money was paid. A lesson from a package adds nothing here, because the package was already counted.</p></section>
   <section class="box" id="acUn"><h2>Unpaid · ${n}<span class="mv">${rm(a.unpaid)}</span></h2>${a.un.map(x=>`<div class="card" ${x.at}><div class="l1"><button type="button" class="who" ${x.at}>${esc(sName(x.sid))}</button><b class="mv" style="white-space:nowrap">${rm(x.amt)}</b></div><div class="meta">${esc(x.what)} · ${dot(x.date)}${x.part?" · part paid":""}</div></div>`).join("")||`<p class="meta acn">Nothing from ${n} is waiting to be paid.</p>`}
    ${a.other?`<button type="button" class="kv acm" data-ms="Owed"><span>Unpaid from other months</span><b><span class="mv">${rm(a.other)}</span> ›</b></button>`:""}</section>`}
@@ -1098,7 +1112,7 @@ function accountsCsv(k){const a=accounts(k),n=r2,t=(l,i,o,u)=>["",l,"","","","",
     ...a.pays.map(x=>[x.date,x.refund?"Given back":x.kind==="Package"?"Package payment":x.kind==="Trial"?"Trial lesson fee":"Lesson fee",x.who,x.what,x.no||"",x.method||"",n(x.amt),"",""]),
     ...a.ex.slice().sort(byDate).map(x=>[x.date,"Expense","",[x.cat||"Other",x.note].filter(Boolean).join(": "),x.pno||"","","",n(x.amt),""]),
     ...a.un.map(x=>[x.date,"Unpaid "+x.kind.toLowerCase(),sName(x.sid),x.what,"","","","",n(x.amt)]),
-    [],t("TOTAL",n(a.total),n(a.out),n(a.unpaid)),t(a.profit<0?"LOSS (money in minus money out)":"PROFIT (money in minus money out)",n(a.profit),"",""),...(a.other?[t("Unpaid from other months","","",n(a.other))]:[])])}
+    [],t("TOTAL",n(a.total),n(a.out),n(a.unpaid)),t(a.profit<0?"LOSS (money in minus money out)":"PROFIT (money in minus money out)",n(a.profit),"",""),...(a.draw?[t("Paid to myself (drawing, not an expense)","",n(a.draw),"")]:[]),...(a.other?[t("Unpaid from other months","","",n(a.other))]:[])])}
 const saveAccounts=()=>{dl(new Blob([accountsCsv(curKey())],{type:"text/csv"}),`miy-golf-accounts-${curKey()}.csv`);toast("Accounts file saved")};
 const YR=()=>{const out=[];for(let i=11;i>=0;i--){const d=new Date(ym[0],ym[1]-i,1),k=ymKey(d.getFullYear(),d.getMonth());out.push({k,y:d.getFullYear(),n:MONTHS[d.getMonth()].slice(0,3),m:monthData(k),ex:sumAmt(expOf(k))})}return out};
 function moneyOverview(m){
@@ -1156,6 +1170,14 @@ function moneyExpenses(){
   return scan+`<section class="box" style="padding-bottom:8px"><h2>By type<span class="mv">${rm(t)}</span></h2>${cs.map(([c,v])=>`<div class="hb"><div><span>${esc(c)}</span><b class="mv">${rm(r2(v))}</b></div><u style="width:${(v/top*100).toFixed(1)}%"></u></div>`).join("")}</section>
   <section class="box"><h2>${MONTHS[ym[1]]}<span>${papers?`<button type="button" class="b" data-scpdf>Scans PDF</button>`:xs.length}</span></h2>${papers?`<div class="kv"><span>With a receipt or invoice</span><b>${papers} of ${xs.length}</b></div>`:""}${xs.map(expRow).join("")}</section>`;
 }
+/* ---- own pay: money the owner took out. Not a cost, so profit, usable and the payslip do not change ---- */
+const drawRow=x=>`<div class="row" data-draw="${esc(x.id)}"><div class="d"><b>${x.date.slice(8)}</b><i>${DAYS[parse(x.date).getDay()]}</i></div><div><button type="button" class="who" data-draw="${esc(x.id)}">${x.acct?"From "+esc(x.acct):"Paid to myself"}</button><div class="meta">${esc(x.note)||"&nbsp;"}</div></div><div class="amt"><b>${rm(x.amt)}</b></div></div>`;
+function moneyPay(m){
+  const k=curKey(),xs=drawOf(k),t=sumAmt(xs),ex=sumAmt(expOf(k)),left=r2(m.usable-ex-t),y=String(ym[0]),yr=sumAmt(S.draws.filter(x=>x.date.slice(0,4)===y)),kv=(a,b,c="")=>`<div class="kv ${c}"><span>${a}</span><b class="mv">${b}</b></div>`;
+  return `<section class="box" id="myPay"><h2>My pay · ${MONTHS[ym[1]]}<span class="mv">${rm(t)}</span></h2>${kv("Usable",rm(m.usable))}${ex?kv("Expenses","− "+rm(ex)):""}${kv("Paid to myself",t?"− "+rm(t):rm(0))}${kv(left<0?"Taken more than usable":"Still usable",rm(Math.abs(left)),"t")}${kv(`Paid to myself in ${y}`,rm(yr))}
+   <p class="meta acn">Record it here once, when you move money from a business account to yourself. It is not an expense, so your profit stays the same. Business and Planner get it from here.</p></section>
+  ${xs.length?`<section class="box"><h2>${MONTHS[ym[1]]}<span>${xs.length}</span></h2>${xs.map(drawRow).join("")}</section>`:`<div class="empty">You have not paid yourself in ${MONTHS[ym[1]]} yet.</div>`}`;
+}
 const addrHtml=a=>String(a||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>`<div>${esc(x)}</div>`).join("");
 function bizHead(title,sub){const b=S.biz;return `<div class="dh"><div><b>${esc(b.name||"MIY GOLF")}</b>${b.reg?`<div>SSM ${esc(b.reg)}</div>`:""}${addrHtml(b.addr)}${b.person?`<div>${esc(b.person)}</div>`:""}${b.phone?`<div>${esc(b.phone)}</div>`:""}</div><div><div class="k">${title}</div><div style="text-align:right">${sub}</div></div></div>`}
 function statementHtml(m){
@@ -1175,6 +1197,7 @@ function statementHtml(m){
   <h4>Payments received</h4>${m.pays.length?`<table><tr><th>Date</th><th>Receipt</th><th>Student</th><th>For</th><th class="a">RM</th></tr>${m.pays.map(x=>`<tr><td>${dot(x.date)}</td><td>${esc(x.no||"")}</td><td>${esc(x.who)}</td><td>${esc(x.what)}${x.method?` · ${esc(x.method)}`:""}</td><td class="a">${r2(x.amt).toFixed(2)}</td></tr>`).join("")}<tr class="tt"><td colspan="4">Total</td><td class="a">${r2(m.inTotal).toFixed(2)}</td></tr></table>`:"<p>No payments recorded this month.</p>"}
   <h4>Packages sold</h4>${m.sold.length?`<table><tr><th>Date</th><th>Student</th><th>Package</th><th class="a">RM</th><th class="a">To pay</th></tr>${m.sold.map(p=>`<tr><td>${dot(p.date)}</td><td>${esc(sName(p.studentId))}</td><td>${esc(p.name)} (${p.size})</td><td class="a">${r2(p.price).toFixed(2)}</td><td class="a">${dueOf(p)>0?r2(dueOf(p)).toFixed(2):"—"}</td></tr>`).join("")}</table>`:"<p>None.</p>"}
   ${(x=>x.length?`<h4>Expenses</h4><table>${x.slice().reverse().map(e=>`<tr><td>${dot(e.date)}</td><td>${esc(e.cat)}${e.note?` · ${esc(e.note)}`:""}</td><td class="a">${r2(e.amt).toFixed(2)}</td></tr>`).join("")}<tr class="tt"><td colspan="2">Total</td><td class="a">${sumAmt(x).toFixed(2)}</td></tr><tr class="tt"><td colspan="2">Usable after expenses</td><td class="a">${r2(m.usable-sumAmt(x)).toFixed(2)}</td></tr></table>`:"")(expOf(curKey()))}
+  ${(x=>x.length?`<h4>Paid to myself (not an expense)</h4><table>${x.slice().reverse().map(e=>`<tr><td>${dot(e.date)}</td><td>${[e.acct&&"From "+e.acct,e.note].filter(Boolean).map(esc).join(" · ")}</td><td class="a">${r2(e.amt).toFixed(2)}</td></tr>`).join("")}<tr class="tt"><td colspan="2">Total</td><td class="a">${sumAmt(x).toFixed(2)}</td></tr></table>`:"")(drawOf(curKey()))}
   <div class="ft">Generated ${dot(today())} · MIY Golf coach portal</div>`;
 }
 function renderStatement(m){
@@ -1201,7 +1224,7 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){save
 const fullBar=()=>$("fullBar").classList.toggle("hide",!saveBad);
 /* quiet = keep it without drawing the screen again (while typing) */
 function save(quiet){S.savedAt=Math.max(Date.now(),(S.savedAt||0)+1);const ok=persist();if(!quiet)render();schedSync();return ok}
-function adopt(v){S={...S,...v,biz:{...DEF_BIZ,...(v.biz||{})},slip:{...DEF_SLIP,...(v.slip||{})},ded:v.ded||{},seq:v.seq||{},invs:v.invs||[],exps:v.exps||[],prog:v.prog||[],msg:{lang:"en",en:{},ms:{},...(v.msg||{})},snz:v.snz||{}};
+function adopt(v){S={...S,...v,biz:{...DEF_BIZ,...(v.biz||{})},slip:{...DEF_SLIP,...(v.slip||{})},ded:v.ded||{},seq:v.seq||{},invs:v.invs||[],exps:v.exps||[],draws:v.draws||[],prog:v.prog||[],msg:{lang:"en",en:{},ms:{},...(v.msg||{})},snz:v.snz||{}};
   /* older saves: one "paid on" date per package becomes a payment */
   S.packs.forEach(p=>{if(!p.pays){p.pays=p.paidOn?[{id:nid(),date:p.paidOn,amt:+p.price||0,method:"",no:nextRcp(p.paidOn)}]:[];delete p.paidOn}});
   /* first Outsource import counted a 2-hour lesson with an adjustment; now the lesson itself uses 2 sessions */
@@ -1242,7 +1265,7 @@ function goTab(t){tab=t;render();scrollTo(0,0);navSync()}
 function goSet(id){while(stack.length)close0(stack[stack.length-1]);goTab("Settings");const b=$(id);b.open=true;setTimeout(()=>b.scrollIntoView({behavior:"smooth",block:"start"}),60)}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>leave(b.dataset.close));
 document.querySelectorAll(".sheet").forEach(s=>{s.addEventListener("click",e=>{if(e.target===s)leave(s.id)});
-  s.addEventListener("input",e=>{if(["lSheet","cSheet","pSheet","iSheet","eSheet","gSheet","ySheet","xSheet"].includes(s.id))dirty.add(e.target.closest("#pMore")?"pMore":s.id)})});
+  s.addEventListener("input",e=>{if(["lSheet","cSheet","pSheet","iSheet","eSheet","oSheet","gSheet","ySheet","xSheet"].includes(s.id))dirty.add(e.target.closest("#pMore")?"pMore":s.id)})});
 document.addEventListener("keydown",e=>{const top=stack[stack.length-1];
   if(e.key==="Escape"&&top){leave(top);return}
   if(top||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName))return;
@@ -1944,9 +1967,20 @@ $("kSheet").addEventListener("click",e=>{const q=n=>{const x=e.target.closest(`[
   else if(q("kedit"))openLesson(ls[0]);
   else if(q("kcan")){const bk=ls.filter(l=>l.status==="booked"),paid=bk.filter(l=>!l.packId&&l.paidOn&&+l.fee);if(!confirm(`Cancel this lesson for ${names(bk)}?${paid.length?` Money already paid by ${names(paid)} is kept as credit.`:""}`))return;const back=snapG(bk);bk.forEach(l=>{l.status="cancelled";if(paid.includes(l))l.keepPay=true});save();toast("Cancelled for everyone",["Undo",back])}});
 
+/* ---- own pay ---- */
+function openDraw(x,given={}){ed.o=x?x.id:null;const v=x||{amt:"",date:inYM(today(),curKey())?today():curKey()+"-01",acct:"",note:"",...given};$("oTitle").textContent=x?"Edit my pay":"Pay myself";$("oDel").classList.toggle("hide",!x);
+  $("oAmt").value=v.amt;$("oDate").value=v.date;$("oAcct").innerHTML=acctOpts(v.acct,"Choose…",["Cash"]);$("oNote").value=v.note||"";open("oSheet");if(!x)setTimeout(()=>$("oAmt").focus(),60)}
+$("oForm").addEventListener("submit",e=>{e.preventDefault();const amt=r2($("oAmt").value),acct=$("oAcct").value;if(!(amt>0)){toast("Enter an amount");return}
+  if(!acct&&ACCTS().length){toast("Choose which account it came from");$("oAcct").focus();return}
+  const id=ed.o||nid(),x={...S.draws.find(y=>y.id===id),id,date:$("oDate").value||today(),amt,acct,note:$("oNote").value.trim()};
+  upsert(S.draws,x);mSeg="My pay";if(!ed.o)ym=[+x.date.slice(0,4),+x.date.slice(5,7)-1];close("oSheet");save();toast(`${rm(amt)} paid to myself`)});
+$("oDel").onclick=()=>{const x=S.draws.find(y=>y.id===ed.o);if(!x)return;S.draws=S.draws.filter(y=>y!==x);close("oSheet");save();toast("Deleted",["Undo",()=>{upsert(S.draws,x);save()}])};
+/* started as an expense: what was typed goes along */
+$("eToPay").onclick=()=>{const v={amt:$("eAmt").value,date:$("eDate").value||today(),acct:ACCTS().includes($("eAcct").value)||$("eAcct").value==="Cash"?$("eAcct").value:"",note:$("eNote").value};close("eSheet");openDraw(null,v)};
+
 /* ---- expenses ---- */
 /* an expense may keep its paper: docs = [{id,w,h}] (the pictures themselves are in their own store, see below), paper = Receipt or Invoice, pno = its number */
-function openExp(x,scan){ed.e=x?x.id:null;$("eTitle").textContent=x?"Edit expense":"New expense";$("eDel").classList.toggle("hide",!x);
+function openExp(x,scan){ed.e=x?x.id:null;$("eTitle").textContent=x?"Edit expense":"New expense";$("eOwn").classList.toggle("hide",!!x);$("eDel").classList.toggle("hide",!x);
   $("eCat").innerHTML=EXCATS.map(c=>`<option>${esc(c)}</option>`).join("");$("eAmt").value=x?x.amt:"";$("eDate").value=x?x.date:inYM(today(),curKey())?today():curKey()+"-01";$("eCat").value=x?x.cat:EXCATS[0];$("eNote").value=x?x.note||"":"";$("eAcct").innerHTML=acctOpts(x&&x.acct,"Choose…",["Cash","Own pocket"]);
   endPapers();EP={pages:(x&&x.docs||[]).map(d=>({...d})),kind:x&&x.paper||"Receipt",no:x&&x.pno||"",touched:new Set(),wait:0,busy:"",sums:[],old:""};$("eNo").value=EP.no;paperMsg("");for(const id of EFIELDS)$(id).classList.remove("got");$("eSave").disabled=false;drawPapers();
   open("eSheet");if(!x&&!scan)setTimeout(()=>$("eAmt").focus(),60);
@@ -2111,7 +2145,7 @@ function yearHtml(y){
   const rows=MONTHS.map((n,i)=>{const k=ymKey(y,i),m=monthData(k);return {n,l:m.ls.length,p:r2(m.inPack),s:r2(m.inSingle),t:r2(m.inTotal),u:m.usable,e:sumAmt(expOf(k))}}),T=f=>r2(rows.reduce((a,x)=>a+x[f],0)),f=v=>v?r2(v).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2}):"-";
   const by={};(S.exps||[]).filter(x=>x.date.slice(0,4)===String(y)).forEach(x=>by[x.cat||"Other"]=(by[x.cat||"Other"]||0)+(+x.amt||0));
   return `${bizHead("YEARLY SUMMARY",y)}<h4>Month by month (RM)</h4><table><tr><th>Month</th><th class="a">Lessons</th><th class="a">Packages</th><th class="a">Single</th><th class="a">Received</th><th class="a">Usable</th><th class="a">Expenses</th></tr>${rows.map(r=>`<tr><td>${r.n.slice(0,3)}</td><td class="a">${r.l||"-"}</td><td class="a">${f(r.p)}</td><td class="a">${f(r.s)}</td><td class="a">${f(r.t)}</td><td class="a">${f(r.u)}</td><td class="a">${f(r.e)}</td></tr>`).join("")}<tr class="tt"><td>Total</td><td class="a">${T("l")}</td><td class="a">${f(T("p"))}</td><td class="a">${f(T("s"))}</td><td class="a">${f(T("t"))}</td><td class="a">${f(T("u"))}</td><td class="a">${f(T("e"))}</td></tr></table>
-  ${Object.keys(by).length?`<h4>Expenses by type</h4><table>${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<tr><td>${esc(c)}</td><td class="a">${f(v)}</td></tr>`).join("")}</table>`:""}
+  ${Object.keys(by).length?`<h4>Expenses by type</h4><table>${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<tr><td>${esc(c)}</td><td class="a">${f(v)}</td></tr>`).join("")}</table>`:""}${(v=>v?`<h4>Paid to myself (not an expense)</h4><table><tr class="tt"><td>Total</td><td class="a">${f(v)}</td></tr></table>`:"")(sumAmt(S.draws.filter(x=>x.date.slice(0,4)===String(y))))}
   <p style="font-size:11px;color:#4b5a52">Received = payments by the date they were paid. Usable = ${shareOf()}% of lessons coached and paid for, in the month when both were done.</p><div class="ft">Generated ${dot(today())} · MIY Golf coach portal</div>`;
 }
 
@@ -2220,6 +2254,7 @@ document.addEventListener("click",e=>{const at=n=>{const x=e.target.closest(`[da
   if(d=at("rcpt")){showReceipt(allPays().find(x=>x.id===d.rcpt));return}
   if(d=at("prog")){openProg(S.prog.find(x=>x.id===d.prog));return}
   if(d=at("exp")){openExp(S.exps.find(x=>x.id===d.exp));return}
+  if(d=at("draw")){openDraw(S.draws.find(x=>x.id===d.draw));return}
   if(d=at("inv")){const r=S.invs.find(x=>x.id===d.inv);if(r)showInvoice("Package",r,true);return}
   if(d=at("pinv")){const p=S.packs.find(x=>x.id===d.pinv);if(p)showInvoice("Package",p);return}
   if(d=at("linv")){const l=S.lessons.find(x=>x.id===d.linv);if(l)showInvoice("Lesson",l);return}
@@ -2281,7 +2316,7 @@ $("bkFile").onchange=async()=>{const f=$("bkFile").files[0];if(!f)return;try{con
 $("prev").onclick=()=>{ym=ym[1]?[ym[0],ym[1]-1]:[ym[0]-1,11];render()};
 $("next").onclick=()=>{ym=ym[1]<11?[ym[0],ym[1]+1]:[ym[0]+1,0];render()};
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
-$("fab").onclick=()=>tab==="Students"?openStudent(null):tab==="Money"?openExp(null):openLesson(null);
+$("fab").onclick=()=>tab==="Students"?openStudent(null):tab==="Money"?mSeg==="My pay"?openDraw(null):openExp(null):openLesson(null);
 $("findBtn").onclick=openFind;
 $("hideBtn").onclick=()=>{priv=!priv;document.body.classList.toggle("priv",priv);$("hideBtn").setAttribute("aria-pressed",priv);try{localStorage.setItem("miyPortalPriv",priv?"1":"")}catch(e){}toast(priv?"Money amounts are hidden on screen":"Money amounts are shown")};
 try{if(localStorage.getItem("miyPortalPriv")){priv=true;document.body.classList.add("priv");$("hideBtn").setAttribute("aria-pressed",true)}}catch(e){}
@@ -2293,7 +2328,7 @@ $("q").addEventListener("input",()=>withIx(renderStudents));$("sSort").addEventL
 const SB_URL="https://apbtqdqjlilaixybodiv.supabase.co",SB_KEY="sb_publishable_DVmdMyqcQgC6aL-xbwV9yw_xL20yrUg";
 const SES_KEY="miySbSes",META_KEY="miyPortalSyncMeta",P="portal_";
 /* rows added in v3 are named pt2_*: a phone still on the older app ignores them. Named portal_* it would take them for deleted items and remove them everywhere. */
-const P2="pt2_",NEWC=new Set(["exps","prog","set"]),OLDC=new Set(["students","packs","lessons","cat","invs","cfg","ded"]);
+const P2="pt2_",NEWC=new Set(["exps","draws","prog","set"]),OLDC=new Set(["students","packs","lessons","cat","invs","cfg","ded"]);
 const dbCol=c=>(NEWC.has(c)?P2:P)+c,known=k=>{const c=k.slice(0,k.indexOf("/"));return NEWC.has(c)||OLDC.has(c)};
 const SY={ses:null,uid:"",meta:{},last:"",last2:"",busy:false,again:false,timer:null,state:"",at:0,applying:false,errMsg:""};
 const SY_DEF={biz:JSON.stringify(DEF_BIZ),slip:JSON.stringify(DEF_SLIP)};
@@ -2313,10 +2348,10 @@ function merge3(col,base,loc,rem,mine){const o={};
   if(col==="lessons"&&o.packId&&o.paidOn)return mine?loc:rem;              /* put on a package here, paid there: cannot be both */
   if(col==="lessons"&&o.status==="cancelled"&&o.paidOn&&+o.fee)o.keepPay=true;   /* cancelled here, paid there: the money is kept as credit */
   return o}
-const LISTS=["students","packs","lessons","cat","invs","exps","prog"];
-function syLoad(){try{SY.ses=JSON.parse(localStorage.getItem(SES_KEY)||"null");const m=JSON.parse(localStorage.getItem(META_KEY)||"null");if(m){SY.uid=m.uid||"";SY.meta=m.meta||{};SY.last=m.last||"";SY.last2=m.last2||"";SY.at=m.at||0}}catch(e){}}
+const LISTS=["students","packs","lessons","cat","invs","exps","draws","prog"];
+function syLoad(){try{SY.ses=JSON.parse(localStorage.getItem(SES_KEY)||"null");const m=JSON.parse(localStorage.getItem(META_KEY)||"null");if(m){SY.uid=m.uid||"";SY.meta=m.meta||{};SY.last=m.last||"";SY.last2=m.v===2?m.last2||"":"";/* an older app skipped the lists it did not know: read those rows once more */SY.at=m.at||0}}catch(e){}}
 const syKeep=()=>{if(saveBad)return;try{   /* never note more as synced than what is really kept on this device */
-  localStorage.setItem(META_KEY,JSON.stringify({uid:SY.uid,meta:SY.meta,last:SY.last,last2:SY.last2,at:SY.at}))}catch(e){}};
+  localStorage.setItem(META_KEY,JSON.stringify({v:2,uid:SY.uid,meta:SY.meta,last:SY.last,last2:SY.last2,at:SY.at}))}catch(e){}};
 async function sbAuth(path,body,tok){const r=await fetch(SB_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json",...(tok?{Authorization:"Bearer "+tok}:{})},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error_description||j.msg||j.message||"Sign-in failed");e.code=j.error_code;throw e}return j}
 function setSes(j){const s={access:j.access_token,refresh:j.refresh_token,exp:j.expires_at||Math.floor(Date.now()/1e3)+(j.expires_in||3600),email:(j.user&&j.user.email)||(SY.ses&&SY.ses.email)||"",uid:(j.user&&j.user.id)||(SY.ses&&SY.ses.uid)||""};SY.ses=s;localStorage.removeItem(OUT_KEY);localStorage.setItem(SES_KEY,JSON.stringify(s));if(s.uid&&SY.uid!==s.uid){SY.uid=s.uid;SY.meta={};SY.last="";SY.last2="";syKeep()}}
 async function sbToken(force){const s=SY.ses;if(!s)throw new Error("Not signed in");if(!force&&s.exp-60>Date.now()/1e3)return s.access;try{setSes(await sbAuth("token?grant_type=refresh_token",{refresh_token:s.refresh}))}catch(e){if(!/refresh.token|session.(not.found|expired)/i.test((e.code||"")+" "+e.message))throw e;

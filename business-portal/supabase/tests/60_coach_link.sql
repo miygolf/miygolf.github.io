@@ -62,6 +62,18 @@ do $$ declare base numeric := test.bal('rev_coaching'); c0 numeric := test.bal('
   perform test.eq('opened again there: by hand here', test.send(test.unit('pack:a', 'package', '[]')), '1'); perform test.eq('and the books did not move', test.bal('rev_coaching'), base);
 end $$; rollback;
 
+-- own pay: a drawing, never an expense
+begin; select test.as('owner');
+do $$ declare x jsonb := jsonb_build_object('description', 'Paid to myself', 'acct', 'Octa Biz', 'bank_account_id', test.bank()); b0 numeric := test.bankbal(); d0 numeric := test.bal('owner_drawings'); e0 bigint := test.count('expenses'); p0 numeric := test.pl('net_profit'); begin
+  perform test.eq('the server can see that drawings are known', public.coach_state(test.biz()) ->> 'drawings', 'true');
+  perform test.eq('own pay, without any student', test.send(test.unit('draw:1', 'expense', jsonb_build_array(test.r('draw:1', 'drawing', 5, x || '{"amount":"500.00"}')))), '0');
+  perform test.eq('out of the bank', b0 - test.bankbal(), 500::numeric); perform test.eq('a drawing', test.bal('owner_drawings') - d0, 500::numeric); perform test.eq('not an expense', test.count('expenses'), e0); perform test.eq('profit is the same', test.pl('net_profit'), p0); perform test.books('own pay');
+  perform test.eq('the amount was wrong', test.send(test.unit('draw:1', 'expense', jsonb_build_array(test.r('draw:1', 'drawing', 5, x || '{"amount":"450.00"}')))), '0'); perform test.eq('counted once', test.bal('owner_drawings') - d0, 450::numeric); perform test.books('changed own pay');
+  perform test.eq('no account', test.send(test.unit('draw:2', 'expense', jsonb_build_array(test.r('draw:2', 'drawing', 5, x || '{"amount":"5.00","bank_account_id":""}')))), '1'); perform test.eq('says so', test.why('draw:2'), 'Choose in MIY portal which account the money came from.');
+  perform public.reverse_transaction(test.biz(), jsonb_build_object('journal_id', test.id('select target from public.coach_records where ref = ''draw:1'''), 'reason', 'by hand'), gen_random_uuid());
+  perform test.eq('reversed here by hand, then deleted there', test.send(test.unit('draw:1', 'expense', '[]')), '0'); perform test.eq('nothing is left', test.bal('owner_drawings'), d0); perform test.eq('the bank is as before', test.bankbal(), b0); perform test.books('deleted own pay');
+end $$; rollback;
+
 -- expenses, a closed month, answers, and who may do this
 begin; select test.as('owner');
 do $$ declare b uuid := test.biz(); x jsonb := jsonb_build_object('cat', 'Range fee', 'description', 'Bay 3', 'category_id', test.id('select id from public.expense_categories where name = ''Driving range'''), 'pay', 'bank', 'bank_account_id', test.bank(), 'method', 'bank_transfer'); n numeric := test.bal('accum_dep'); begin

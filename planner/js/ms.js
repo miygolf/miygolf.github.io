@@ -2200,6 +2200,15 @@ Coaching costs~Kos kejurulatihan
 {} from the coach portal~{} dari portal jurulatih
 Coaching costs, from the coach portal~Kos kejurulatihan, dari portal jurulatih
 already in your spending~sudah ada dalam belanja anda
+Paid to myself, from the coach portal~Dibayar kepada diri sendiri, dari portal jurulatih
+Paid to myself~Dibayar kepada diri sendiri
+also counted as income~turut dikira sebagai pendapatan
+into {}~ke {}
+Count once~Kira sekali
+Counted once now~Kini dikira sekali
+Add to account~Masukkan ke akaun
+Not added to your income, because your lesson money is already counted.~Tidak ditambah pada pendapatan anda, kerana wang kelas anda sudah dikira.
+Not added to your income.~Tidak ditambah pada pendapatan anda.
 Add or change these in the coach portal.~Tambah atau ubah di portal jurulatih.
 Financial year {#}~Tahun kewangan {}
 1 January to 31 December~1 Januari hingga 31 Disember

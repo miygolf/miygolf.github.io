@@ -1,22 +1,23 @@
 /* reads (never changes) the MIY coach portal: lessons for the calendar and coaching money.
    The sums follow portal/index.html: package money counts only as sessions are coached, up to what was paid. */
 import {r2,ymEnd,ymAdd,today,by} from "./util.js";
-export const COLS=["portal_students","portal_packs","portal_lessons","pt2_exps","portal_cfg"];
-export const C={students:{},packs:[],lessons:[],exps:[],share:70,at:0,src:""};
+export const COLS=["portal_students","portal_packs","portal_lessons","pt2_exps","pt2_draws","portal_cfg"];
+export const C={students:{},packs:[],lessons:[],exps:[],draws:[],share:70,at:0,src:""};
 const KEY="miyPlanner.coach";
-const adopt=(v,src,at)=>{C.students=Object.fromEntries((v.students||[]).map(s=>[s.id,s.name]));C.packs=v.packs||[];C.lessons=v.lessons||[];C.exps=v.exps||[];const s=Number(v.biz&&v.biz.share);C.share=v.biz&&v.biz.share!==""&&s>=0&&s<=100&&v.biz.share!=null?s:70;C.src=src;C.at=at||Date.now();lp=null};
+const adopt=(v,src,at)=>{C.students=Object.fromEntries((v.students||[]).map(s=>[s.id,s.name]));C.packs=v.packs||[];C.lessons=v.lessons||[];C.exps=v.exps||[];C.draws=v.draws||[];const s=Number(v.biz&&v.biz.share);C.share=v.biz&&v.biz.share!==""&&s>=0&&s<=100&&v.biz.share!=null?s:70;C.src=src;C.at=at||Date.now();lp=null};
 let lp=null;
 export function clearCoach(){adopt({},"",0);C.at=0;C.src=""}
 /* portal used in this same browser: read its own copy */
 export function fromDevice(){try{const v=JSON.parse(localStorage.getItem("miyPortal2")||"null");if(v&&(v.lessons||[]).length){adopt(v,"device",v.savedAt);return true}}catch(e){}return false}
 /* rows that came over sync are kept here, without phone numbers or notes */
-export function loadCloud(){try{return JSON.parse(localStorage.getItem(KEY)||"null")||{last:"",rows:{}}}catch(e){return{last:"",rows:{}}}}
+/* v: a store made before own pay was known is read from the start once more */
+export function loadCloud(){const none={v:2,last:"",rows:{}};try{const s=JSON.parse(localStorage.getItem(KEY)||"null");return s?{...s,...(s.v===2?{}:{v:2,last:""})}:none}catch(e){return none}}
 export function dropCloud(){localStorage.removeItem(KEY)}
 const pick=(o,ks)=>Object.fromEntries(ks.filter(k=>o[k]!=null).map(k=>[k,o[k]]));
-const KEEP={portal_students:["id","name"],portal_packs:["id","studentId","name","size","price","date","pays","refs","adj","end","void"],portal_lessons:["id","studentId","date","time","mins","units","status","packId","itemName","fee","paidOn","venue","void","trial","grp"],pt2_exps:["id","date","amt","cat","note"],portal_cfg:["share"]};
+const KEEP={portal_students:["id","name"],portal_packs:["id","studentId","name","size","price","date","pays","refs","adj","end","void"],portal_lessons:["id","studentId","date","time","mins","units","status","packId","itemName","fee","paidOn","venue","void","trial","grp"],pt2_exps:["id","date","amt","cat","note"],pt2_draws:["id","date","amt","acct","note"],portal_cfg:["share"]};
 export function takeRows(store,rows){for(const r of rows){if(!KEEP[r.col]||(r.col==="portal_cfg"&&r.id!=="biz"))continue;const k=r.col+"/"+r.id;if(r.deleted)delete store.rows[k];else if(r.data)store.rows[k]=pick(r.data,KEEP[r.col])}return store}
 export function useCloud(store){const g=c=>Object.keys(store.rows).filter(k=>k.startsWith(c+"/")).map(k=>store.rows[k]);
-  adopt({students:g("portal_students"),packs:g("portal_packs"),lessons:g("portal_lessons"),exps:g("pt2_exps"),biz:store.rows["portal_cfg/biz"]||{}},"cloud",store.at)}
+  adopt({students:g("portal_students"),packs:g("portal_packs"),lessons:g("portal_lessons"),exps:g("pt2_exps"),draws:g("pt2_draws"),biz:store.rows["portal_cfg/biz"]||{}},"cloud",store.at)}
 export function keepCloud(store){store.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 /* ---- lessons ---- */
 const coached=l=>l.status==="done"||l.status==="noshow";

@@ -6,7 +6,7 @@ import { friendly } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { CoachError, newest, readAll, refresh, seal, signOut, unseal, type Session } from "./client";
-import { diff, plan, planStudents, type Bank, type State, type Unit } from "./plan";
+import { diff, plan, planStudents, waitFor, type Bank, type State, type Unit } from "./plan";
 
 export interface Link { business_id: string; coach_user: string | null; email: string; session: string | null; start_date: string; coach_id: string | null; accounts: Record<string, string>; expense_from: string; categories: Record<string, string>; done: string | null; ran_at: string | null; busy_until: string | null; error: string | null; held: number; late: number }
 export interface Ran { state: "off" | "busy" | "same" | "done" | "error"; posted?: number; issues?: number; error?: string }
@@ -61,7 +61,7 @@ export async function runSync(a: Access, opt: { force?: boolean; all?: boolean }
     if (who.length) { if (!(await post(who))) return await end({ state: "done", ...count }); st = await state(); }
     const banks = await db.from("bank_accounts").select("id, kind, account_name").eq("is_active", true); if (banks.error) throw new CoachError(friendly(banks.error, "bank_accounts"));
     const p = plan(rows, { start: link.start_date, accounts: link.accounts, expenseFrom: link.expense_from, categories: link.categories }, (banks.data ?? []) as Bank[], day), work = diff(p, st, opt.all);
-    const finished = await post(work.send);
+    const finished = await post(waitFor(work.send, st));
     return await end({ state: "done", ...count }, { ran_at: new Date().toISOString(), held: work.held, late: p.late, ...(finished ? { done: top || null } : { done: null }) });
   } catch (e) {
     const known = e instanceof CoachError; if (!known) console.error("[coach-link]", e instanceof Error ? e.message.slice(0, 120) : "failed");

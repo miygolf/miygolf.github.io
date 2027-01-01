@@ -5,6 +5,7 @@ import { FormDialog } from "@/components/form/form-dialog";
 import { Activity, Status, words } from "@/components/ui/status";
 import { can } from "@/lib/auth/access";
 import { requireAccess } from "@/lib/auth/session";
+import { getLink } from "@/lib/coach/sync";
 import { SIZE, activities, activityOptions, customers, db, like, pageOf, paged, payChoices, range, rows as list, type Search } from "@/lib/data";
 import { day, period, today } from "@/lib/dates";
 import { moneyFields, moneyInitial } from "@/lib/forms";
@@ -17,7 +18,7 @@ export default async function Transactions({ searchParams }: { searchParams: Sea
   const [acts, options, pay, cust, income] = await Promise.all([activities(), activityOptions(), payChoices(a), customers(), can(a, "transactions.create") ? list(d.from("accounts").select("id, account_name").eq("report_group", "other_income").eq("is_active", true).order("account_code")) : []]);
   const range_ = sp.p ? period(sp.p, sp.from, sp.to) : null;
   const act = sp.activity ? acts.find((x) => x.code === sp.activity)?.id : null;
-  const own = can(a, "transactions.create");
+  const own = can(a, "transactions.create"), linked = own && a.role === "owner" && !!(await getLink(a.businessId)).link?.session;
   let table;
   if (ledger) {
     let s = d.from("journal_entries").select("id, journal_number, transaction_date, description, source_type, total, status, reversal_of, business_activity_id", { count: "exact" }).order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).range(...range(page));
@@ -39,7 +40,7 @@ export default async function Transactions({ searchParams }: { searchParams: Sea
     <>
       <PageHead title="Transactions" sub={ledger ? "Everything posted to the accounts" : "Payments you can see"}>
         {can(a, "payments.record", "coaching.payments") && <FormDialog op="receive_payment" title="Payment received" button="Payment received" openOn="payment" description="For an invoice, open that invoice instead. Money recorded here is kept as a deposit until you use it." fields={[{ name: "customer_id", label: "Customer", type: "select", options: cust, required: true }, { name: "activity_id", label: "Activity", type: "select", options: options.filter((o) => o.value !== "GEN" && (can(a, "payments.record") || o.value === "COACH")), required: true }, ...moneyFields(pay, "Into account"), { name: "notes", label: "Notes", type: "textarea" }]} initial={{ ...moneyInitial(pay, today()), activity_id: "COACH" }} />}
-        {own && <FormDialog op="record_transaction" title="Owner money, transfer or income" button="Other money" variant="outline" openOn="transaction" draft="transaction" initial={{ type: "drawing", date: today(), bank_account_id: pay.accounts[0]?.value ?? "", activity_id: "GEN", account_id: income[0]?.id ?? "" }} fields={[
+        {own && <FormDialog op="record_transaction" title="Owner money, transfer or income" button="Other money" variant="outline" openOn="transaction" draft="transaction" description={linked ? "Paid yourself? Record it in MIY portal under Money > My pay. It comes in here by itself, so do not add it here too." : undefined} initial={{ type: "drawing", date: today(), bank_account_id: pay.accounts[0]?.value ?? "", activity_id: "GEN", account_id: income[0]?.id ?? "" }} fields={[
           { name: "type", label: "What happened?", type: "select", required: true, options: [{ value: "drawing", label: "Owner took money out (drawing)" }, { value: "capital", label: "Owner put money in" }, { value: "transfer", label: "Transfer between accounts" }, { value: "income", label: "Other income" }, { value: "sst_payment", label: "SST paid to Customs" }] },
           { name: "amount", label: "Amount (RM)", type: "money", required: true, half: true }, { name: "date", label: "Date", type: "date", required: true, half: true }, { name: "bank_account_id", label: "Account", type: "select", options: pay.accounts, required: true, hint: "For a transfer: the account the money leaves" },
           { name: "to_bank_account_id", label: "To account", type: "select", options: pay.accounts, required: true, when: ["type", "transfer"], half: true }, { name: "fee", label: "Bank fee (RM)", type: "money", when: ["type", "transfer"], half: true },
