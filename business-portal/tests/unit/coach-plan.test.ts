@@ -94,3 +94,26 @@ describe("MIY portal link: who and what changed", () => {
     expect(diff(P2(gone), st)).toMatchObject({ held: MANY + 1, send: [{ unit: "lesson:new" }] }); expect(diff(P2(gone), st, true).send).toHaveLength(MANY + 2);
   });
 });
+
+describe("MIY portal link: the account chosen there", () => {
+  const two = [{ id: "c", kind: "cash", account_name: "Cash box" }, { id: "b", kind: "bank", account_name: "Maybank" }, { id: "o", kind: "bank", account_name: "Octa Biz" }, { id: "h", kind: "bank", account_name: "HLB Business" }];
+  const run = (...rows: CoachRow[]) => plan([S("a", "Aida"), ...rows], set, two, today).units;
+  const E = (id: string, more = {}) => row("pt2_exps", id, { id, date: "2027-02-01", amt: 10, cat: "Range fee", ...more });
+  const one = (u: ReturnType<typeof run>, kind: string) => u.flatMap((x) => x.records).find((r) => r.kind === kind)!;
+  it("money in and out goes to the account with that name, or its first word", () => {
+    const paid = (acct?: string) => one(run(L("1", "2027-01-12", { paidOn: "2027-01-12", method: "Bank transfer", acct })), "pay");
+    expect([paid("Octa Biz").bank_account_id, paid("HLB Biz").bank_account_id]).toEqual(["o", "h"]);
+    expect(one(run(E("e", { acct: "Octa Biz" })), "expense")).toMatchObject({ pay: "bank", bank_account_id: "o" });
+    expect(one(run(E("e", { acct: "Cash" })), "expense")).toMatchObject({ pay: "bank", bank_account_id: "c", method: "cash" });
+    expect(one(run(E("e", { acct: "Own pocket" })), "expense").pay).toBe("owner");
+  });
+  it("without a choice nothing changes, and a changed choice is posted again", () => {
+    expect(one(run(E("e")), "expense")).toMatchObject({ pay: "bank", bank_account_id: "b" });
+    expect(one(run(E("e", { acct: "" })), "expense").hash).toBe(one(go(E("e")), "expense").hash);
+    expect(one(run(E("e", { acct: "Octa Biz" })), "expense").hash).not.toBe(one(run(E("e", { acct: "HLB Biz" })), "expense").hash);
+  });
+  it("an account that is not here is asked about, not guessed", () => {
+    const u = run(E("e", { acct: "Public Bank" }))[0]!;
+    expect(u.problem).toContain("Public Bank");
+  });
+});

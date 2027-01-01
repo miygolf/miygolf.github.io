@@ -350,6 +350,7 @@ input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)
         <div class="full"><label for="bzAddr">Address (one line per row, 4–5 rows)</label><textarea id="bzAddr" rows="5" placeholder="Casa Indah 2 Condominium&#10;Persiaran Surian, Tropicana Indah&#10;47810 Petaling Jaya&#10;Selangor"></textarea></div>
         <div class="full"><label for="bzBank">Bank details (on invoices)</label><input id="bzBank" placeholder="e.g. Maybank 1234 5678 9012 · MIY GOLF TRADING"></div>
         <div class="full"><label for="bzEwallet">E-wallet details (on invoices)</label><input id="bzEwallet" placeholder="e.g. TNG / DuitNow 012-345 6789 · MIY GOLF"></div>
+        <div class="full"><label for="bzAccts">Accounts you are paid into and pay from (comma between)</label><input id="bzAccts" placeholder="e.g. Octa Biz, HLB Biz"></div>
         <div><label for="bzGoal">Monthly target, usable (RM)</label><input id="bzGoal" type="number" min="0" step="50" inputmode="decimal" placeholder="No target"></div>
         <div><label for="bzShare">Usable share of coached (%)</label><input id="bzShare" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
         <div><label for="bzSenior">Senior discount (%)</label><input id="bzSenior" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
@@ -521,6 +522,7 @@ input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)
     <div><label for="eAmt">Amount (RM)</label><input type="number" id="eAmt" step="0.01" min="0" required inputmode="decimal"></div>
     <div><label for="eDate">Date</label><input type="date" id="eDate" required></div>
     <div class="full"><label for="eCat">Type</label><select id="eCat"></select></div>
+    <div class="full"><label for="eAcct">Paid from</label><select id="eAcct"></select></div>
     <div class="full"><label for="eNote">Note (optional)</label><input id="eNote" placeholder="e.g. KWASA bay, 2 hours"></div>
   </div>
   <div class="acts end"><button type="button" class="btn del" id="eDel">Delete</button><button type="button" class="btn alt" data-close="eSheet">Cancel</button><button type="submit" class="btn" id="eSave">Save</button></div>
@@ -648,7 +650,7 @@ const DEF_CAT=[
   {id:"junior5",name:"Junior 5 Lessons",size:5,price:750,on:true},
   {id:"junior10",name:"Junior 10 Lessons",size:10,price:1430,on:true}
 ];
-const DEF_BIZ={share:70,name:"MIY GOLF TRADING",person:"",phone:"",reg:"",addr:"",bank:"",warn:14,senior:5};
+const DEF_BIZ={share:70,name:"MIY GOLF TRADING",person:"",phone:"",reg:"",addr:"",bank:"",warn:14,senior:5,accts:"Octa Biz, HLB Biz"};
 const DEF_SLIP={name:"",position:"Golf Coach",basis:"earned",epfAuto:true,epfRate:11,tin:"",epfNo:"",bank:""};
 /* exps = costs, prog = progress check-ins, msg = own message wording, snz = to-do items hidden until a date */
 const blank=()=>({students:[],packs:[],lessons:[],invs:[],exps:[],prog:[],cat:DEF_CAT.map(x=>({...x})),biz:{...DEF_BIZ},slip:{...DEF_SLIP},ded:{},seq:{},msg:{lang:"en",en:{},ms:{}},snz:{},savedAt:0,backupAt:0});
@@ -745,7 +747,7 @@ const firstPack=sid=>livePacks(sid)[0];
 const startOf=sid=>{const c=stu(sid);const xs=[c&&c.since,(firstLesson(sid)||{}).date,(firstPack(sid)||{}).date].filter(Boolean).sort();return xs[0]||""};
 const allPays=()=>[...S.packs.flatMap(p=>(p.pays||[]).map(x=>({...x,kind:"Package",ref:p,who:sName(p.studentId),what:`${p.name} (${p.size} lessons)`}))),
   ...S.packs.flatMap(p=>(p.refs||[]).map(x=>({...x,amt:-x.amt,kind:"Package",refund:true,ref:p,who:sName(p.studentId),what:`Given back: ${p.name}`}))),
-  ...S.lessons.filter(l=>!l.packId&&l.paidOn&&+l.fee&&(counts(l)||l.keepPay)).map(l=>({id:l.id,date:l.paidOn,amt:+l.fee,method:l.method,no:l.rcp,kind:l.trial?"Trial":"Single",ref:l,who:sName(l.studentId),what:`${l.itemName||"Lesson"} on ${dot(l.date)}`+(l.trial?" (trial)":"")+(l.keepPay?" (cancelled, kept as credit)":"")}))];
+  ...S.lessons.filter(l=>!l.packId&&l.paidOn&&+l.fee&&(counts(l)||l.keepPay)).map(l=>({id:l.id,date:l.paidOn,amt:+l.fee,method:l.method,acct:l.acct,no:l.rcp,kind:l.trial?"Trial":"Single",ref:l,who:sName(l.studentId),what:`${l.itemName||"Lesson"} on ${dot(l.date)}`+(l.trial?" (trial)":"")+(l.keepPay?" (cancelled, kept as credit)":"")}))];
 /* money kept from a cancelled lesson, to use for another one */
 const creditsOf=sid=>lessonsOf(sid).filter(l=>l.keepPay&&!counts(l)&&!l.packId&&l.paidOn&&+l.fee);
 
@@ -1185,7 +1187,7 @@ function renderPrices(){
   const sorted=S.cat.slice().sort((a,b)=>(a.size-b.size)||a.name.localeCompare(b.name));
   $("catList").innerHTML=sorted.map(it=>{const st=!it.on?"Off":it.until&&it.until<today()?`Promo ended ${dot(it.until)}`:it.until?`Promo until ${dot(it.until)}`:"";
     return `<div class="cat${itemOn(it)?"":" off"}" data-item="${esc(it.id)}"><div><button type="button" class="who">${esc(it.name)}</button><div class="meta">${it.size>1?`${it.size} lessons · ${rm(r2(it.price/it.size))} each`:"Single lesson"}${it.months?` · valid ${it.months} months`:""}${st?" · "+st:""}${it.note?" · "+esc(it.note):""}</div></div><div class="amt"><b>${rm(it.price)}</b></div></div>`}).join("")||`<div class="empty">No prices yet.</div>`;
-  if(!bizDirty){const b=S.biz;$("bzGoal").value=b.goal||"";$("bzName").value=b.name||"";$("bzPerson").value=b.person||"";$("bzPhone").value=b.phone||"";$("bzReg").value=b.reg||"";$("bzAddr").value=b.addr||"";$("bzBank").value=b.bank||"";$("bzEwallet").value=b.ewallet||"";$("bzWarn").value=b.warn??14;$("bzSenior").value=b.senior??0;$("bzShare").value=shareOf()}
+  if(!bizDirty){const b=S.biz;$("bzGoal").value=b.goal||"";$("bzName").value=b.name||"";$("bzAccts").value=b.accts??"";$("bzPerson").value=b.person||"";$("bzPhone").value=b.phone||"";$("bzReg").value=b.reg||"";$("bzAddr").value=b.addr||"";$("bzBank").value=b.bank||"";$("bzEwallet").value=b.ewallet||"";$("bzWarn").value=b.warn??14;$("bzSenior").value=b.senior??0;$("bzShare").value=shareOf()}
   const nS=scUsed().size;$("scBk").classList.toggle("hide",!nS);$("scInfo").textContent=nS?`${plural(nS,"page")} scanned. The backup file above does not hold these pictures, because they are large. ${SY.ses?"They are in your account too, so your other devices can open them.":"They are only on this device until you sign in to sync."} Restore backup also takes the scans file.`:"";
   $("bkInfo").textContent=S.backupAt?"last "+dot(iso(new Date(S.backupAt))):"none yet";
 }
@@ -1447,6 +1449,10 @@ $("lForm").addEventListener("submit",e=>{e.preventDefault();
   if(packId&&status!=="cancelled"){const p=S.packs.find(x=>x.id===packId);const need=Math.max(+$("lUnits").value||1,0.5)*(ed.l?1:+$("lRep2").value||1),had=was&&was.packId===packId&&counts(was)?unitsOf(was):0;if(p&&left(p)+had<need){toast(`Only ${left(p)+had} session${left(p)+had===1?"":"s"} left in that package`);return}}
   const paidOn=packId||noPayYet()?"":$("lPaidOn").value,fee=packId?0:r2($("lFee").value);
   if(paidOn&&fee&&!$("lMethod").value){toast("Choose how they paid");$("lMethod").focus();return}
+  /* the account is asked when the money is new or the way it was paid changed */
+  const way=paidOn&&fee?$("lMethod").value:"",same=!!(was&&was.paidOn&&was.method===way),pick=ed.acct;ed.acct="";
+  if(way&&way!=="Cash"&&!same&&!pick&&ACCTS().length){askAcct(way,false,fee,a=>{ed.acct=a;$("lForm").requestSubmit()});return}
+  const acct=!way?"":way==="Cash"?"Cash":same?was.acct||"":pick||"";
   const reps0=ed.l?1:+$("lRep2").value||1,gu=Math.max(+$("lUnits").value||1,0.5);if(status==="cancelled")GX=[];
   const bad=GX.length&&gxWrong(reps0,gu,isNew?c.name.toLowerCase():"");if(bad){toast(bad);return}
   const add=GX.map(x=>{const g=gxItem(x),it2=S.cat.find(i=>i.id===g.id),nw=x.sid==="__new"?{id:nid(),name:x.name.trim(),phone:(x.phone||"").trim(),since:$("lDate").value,notes:""}:null,sid=nw?nw.id:x.sid;
@@ -1456,7 +1462,7 @@ $("lForm").addEventListener("submit",e=>{e.preventDefault();
   /* start from the saved record: void mark, invoice number and reminder stay when a lesson is edited */
   const l={...(was||{}),id:ed.l||nid(),studentId:c.id,date:$("lDate").value,time:$("lTime").value,mins:+$("lMins").value||60,units:packId?Math.max(+$("lUnits").value||1,0.5):1,status,packId,
     itemId:packId?"":(it?it.id:""),itemName:packId?"":kept&&was.itemName?was.itemName:(it?it.name:"Lesson"),
-    fee,paidOn,method:paidOn?$("lMethod").value:"",rcp:paidOn&&fee?(was&&was.rcp)||nextRcp(paidOn):(was&&was.rcp)||"",trial:packId?false:$("lTrial").checked,
+    fee,paidOn,method:paidOn?$("lMethod").value:"",acct,rcp:paidOn&&fee?(was&&was.rcp)||nextRcp(paidOn):(was&&was.rcp)||"",trial:packId?false:$("lTrial").checked,
     venue:$("lVenue").value.trim(),notes:$("lNotes").value.trim(),homework:$("lHome").value.trim(),link:fixLink($("lLink").value)};
   if(was&&(was.date!==l.date||was.time!==l.time))delete l.rem;   /* moved: remind again */
   if(!paidOn||status!=="cancelled")delete l.keepPay;
@@ -1469,17 +1475,17 @@ $("lForm").addEventListener("submit",e=>{e.preventDefault();
     /* only what was changed in this form goes in: another phone may have marked it paid meanwhile */
     const out=was&&ed.lSnap&&canon(was)!==ed.lSnap?merge3("lessons",JSON.parse(ed.lSnap),l,was,true):l;
     upsert(S.lessons,out);const made=[out],reps=ed.l?1:+$("lRep2").value||1;
-    for(let i=1;i<reps;i++){const d=addDays(l.date,7*i);made.push({...l,id:nid(),date:d,status:status==="cancelled"?status:d>today()?"booked":status,paidOn:"",method:"",rcp:"",notes:"",homework:"",link:"",...(l.grp?{grp:nid()}:{})});S.lessons.push(made[i])}
+    for(let i=1;i<reps;i++){const d=addDays(l.date,7*i);made.push({...l,id:nid(),date:d,status:status==="cancelled"?status:d>today()?"booked":status,paidOn:"",method:"",acct:"",rcp:"",notes:"",homework:"",link:"",...(l.grp?{grp:nid()}:{})});S.lessons.push(made[i])}
     /* the others in the group: same day, time and place, each with an own package or fee */
-    for(const w of made)for(const a of add)S.lessons.push({...a.l,id:nid(),grp:w.grp,date:w.date,time:w.time,mins:w.mins,venue:w.venue,status:w.status,paidOn:"",method:"",rcp:"",notes:w===out?w.notes:"",homework:w===out?w.homework:"",link:w===out?w.link||"":""});
+    for(const w of made)for(const a of add)S.lessons.push({...a.l,id:nid(),grp:w.grp,date:w.date,time:w.time,mins:w.mins,venue:w.venue,status:w.status,paidOn:"",method:"",acct:"",rcp:"",notes:w===out?w.notes:"",homework:w===out?w.homework:"",link:w===out?w.link||"":""});
     const fresh=!ed.l;close("lSheet");const p=packOf(out);save();
     if(all&&KG&&KG.k===gKey(was)&&stack.includes("kSheet")){KG.k=gKey(out);renderGrp()}
     if(add.length&&!after&&fresh&&coached(out)){openGrp(out);toast(`Saved for ${add.length+1} students`);return}
     toast(extra||(add.length?`${plural(slotOf(out).length,"student")} ${status==="booked"?"booked":"saved"} together${reps>1?`, ${reps} weeks`:""}`:reps>1?`${reps} lessons saved, one a week`:p?`${status==="booked"?"Booked":"Saved"}. ${packLine(p)}`:status==="booked"?"Lesson booked":"Lesson saved"));if(after)after(out)};
   /* money that was received never disappears without a question */
-  const got=was&&!was.packId&&was.paidOn&&+was.fee?+was.fee:0,no=()=>{l.paidOn="";l.method="";delete l.keepPay};
+  const got=was&&!was.packId&&was.paidOn&&+was.fee?+was.fee:0,no=()=>{l.paidOn="";l.method="";delete l.acct;delete l.keepPay};
   if(status==="cancelled"&&paidOn&&fee&&!(was&&was.keepPay)){ask("What about the money?",`${rm(fee)} was received for this lesson${l.rcp?` (${l.rcp})`:""}.`,[["Keep it as credit for another lesson",()=>{l.keepPay=true;done("Cancelled. "+rm(fee)+" kept as credit")}],["I gave it back, or it was never paid",()=>{no();done("Cancelled. The payment is taken out")}]]);return}
-  if(packId&&got){const p=S.packs.find(x=>x.id===packId),pay={id:nid(),date:was.paidOn,amt:got,method:was.method||"",no:was.rcp||""};
+  if(packId&&got){const p=S.packs.find(x=>x.id===packId),pay={id:nid(),date:was.paidOn,amt:got,method:was.method||"",no:was.rcp||"",...(was.acct?{acct:was.acct}:{})};
     ask("What about the money?",`${rm(got)} was received for this lesson, and now it comes off a package.`,[...(p&&dueOf(p)>=got?[["Count it as a payment for the package",()=>{l.rcp="";(p.pays=p.pays||[]).push(pay);done("Moved to the package")}]]:[]),["I gave it back, or it was never paid",()=>{done("The payment is taken out")}]]);return}
   done()});
 $("lDel").onclick=()=>{const l=S.lessons.find(x=>x.id===ed.l);const paid=l&&!l.packId&&l.paidOn&&+l.fee?+l.fee:0;if(!confirm(paid?`Delete this lesson? ${rm(paid)} was received for it${l.rcp?` (${l.rcp})`:""}, and that is taken out of your money received too.`:"Delete this lesson?"))return;S.lessons=S.lessons.filter(x=>x.id!==ed.l);close("lSheet");save();toast("Lesson deleted",["Undo",()=>{upsert(S.lessons,l);save()}])};
@@ -1555,20 +1561,20 @@ function stopHint(){if(!XP)return;const a=r2($("xAmt").value),k=r2(XP.paid-a),d=
 $("xAmt").addEventListener("input",stopHint);
 function reopen(p){for(const id of (p.end||{}).cx||[]){const l=S.lessons.find(x=>x.id===id);if(l&&l.status==="cancelled"&&l.packId===p.id&&l.date>=today())l.status="booked"}
   p.adj=(p.adj||[]).filter(a=>!a.end);delete p.end;delete p.refs}
-function stopNow(amt,method){
+function stopNow(amt,method,acct){
   const p=XP&&S.packs.find(x=>x.id===XP.id);if(!p)return;const d=$("xDate").value||today(),lastL=packLessons(p.id).filter(coached).pop();
   if(amt>XP.paid){toast(`They only paid ${rm(XP.paid)}`);$("xAmt").focus();return}
   if(d>today()){toast("That day has not come yet");return}
   const lastP=(p.pays||[]).map(x=>x.date).sort().pop()||"",min=[lastL?lastL.date:"",lastP,p.date].sort().pop();
   if(d<min){toast(`The date can't be before ${dot(min)}, the last lesson or payment`);$("xDate").focus();return}
-  const n=toTeach(p),of=sizeOf(p),kept=r2(XP.paid-amt),rf=amt>0?{id:nid(),date:d,amt,method,no:nextRfd(d)}:null;
+  const n=toTeach(p),of=sizeOf(p),kept=r2(XP.paid-amt),rf=amt>0?{id:nid(),date:d,amt,method,no:nextRfd(d),...(acct?{acct}:{})}:null;
   /* gave something back or kept extra: what is kept is the price. Paid less than what was taught and nothing given back: the rest is still owed */
   p.end={date:d,price:amt>0?kept:Math.max(kept,XP.val),of,cx:XP.cx};if(rf)p.refs=[...(p.refs||[]),rf];
   p.adj=[...(p.adj||[]),{id:nid(),date:d,n:-n,reason:"Stopped early",end:true}];   /* also tells a phone with the older app that nothing is left */
   for(const id of XP.cx){const l=S.lessons.find(x=>x.id===id);if(l&&l.status==="booked")l.status="cancelled"}
   const id=p.id,cx=XP.cx;close("xSheet");dirty.delete("pMore");save();redrawOpen();
   toast(rf?`${rm(amt)} given back, ${method}`:"Package ended",["Undo",()=>{const q=S.packs.find(x=>x.id===id);if(!q)return;q.end=q.end||{};reopen(q);for(const c of cx){const l=S.lessons.find(x=>x.id===c);if(l)l.status="booked"}save();redrawOpen()}],rf?["Refund slip",()=>showReceipt(allPays().find(x=>x.id===rf.id))]:null)}
-$("xWays").addEventListener("click",e=>{const b=e.target.closest("[data-xway]");if(!b)return;const a=r2($("xAmt").value);if(!(a>0)){toast("Enter the amount you give back");$("xAmt").focus();return}stopNow(a,b.dataset.xway)});
+$("xWays").addEventListener("click",e=>{const b=e.target.closest("[data-xway]");if(!b)return;const a=r2($("xAmt").value);if(!(a>0)){toast("Enter the amount you give back");$("xAmt").focus();return}const way=b.dataset.xway;askAcct(way,true,a,acct=>stopNow(a,way,acct))});
 $("xNone").onclick=()=>stopNow(0,"");
 /* bonus or make-up sessions; say = also complain when nothing was typed */
 function saveAdj(say){if(!$("adN"))return true;const n=Math.round(+$("adN").value),reason=$("adR").value.trim(),q=S.packs.find(x=>x.id===ed.p);if(!n){if(say)toast("Enter +1, -1, …");return !say&&!reason}if(!reason){toast("Give a reason for the change in sessions");$("adR").focus();return false}
@@ -1595,8 +1601,11 @@ $("pForm").addEventListener("submit",e=>{e.preventDefault();
   if(ed.p&&!saveAdj(false))return;
   if(ed.p&&paidOf(old)>p.price&&paidOf(old)<=(+old.price||0)&&!confirm(`They have already paid ${rm(paidOf(old))}, more than this new price of ${rm(p.price)}. Save it anyway?`))return;
   if(!ed.p){const amt=r2($("pPayAmt").value);if(amt>0&&!$("pPayMethod").value){toast("Choose how they paid, or tap Not paid yet");$("pPayMethod").focus();return}
+    const way=$("pPayMethod").value,pick=ed.acct;ed.acct="";
+    if(amt>0&&way!=="Cash"&&!pick&&ACCTS().length){askAcct(way,false,amt,a=>{ed.acct=a;$("pForm").requestSubmit()});return}
+    const acct=way==="Cash"?"Cash":pick||"";
     if(amt>p.price&&!confirm(`${rm(amt)} is more than the price of ${rm(p.price)}. Save it anyway?`))return;
-    if(amt>0){const d=$("pPayDate").value||p.date;p.pays.push({id:nid(),date:d,amt,method:$("pPayMethod").value,no:nextRcp(d)})}}
+    if(amt>0){const d=$("pPayDate").value||p.date;p.pays.push({id:nid(),date:d,amt,method:way,no:nextRcp(d),...(acct?{acct}:{})})}}
   if(ed.p){p.adj=old.adj||[];p.pays=old.pays||[]}
   const out=ed.p&&ed.pSnap&&canon(old)!==ed.pSnap?merge3("packs",JSON.parse(ed.pSnap),p,old,true):p,fresh=!ed.p;
   upsert(S.packs,out);close("pSheet");save();const pay=fresh&&out.pays[0];toast("Package saved",fresh?(pay?["Receipt",()=>showReceipt(allPays().find(x=>x.id===pay.id))]:["Invoice",()=>showInvoice("Package",S.packs.find(x=>x.id===out.id))]):null)});
@@ -1651,12 +1660,12 @@ function showReceipt(x){
   if(!x){toast("No payment found");return}
   if(x.refund){showRefund(x);return}
   $("vTitle").textContent="Receipt "+(x.no||"");$("vDoc").innerHTML=receiptHtml(x);
-  VW=null;$("vForm").innerHTML=`<details class="sub"><summary style="cursor:pointer;font-weight:600">Fix this payment</summary><div class="${x.kind==="Package"?"g3":"g"}" style="margin-top:8px">${x.kind==="Package"?`<div><label for="fxAmt">Amount</label><input type="number" id="fxAmt" step="0.01" min="0" inputmode="decimal" value="${r2(x.amt)}"></div>`:""}<div><label for="fxDate">Date</label><input type="date" id="fxDate" value="${esc(x.date)}"></div><div><label for="fxMethod">Method</label><select id="fxMethod">${METHODS.map(m=>`<option${m===x.method?" selected":""}>${m}</option>`).join("")}</select></div></div><div class="acts" style="margin-top:8px"><button type="button" class="btn del" id="fxDel">Delete payment</button><button type="button" class="btn" id="fxSave">Save changes</button></div></details>`;
+  VW=null;$("vForm").innerHTML=`<details class="sub"><summary style="cursor:pointer;font-weight:600">Fix this payment</summary><div class="${x.kind==="Package"?"g3":"g"}" style="margin-top:8px">${x.kind==="Package"?`<div><label for="fxAmt">Amount</label><input type="number" id="fxAmt" step="0.01" min="0" inputmode="decimal" value="${r2(x.amt)}"></div>`:""}<div><label for="fxDate">Date</label><input type="date" id="fxDate" value="${esc(x.date)}"></div><div><label for="fxMethod">Method</label><select id="fxMethod">${METHODS.map(m=>`<option${m===x.method?" selected":""}>${m}</option>`).join("")}</select></div><div><label for="fxAcct">Account</label><select id="fxAcct">${acctOpts(x.acct==="Cash"?"":x.acct||"","Not set")}</select></div></div><div class="acts" style="margin-top:8px"><button type="button" class="btn del" id="fxDel">Delete payment</button><button type="button" class="btn" id="fxSave">Save changes</button></div></details>`;
   if(x.kind!=="Package"){const it=()=>S.lessons.find(l=>l.id===x.id)||x.ref,again=()=>{save();redrawOpen()};
-    $("fxSave").onclick=()=>{const l=it();l.paidOn=$("fxDate").value||l.paidOn;l.method=$("fxMethod").value;again();showReceipt(allPays().find(y=>y.id===l.id));toast("Payment changed")};
-    $("fxDel").onclick=()=>{const l=it(),was={paidOn:l.paidOn,method:l.method,keepPay:l.keepPay};if(!confirm(`Delete this payment of ${rm2(x.amt)}? The lesson will show as not paid.`))return;l.paidOn="";l.method="";delete l.keepPay;close("vSheet");again();toast("Payment deleted",["Undo",()=>{const q=it();Object.assign(q,was);if(!q.keepPay)delete q.keepPay;again()}])}}
+    $("fxSave").onclick=()=>{const l=it();l.paidOn=$("fxDate").value||l.paidOn;l.method=$("fxMethod").value;l.acct=l.method==="Cash"?"Cash":$("fxAcct").value;again();showReceipt(allPays().find(y=>y.id===l.id));toast("Payment changed")};
+    $("fxDel").onclick=()=>{const l=it(),was={paidOn:l.paidOn,method:l.method,acct:l.acct,keepPay:l.keepPay};if(!confirm(`Delete this payment of ${rm2(x.amt)}? The lesson will show as not paid.`))return;l.paidOn="";l.method="";delete l.acct;delete l.keepPay;close("vSheet");again();toast("Payment deleted",["Undo",()=>{const q=it();Object.assign(q,was);if(!q.keepPay)delete q.keepPay;again()}])}}
   if(x.kind==="Package"){const again=()=>{save();redrawOpen()},pk=()=>S.packs.find(p=>p.id===x.ref.id)||x.ref;
-    $("fxSave").onclick=()=>{const amt=r2($("fxAmt").value),q=pk().pays.find(y=>y.id===x.id);if(!q||!(amt>0)){toast("Enter an amount");return}q.amt=amt;q.date=$("fxDate").value||q.date;q.method=$("fxMethod").value;again();showReceipt(allPays().find(y=>y.id===x.id&&y.ref===pk()));toast("Payment changed")};
+    $("fxSave").onclick=()=>{const amt=r2($("fxAmt").value),q=pk().pays.find(y=>y.id===x.id);if(!q||!(amt>0)){toast("Enter an amount");return}q.amt=amt;q.date=$("fxDate").value||q.date;q.method=$("fxMethod").value;q.acct=q.method==="Cash"?"Cash":$("fxAcct").value;again();showReceipt(allPays().find(y=>y.id===x.id&&y.ref===pk()));toast("Payment changed")};
     $("fxDel").onclick=()=>{if(!confirm(`Delete this payment of ${rm2(x.amt)}? The package will show it as still to pay.`))return;const p=pk(),i=p.pays.findIndex(y=>y.id===x.id);if(i<0)return;const [q]=p.pays.splice(i,1);close("vSheet");again();toast("Payment deleted",["Undo",()=>{pk().pays.splice(i,0,q);again()}])}}
   const c=stu(x.ref.studentId)||{};
   $("vActs").innerHTML=`<button class="btn alt" id="vPrint">Print / save PDF</button>${shareBtn()}<button class="btn wa" id="vWa">WhatsApp</button><button class="btn alt sm" data-close2>Close</button>`;
@@ -1773,6 +1782,11 @@ for(const [box,to] of [["lTags","lNotes"],["wTags","wNotes"],["kTags","kNotes"]]
 
 /* ---- a question with more than two answers ---- */
 function ask(title,text,opts){$("aTitle").textContent=title;$("aText").textContent=text;$("aBtns").replaceChildren(...[...opts,["Go back",null]].map(([l,f],i)=>{const b=document.createElement("button");b.type="button";b.className="btn"+(i?" alt":"");b.textContent=l;b.onclick=()=>{close("aSheet");if(f)f()};return b}));open("aSheet")}
+/* which of the business accounts the money went into or came out of; cash is not an account */
+const ACCTS=()=>String(S.biz.accts??"").split(",").map(a=>a.trim()).filter(Boolean);
+const acctOpts=(v,first,more=[])=>{const all=[...ACCTS(),...more];if(v&&!all.includes(v))all.push(v);return `<option value="">${first}</option>`+all.map(a=>`<option${a===v?" selected":""}>${esc(a)}</option>`).join("")};
+function askAcct(method,out,amt,f){if(method==="Cash"||!ACCTS().length){f(method==="Cash"?"Cash":"");return}
+  ask(out?"Which account did it come from?":"Which account received it?",`${rm(amt)}, ${method}`,ACCTS().map(a=>[a,()=>f(a)]))}
 const fixLink=v=>{v=String(v||"").trim();return /^https?:\/\//i.test(v)?v:/^[^\s/]+\.[a-z]{2,}/i.test(v)?"https://"+v:""};
 
 /* ---- take payment: lessons, packages and invoices all come here ---- */
@@ -1787,18 +1801,18 @@ function openPay(kind,ref){
   $("yCredit").innerHTML=cr.map(l=>`<button type="button" class="btn alt" data-credit="${esc(l.id)}" style="width:100%;margin-top:10px">Use ${rm(l.fee)} credit from ${dot(l.date)}</button>`).join("");
   open("ySheet")}
 /* records it, and can take it back again */
-function receive(amt,date,method,no){
+function receive(amt,date,method,no,acct=""){
   const k=PY.kind;let undo,find;
-  if(k==="lesson"){const l=S.lessons.find(x=>x.id===PY.id);if(!l)return;const was={paidOn:l.paidOn,method:l.method};l.paidOn=date;l.method=method;l.rcp=no||l.rcp||nextRcp(date);const id=l.id;undo=()=>{const x=S.lessons.find(y=>y.id===id);if(x)Object.assign(x,was)};find=()=>allPays().find(x=>x.id===id)}
-  else{const r=k==="inv"?S.invs.find(x=>x.id===PY.id):null,p=r?ensurePack(r):S.packs.find(x=>x.id===PY.id);if(!p)return;const pay={id:nid(),date,amt,method,no:no||nextRcp(date)},pid=p.id;(p.pays=p.pays||[]).push(pay);undo=()=>{const q=S.packs.find(x=>x.id===pid);if(q)q.pays=q.pays.filter(y=>y.id!==pay.id)};find=()=>allPays().find(x=>x.id===pay.id)}
+  if(k==="lesson"){const l=S.lessons.find(x=>x.id===PY.id);if(!l)return;const was={paidOn:l.paidOn,method:l.method,acct:l.acct};l.paidOn=date;l.method=method;l.acct=acct;l.rcp=no||l.rcp||nextRcp(date);const id=l.id;undo=()=>{const x=S.lessons.find(y=>y.id===id);if(x)Object.assign(x,was)};find=()=>allPays().find(x=>x.id===id)}
+  else{const r=k==="inv"?S.invs.find(x=>x.id===PY.id):null,p=r?ensurePack(r):S.packs.find(x=>x.id===PY.id);if(!p)return;const pay={id:nid(),date,amt,method,no:no||nextRcp(date),...(acct?{acct}:{})},pid=p.id;(p.pays=p.pays||[]).push(pay);undo=()=>{const q=S.packs.find(x=>x.id===pid);if(q)q.pays=q.pays.filter(y=>y.id!==pay.id)};find=()=>allPays().find(x=>x.id===pay.id)}
   return {undo,find}}
 function paidDone(r,amt,method,back){if(stack.includes("ySheet"))close("ySheet");save();redrawOpen(true);toast(`${rm(amt)} received${method?", "+method:""}`,["Undo",()=>{r.undo();if(back)back();save();redrawOpen(true)}],["Receipt",()=>{const x=r.find();if(x)showReceipt(x)}])}
 $("yWays").addEventListener("click",e=>{const b=e.target.closest("[data-way]");if(!b||!PY)return;const amt=PY.kind==="lesson"?PY.due:r2($("yAmt").value);if(!(amt>0)){toast("Enter an amount");$("yAmt").focus();return}
   if(PY.kind!=="lesson"&&amt>PY.due&&!confirm(PY.due?`${rm(amt)} is ${rm(r2(amt-PY.due))} more than what is still to pay. Save it anyway?`:`This package is already fully paid. Add ${rm(amt)} anyway?`))return;
-  const r=receive(amt,$("yDate").value||today(),b.dataset.way);if(r)paidDone(r,amt,b.dataset.way)});
+  const way=b.dataset.way,date=$("yDate").value||today(),py=PY;askAcct(way,false,amt,acct=>{PY=py;const r=receive(amt,date,way,undefined,acct);if(r)paidDone(r,amt,way)})});
 /* the payment moves with its own date and receipt number, so money received stays the same */
-$("yCredit").addEventListener("click",e=>{const b=e.target.closest("[data-credit]"),x=b&&S.lessons.find(l=>l.id===b.dataset.credit);if(!x||!PY)return;const was={paidOn:x.paidOn,method:x.method,rcp:x.rcp,keepPay:true},id=x.id,r=receive(+x.fee,x.paidOn,x.method,x.rcp);if(!r)return;
-  Object.assign(x,{paidOn:"",method:"",rcp:"",creditTo:PY.id});delete x.keepPay;paidDone(r,+x.fee,"from credit",()=>{const q=S.lessons.find(l=>l.id===id);if(q){Object.assign(q,was);delete q.creditTo}})});
+$("yCredit").addEventListener("click",e=>{const b=e.target.closest("[data-credit]"),x=b&&S.lessons.find(l=>l.id===b.dataset.credit);if(!x||!PY)return;const was={paidOn:x.paidOn,method:x.method,acct:x.acct,rcp:x.rcp,keepPay:true},id=x.id,r=receive(+x.fee,x.paidOn,x.method,x.rcp,x.acct);if(!r)return;
+  Object.assign(x,{paidOn:"",method:"",acct:"",rcp:"",creditTo:PY.id});delete x.keepPay;paidDone(r,+x.fee,"from credit",()=>{const q=S.lessons.find(l=>l.id===id);if(q){Object.assign(q,was);delete q.creditTo}})});
 /* sheets that stay open show the new figures */
 function redrawOpen(doc){if(stack.includes("pSheet")&&ed.p&&!dirty.has("pMore"))renderPackMore();if(stack.includes("wSheet"))renderFin();if(doc&&VW&&stack.includes("vSheet"))VW()}
 
@@ -1870,13 +1884,13 @@ const nextWeek=l=>{let d=addDays(l.date,7);while(d<=today())d=addDays(d,7);retur
 /* same day and time next week, on the package while it has sessions, otherwise as the same kind of single lesson */
 function nextOf(l,d){const c=stu(l.studentId)||{},u=l.packId?unitsOf(l):1,ok=p=>p&&!p.void&&left(p)>=u&&!p.end&&!(p.expires&&p.expires<d),p=l.packId?[packOf(l),...livePacks(c.id)].find(ok):null;
   const it=singles().find(x=>x.id===(!l.packId&&!l.trial&&l.itemId||(c.junior?"junior1":"single")))||singles().find(itemOn)||singles()[0];
-  return {id:nid(),studentId:l.studentId,date:d,time:l.time||"",mins:+l.mins||60,units:p?u:1,status:"booked",packId:p?p.id:"",itemId:p?"":it?it.id:"",itemName:p?"":it?it.name:"Lesson",fee:p?0:it?it.price:+l.fee||0,paidOn:"",method:"",rcp:"",trial:false,venue:l.venue||"",notes:"",homework:"",link:""}}
+  return {id:nid(),studentId:l.studentId,date:d,time:l.time||"",mins:+l.mins||60,units:p?u:1,status:"booked",packId:p?p.id:"",itemId:p?"":it?it.id:"",itemName:p?"":it?it.name:"Lesson",fee:p?0:it?it.price:+l.fee||0,paidOn:"",method:"",acct:"",rcp:"",trial:false,venue:l.venue||"",notes:"",homework:"",link:""}}
 const freeAt=(d,l)=>{const hit=clashes(d,l.time,l.mins)[0];return !hit||confirm(`${sName(hit.studentId)} is already booked at ${fmtTime(hit.time)} on ${dot(d)}. Book this one too?`)};
 function bookNext(l){
   const d=nextWeek(l);if(!freeAt(d,l))return;const n=nextOf(l,d);
   S.lessons.push(n);save();redrawOpen();toast(`Booked ${dayT(n)}${l.packId&&!n.packId?`. The package is full, so it is ${rm(n.fee)}`:""}`,["Undo",()=>{S.lessons=S.lessons.filter(x=>x.id!==n.id);save();redrawOpen()}])}
 $("wSheet").addEventListener("click",e=>{const l=finL();if(!l)return;const q=e.target.closest("[data-qp]"),pp=e.target.closest("[data-ppay]");
-  if(q){PY={kind:"lesson",id:l.id,due:lessonDue(l)};const r=receive(PY.due,today(),q.dataset.qp);if(r)paidDone(r,PY.due,q.dataset.qp)}
+  if(q){const way=q.dataset.qp,due=lessonDue(l);askAcct(way,false,due,acct=>{PY={kind:"lesson",id:l.id,due};const r=receive(due,today(),way,undefined,acct);if(r)paidDone(r,due,way)})}
   else if(pp)openPay("pack",S.packs.find(p=>p.id===pp.dataset.ppay));
   else if(e.target.closest("#wBook")){flushFin();bookNext(l)}
   else if(e.target.closest("#wEdit")){close("wSheet");openLesson(l)}});
@@ -1913,7 +1927,7 @@ function allCame(l){const ls=slotOf(l).filter(x=>x.status==="booked"),back=snapG
 $("kSheet").addEventListener("click",e=>{const q=n=>{const x=e.target.closest(`[data-${n}]`);return x&&x.dataset},ls=grpLs();if(!ls.length)return;let d;flushGrp();
   if(q("kall")){const back=snapG(ls);ls.filter(l=>l.status==="booked").forEach(came);save();toast("Everyone marked attended",["Undo",back])}
   else if(d=q("kst")){const l=ls.find(x=>x.id===e.target.closest("[data-km]").dataset.km);if(!l)return;const back=snapG([l]);if(l.status===d.kst)l.status="booked";else if(d.kst==="done")came(l);else l.status="noshow";save();toast(`${sName(l.studentId)}: ${{done:"attended",noshow:"no-show",booked:"not marked"}[l.status]}`,["Undo",back])}
-  else if(d=q("kpay")){const xs=ls.filter(lessonDue),sum=r2(xs.reduce((a,l)=>a+lessonDue(l),0)),rs=xs.map(l=>{PY={kind:"lesson",id:l.id,due:lessonDue(l)};return receive(PY.due,today(),d.kpay)});save();toast(`${rm(sum)} received, ${d.kpay}`,["Undo",()=>{rs.forEach(r=>r&&r.undo());save()}])}
+  else if(d=q("kpay")){const way=d.kpay,xs=ls.filter(lessonDue),sum=r2(xs.reduce((a,l)=>a+lessonDue(l),0));askAcct(way,false,sum,acct=>{const rs=xs.map(l=>{PY={kind:"lesson",id:l.id,due:lessonDue(l)};return receive(PY.due,today(),way,undefined,acct)});save();toast(`${rm(sum)} received, ${way}`,["Undo",()=>{rs.forEach(r=>r&&r.undo());save()}])})}
   else if(q("knext")){const l=ls[0],nd=nextWeek(l),todo=ls.filter(x=>!S.lessons.some(y=>y.studentId===x.studentId&&y.date===nd&&(y.time||"")===(l.time||"")&&live(y)));if(todo.length===ls.length&&!freeAt(nd,l))return;
     const old=S.lessons.find(y=>y.grp&&y.date===nd&&(y.time||"")===(l.time||"")&&live(y)&&ls.some(x=>x.studentId===y.studentId)),g=old?old.grp:nid(),ns=todo.map(x=>({...nextOf(x,nd),grp:g}));S.lessons.push(...ns);save();const single=todo.filter((x,i)=>x.packId&&!ns[i].packId);
     toast(`${plural(ns.length,"student")} booked for ${dot(nd)}${single.length?`. ${names(single)}: package is full, so it is a single lesson`:""}`,["Undo",()=>{const ids=new Set(ns.map(x=>x.id));S.lessons=S.lessons.filter(x=>!ids.has(x.id));save()}])}
@@ -1923,14 +1937,15 @@ $("kSheet").addEventListener("click",e=>{const q=n=>{const x=e.target.closest(`[
 /* ---- expenses ---- */
 /* an expense may keep its paper: docs = [{id,w,h}] (the pictures themselves are in their own store, see below), paper = Receipt or Invoice, pno = its number */
 function openExp(x,scan){ed.e=x?x.id:null;$("eTitle").textContent=x?"Edit expense":"New expense";$("eDel").classList.toggle("hide",!x);
-  $("eCat").innerHTML=EXCATS.map(c=>`<option>${esc(c)}</option>`).join("");$("eAmt").value=x?x.amt:"";$("eDate").value=x?x.date:inYM(today(),curKey())?today():curKey()+"-01";$("eCat").value=x?x.cat:EXCATS[0];$("eNote").value=x?x.note||"":"";
+  $("eCat").innerHTML=EXCATS.map(c=>`<option>${esc(c)}</option>`).join("");$("eAmt").value=x?x.amt:"";$("eDate").value=x?x.date:inYM(today(),curKey())?today():curKey()+"-01";$("eCat").value=x?x.cat:EXCATS[0];$("eNote").value=x?x.note||"":"";$("eAcct").innerHTML=acctOpts(x&&x.acct,"Choose…",["Cash","Own pocket"]);
   endPapers();EP={pages:(x&&x.docs||[]).map(d=>({...d})),kind:x&&x.paper||"Receipt",no:x&&x.pno||"",touched:new Set(),wait:0,busy:"",sums:[],old:""};$("eNo").value=EP.no;paperMsg("");for(const id of EFIELDS)$(id).classList.remove("got");$("eSave").disabled=false;drawPapers();
   open("eSheet");if(!x&&!scan)setTimeout(()=>$("eAmt").focus(),60);
   const ep=EP;for(const p of ep.pages)scGet(p.id).then(r=>{if(EP!==ep)return;if(r)p.url=URL.createObjectURL(new Blob([r.buf],{type:"image/jpeg"}));else p.none=true;drawPapers()})}
 $("eForm").addEventListener("submit",async e=>{e.preventDefault();const amt=r2($("eAmt").value),ep=EP;if(!(amt>0)){toast("Enter an amount");return}
+  const acct=$("eAcct").value;if(!acct&&!ed.e&&ACCTS().length){toast("Choose which account paid");$("eAcct").focus();return}
   const id=ed.e||nid(),fresh=ep.pages.filter(p=>p.buf);
   if(fresh.length){$("eSave").disabled=true;try{for(const p of fresh)await scPut(p)}catch(err){$("eSave").disabled=false;toast("The scan could not be kept. Clear some space on this phone, then save again");return}if(EP!==ep)return}
-  const {docs,paper,pno,...was}=S.exps.find(y=>y.id===id)||{},x={...was,id,date:$("eDate").value||today(),amt,cat:$("eCat").value,note:$("eNote").value.trim()};
+  const {docs,paper,pno,...was}=S.exps.find(y=>y.id===id)||{},x={...was,id,date:$("eDate").value||today(),amt,cat:$("eCat").value,note:$("eNote").value.trim(),acct};
   if(ep.pages.length)Object.assign(x,{docs:ep.pages.map(({id,w,h})=>({id,w,h})),paper:ep.kind},$("eNo").value.trim()?{pno:$("eNo").value.trim()}:{});
   upsert(S.exps,x);close("eSheet");save();toast(fresh.length?`Expense saved with its ${x.paper.toLowerCase()}`:"Expense saved",!inYM(x.date,curKey())&&["Show "+inMonth(x.date),()=>{ym=[+x.date.slice(0,4),+x.date.slice(5,7)-1];mSeg="Expenses";goTab("Money")}])});
 $("eDel").onclick=()=>{const x=S.exps.find(y=>y.id===ed.e);if(!x)return;S.exps=S.exps.filter(y=>y!==x);close("eSheet");save();toast("Expense deleted",["Undo",()=>{upsert(S.exps,x);save()}])};
@@ -2216,7 +2231,7 @@ $("iForm").addEventListener("submit",e=>{e.preventDefault();
 $("iDel").onclick=()=>{if(!confirm("Delete this price item?"))return;const it=S.cat.find(x=>x.id===ed.i);S.cat=S.cat.filter(x=>x!==it);close("iSheet");save();toast("Price deleted",["Undo",()=>{upsert(S.cat,it);save()}])};
 $("addItem").onclick=()=>openItem(null);
 $("catList").addEventListener("click",e=>{const r=e.target.closest("[data-item]");if(r)openItem(S.cat.find(x=>x.id===r.dataset.item))});
-$("bizForm").addEventListener("submit",e=>{e.preventDefault();bizDirty=false;S.biz={...S.biz,goal:+$("bzGoal").value||0,name:$("bzName").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),reg:$("bzReg").value.trim(),addr:$("bzAddr").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).join("\n"),bank:$("bzBank").value.trim(),ewallet:$("bzEwallet").value.trim(),warn:+$("bzWarn").value||0,senior:+$("bzSenior").value||0,share:$("bzShare").value===""?70:Math.min(100,Math.max(0,+$("bzShare").value||0))};save();toast("Details saved")});
+$("bizForm").addEventListener("submit",e=>{e.preventDefault();bizDirty=false;S.biz={...S.biz,accts:$("bzAccts").value.trim(),goal:+$("bzGoal").value||0,name:$("bzName").value.trim(),person:$("bzPerson").value.trim(),phone:$("bzPhone").value.trim(),reg:$("bzReg").value.trim(),addr:$("bzAddr").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).join("\n"),bank:$("bzBank").value.trim(),ewallet:$("bzEwallet").value.trim(),warn:+$("bzWarn").value||0,senior:+$("bzSenior").value||0,share:$("bzShare").value===""?70:Math.min(100,Math.max(0,+$("bzShare").value||0))};save();toast("Details saved")});
 
 /* statement actions */
 $("printBtn").onclick=()=>printDoc(statementHtml(monthData(curKey())),"Statement-"+curKey());
