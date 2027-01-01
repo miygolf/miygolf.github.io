@@ -2207,4 +2207,17 @@ Your own spending~Belanja anda sendiri
 Portal expenses~Perbelanjaan portal
 Count as spending~Kira sebagai belanja
 Leave out~Tidak dikira
+Adjust balance~Laraskan baki
+Starting balance (RM)~Baki permulaan (RM)
+Balance now:~Baki sekarang:
+Balance here:~Baki di sini:
+Balance adjustments~Pelarasan baki
+Real balance now (RM)~Baki sebenar sekarang (RM)
+Type the balance~Taip baki
+As your bank or wallet shows it. Not counted as income or spending.~Seperti yang dipaparkan oleh bank atau dompet anda. Tidak dikira sebagai pendapatan atau belanja.
+Adjustment:~Pelarasan:
+Same as the balance here~Sama dengan baki di sini
+Note (optional)~Nota (pilihan)
+Bank charge~Caj bank
+Balance adjusted~Baki telah dilaraskan
 `;
