@@ -10,15 +10,15 @@ import { friendly } from "@/lib/errors";
 import { startDay } from "@/lib/miy-portal";
 import type { Result } from "@/lib/result";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CoachError, newest, seal, signIn, signOut } from "./client";
+import { CoachError, newest, seal, signIn, signOut, verifyCode } from "./client";
 import { EXPENSES, WAYS } from "./plan";
 import { endLink, getLink } from "./sync";
 
 const NO: Result = { ok: false, error: "Only the owner can do this." };
 const owner = async (): Promise<Access | null> => { const a = await getAccess(); return a?.role === "owner" ? a : null; };
 
-/** Signs in to the coach portal once. The password is used for this one request: it is not stored and not logged. */
-export async function connectCoach(input: { email: string; password: string }): Promise<Result> {
+/** Signs in to the coach portal once. The password (and the two-step code, if on) is used for this one request: it is not stored and not logged. */
+export async function connectCoach(input: { email: string; password: string; code?: string }): Promise<Result> {
   const a = await owner(); if (!a) return NO;
   const email = z.string().trim().toLowerCase().max(254).pipe(z.email()).safeParse(input.email), password = String(input.password ?? "");
   if (!email.success) return { ok: false, error: "Enter the email you use in MIY portal.", fieldErrors: { email: "Enter a valid email address" } };
@@ -26,7 +26,12 @@ export async function connectCoach(input: { email: string; password: string }): 
   if (!(await allow({ action: "coach-link", limit: 8, windowSeconds: 900, subject: a.userId }))) return { ok: false, error: "Too many attempts. Wait a few minutes and try again." };
   const admin = createAdminClient(), { link, ready } = await getLink(a.businessId); if (!admin || !ready) return { ok: false, error: "The database has not had its latest update yet." };
   try {
-    const s = await signIn(email.data, password), stop = async (error: string): Promise<Result> => { await signOut(s.session); return { ok: false, error }; };
+    const s = await signIn(email.data, password), stop = async (error: string, fieldErrors?: Record<string, string>): Promise<Result> => { await signOut(s.session); return { ok: false, error, fieldErrors }; };
+    if (s.factor) {
+      const code = String(input.code ?? "").replace(/\s/g, ""), ask = { code: "6-digit code" };
+      if (!/^\d{6}$/.test(code)) return await stop("Two-step sign-in is on. Enter the 6-digit code from your authenticator app.", ask);
+      try { s.session = await verifyCode(s.session, s.factor, code); } catch (e) { if (e instanceof CoachError) return await stop(e.message, ask); throw e; }
+    }
     if (!(await newest(s.session))) return await stop("There are no records in this MIY portal account. In MIY portal, check that it says Synced, and use the same email here.");
     if (link?.coach_user && link.coach_user !== s.user) {
       const n = await admin.from("coach_records").select("ref", { head: true, count: "exact" }).eq("business_id", a.businessId);

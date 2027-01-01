@@ -6,12 +6,15 @@ const day = (ago) => new Date(Date.now() + 8 * 3600e3 - ago * 864e5).toISOString
 // ---- the pretend coach portal: same addresses and answers as Supabase, only for this test
 const db = { rows: new Map(), clock: 0, seen: [], refresh: "r1", access: "a1", life: 3600 }, stamp = () => new Date(Date.UTC(2026, 0, 1) + ++db.clock * 1000).toISOString();
 const put = (col, d) => db.rows.set(`${col}/${d.id}`, { col, id: d.id, data: d, deleted: false, srv_at: stamp() }), del = (col, id) => db.rows.set(`${col}/${id}`, { col, id, data: null, deleted: true, srv_at: stamp() });
-let n = 1; const token = () => { db.access = `access-${++n}`; db.refresh = `refresh-${n}`; return JSON.stringify({ access_token: db.access, refresh_token: db.refresh, expires_in: db.life, user: { id: "11111111-1111-4111-8111-111111111111", email: "coach@demo.test" } }); };
+let n = 1; const token = (two) => { db.access = `${two ? "two" : "access"}-${++n}`; db.refresh = `refresh-${n}`; return JSON.stringify({ access_token: db.access, refresh_token: db.refresh, expires_in: db.life, user: { id: "11111111-1111-4111-8111-111111111111", email: "coach@demo.test", factors: db.mfa ? [{ id: "f1", factor_type: "totp", status: "verified" }] : [] } }); };
 const server = http.createServer((q, r) => { let body = ""; q.on("data", (x) => (body += x)); q.on("end", () => {
   const u = new URL(q.url, "http://x"), say = (c, b) => { r.writeHead(c, { "content-type": "application/json" }); r.end(b); }; db.seen.push(`${q.method} ${u.pathname}${u.pathname.startsWith("/auth") ? u.search : ""}`);
-  if (u.pathname === "/auth/v1/token") { const v = JSON.parse(body); if (u.searchParams.get("grant_type") === "password" ? v.email === "coach@demo.test" && v.password === "coach-pass-1" : v.refresh_token === db.refresh) return say(200, token()); return say(400, '{"error_code":"invalid_credentials"}'); }
+  if (u.pathname === "/auth/v1/token") { const v = JSON.parse(body); if (u.searchParams.get("grant_type") === "password" ? v.email === "coach@demo.test" && v.password === "coach-pass-1" : v.refresh_token === db.refresh) return say(200, token(u.searchParams.get("grant_type") !== "password" && db.access.startsWith("two"))); return say(400, '{"error_code":"invalid_credentials"}'); }
   if (u.pathname === "/auth/v1/logout") return say(204, "");
+  if (u.pathname === "/auth/v1/factors/f1/challenge") return say(200, '{"id":"c1"}');
+  if (u.pathname === "/auth/v1/factors/f1/verify") return JSON.parse(body).code === "123456" ? say(200, token(true)) : say(422, '{"error_code":"mfa_verification_failed"}');
   if (q.headers.authorization !== `Bearer ${db.access}`) return say(401, "{}");
+  if (db.mfa && !db.access.startsWith("two")) return say(403, '{"code":"42501"}');
   const cols = u.searchParams.get("col").slice(4, -1).split(","), all = [...db.rows.values()].filter((x) => cols.includes(x.col)), by = u.searchParams.get("order"), lim = +u.searchParams.get("limit"), at = +(u.searchParams.get("offset") ?? 0);
   all.sort(by === "srv_at.desc" ? (a, b) => b.srv_at.localeCompare(a.srv_at) : (a, b) => (a.col + a.id).localeCompare(b.col + b.id)); say(200, JSON.stringify(all.slice(at, at + lim)));
 }); });
@@ -61,6 +64,10 @@ put("pt2_exps", { id: "e1", date: day(6), amt: 80.5, cat: "Range fee", note: "Ba
   await step("a pass that ran out is renewed; a sign-in that was ended asks again, and nothing doubles", async () => {
     db.life = 60; db.access = "gone"; await update(/sign-in to MIY portal has ended/); await p.getByRole("button", { name: "Link MIY portal" }).waitFor(); const e = entries();
     await p.getByLabel("MIY portal password", { exact: true }).fill("coach-pass-1"); await p.getByRole("button", { name: "Link MIY portal" }).click(); await p.getByRole("button", { name: "Update now" }).waitFor(); await update(); await update(); assert.ok(db.seen.includes("POST /auth/v1/token?grant_type=refresh_token")); assert.equal(entries(), e); await shot("link-5-running"); });
+  await step("two-step sign-in turned on there: says so, asks for the code, then reads again", async () => {
+    db.mfa = true; put("pt2_exps", { id: "e9", date: day(1), amt: 5, cat: "Food", note: "after two-step" }); await go(p, "/coaching/link"); await update(/two-step code/); await go(p, "/coaching/link");
+    await p.getByLabel("MIY portal password", { exact: true }).fill("coach-pass-1"); await p.getByRole("button", { name: "Link MIY portal" }).click(); await p.getByLabel("6-digit code").fill("000000"); await p.getByRole("button", { name: "Link MIY portal" }).click(); await p.getByText("That code is not right.").waitFor();
+    await p.getByLabel("6-digit code").fill("123456"); await p.getByRole("button", { name: "Link MIY portal" }).click(); await p.getByRole("button", { name: "Update now" }).waitFor(); await update(); assert.equal(sql("select count(*) from coach_records where ref = 'exp:e9'"), "1"); });
   await step("remove the link: only this sign-in ends, what was posted stays", async () => { const r = records(); await p.getByRole("button", { name: "Remove the link" }).click(); await p.getByRole("button", { name: "Remove link", exact: true }).click(); await p.getByRole("button", { name: "Link MIY portal" }).waitFor(); assert.ok(db.seen.includes("POST /auth/v1/logout?scope=local")); assert.equal(records(), r); assert.equal(sql("select session is null from coach_link"), "t"); });
   await done(b); server.close();
 })().catch((e) => { console.error(e); process.exit(1); });
