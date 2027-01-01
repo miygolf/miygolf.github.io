@@ -68,6 +68,10 @@ put("pt2_exps", { id: "e1", date: day(6), amt: 80.5, cat: "Range fee", note: "Ba
     db.mfa = true; put("pt2_exps", { id: "e9", date: day(1), amt: 5, cat: "Food", note: "after two-step" }); await go(p, "/coaching/link"); await update(/two-step code/); await go(p, "/coaching/link");
     await p.getByLabel("MIY portal password", { exact: true }).fill("coach-pass-1"); await p.getByRole("button", { name: "Link MIY portal" }).click(); await p.getByLabel("6-digit code").fill("000000"); await p.getByRole("button", { name: "Link MIY portal" }).click(); await p.getByText("That code is not right.").waitFor();
     await p.getByLabel("6-digit code").fill("123456"); await p.getByRole("button", { name: "Link MIY portal" }).click(); await p.getByRole("button", { name: "Update now" }).waitFor(); await update(); assert.equal(sql("select count(*) from coach_records where ref = 'exp:e9'"), "1"); });
+  await step("the account chosen in MIY portal: posted there; one that is not here is asked", async () => {
+    put("pt2_exps", { id: "e10", date: day(1), amt: 7, cat: "Food", note: "from Nowhere", acct: "Nowhere Biz" }); await go(p, "/coaching/link"); await update(); await p.getByText("Nowhere Biz").first().waitFor();
+    assert.equal(sql("select count(*) from coach_records where ref = 'exp:e10'"), "0");
+    put("pt2_exps", { id: "e10", date: day(1), amt: 7, cat: "Food", note: "now own pocket", acct: "Own pocket" }); await update(); assert.equal(sql("select count(*) from coach_records where ref = 'exp:e10'"), "1"); });
   await step("remove the link: only this sign-in ends, what was posted stays", async () => { const r = records(); await p.getByRole("button", { name: "Remove the link" }).click(); await p.getByRole("button", { name: "Remove link", exact: true }).click(); await p.getByRole("button", { name: "Link MIY portal" }).waitFor(); assert.ok(db.seen.includes("POST /auth/v1/logout?scope=local")); assert.equal(records(), r); assert.equal(sql("select session is null from coach_link"), "t"); });
   await done(b); server.close();
 })().catch((e) => { console.error(e); process.exit(1); });

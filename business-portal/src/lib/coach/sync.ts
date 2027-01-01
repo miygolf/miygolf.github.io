@@ -59,7 +59,7 @@ export async function runSync(a: Access, opt: { force?: boolean; all?: boolean }
     let st = await state();
     const who = planStudents(rows, st, await people(), day).filter((u) => st.units[u.unit]?.s !== "ignored");
     if (who.length) { if (!(await post(who))) return await end({ state: "done", ...count }); st = await state(); }
-    const banks = await db.from("bank_accounts").select("id, kind"); if (banks.error) throw new CoachError(friendly(banks.error, "bank_accounts"));
+    const banks = await db.from("bank_accounts").select("id, kind, account_name").eq("is_active", true); if (banks.error) throw new CoachError(friendly(banks.error, "bank_accounts"));
     const p = plan(rows, { start: link.start_date, accounts: link.accounts, expenseFrom: link.expense_from, categories: link.categories }, (banks.data ?? []) as Bank[], day), work = diff(p, st, opt.all);
     const finished = await post(work.send);
     return await end({ state: "done", ...count }, { ran_at: new Date().toISOString(), held: work.held, late: p.late, ...(finished ? { done: top || null } : { done: null }) });

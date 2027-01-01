@@ -15,7 +15,7 @@ export interface CoachSettings { start: string; accounts: Record<string, string>
 export interface UnitRecord { ref: string; kind: string; date: string; hash: string; [k: string]: unknown }
 export interface Unit { unit: string; kind: "student" | "package" | "lesson" | "expense"; student?: string; label: string; hash: string; old?: boolean; problem?: string; data?: Record<string, unknown>; records: UnitRecord[] }
 export interface State { units: Record<string, { h: string; s: "ok" | "issue" | "ignored" }>; records: Record<string, [string, string]> }
-export interface Bank { id: string; kind: string }
+export interface Bank { id: string; kind: string; account_name?: string }
 
 export const COLS = ["portal_students", "portal_packs", "portal_lessons", "pt2_exps", "pln_tx"] as const;
 /** The payment and expense types the coach portal offers. "Other" also stands for a payment without a type. */
@@ -36,6 +36,14 @@ const wayOf = (v: unknown) => { const w = str(v, 40); return (WAYS as readonly s
 /** The first few letters of a method are not enough for the books: an unknown one follows the kind of account it goes to. */
 const code = (way: string, bank: string, banks: Bank[]) => CODES[way] ?? (banks.find((b) => b.id === bank)?.kind === "cash" ? "cash" : "bank_transfer");
 
+const plain = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** The bank account here for the account named in MIY portal: the same name, else the only one with its first word. */
+function bankFor(name: string, banks: Bank[], cash: string): string {
+  if (name === "Cash") return cash || (banks.find((b) => b.kind === "cash")?.id ?? "");
+  const full = plain(name), first = plain(name.split(/\s+/)[0] ?? ""), same = banks.filter((b) => plain(b.account_name ?? "") === full);
+  const near = same.length ? same : banks.filter((b) => first.length >= 3 && plain(b.account_name ?? "").includes(first));
+  return near.length === 1 ? near[0]!.id : "";
+}
 /** facts = what the fingerprint covers; more = settings that may change later without posting old records again. */
 const rec = (ref: string, kind: string, date: string, facts: Obj, more: Obj = {}): UnitRecord => ({ ref, kind, date, ...facts, ...more, hash: hash([kind, date, facts]) });
 const unitHash = (u: Omit<Unit, "hash">) => hash([u.problem ?? "", u.records.map((r) => [r.ref, r.hash])]);
@@ -45,9 +53,14 @@ export interface Plan { units: Unit[]; known: Set<string>; late: number }
 export function plan(rows: CoachRow[], set: CoachSettings, banks: Bank[], today: string): Plan {
   const all = (col: string) => rows.filter((r) => r.col === col), alive = (col: string) => all(col).filter((r) => !r.deleted && r.data).map((r): Obj => ({ ...r.data, id: r.id }));
   const students = new Map(alive("portal_students").map((s) => [str(s.id), str(s.name, 160)])), packs = alive("portal_packs"), lessons = alive("portal_lessons"), start = set.start, units: Unit[] = [];
-  const add = (u: Omit<Unit, "hash">) => { units.push({ ...u, hash: unitHash(u) }); };
+  const add = (u: Omit<Unit, "hash">) => {
+    const lost = u.records.find((r) => r.acct && r.pay !== "owner" && !r.bank_account_id);
+    const full = lost && !u.problem ? { ...u, problem: `MIY portal says "${String(lost.acct)}", and no one bank account here has that name. Add or rename the account under Banking, then tap Update now.` } : u;
+    units.push({ ...full, hash: unitHash(full) });
+  };
   const given = (l: Obj) => l.status === "done" || l.status === "noshow", now = (d: string) => d >= start && d <= today;
-  const money = (x: Obj) => { const way = wayOf(x.method), bank = set.accounts[way] ?? ""; return [{ amount: fromSen(sen(x.amt)), way }, { bank_account_id: bank, method: code(way, bank, banks), reference: str(x.no ?? x.rcp, 60) }] as const; };
+  // an account chosen in MIY portal wins over the choice per payment type; without one nothing changes (same fingerprint)
+  const money = (x: Obj) => { const way = wayOf(x.method), acct = str(x.acct, 60), bank = acct ? bankFor(acct, banks, set.accounts.Cash ?? "") : set.accounts[way] ?? ""; return [{ amount: fromSen(sen(x.amt)), way, ...(acct ? { acct } : {}) }, { bank_account_id: bank, method: code(way, bank, banks), reference: str(x.no ?? x.rcp, 60) }] as const; };
   const early = (what: string) => `${what} is dated before the first day of these books. Correct the date in MIY portal, or enter it here by hand and leave this out.`;
 
   const packUnit = (id: string, p: Obj | undefined, mine: Obj[]) => {
@@ -89,11 +102,13 @@ export function plan(rows: CoachRow[], set: CoachSettings, banks: Bank[], today:
     if (records.length) add({ unit, kind: "lesson", student: who, label: `${students.get(who) ?? "Unknown"}: ${name}, ${date}`, old: before, records, ...(problem ? { problem } : {}) });
   }
 
-  const owner = set.expenseFrom === "owner";
-  const expense = (unit: string, date: string, amt: number, cat: string, description: string, label: string) => add({ unit, kind: "expense", label: `${label}, ${date}`, records: [rec(unit, "expense", date, { amount: fromSen(amt), cat, description }, { category_id: set.categories[cat] ?? set.categories.Other ?? "", pay: owner ? "owner" : "bank", ...(owner ? {} : { bank_account_id: set.expenseFrom, method: code("Other", set.expenseFrom, banks) }) })] });
+  const expense = (unit: string, date: string, amt: number, cat: string, description: string, label: string, acct = "") => {
+    const owner = acct ? acct === "Own pocket" : set.expenseFrom === "owner", bank = owner ? "" : acct ? bankFor(acct, banks, set.accounts.Cash ?? "") : set.expenseFrom;
+    add({ unit, kind: "expense", label: `${label}, ${date}`, records: [rec(unit, "expense", date, { amount: fromSen(amt), cat, description, ...(acct ? { acct } : {}) }, { category_id: set.categories[cat] ?? set.categories.Other ?? "", pay: owner ? "owner" : "bank", ...(owner ? {} : { bank_account_id: bank, method: code("Other", bank, banks) }) })] });
+  };
   const costs = (col: string) => alive(col).map((x) => ({ x, id: str(x.id, 80), date: day(x.date), amt: sen(x.amt) })).filter((c) => now(c.date) && c.amt > 0).sort((a, b) => `${a.date}${a.id}`.localeCompare(`${b.date}${b.id}`));
   const portal = costs("pt2_exps");
-  for (const { x, id, date, amt } of portal) { const cat = str(x.cat, 60) || "Other"; expense(`exp:${id}`, date, amt, cat, str(x.note, 200) || cat, `${cat}${str(x.note) ? `: ${str(x.note)}` : ""}`); }
+  for (const { x, id, date, amt } of portal) { const cat = str(x.cat, 60) || "Other"; expense(`exp:${id}`, date, amt, cat, str(x.note, 200) || cat, `${cat}${str(x.note) ? `: ${str(x.note)}` : ""}`, str(x.acct, 60)); }
   const own = costs("pln_tx").filter((c) => isCost(c.x) && c.x.st !== "plan"), twins = twinsOf(own, portal);
   for (const c of own) {
     if (twins.has(c.id)) continue; // the coach portal has it already: once is enough
