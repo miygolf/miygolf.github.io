@@ -2229,4 +2229,19 @@ Same as the balance here~Sama dengan baki di sini
 Note (optional)~Nota (pilihan)
 Bank charge~Caj bank
 Balance adjusted~Baki telah dilaraskan
+Add tax relief~Tambah pelepasan cukai
+Edit tax relief~Ubah pelepasan cukai
+Only add what is not already recorded as spending in this planner.~Tambah hanya yang belum direkod sebagai belanja dalam perancang ini.
+Choose a date in {}~Pilih tarikh dalam {}
+Running shoes~Kasut larian
+Add as spending~Tambah sebagai belanja
+Edit amount~Ubah jumlah
+Typed amount~Jumlah ditaip
+Remove typed amount~Buang jumlah ditaip
+added here~ditambah di sini
+No longer a business cost~Bukan lagi kos perniagaan
+Change it in the coach portal~Ubah di portal jurulatih
+Lessons from the coach portal~Kelas dari portal jurulatih
+Expenses in the coach portal~Perbelanjaan dalam portal jurulatih
+Tap a line to change it. The bin takes it off your tax; a payment stays in Money.~Ketik satu baris untuk mengubahnya. Tong sampah membuangnya daripada cukai anda; bayaran kekal dalam Wang.
 `;

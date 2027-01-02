@@ -64,7 +64,7 @@ export const showReceipt=id=>viewPaper(get("tx",id),()=>tx(id));
 /* ---- money ---- */
 export const TAXIN=[["biz","Business or coaching"],["emp","Salary"],["rent","Rent received"],["other","Other, taxed"],["no","Not taxed (gift, sale)"],["own","Not income (refund, my own money)"]];
 export function tx(id,{file,pages,over,...p}={}){const w=id&&get("tx",id),D=desk(w,pages,{given:p,open:tx}),v0=w?{...w,...over}:{kind:"exp",date:today(),amt:"",cat:M.catList()[0],acc:(S().accts.find(a=>!a.closed&&a.type!=="savings")||{}).id||"",st:"done",tax:"biz",...p};
-  if(v0.kind==="exp"&&v0.rel===undefined)v0.rel=v0.relief?v0.relief.c:w?"none":"auto";
+  if(v0.kind==="exp"&&v0.rel===undefined)v0.rel=v0.relief&&!v0.relief.no?v0.relief.c:w?"none":"auto";
   const codes=codeList(S().cfg.tax.rules),K=v0.kind,is=(...a)=>v=>a.includes(v.kind),money=is("exp","inc");
   /* a share that someone owes is an ordinary "owes me" loan that points back to this record */
   const L=w&&S().loans.find(l=>l.lent&&l.tx===w.id),back=L?S().tx.some(t=>t.loan===L.id):false;
@@ -102,7 +102,7 @@ export function tx(id,{file,pages,over,...p}={}){const w=id&&get("tx",id),D=desk
       /* the time was filled in as now: that is only right for today */
       if(v.time&&(w||v.timeSet||(v.date===today()&&v.st!=="plan")))o.time=v.time;
       if(money(v)){if(v.note)o.note=v.note;const g=tagList(v.tagt),it=v.hasItems?tidyItems(v.items):[],fe=v.hasFees?tidyFees(v.fees):[];if(g.length)o.tags=g;if(it.length)o.items=it;if(fe.length)o.fees=fe}
-      if(v.kind==="exp"){o.cat=v.cat||"Other";if(v.place){o.place=v.place;if(v.at&&(v.atNew||v.place===v0.place))o.at=v.at}if(v.biz)o.biz=true;else if((w||v.bizSet)&&costWords(o))o.biz=false;const fam="_fam" in v0?v._fam&&Cp.info().id:v.fam;if(fam)o.fam=fam;if(v.who)o.who=v.who;if(v.bill){o.bill=v.bill;o.for=v.for}const c=v.rel==="auto"?reliefOf(o.desc,o.cat):v.rel==="none"?"":v.rel;if(c)o.relief=v.relief&&v.relief.c===c?{...v.relief}:{c,ok:v.rel!=="auto"}}
+      if(v.kind==="exp"){o.cat=v.cat||"Other";if(v.place){o.place=v.place;if(v.at&&(v.atNew||v.place===v0.place))o.at=v.at}if(v.biz)o.biz=true;else if((w||v.bizSet)&&costWords(o))o.biz=false;const fam="_fam" in v0?v._fam&&Cp.info().id:v.fam;if(fam)o.fam=fam;if(v.who)o.who=v.who;if(v.bill){o.bill=v.bill;o.for=v.for}const c=v.rel==="auto"?reliefOf(o.desc,o.cat):v.rel==="none"?"":v.rel;/* a relief turned down earlier stays so until one is chosen here */if(v.rel==="none"&&v.relief&&v.relief.no)o.relief={...v.relief};else if(c)o.relief=v.relief&&v.relief.c===c&&!v.relief.no?{...v.relief}:{c,ok:v.rel!=="auto"}}
       if(v.kind==="inc")o.tax=v.tax||"biz";if(v.kind==="save"){o.sav=v.sav;if(v.acc2)o.acc2=v.acc2}if(v.kind==="loan"||v.kind==="back")o.loan=v.loan;if(v.kind==="xfer")o.acc2=v.acc2;if(!["exp","inc"].includes(v.kind))o.st="done";
       o.id=o.id||nid();if(o.kind==="exp"&&o.desc&&!(v0.cat===o.cat&&!w&&!D.used))learn(o.desc,o.cat);if(w&&w.bill&&o.kind==="inc"){o.bill=w.bill;o.for=w.for}
       if(v.kind==="exp"&&v.hasOwe)put("loans",{...(L||{id:nid(),lent:true,paid0:0,start:o.date,note:"For "+(o.desc||o.cat),tx:o.id}),name:v.oweN,total:r2(v.oweA)});else if(L)del("loans",L.id);
