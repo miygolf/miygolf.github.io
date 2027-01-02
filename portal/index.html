@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* MIY Golf Coach Portal v21 — one-file app, data kept on this phone (with backup file).
+/* MIY Golf Coach Portal v22 — one-file app, data kept on this phone (with backup file).
    Mix of the new portal with the best of the old coach-portal (bookings that hold a package session,
    part payments with method, credit adjustments, lesson reports, student profile) and Outsource
    (receipt numbers, payslip). Same look as NGShot (performance-app/src/index.css): pale page, white cards, black
@@ -306,6 +306,9 @@ button.b,.btn.alt{background:var(--card)}.btn.del{border-color:color-mix(in srgb
 .nav{background:#0a0a0b;border-top-color:#1c1c21;padding-top:5px}.nav button{color:#8d9097;font:500 11px var(--f);gap:4px;border-radius:0}.nav button.on{background:none;color:#fff}
 .nav svg.i{box-sizing:border-box;width:48px;height:28px;padding:4px 14px;border-radius:14px}.nav .on svg.i{background:#26272d;stroke-width:2.2}.nav button:focus-visible{outline-color:#fff;outline-offset:-3px}
 .fab{font-weight:600;border:1px solid light-dark(transparent,#0a0a0b);height:52px}.toast{top:calc(64px + env(safe-area-inset-top))}
+.asks{border-color:var(--ink);border-width:1.5px}.rqs{padding:12px 16px 14px;border-top:1px solid var(--line)}.rqs .w{display:block;font-size:16px;margin:1px 0}.rqs .bs{margin-top:10px}.rqs .b{min-height:44px}
+.nav button{position:relative}.nb{position:absolute;top:1px;left:calc(50% + 9px);min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#fff;color:#0a0a0b;font:700 11px/18px var(--f);font-style:normal;text-align:center}.nb.hide{display:none}
+#jBody .fd{padding-left:0;padding-right:0}#jBody [aria-pressed=true]{background:var(--pri);color:var(--on);border-color:var(--pri)}
 #pdfBar .btn{background:#fff;color:#0a0a0b}#pdfBar .btn.alt{background:#26272d;color:#fff;border-color:#6f727a}
 @media(max-width:359px){.topbar .brand{font-size:0;gap:0}.hero .hl .num{font-size:17px;white-space:nowrap}.hero .hl{padding:8px 10px}.tiles b{font-size:19px;white-space:nowrap}.ins b{font-size:20px;white-space:nowrap}.acs b{font-size:14.5px}.box h2{letter-spacing:.06em}}
 @media(min-width:900px){.head{padding:20px 0 0;border-radius:0}.topbar{padding-left:0}.topbar .top{max-width:1040px;margin:0 auto 0 max(132px,calc(50% - 460px));padding:0 24px 0 0}.nav{border-right-color:#1c1c21;padding-top:72px}.nav button{font-size:12px}.hero,.next{max-width:620px}.tiles{max-width:620px}.panel{border-radius:24px}}
@@ -473,7 +476,7 @@ button.b,.btn.alt{background:var(--card)}.btn.del{border-color:color-mix(in srgb
 </div>
 
 <button class="fab" id="fab">+ Lesson</button>
-<nav class="nav" id="nav" aria-label="Main"><button type="button" data-tab="Today"><svg class="i"><use href="#iToday"/></svg>Today</button><button type="button" data-tab="Lessons"><svg class="i"><use href="#iLessons"/></svg>Lessons</button><button type="button" data-tab="Students"><svg class="i"><use href="#iStudents"/></svg>Students</button><button type="button" data-tab="Money"><svg class="i"><use href="#iMoney"/></svg>Money</button><button type="button" data-tab="Settings"><svg class="i"><use href="#iSettings"/></svg>Settings</button></nav>
+<nav class="nav" id="nav" aria-label="Main"><button type="button" data-tab="Today"><svg class="i"><use href="#iToday"/></svg>Today<i class="nb hide" id="nbToday"></i></button><button type="button" data-tab="Lessons"><svg class="i"><use href="#iLessons"/></svg>Lessons</button><button type="button" data-tab="Students"><svg class="i"><use href="#iStudents"/></svg>Students</button><button type="button" data-tab="Money"><svg class="i"><use href="#iMoney"/></svg>Money</button><button type="button" data-tab="Settings"><svg class="i"><use href="#iSettings"/></svg>Settings</button></nav>
 
 <!-- student page (under the other sheets, so a lesson or package opens on top of it) -->
 <div class="sheet" id="sSheet" role="dialog" aria-modal="true" aria-labelledby="sTitle"><div class="panel" id="sPanel">
@@ -718,6 +721,13 @@ button.b,.btn.alt{background:var(--card)}.btn.del{border-color:color-mix(in srgb
   <div id="nBody"></div>
 </div></div>
 
+<!-- a lesson request that does not fit: other times to offer -->
+<div class="sheet" id="jSheet" role="dialog" aria-modal="true" aria-labelledby="jTitle"><div class="panel" style="padding-top:0">
+  <div class="sh"><div style="flex:1"><h2 id="jTitle"></h2><div class="meta" id="jWhen"></div></div><button type="button" class="x" data-close="jSheet" aria-label="Close">×</button></div>
+  <div id="jBody"></div>
+  <div class="acts end"><button type="button" class="btn alt" id="jNo">Just say no</button><button type="button" class="btn wa" id="jGo">WhatsApp</button></div>
+</div></div>
+
 <!-- a question with more than two answers -->
 <div class="sheet" id="aSheet" role="alertdialog" aria-modal="true" aria-labelledby="aTitle" aria-describedby="aText"><div class="panel">
   <h2 id="aTitle"></h2><p id="aText" style="margin:0"></p><div class="stack" id="aBtns"></div>
@@ -904,6 +914,8 @@ const MSG={
  expiring:["Package ending soon",{en:"Hi {name}, your package ends on {expires} and you still have {left} sessions to use. When are you free for the next lesson?\n— Coach {coach}",ms:"Hai {name}, pakej anda tamat pada {expires} dan masih ada {left} kelas belum digunakan. Bila anda lapang untuk kelas seterusnya?\n— Coach {coach}"}],
  quiet:["Not seen for a while",{en:"Hi {name}, it has been a while since your last lesson on {last}. You still have {left} sessions left. Shall we book the next one?\n— Coach {coach}",ms:"Hai {name}, sudah lama kita tak jumpa sejak kelas terakhir pada {last}. Anda masih ada {left} kelas lagi. Nak tempah kelas seterusnya?\n— Coach {coach}"}],
  free:["Free times",{en:"Hi[ {name}], these times are free for a golf lesson:\n\n{times}\n\nWhich one suits you?\n— Coach {coach}",ms:"Hai[ {name}], ini masa yang masih kosong untuk kelas golf:\n\n{times}\n\nYang mana sesuai?\n— Coach {coach}"}],
+ booked:["Lesson confirmed",{en:"Hi {name}, your golf lesson is booked: {day} {date}[ at {time}][ at {venue}]. See you there!\n— Coach {coach}",ms:"Hai {name}, kelas golf anda sudah ditempah: {day}, {date}[ jam {time}][ di {venue}]. Jumpa nanti!\n— Coach {coach}"}],
+ other:["Another time",{en:"Hi {name}, sorry, {day} {date}[ at {time}] is not possible. These times are free:\n\n{times}\n\nWhich one suits you?\n— Coach {coach}",ms:"Hai {name}, maaf, {day}, {date}[ jam {time}] tidak dapat. Ini masa yang masih kosong:\n\n{times}\n\nYang mana sesuai?\n— Coach {coach}"}],
  page:["Student page link",{en:"Hi {name}, here is {owner} own MIY Golf page. It shows the sessions left, the next lessons and what we worked on:\n\n{page}\n\nKeep the link, it is always up to date.\n— Coach {coach}",ms:"Hai {name}, ini halaman MIY Golf untuk {owner}. Ada baki kelas, kelas seterusnya dan apa yang kita latih:\n\n{page}\n\nSimpan pautan ini, ia sentiasa dikemas kini.\n— Coach {coach}"}],
  trial:["After a trial lesson",{en:"Hi {name}, thank you for coming to the trial lesson. How is your swing feeling? If you would like to continue, I can share the package options.\n— Coach {coach}",ms:"Hai {name}, terima kasih kerana datang ke kelas percubaan. Macam mana rasa swing sekarang? Kalau nak teruskan, saya boleh kongsi pilihan pakej.\n— Coach {coach}"}],
  receipt:["Receipt",{en:"Hi {name}, thank you! Received {amount} on {date} for {item}. Receipt no. {number}.[ Balance: {balance}.]\n— {business}",ms:"Hai {name}, terima kasih! Bayaran {amount} telah diterima pada {date} untuk {item}. No. resit {number}.[ Baki: {balance}.]\n— {business}"}],
@@ -935,7 +947,7 @@ function render(){withIx(draw)}
 function draw(){
   const wk=tab==="Lessons"&&lSeg==="Week",free=tab==="Lessons"&&lSeg==="Free times",m=monthData(curKey()),mon=(tab==="Lessons"&&!free)||tab==="Money";
   for(const t of ["Today","Lessons","Students","Money","Settings"])$("v"+t).classList.toggle("hide",tab!==t);
-  document.querySelectorAll("#nav button").forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
+  document.querySelectorAll("#nav button").forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});akBadge();
   $("prev").classList.toggle("hide",!mon);$("next").classList.toggle("hide",!mon);$("prev").setAttribute("aria-label",wk?"Previous week":"Previous month");$("next").setAttribute("aria-label",wk?"Next week":"Next month");
   const n=new Date();
   $("mname").textContent=wk?weekName(wkStart()):free?"Free times":mon?MONTHS[ym[1]]+" "+ym[0]:tab==="Today"?`${DAYS_FULL.en[n.getDay()].slice(0,3)}, ${n.getDate()} ${MONTHS[n.getMonth()]}`:tab;
@@ -1017,7 +1029,7 @@ function renderToday(){
   const later=S.lessons.filter(l=>l.status==="booked"&&!l.void&&l.date>tm&&daysTo(l.date)<=7).sort(byDate);
   if(later.length)nxt+=`<section class="box"><h2>Later this week<span>${slots(later).length}</span></h2>${slots(later).map(g=>rowAny(g,true)).join("")}</section>`;
   if(!S.lessons.length&&!S.students.length)day=`<div class="empty">Welcome. Tap <b>+ Lesson</b> to book or log your first one.<br>Already using the portal on another phone? <button type="button" class="b" data-set="syBox" style="margin-top:12px">Sign in to sync</button></div>`;
-  $("tdDay").innerHTML=day+gcBox(today());$("tdNext").innerHTML=nxt+gcBox(tm);
+  $("tdDay").innerHTML=akBox()+day+gcBox(today());$("tdNext").innerHTML=nxt+gcBox(tm);
   const owe=totalOwed(),td=todos(),show=allDo?td:td.slice(0,6);
   $("tdDo").innerHTML=td.length?`<section class="box"><h2>To do<span>${td.length}</span></h2>${show.map(todoRow).join("")}${td.length>6?`<button type="button" class="more" id="moreDo">${allDo?"Show less":`Show all ${td.length}`}</button>`:""}</section>`:S.lessons.length?`<section class="box"><h2>To do</h2><p class="meta" style="padding:14px;margin:0">${owe>0?`Nothing to do right now. <b class="mv">${rm(owe)}</b> is still owed to you.`:"All clear. Nobody owes you, and nothing is waiting."}</p>${owe>0?`<button type="button" class="more" data-go="Money" data-gm="Owed">See who owes</button>`:""}</section>`:"";
 }
@@ -1527,7 +1539,7 @@ function fillItems(sel){
 function openLesson(l,preset,like,at){
   const same=()=>S.lessons.find(x=>x.id===ed.l)||l;   /* sync may have replaced the record while this is open */
   ed.l=l?l.id:null;ed.lSnap=l?canon(l):"";stPick=false;lAfter=null;GX=[];$("lMore").open=false;$("lSt").classList.toggle("hide",!!l);$("lStRow").classList.toggle("hide",!l);$("lTitle").textContent=l?l.void?"Edit lesson (void)":"Edit lesson":"New lesson";$("lDel").classList.toggle("hide",!l);
-  ed.gcT=at&&at.gc||"";
+  ed.gcT=at&&at.gc||"";ed.ask=at&&at.ask||"";ed.askS=ed.ask?preset:"";if(ed.ask)$("lTitle").textContent="Accept lesson request";
   const defD=at?at.date:like?addDays(like.date,7):tab==="Lessons"&&lSeg==="Calendar"?calSel:tab==="Lessons"&&lSeg==="Free times"?today():onWeek()?today()>=wkStart()&&today()<=addDays(wkStart(),6)?today():wkStart():tab==="Lessons"&&curKey()!==today().slice(0,7)?`${curKey()}-01`:today();
   const v=l||{date:defD,time:like&&like.time||"",studentId:preset||"",packId:"",fee:"",paidOn:"",method:"",trial:false,status:defD<today()?"done":"booked",units:like&&like.units||1,itemId:like&&!like.trial&&!like.packId&&like.itemId||undefined,mins:like&&like.mins||60,venue:like&&like.venue||"",notes:"",homework:"",...(at?{time:at.time,mins:at.mins||60,venue:at.venue||""}:{})};
   $("lDate").value=v.date;$("lTime").value=v.time||"";fillPick(v.studentId);
@@ -1615,10 +1627,10 @@ $("lForm").addEventListener("submit",e=>{e.preventDefault();
     for(let i=1;i<reps;i++){const d=addDays(l.date,7*i);made.push({...l,id:nid(),date:d,status:status==="cancelled"?status:d>today()?"booked":status,paidOn:"",method:"",acct:"",rcp:"",notes:"",homework:"",link:"",...(l.grp?{grp:nid()}:{})});S.lessons.push(made[i])}
     /* the others in the group: same day, time and place, each with an own package or fee */
     for(const w of made)for(const a of add)S.lessons.push({...a.l,id:nid(),grp:w.grp,date:w.date,time:w.time,mins:w.mins,venue:w.venue,status:w.status,paidOn:"",method:"",acct:"",rcp:"",notes:w===out?w.notes:"",homework:w===out?w.homework:"",link:w===out?w.link||"":""});
-    const fresh=!ed.l;close("lSheet");const p=packOf(out);save();
+    const fresh=!ed.l,rq=fresh&&l.studentId===ed.askS&&status!=="cancelled"?ed.ask:"";if(rq)akSet(rq,"yes");close("lSheet");const p=packOf(out);save();
     if(all&&KG&&KG.k===gKey(was)&&stack.includes("kSheet")){KG.k=gKey(out);renderGrp()}
     if(add.length&&!after&&fresh&&coached(out)){openGrp(out);toast(`Saved for ${add.length+1} students`);return}
-    toast(extra||(add.length?`${plural(slotOf(out).length,"student")} ${status==="booked"?"booked":"saved"} together${reps>1?`, ${reps} weeks`:""}`:reps>1?`${reps} lessons saved, one a week`:p?`${status==="booked"?"Booked":"Saved"}. ${packLine(p)}`:status==="booked"?"Lesson booked":"Lesson saved"));if(after)after(out);else gcAfter(was0,made)};
+    toast(extra||(add.length?`${plural(slotOf(out).length,"student")} ${status==="booked"?"booked":"saved"} together${reps>1?`, ${reps} weeks`:""}`:reps>1?`${reps} lessons saved, one a week`:p?`${status==="booked"?"Booked":"Saved"}. ${packLine(p)}`:status==="booked"?"Lesson booked":"Lesson saved"));if(after)after(out);else if(rq)akBooked(rq,out,made);else gcAfter(was0,made)};
   /* money that was received never disappears without a question */
   const got=was&&!was.packId&&was.paidOn&&+was.fee?+was.fee:0,no=()=>{l.paidOn="";l.method="";delete l.acct;delete l.keepPay};
   if(status==="cancelled"&&paidOn&&fee&&!(was&&was.keepPay)){ask("What about the money?",`${rm(fee)} was received for this lesson${l.rcp?` (${l.rcp})`:""}.`,[["Keep it as credit for another lesson",()=>{l.keepPay=true;done("Cancelled. "+rm(fee)+" kept as credit")}],["I gave it back, or it was never paid",()=>{no();done("Cancelled. The payment is taken out")}]]);return}
@@ -1921,7 +1933,7 @@ function clashes(date,time,mins,skip){if(!date||!time)return [];const me=skip&&S
 function syncLesson(){
   const st=$("lStatus").value,n=ed.l?1:+$("lRep2").value||1,d=$("lDate").value;
   $("lReport").classList.toggle("hide",st==="booked"||st==="cancelled");
-  $("lSt").querySelectorAll("button").forEach(b=>{const on=b.dataset.lst===st;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});syncPay();$("lSave").textContent=ed.l?"Save":GX.length?`${st==="booked"?"Book":"Save"} ${GX.length+1} students`:st==="booked"?"Book lesson":"Save as done";moreText();
+  $("lSt").querySelectorAll("button").forEach(b=>{const on=b.dataset.lst===st;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});syncPay();$("lSave").textContent=ed.l?"Save":GX.length?`${st==="booked"?"Book":"Save"} ${GX.length+1} students`:st==="booked"?ed.ask?"Accept and book":"Book lesson":"Save as done";moreText();
   const hit=[];if(st!=="cancelled"&&d)for(let i=0;i<n;i++)clashes(addDays(d,7*i),$("lTime").value,$("lMins").value,ed.l).forEach(l=>hit.push(`${esc(sName(l.studentId))}, ${dot(l.date)} ${fmtTime(l.time)} to ${fmtTime(pad(Math.floor((toMin(l.time)+(+l.mins||60))/60)%24)+":"+pad((toMin(l.time)+(+l.mins||60))%60))}`));
   const gc=[];if(st!=="cancelled"&&d)for(let i=0;i<n;i++)gcClashes(addDays(d,7*i),$("lTime").value,$("lMins").value).filter(x=>x.t!==ed.gcT).forEach(x=>gc.push(`${esc(x.t)}${x.c?` (${x.c})`:""}, ${dot(addDays(d,7*i))} ${gcWhen(x)}`));
   $("lClash").classList.toggle("hide",!hit.length&&!gc.length);$("lClash").innerHTML=(hit.length?`Same time as ${hit.slice(0,3).join("; ")}${hit.length>3?` and ${hit.length-3} more`:""}. Fine for a group lesson.`:"")+(gc.length?`${hit.length?"<br>":""}Your Google Calendar has ${gc.slice(0,3).join("; ")}${gc.length>3?` and ${gc.length-3} more`:""}.`:"");
@@ -2364,6 +2376,8 @@ document.addEventListener("click",e=>{const at=n=>{const x=e.target.closest(`[da
   if(at("runowe")){startRun(S.students.filter(c=>owedOf(c.id)>0&&!snoozed("ow/"+c.id)).sort((a,b)=>owedSince(a.id).localeCompare(owedSince(b.id))).map(({id})=>()=>{const c=stu(id);if(!c||!owedOf(id))return false;sendTodo("pay",c,null,"ow/"+id)}));return}
   if(d=at("gadd")){if(d.gadd==="*")gcRun(gcTodo().map(l=>l.id));else{const l=S.lessons.find(x=>x.id===d.gadd);if(l)gcAdd(l)}return}
   if(d=at("gcl")){const [day,i]=d.gcl.split("|"),x=gcOn(day)[i];if(x)fromGc(day,x);return}
+  if(d=at("akyes")){akYes(d.akyes);return}
+  if(d=at("akno")){akNo(d.akno);return}
   if(d=at("slot")){const [date,time]=d.slot.split("|");openLesson(null,"",null,{date,time});return}
   if(d=at("wd")){calSel=d.wd;const q=parse(calSel);ym=[q.getFullYear(),q.getMonth()];lSeg="Calendar";render();return}
   if(d=at("frn")){frN=+d.frn;render();return}
@@ -2539,7 +2553,7 @@ async function syNow(){if(!SY.ses||!booted)return;if(SY.busy){SY.again=true;retu
     const old=addDays(today(),-60);for(const k in SY.meta){const m=SY.meta[k];if(!m.d&&m.h[0]==="{"&&k.startsWith("lessons/")){const l=cur[k];if(l&&l.date<old)m.h=hsh(m.h)}}
     const z=new Date(0).toISOString();SY.last=tops.last||SY.last||z;SY.last2=tops.last2||SY.last2||z;SY.at=Date.now();SY.state="ok";syKeep();
   }catch(e){SY.state=(e&&e.status===404)||(e&&e.code==="42P01")||(e&&e.code==="PGRST205")?"setup":(navigator.onLine?"err":"off");SY.errMsg=e&&e.message||"";syKeep()}
-  SY.busy=false;syShow();if(SY.state==="ok"){scSync();pgSync()}if(SY.again){SY.again=false;setTimeout(syNow,500)}}
+  SY.busy=false;syShow();if(SY.state==="ok"){scSync();pgSync().then(akSync)}if(SY.again){SY.again=false;setTimeout(syNow,500)}}
 function schedSync(){if(!SY.ses||SY.applying)return;clearTimeout(SY.timer);SY.timer=setTimeout(syNow,1500)}
 const syTime=()=>{const d=new Date(SY.at);return pad(d.getHours())+":"+pad(d.getMinutes())};
 function syLabelText(){if(!SY.ses)return wasOut()?"Sign in again ›":"Sign in to sync ›";return {busy:"Syncing…",ok:"Synced "+syTime(),off:"Offline",setup:"Sync not set up",err:"Sync problem ›"}[SY.state]||"Signed in"}
@@ -2773,10 +2787,54 @@ async function pgDo(k,c){
 const sendPage=c=>openSend("link","Page link",c,msgText("page",c,{}),()=>{const x=stu(c.id);if(x&&x.page){x.page={...x.page,sent:today()};save()}if(stack.includes("nSheet"))drawPage();return "Marked as sent"});
 function renderPages(){const on=S.students.filter(pageUrl),act=S.students.filter(c=>!c.inactive),un=on.filter(c=>!c.inactive&&!c.page.sent).length,P=S.page;$("pgInfo").textContent=on.length?`${on.length} shared`:"none yet";
   $("pgBody").innerHTML=`<p class="meta" style="margin:0">Each student can have a private link with your logo. It shows sessions left, next lessons and the parts you pick here. Open a student and tap <b>Student page</b> to see theirs.</p>
-   ${[["rep","Lesson reports and homework"],["prog","Goal and progress check-ins"],["pay","What is still to pay, with your DuitNow QR"],["free","My free times, to ask for a lesson on WhatsApp"]].map(([k,l])=>`<label class="ck" style="min-height:40px;margin-top:4px"><input type="checkbox" data-po="${k}" ${P[k]?"checked":""}> ${l}</label>`).join("")}
+   ${[["rep","Lesson reports and homework"],["prog","Goal and progress check-ins"],["pay","What is still to pay, with your DuitNow QR"],["free","My free times, so they can ask for a lesson"]].map(([k,l])=>`<label class="ck" style="min-height:40px;margin-top:4px"><input type="checkbox" data-po="${k}" ${P[k]?"checked":""}> ${l}</label>`).join("")}
    ${on.length?`<p class="meta" style="margin:10px 0 0">${pgSay()}</p>`:""}
    <div class="bs">${act.some(c=>!pageUrl(c))?`<button type="button" class="b${un?"":" p"}" data-spg="all">Make pages for ${on.length?"the other ":"all "}${act.filter(c=>!pageUrl(c)).length} active students</button>`:""}${un?`<button type="button" class="b w" data-spg="run">Send ${plural(un,"link")}, one by one</button>`:""}</div>`}
 $("pgBody").addEventListener("change",e=>{const k=e.target.dataset.po;if(!k)return;S.page={...S.page,[k]:e.target.checked};pgNow()});
+/* ---- lesson requests from the student pages (table portal_asks, see supabase/student_asks.sql) ----
+   A request is only a question: the lesson exists once it is accepted here. Answers given without internet wait in AK.out and go with the next sync */
+const AK_KEY="miyPortalAsk";let AK={uid:"",xs:[],out:{}},akBusy=false;
+try{const x=JSON.parse(localStorage.getItem(AK_KEY));if(x&&Array.isArray(x.xs)&&x.out)AK=x}catch(e){}
+const akKeep=()=>{try{localStorage.setItem(AK_KEY,JSON.stringify(AK))}catch(e){}};
+function akSet(id,st){AK.out[id]=st;akKeep()}
+const akStu=a=>S.students.find(c=>c.page&&c.page.id===a.page);
+const akLes=a=>{const c=akStu(a);return c&&S.lessons.find(l=>l.studentId===c.id&&l.date===a.d&&l.time===a.t&&l.status==="booked"&&!l.void)};
+const akList=()=>SY.ses&&AK.uid===SY.ses.uid?AK.xs.filter(a=>!AK.out[a.id]&&akStu(a)&&a.d+a.t>today()+nowT()&&!akLes(a)).sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t)):[];
+const akWhen=a=>`${DAYS_FULL.en[parse(a.d).getDay()].slice(0,3)} ${dot(a.d)}, ${fmtTime(a.t)}`;
+const akAgo=a=>{const m=Math.max(0,Math.round((Date.now()-Date.parse(a.at))/6e4));return m<2?"just now":m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${plural(Math.round(m/1440),"day")} ago`};
+/* something else came into that hour after the student asked */
+const akBusyAt=(a,skip)=>[...clashes(a.d,a.t,60).filter(l=>l.id!==skip).map(l=>sName(l.studentId)),...gcClashes(a.d,a.t,60).map(x=>x.t)];
+async function akSync(){const ses=SY.ses;if(akBusy||!ses||SY.state!=="ok"||!booted)return;if(!S.students.some(pageUrl))return;akBusy=true;const uid=ses.uid;
+  if(AK.uid!==uid){AK={uid,xs:[],out:{}}}
+  try{for(const a of AK.xs)if(!AK.out[a.id]&&akLes(a))AK.out[a.id]="yes";
+    for(const [id,st] of Object.entries(AK.out)){const a=AK.xs.find(x=>x.id===id),r=await sbRest(`portal_asks?id=eq.${id}&st=eq.new&select=id`,{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({st})});
+      if(st==="yes"&&a&&r&&!r.length){const q=await sbRest(`portal_asks?id=eq.${id}&select=st`);if(q&&q[0]&&q[0].st==="off"&&akStu(a))toast(`${sName(akStu(a).id)} had cancelled the request for ${akWhen(a)}. The lesson is still booked`)}
+      if(SY.ses&&SY.ses.uid===uid&&AK.out[id]===st)delete AK.out[id]}
+    const xs=(await sbRest("portal_asks?select=id,page,d,t,at&st=eq.new&order=at.asc&limit=200")||[]).filter(a=>/^\d{4}-\d\d-\d\d$/.test(a.d)&&/^\d\d:\d\d$/.test(a.t)&&/^[0-9a-f-]{36}$/i.test(a.id));
+    if(!SY.ses||SY.ses.uid!==uid){akBusy=false;return}
+    const had=new Set(AK.xs.map(a=>a.id)),was=canon(akList().map(a=>a.id));AK.xs=xs;akKeep();
+    const now=akList(),neu=now.filter(a=>!had.has(a.id));
+    if(was!==canon(now.map(a=>a.id))){akBadge();if(tab==="Today"&&!$("wrap").contains(document.activeElement))render();else if(tab==="Today")$("tdDay").querySelector(".asks")?.remove(),$("tdDay").insertAdjacentHTML("afterbegin",akBox())}
+    if(neu.length&&(tab!=="Today"||stack.length)&&!RUN)toast(neu.length>1?`${neu.length} new lesson requests`:`${sName(akStu(neu[0]).id)} asks for ${akWhen(neu[0])}`,["See",()=>{while(stack.length)close(stack[stack.length-1]);goTab("Today")}]);}catch(e){}   /* not switched on in the cloud yet, or offline: nothing to show */
+  akBusy=false}
+function akBadge(){const n=akList().length,b=$("nbToday");b.textContent=n||"";b.classList.toggle("hide",!n);b.setAttribute("aria-label",n?plural(n,"lesson request"):"")}
+function akBox(){const xs=akList();return xs.length?`<section class="box asks"><h2>Lesson requests<span>${xs.length}</span></h2>${xs.map(a=>{const c=akStu(a),p=activePack(c.id),bz=akBusyAt(a),n=p?left(p):0;
+    return `<div class="rqs"><div><button type="button" class="who" data-student="${esc(c.id)}">${esc(c.name)}</button><b class="w">${akWhen(a)}</b><div class="meta">${p&&n>0?`${plural(n,"session")} left to book`:"No package session left"} · asked ${akAgo(a)}</div>${bz.length?`<div class="meta red">You now have ${bz.slice(0,2).map(esc).join(" and ")} at that time</div>`:""}</div><div class="bs"><button type="button" class="b p" data-akyes="${esc(a.id)}">Accept</button><button type="button" class="b" data-akno="${esc(a.id)}">Suggest another time</button></div></div>`}).join("")}</section>`:""}
+function akYes(id){const a=akList().find(x=>x.id===id);if(!a){render();return}openLesson(null,akStu(a).id,null,{date:a.d,time:a.t,ask:a.id})}
+/* booked: first tell the student, then Google asks its own question */
+function akBooked(id,l,made){const c=stu(l.studentId);ask("Booked. Tell "+shortName(c.name)+"?",`${gcSay(l)}. The lesson also shows on their page.`,[["Confirm on WhatsApp",()=>{sendMsg("booked",c,{lesson:l});if(!stack.includes("mSheet"))gcAfter(null,made)}]],"Not now");const b=$("aBtns").lastElementChild;b.onclick=()=>{close("aSheet");gcAfter(null,made)}}
+let JA=null,jPick=new Set();
+/* the nearest free times come first: the same hour on a day close by counts as near */
+function akNo(id){const a=akList().find(x=>x.id===id);if(!a){render();return}JA=a;const c=akStu(a),xs=[];for(let i=0;i<14;i++){const d=addDays(today(),i);for(const t of starts(d))if(d!==a.d||t!==a.t)xs.push({k:d+"|"+t,f:Math.abs(daysTo(d)-daysTo(a.d))*180+Math.abs(toMin(t)-toMin(a.t))})}
+  jPick=new Set(xs.sort((p,q)=>p.f-q.f).slice(0,3).map(x=>x.k));$("jTitle").textContent="Another time for "+shortName(c.name);$("jWhen").textContent="Asked for "+akWhen(a);
+  const days=[...new Set(xs.map(x=>x.k.slice(0,10)))].sort((p,q)=>p.localeCompare(q)),near=days.filter(d=>Math.abs(daysTo(d)-daysTo(a.d))<=3);
+  $("jBody").innerHTML=xs.length?`<p class="meta" style="margin:0 0 4px">Tap the times to offer. The nearest ones are picked already.</p>${(near.length?near:days.slice(0,5)).map(d=>`<div class="fd"><div class="l1"><b>${DAYS_FULL.en[parse(d).getDay()].slice(0,3)} ${parse(d).getDate()} ${MON3.en[parse(d).getMonth()]}</b></div><div class="tags">${starts(d).filter(t=>d!==a.d||t!==a.t).map(t=>`<button type="button" data-jt="${d}|${t}" aria-pressed="${jPick.has(d+"|"+t)}">${fmtTime(t)}</button>`).join("")}</div></div>`).join("")}`:`<p class="meta">You have no free times in the next two weeks.</p>`;
+  const show=new Set([...$("jBody").querySelectorAll("[data-jt]")].map(b=>b.dataset.jt));jPick=new Set([...jPick].filter(k=>show.has(k)));jBtn();open("jSheet")}
+function jBtn(){$("jGo").disabled=!jPick.size;$("jGo").textContent=jPick.size?`WhatsApp ${plural(jPick.size,"time")}`:"Pick a time"}
+$("jBody").onclick=e=>{const b=e.target.closest("[data-jt]");if(!b)return;const k=b.dataset.jt;jPick.has(k)?jPick.delete(k):jPick.add(k);b.setAttribute("aria-pressed",jPick.has(k));jBtn()};
+function akTimes(){const lg=msgLang(),m=new Map();for(const k of [...jPick].sort()){const [d,t]=k.split("|");m.set(d,[...(m.get(d)||[]),fmtTime(t)])}return [...m].map(([d,ts])=>{const p=parse(d);return `${DAYS_FULL[lg][p.getDay()]} ${p.getDate()} ${MON3[lg][p.getMonth()]}: ${ts.join(", ")}`}).join("\n")}
+function akEnd(send){const a=JA,c=a&&akStu(a);JA=null;if(!c){close("jSheet");return}const o={lesson:{date:a.d,time:a.t,venue:""},v:{times:akTimes()}};akSet(a.id,"no");close("jSheet");render();toast(send?"Request closed":"Request closed. Their page says to pick another time");schedSync();if(send)waTo(c,"Another time",msgText("other",c,o))}
+$("jGo").onclick=()=>akEnd(true);$("jNo").onclick=()=>akEnd(false);
 /* a smaller + Lesson button while scrolling down, so it does not cover the buttons of the list */
 {let y0=0;addEventListener("scroll",()=>{const y=scrollY;if(fabSmall())return;if(y<60)$("fab").classList.remove("mini");else if(Math.abs(y-y0)>8)$("fab").classList.toggle("mini",y>y0);y0=y},{passive:true})}
 
@@ -2817,7 +2875,7 @@ if("serviceWorker" in navigator){const sw=navigator.serviceWorker,had=!!sw.contr
   /* never reload by itself: a lesson may be half typed */
   sw.addEventListener("controllerchange",()=>{if(had)$("upBar").classList.remove("hide")});
   $("upBar").onclick=()=>location.reload()}
-window.__portal={get S(){return S},waNum,waOk,waUser,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,gcRead,gcClashes,addMonths,makePdf,statementHtml,invoiceHtml,syNow,accounts,accountsCsv,insights,gaps,starts,gcMiss,freeText,pageBody,pgSync,get PG(){return PG},scSync,scGet,get SC(){return SC}};
+window.__portal={get S(){return S},waNum,waOk,waUser,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,gcRead,gcClashes,addMonths,makePdf,statementHtml,invoiceHtml,syNow,accounts,accountsCsv,insights,gaps,starts,gcMiss,freeText,pageBody,pgSync,akSync,get AK(){return AK},get PG(){return PG},scSync,scGet,get SC(){return SC}};
 }
 </script>
 </body>
