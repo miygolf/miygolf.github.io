@@ -5,8 +5,8 @@ set -eu
 cd "$(dirname "$0")"
 rm -rf dist
 mkdir -p dist/practice/icons dist/portal/icons
-cp ../index.html ../icon.png ../logo.jpg 404.html dist/
-cp -R ../package ../student dist/
+cp ../index.html ../icon.png ../logo.jpg ../share.jpg 404.html robots.txt sitemap.xml _headers dist/
+cp -R ../package ../student ../fonts dist/
 # the two pictures that the pages above borrow from the apps
 cp ../practice/icons/icon-192.png dist/practice/icons/
 cp ../portal/icons/icon-192.png dist/portal/icons/
