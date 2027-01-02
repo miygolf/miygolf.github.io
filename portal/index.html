@@ -421,7 +421,7 @@ button.b,.btn.alt{background:var(--card)}.btn.del{border-color:color-mix(in srgb
         <div class="full"><label for="bzAccts">Accounts you are paid into and pay from (comma between)</label><input id="bzAccts" placeholder="e.g. Octa Biz, HLB Biz"></div>
         <div><label for="bzGoal">Monthly target, usable (RM)</label><input id="bzGoal" type="number" min="0" step="50" inputmode="decimal" placeholder="No target"></div>
         <div><label for="bzShare">Usable share of coached (%)</label><input id="bzShare" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
-        <div><label for="bzSenior">Senior discount (%)</label><input id="bzSenior" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
+        <div><label for="bzSenior">Senior extra during a promo (%)</label><input id="bzSenior" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
         <div><label for="bzWarn">Warn when a package ends within (days)</label><input id="bzWarn" type="number" min="0" step="1" inputmode="numeric"></div>
       </div>
       <div class="acts"><button class="btn" type="submit">Save details</button></div>
@@ -516,7 +516,7 @@ button.b,.btn.alt{background:var(--card)}.btn.del{border-color:color-mix(in srgb
     <div class="full perl"><label class="ck"><input type="checkbox" id="lTrial"> Trial lesson (first lesson to try out)</label></div>
     <div class="full pkl"><label for="lUnits">Sessions used from package (2 for a 2-hour lesson)</label><input type="number" id="lUnits" min="0.5" step="0.5" inputmode="decimal"></div>
     <div><label for="lMins">Minutes</label><input type="number" id="lMins" min="15" step="any" inputmode="numeric"></div>
-    <div><label for="lVenue">Venue</label><input id="lVenue" list="venues"><datalist id="venues"><option>KWASA Driving Range</option><option>XPark PJ South</option><option>XPark Kota Damansara</option><option>Puncak Alam Driving Range</option><option>Semarak Range, Cyberjaya</option></datalist></div>
+    <div><label for="lVenue">Venue</label><input id="lVenue" list="venues"><datalist id="venues"><option>XPark Taman Medan</option><option>XPark Kota Damansara</option><option>KWASA Driving Range</option><option>Puncak Alam Driving Range</option></datalist></div>
     </div></details>
   </div>
   <div id="lReport"><h3>Lesson report</h3>
@@ -581,7 +581,9 @@ button.b,.btn.alt{background:var(--card)}.btn.del{border-color:color-mix(in srgb
     <div class="full"><label for="iName">Name</label><input id="iName" required placeholder="e.g. 10 Lessons Promo"></div>
     <div><label for="iSize">Lessons (1 = single lesson)</label><input id="iSize" type="number" min="1" step="1" required inputmode="numeric"></div>
     <div><label for="iPrice">Price (RM)</label><input id="iPrice" type="number" min="0" step="0.01" required inputmode="decimal"></div>
-    <div><label for="iUntil">Promo ends (optional)</label><input id="iUntil" type="date"></div>
+    <div class="iPk"><label for="iOff">Promo discount (%, optional)</label><input id="iOff" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
+    <div class="iPk"><label for="iOffTill">Last day of the promo</label><input id="iOffTill" type="date"></div>
+    <div><label for="iUntil">Stop selling after (optional)</label><input id="iUntil" type="date"></div>
     <div><label for="iMonths">Package valid for (months, optional)</label><input id="iMonths" type="number" min="0" step="1" inputmode="numeric"></div>
     <div class="full"><label for="iNote">Note (e.g. locations)</label><input id="iNote"></div>
     <div class="full"><label class="ck"><input type="checkbox" id="iOn"> Offered now</label></div>
@@ -742,17 +744,17 @@ button.b,.btn.alt{background:var(--card)}.btn.del{border-color:color-mix(in srgb
 {
 const KEY="miyPortal2";
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"],DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-/* Starting price list, taken from the public website (Dec 2026). Change it all in the Prices tab. */
+/* Starting price list, same as the public website (2027). Change it all in the Prices tab.
+   off = % off until the day offTill (included); after that day the normal price is used again by itself */
 const DEF_CAT=[
-  {id:"single",name:"Single Lesson",size:1,price:250,on:true},
-  {id:"junior1",name:"Junior Single Lesson",size:1,price:150,on:true},
-  {id:"playing",name:"Playing Lesson (On Course)",size:1,price:450,on:true},
-  {id:"promo5",name:"5 Lessons Promo",size:5,price:1100,until:"2027-01-15",note:"KWASA, XPark PJ South, XPark Kota Damansara",on:true},
-  {id:"promo10",name:"10 Lessons Promo",size:10,price:2000,until:"2027-01-15",note:"KWASA, XPark PJ South, XPark Kota Damansara",on:true},
-  {id:"full5",name:"5 Lessons",size:5,price:1250,note:"Other locations",on:true},
-  {id:"full10",name:"10 Lessons",size:10,price:2500,note:"Other locations",on:true},
-  {id:"junior5",name:"Junior 5 Lessons",size:5,price:750,on:true},
-  {id:"junior10",name:"Junior 10 Lessons",size:10,price:1430,on:true}
+  {id:"single",name:"Single Lesson",size:1,price:280,on:true},
+  {id:"junior1",name:"Junior Single Lesson",size:1,price:200,on:true},
+  {id:"playing",name:"Playing Lesson, 9 holes",size:1,price:350,note:"Green fee not included",on:true},
+  {id:"play18",name:"Playing Lesson, 18 holes",size:1,price:600,note:"Green fee not included",on:true},
+  {id:"full5",name:"5 Lessons",size:5,price:1300,off:10,offTill:"2027-01-10",note:"Free playing lesson, 9 holes",on:true},
+  {id:"full10",name:"10 Lessons",size:10,price:2200,off:10,offTill:"2027-01-10",note:"Free playing lesson, 9 or 18 holes",on:true},
+  {id:"junior5",name:"Junior 5 Lessons",size:5,price:1000,on:true},
+  {id:"junior10",name:"Junior 10 Lessons",size:10,price:1900,on:true}
 ];
 const DEF_BIZ={share:70,name:"MIY GOLF TRADING",person:"",phone:"",reg:"",addr:"",bank:"",warn:14,senior:5,accts:"Octa Biz, HLB Biz"};
 const DEF_SLIP={name:"",position:"Golf Coach",basis:"earned",epfAuto:true,epfRate:11,tin:"",epfNo:"",bank:""};
@@ -848,6 +850,10 @@ const lessonOwed=l=>begun(l)?lessonDue(l):0;
 const owedOf=sid=>r2(studentPacks(sid).reduce((a,p)=>a+Math.max(dueOf(p),0),0)+lessonsOf(sid).reduce((a,l)=>a+lessonOwed(l),0));
 const totalOwed=()=>S.students.reduce((a,c)=>a+owedOf(c.id),0);
 const itemOn=it=>it.on&&!(it.until&&it.until<today());
+/* the promo of a package on a day: % off, 0 when there is none. Seniors get their extra % only together with a promo */
+const offOn=(it,d)=>+it.off&&+it.size>1&&(!it.offTill||it.offTill>=(d||today()))?+it.off:0;
+const autoDisc=(it,senior,d)=>{const o=offOn(it,d),s=senior&&(o||it.until)?+S.biz.senior||0:0;return Math.min(o+s,100)||""};
+const offPrice=(it,pc)=>r2(it.price*(100-pc)/100);
 const firstLesson=sid=>lessonsOf(sid).filter(counts).sort(byDate)[0];
 const firstPack=sid=>livePacks(sid)[0];
 const startOf=sid=>{const c=stu(sid);const xs=[c&&c.since,(firstLesson(sid)||{}).date,(firstPack(sid)||{}).date].filter(Boolean).sort();return xs[0]||""};
@@ -1332,8 +1338,8 @@ function renderStatement(m){
 }
 function renderPrices(){
   const sorted=S.cat.slice().sort((a,b)=>(a.size-b.size)||a.name.localeCompare(b.name));
-  $("catList").innerHTML=sorted.map(it=>{const st=!it.on?"Off":it.until&&it.until<today()?`Promo ended ${dot(it.until)}`:it.until?`Promo until ${dot(it.until)}`:"";
-    return `<div class="cat${itemOn(it)?"":" off"}" data-item="${esc(it.id)}"><div><button type="button" class="who">${esc(it.name)}</button><div class="meta">${it.size>1?`${it.size} lessons · ${rm(r2(it.price/it.size))} each`:"Single lesson"}${it.months?` · valid ${it.months} months`:""}${st?" · "+st:""}${it.note?" · "+esc(it.note):""}</div></div><div class="amt"><b>${rm(it.price)}</b></div></div>`}).join("")||`<div class="empty">No prices yet.</div>`;
+  $("catList").innerHTML=sorted.map(it=>{const pc=offOn(it),now=offPrice(it,pc),st=!it.on?"Off":it.until&&it.until<today()?`Ended ${dot(it.until)}`:[pc?`${pc}% off${it.offTill?` until ${dot(it.offTill)}`:""}`:"",it.until?`Sold until ${dot(it.until)}`:""].filter(Boolean).join(" · ");
+    return `<div class="cat${itemOn(it)?"":" off"}" data-item="${esc(it.id)}"><div><button type="button" class="who">${esc(it.name)}</button><div class="meta">${it.size>1?`${it.size} lessons · ${rm(r2(now/it.size))} each`:"Single lesson"}${it.months?` · valid ${it.months} months`:""}${st?" · "+st:""}${it.note?" · "+esc(it.note):""}</div></div><div class="amt">${pc?`<s class="meta">${rm(it.price)}</s><br>`:""}<b>${rm(now)}</b></div></div>`}).join("")||`<div class="empty">No prices yet.</div>`;
   if(!bizDirty){const b=S.biz;$("bzGoal").value=b.goal||"";$("bzName").value=b.name||"";$("bzAccts").value=b.accts??"";$("bzPerson").value=b.person||"";$("bzPhone").value=b.phone||"";$("bzReg").value=b.reg||"";$("bzAddr").value=b.addr||"";$("bzBank").value=b.bank||"";$("bzEwallet").value=b.ewallet||"";$("bzWarn").value=b.warn??14;$("bzSenior").value=b.senior??0;$("bzShare").value=shareOf()}
   const nS=scUsed().size;$("scBk").classList.toggle("hide",!nS);$("scInfo").textContent=nS?`${plural(nS,"page")} scanned. The backup file above does not hold these pictures, because they are large. ${SY.ses?"They are in your account too, so your other devices can open them.":"They are only on this device until you sign in to sync."} Restore backup also takes the scans file.`:"";
   $("bkInfo").textContent=S.backupAt?"last "+dot(iso(new Date(S.backupAt))):"none yet";
@@ -1659,14 +1665,14 @@ $("cDel").onclick=()=>{const id=ed.c;if(S.lessons.some(l=>l.studentId===id)||S.p
 
 /* package sale */
 const METHODS=["Bank transfer","Cash","DuitNow / QR","E-wallet","Card","Other"];
-let payTyped=false;
+let payTyped=false,pSen=false,pAuto=true;   /* pAuto = the discount is still the one of the promo, not typed by hand */
 function openPack(p,sid,senOverride){
   ed.p=p?p.id:null;ed.pStudent=p?p.studentId:sid;const c=stu(ed.pStudent);
   $("pTitle").textContent=p?"Package":"Sell package";$("pFor").textContent=c?c.name:"";$("pDel").classList.toggle("hide",!p);$("pFirstPay").classList.toggle("hide",!!p);
   const xs=S.cat.filter(it=>+it.size>1&&(itemOn(it)||(p&&p.itemId===it.id)));
-  $("pItem").innerHTML=xs.map(it=>`<option value="${esc(it.id)}">${esc(it.name)} — ${rm(it.price)}${it.until?` (until ${dot(it.until)})`:""}</option>`).join("")+`<option value="">Custom package</option>`;
+  $("pItem").innerHTML=xs.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}${new RegExp(`\\b${+it.size}\\b`).test(it.name)?"":` (${+it.size})`} — ${rm(offPrice(it,offOn(it)))}${it.until?` (until ${dot(it.until)})`:""}</option>`).join("")+`<option value="">Custom package</option>`;
   if(p){$("pItem").value=p.itemId||"";$("pSize").value=p.size;$("pDisc").value=p.disc||"";$("pPrice").value=p.price;$("pDate").value=p.date;$("pExp").value=p.expires||"";$("pNotes").value=p.notes||""}
-  else{const pick=xs.find(it=>c&&c.junior?/junior/i.test(it.name):!/junior/i.test(it.name))||xs[0];$("pItem").value=pick?pick.id:"";$("pDate").value=today();$("pNotes").value="";$("pDisc").value=(senOverride??(c&&c.senior))?(S.biz.senior||""):"";applyItem();$("pPayDate").value=today();$("pPayAmt").value=$("pPrice").value}
+  else{const pick=xs.find(it=>c&&c.junior?/junior/i.test(it.name):!/junior/i.test(it.name))||xs[0];$("pItem").value=pick?pick.id:"";$("pDate").value=today();$("pNotes").value="";pSen=senOverride??!!(c&&c.senior);pAuto=true;applyItem();$("pPayDate").value=today();$("pPayAmt").value=$("pPrice").value}
   if(!p)$("pDue").value="";$("pMakeInv").classList.toggle("hide",!!p);$("pDue").closest(".g").classList.toggle("hide",!!p);
   ed.pSnap=p?canon(p):"";payTyped=false;$("pPayMethod").value="";$("pEdit").open=!p;$("pEditT").classList.toggle("hide",!p);dirty.delete("pMore");
   hint();renderPackMore();open("pSheet");
@@ -1732,15 +1738,16 @@ function saveAdj(say){if(!$("adN"))return true;const n=Math.round(+$("adN").valu
   if(left(q)+n<0){toast("Can't take off more than what's left");return false}(q.adj=q.adj||[]).push({id:nid(),date:today(),n,reason});return true}
 $("pMore").addEventListener("click",e=>{const r=e.target.closest("[data-rcp]");if(r){const p=S.packs.find(x=>x.id===ed.p);showReceipt(allPays().find(x=>x.id===r.dataset.rcp&&x.ref===p))}
   const l=e.target.closest("[data-pl]");if(l&&mayLeave("pSheet")){close("pSheet");goLesson(S.lessons.find(x=>x.id===l.dataset.pl))}});
-function applyItem(){const it=S.cat.find(x=>x.id===$("pItem").value);if(!it)return;$("pSize").value=it.size;$("pExp").value=it.months?addMonths($("pDate").value||today(),+it.months):"";calcPrice()}
+function setDisc(it){if(!ed.p&&pAuto)$("pDisc").value=autoDisc(it,pSen,$("pDate").value)}
+function applyItem(){const it=S.cat.find(x=>x.id===$("pItem").value);if(!it)return;setDisc(it);$("pSize").value=it.size;$("pExp").value=it.months?addMonths($("pDate").value||today(),+it.months):"";calcPrice()}
 function calcPrice(){const it=S.cat.find(x=>x.id===$("pItem").value);if(!it)return;const d=+$("pDisc").value||0;$("pPrice").value=r2(it.price*(100-d)/100);if(!ed.p&&!payTyped)$("pPayAmt").value=$("pPrice").value}
 function hint(){const n=+$("pSize").value,pr=+$("pPrice").value;$("pHint").textContent=n&&pr?`${rm(r2(pr/n))} per lesson. Lessons logged for this student come off this package automatically.`:""}
-$("pItem").addEventListener("change",()=>{applyItem();hint()});
-$("pDisc").addEventListener("input",()=>{calcPrice();hint()});
-$("pDate").addEventListener("change",()=>{const it=S.cat.find(x=>x.id===$("pItem").value);if(it&&it.months)$("pExp").value=addMonths($("pDate").value,+it.months)});
+$("pItem").addEventListener("change",()=>{pAuto=true;applyItem();hint()});
+$("pDisc").addEventListener("input",()=>{pAuto=false;calcPrice();hint()});
+$("pDate").addEventListener("change",()=>{const it=S.cat.find(x=>x.id===$("pItem").value);if(it&&it.months)$("pExp").value=addMonths($("pDate").value,+it.months);if(it&&!ed.p&&pAuto){setDisc(it);calcPrice();hint()}});
 ["pSize","pPrice"].forEach(id=>$(id).addEventListener("input",hint));
 /* a price typed by hand is the price: the discount no longer explains it */
-$("pPrice").addEventListener("input",()=>{$("pDisc").value="";if(!ed.p&&!payTyped)$("pPayAmt").value=$("pPrice").value});
+$("pPrice").addEventListener("input",()=>{pAuto=false;$("pDisc").value="";if(!ed.p&&!payTyped)$("pPayAmt").value=$("pPrice").value});
 $("pPayAmt").addEventListener("input",()=>payTyped=true);
 $("pNoPay").onclick=()=>{payTyped=true;$("pPayAmt").value=0;dirty.add("pSheet");toast("Saved as not paid yet")};
 $("pForm").addEventListener("invalid",()=>{$("pEdit").open=true},true);
@@ -2416,13 +2423,14 @@ document.addEventListener("click",e=>{const at=n=>{const x=e.target.closest(`[da
 /* catalogue */
 function openItem(it){
   ed.i=it?it.id:null;$("iDel").classList.toggle("hide",!it);
-  $("iName").value=it?it.name:"";$("iSize").value=it?it.size:10;$("iPrice").value=it?it.price:"";$("iUntil").value=it&&it.until||"";$("iMonths").value=it&&it.months||"";$("iNote").value=it&&it.note||"";$("iOn").checked=it?!!it.on:true;
+  $("iName").value=it?it.name:"";$("iSize").value=it?it.size:10;$("iPrice").value=it?it.price:"";$("iUntil").value=it&&it.until||"";$("iOff").value=it&&+it.off||"";$("iOffTill").value=it&&it.offTill||"";$("iMonths").value=it&&it.months||"";$("iNote").value=it&&it.note||"";$("iOn").checked=it?!!it.on:true;
   per();open("iSheet");
 }
-const per=()=>{const n=+$("iSize").value,p=+$("iPrice").value;$("iPer").textContent=n>1&&p?`${rm(r2(p/n))} per lesson`:""};
-["iSize","iPrice"].forEach(id=>$(id).addEventListener("input",per));
+const per=()=>{const n=+$("iSize").value,p=+$("iPrice").value,o=+$("iOff").value||0;document.querySelectorAll("#iSheet .iPk").forEach(x=>x.classList.toggle("hide",!(n>1)));
+  $("iPer").textContent=n>1&&p?`${rm(r2(p/n))} per lesson`+(o?`. During the promo: ${rm(r2(p*(100-o)/100))}. After its last day the normal price comes back by itself.`:""):""};
+["iSize","iPrice","iOff"].forEach(id=>$(id).addEventListener("input",per));
 $("iForm").addEventListener("submit",e=>{e.preventDefault();
-  upsert(S.cat,{id:ed.i||nid(),name:$("iName").value.trim(),size:Math.max(1,Math.round(+$("iSize").value)),price:r2($("iPrice").value),until:$("iUntil").value,months:+$("iMonths").value||0,note:$("iNote").value.trim(),on:$("iOn").checked});
+  upsert(S.cat,{id:ed.i||nid(),name:$("iName").value.trim(),size:Math.max(1,Math.round(+$("iSize").value)),price:r2($("iPrice").value),until:$("iUntil").value,...(+$("iOff").value&&+$("iSize").value>1?{off:+$("iOff").value,offTill:$("iOffTill").value}:{}),months:+$("iMonths").value||0,note:$("iNote").value.trim(),on:$("iOn").checked});
   close("iSheet");save();toast("Price saved")});
 $("iDel").onclick=()=>{if(!confirm("Delete this price item?"))return;const it=S.cat.find(x=>x.id===ed.i);S.cat=S.cat.filter(x=>x!==it);close("iSheet");save();toast("Price deleted",["Undo",()=>{upsert(S.cat,it);save()}])};
 $("addItem").onclick=()=>openItem(null);
