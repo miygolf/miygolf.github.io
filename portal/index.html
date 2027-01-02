@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* MIY Golf Coach Portal v19 — one-file app, data kept on this phone (with backup file).
+/* MIY Golf Coach Portal v20 — one-file app, data kept on this phone (with backup file).
    Mix of the new portal with the best of the old coach-portal (bookings that hold a package session,
    part payments with method, credit adjustments, lesson reports, student profile) and Outsource
    (receipt numbers, payslip). Same look as Outsource: fairway green, white cards, flag yellow. */
@@ -252,6 +252,7 @@ summary:focus-visible,.top button:focus-visible{outline:3px solid var(--flag);ou
 .hrr{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:4px 0}.hrr .ck{margin:0}.hrr input[type=time]{margin:0;padding:0 8px}.hrr.off input[type=time]{visibility:hidden}
 .ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ins div{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}.ins div:nth-child(odd){border-right:1px solid var(--line)}.ins b{display:block;font:700 26px/1.15 "Barlow Semi Condensed";color:var(--ink)}.ins small{display:block;font-size:12px}
 .heat{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;padding:6px 10px 2px 6px}.heat th{font:500 11px Inter;color:var(--mute);padding:3px 0}.heat tr>th:first-child{width:38px;text-align:right;padding-right:5px}.heat td{height:28px;text-align:center;border-radius:5px;font:600 13px Inter;background:var(--soft)}
+.gpl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0}.gp{color:light-dark(#8a4b00,#f2b866);font-weight:600}
 .pgf{display:block;width:100%;height:min(56vh,520px);border:1px solid var(--line);border-radius:14px;background:#f4ede1;margin-top:10px}
 .lnk{display:block;overflow-wrap:anywhere;font-size:14px;color:inherit}
 /* scanned receipts and invoices */
@@ -402,12 +403,14 @@ input.got,select.got{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2)
       <div id="syIn" class="hide"><p class="meta" style="margin:0" id="syInfo"></p><div class="acts"><button type="button" class="btn" id="syNow">Sync now</button><button type="button" class="btn del" id="syLogout">Sign out</button></div></div>
     </div></details>
     <details class="box" id="gcBox"><summary>Google Calendar<span id="gcState"></span></summary><div class="in">
-      <p class="meta" style="margin:0 0 10px">See your Google Calendar next to your lessons, and get a warning when a lesson lands on top of something. The portal only reads it, it never changes it.</p>
+      <p class="meta" style="margin:0 0 10px">See your Google Calendar next to your lessons, and get a warning when a lesson lands on top of something. After you book a lesson, the portal asks you to add it to Google too, so your booking page cannot sell the same hour.</p>
       <div id="gcOut">
         <ol class="meta" style="margin:0 0 10px;padding-left:18px"><li>Open calendar.google.com (on a phone, choose “Desktop site”).</li><li>Settings, pick your calendar, then <b>Integrate calendar</b>.</li><li>Copy <b>Secret address in iCal format</b> and paste it here.</li></ol>
         <form id="gcForm"><label for="gcUrl">Secret address in iCal format</label><input id="gcUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"><p class="meta" style="margin:6px 0 10px">Treat it like a password: anyone with it can read your calendar.</p><button type="submit" class="btn">Connect my calendar</button></form>
       </div>
-      <div id="gcIn" class="hide"><div class="bs" style="margin:0"><button type="button" class="b p" id="gcNow">Read it now</button><button type="button" class="b" id="gcOff">Disconnect</button></div></div>
+      <div id="gcIn" class="hide"><div class="bs" style="margin:0"><button type="button" class="b p" id="gcNow">Read it now</button><button type="button" class="b" id="gcOff">Disconnect</button></div>
+        <div id="gcMore"></div>
+        <form id="gxForm" style="margin-top:14px"><label for="gxUrl">Also read my Riise or NUSA lessons</label><input id="gxUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.…/api/calendar/feed/….ics"><p class="meta" style="margin:6px 0 10px">Paste the calendar link from your Riise or NUSA account page. Lessons there then block your free times too.</p><button type="submit" class="btn alt">Add this calendar</button></form></div>
       <p class="meta" id="gcMsg" role="status" style="margin:10px 0 0"></p>
     </div></details>
     <details class="box" id="bkBox"><summary>Backup &amp; restore<span id="bkInfo"></span></summary><div class="in">
@@ -923,7 +926,7 @@ function teeRow(l){
   const btn=l.void||l.status==="cancelled"?"":bk?(past?`<button type="button" class="b p" data-mark="done" data-then="fin" data-id="${id}">Attended</button><button type="button" class="b" data-mark="noshow" data-id="${id}">No-show</button>`:`<button type="button" class="b" data-remind="${id}">${l.rem?"Reminded ✓":"Send reminder"}</button>`)
     :`${owe?`<button type="button" class="b p" data-pay="${id}">Take <span class="mv">${rm(l.fee)}</span></button>`:""}${l.status==="noshow"&&!rp?"":`<button type="button" class="b${rp||owe?"":" p"}" data-fin="${id}">${rp?"Open report":"Write report"}</button>`}${rp?`<button type="button" class="b w" data-report="${id}">${l.sent?"Sent ✓":"Send report"}</button>`:""}`;
   const meta=[l.status==="noshow"?"No-show":"",l.trial?"Trial lesson":"",l.venue,(+l.mins||60)!==60?l.mins+" min":""].filter(Boolean).map(esc).join(" · ");
-  return `<div class="tee${bk?"":" ok"}" data-lesson="${id}"><div class="t">${t?t.replace(/(am|pm)$/,"<small>$1</small>"):"<small>no time</small>"}</div><div><div class="l1"><button type="button" class="who" data-lesson="${id}">${esc(sName(l.studentId))}</button>${l.status==="cancelled"?'<span class="pill">Cancelled</span>':payPill(l)}</div><div class="meta">${meta||"&nbsp;"}</div>
+  return `<div class="tee${bk?"":" ok"}" data-lesson="${id}"><div class="t">${t?t.replace(/(am|pm)$/,"<small>$1</small>"):"<small>no time</small>"}</div><div><div class="l1"><button type="button" class="who" data-lesson="${id}">${esc(sName(l.studentId))}</button>${l.status==="cancelled"?'<span class="pill">Cancelled</span>':payPill(l)}</div><div class="meta">${meta||"&nbsp;"}</div>${gcMark(l)}
    ${pn?`<div class="last">Last time: ${esc(pn.notes||"")}${pn.notes&&pn.homework?". ":""}${pn.homework?`Homework: ${esc(pn.homework)}`:""}</div>`:""}${btn?`<div class="bs">${btn}</div>`:""}</div></div>`;
 }
 /* one row for a group: who, how each one pays, and one tap to mark everybody */
@@ -931,7 +934,7 @@ function teeGroup(g){
   const l=g[0],id=esc(l.id),bk=g.filter(x=>x.status==="booked"),past=l.date<today()||(l.date===today()&&!!l.time&&inMin(l)<=0),t=fmtTime(l.time),owe=g.filter(x=>x.status!=="booked"&&lessonOwed(x)),sum=r2(owe.reduce((a,x)=>a+lessonOwed(x),0)),rem=bk.filter(x=>!x.rem).length;
   const btn=bk.length?(past?`<button type="button" class="b p" data-gall="${id}">All attended</button><button type="button" class="b" data-grp="${id}">One by one</button>`:`<button type="button" class="b" data-grp="${id}">${rem?"Send reminders":"All reminded ✓"}</button>`)
     :`${sum?`<button type="button" class="b p" data-grp="${id}">Take <span class="mv">${rm(sum)}</span></button>`:""}<button type="button" class="b${sum||g.some(x=>x.notes)?"":" p"}" data-grp="${id}">${g.some(x=>x.notes||x.homework)?"Open reports":"Write report"}</button>`;
-  return `<div class="tee${bk.length?"":" ok"}" data-grp="${id}"><div class="t">${t?t.replace(/(am|pm)$/,"<small>$1</small>"):"<small>no time</small>"}</div><div><div class="l1"><button type="button" class="who" data-grp="${id}">Group of ${g.length}</button></div><div class="meta">${[l.venue,(+l.mins||60)!==60?l.mins+" min":""].filter(Boolean).map(esc).join(" · ")||"&nbsp;"}</div>
+  return `<div class="tee${bk.length?"":" ok"}" data-grp="${id}"><div class="t">${t?t.replace(/(am|pm)$/,"<small>$1</small>"):"<small>no time</small>"}</div><div><div class="l1"><button type="button" class="who" data-grp="${id}">Group of ${g.length}</button></div><div class="meta">${[l.venue,(+l.mins||60)!==60?l.mins+" min":""].filter(Boolean).map(esc).join(" · ")||"&nbsp;"}</div>${gcMark(bk[0]||l)}
    ${g.map(x=>`<div class="gm"><span>${esc(sName(x.studentId))}${x.status==="noshow"?' <span class="red">No-show</span>':""}</span>${payPill(x)}</div>`).join("")}<div class="bs">${btn}</div></div></div>`}
 const teeAny=g=>g.length>1?teeGroup(g):teeRow(g[0]);
 function teeSheet(d,title,empty){
@@ -947,6 +950,7 @@ function todos(){
   const out=[],T=today(),warn=+S.biz.warn||0,add=(pri,k,o)=>{if(!snoozed(k))out.push({pri,k,...o})};
   slots(S.lessons.filter(l=>l.status==="booked"&&!l.void&&l.date<T).sort(byDate)).forEach(([l,...more])=>more.length?add(1,"mk/"+l.id,{who:names([l,...more],4),txt:`Did the group lesson on ${dot(l.date)} happen?`,act:[["Yes",`data-gall="${esc(l.id)}"`,1],["Open",`data-grp="${esc(l.id)}"`]],nox:1}):add(1,"mk/"+l.id,{sid:l.studentId,txt:`Did the lesson on ${dot(l.date)} happen?`,lesson:l.id,act:[["Yes",`data-mark="done" data-id="${esc(l.id)}"`,1],["No-show",`data-mark="noshow" data-id="${esc(l.id)}"`]],nox:1}));
   if(S.lessons.some(l=>l.notes&&daysTo(l.date)>-60))slots(S.lessons.filter(l=>l.status==="done"&&!l.void&&l.date<T&&daysTo(l.date)>=-3&&!l.notes&&!l.homework)).forEach(([l,...more])=>more.length?add(2,"rp/"+l.id,{who:names([l,...more],4),txt:`No report yet for ${dot(l.date)}`,act:[["Write",`data-grp="${esc(l.id)}"`]]}):add(2,"rp/"+l.id,{sid:l.studentId,txt:`No report yet for ${dot(l.date)}`,act:[["Write",`data-fin="${esc(l.id)}"`]]}));
+  {const g=gcTodo();if(g.length>1)add(2,"",{who:plural(g.length,"lesson")+" not in Google yet",txt:"Your booking page can still offer those hours",act:[["Add",`data-gadd="*"`,1]],nox:1});else if(g.length)add(2,"gg/"+g[0].id,{who:names(slotOf(g[0]),4),txt:`${gcSay(g[0])} is not in Google yet`,act:[["Add",`data-gadd="${esc(g[0].id)}"`,1]],nox:1})}
   (S.invs||[]).filter(i=>i.due&&i.due<T&&dueOf(invPack(i))>0&&!i.packId).forEach(i=>add(3,"iv/"+i.id,{sid:i.studentId,txt:`Invoice ${esc(i.inv)} for ${mv(rm(i.price))} was due ${dot(i.due)}`,act:[["Open",`data-inv="${esc(i.id)}"`]]}));
   S.students.forEach(c=>{const ow=owedOf(c.id);if(ow>0){const f=owedSince(c.id);if(f&&daysTo(f)<=-2)add(3,"ow/"+c.id,{sid:c.id,o:ow,txt:`Owes ${mv(rm(ow))} since ${dot(f)}`,act:[["Remind",`data-msg="pay" data-sid="${esc(c.id)}"`]]})}
     if(c.inactive)return;
@@ -1495,7 +1499,7 @@ function openLesson(l,preset,like,at){
   if(l&&counts(l)&&!l.void&&(l.packId||+l.fee))ex.push(`<button type="button" class="btn alt sm" id="lInv">Invoice</button>`);
   if(l&&(l.notes||l.homework))ex.push(`<button type="button" class="btn wa sm" id="lRep">Send report</button>`);
   if(l&&l.status!=="booked")ex.push(`<button type="button" class="btn alt sm" id="lNext">Book next week</button>`);
-  if(l&&l.status==="booked")ex.push(`<button type="button" class="btn alt sm" id="lCal">Add to Google Calendar</button><button type="button" class="btn wa sm" id="lRem">Send reminder</button>`);
+  if(l&&l.status==="booked")ex.push(`<button type="button" class="btn alt sm" id="lCal">${l.time&&gcReady()&&gcHas(l)?"In Google Calendar ✓":"Add to Google Calendar"}</button><button type="button" class="btn wa sm" id="lRem">Send reminder</button>`);
   $("lExtra").innerHTML=ex.join("");
   if($("lRcp"))$("lRcp").onclick=()=>showReceipt(allPays().find(x=>x.ref===l));
   if($("lTake"))$("lTake").onclick=()=>first(o=>{if(stack.includes("lSheet"))close("lSheet");openPay("lesson",o)});
@@ -1504,8 +1508,7 @@ function openLesson(l,preset,like,at){
   if($("lUnvoid"))$("lUnvoid").onclick=()=>{delete same().void;close("lSheet");save();toast("The lesson counts again")};
   if($("lVoid"))$("lVoid").onclick=()=>{if(!confirm("Void this lesson? It will not count as owed. The record is kept."))return;same().void=true;close("lSheet");save();toast("Lesson voided")};
   if($("lRep"))$("lRep").onclick=()=>first(sendReport);
-  if($("lCal"))$("lCal").onclick=()=>{const st=(l.date+"T"+(l.time||"09:00")).replace(/[-:]/g,"")+"00";const e=new Date(parse(l.date));const[h,mi]=(l.time||"09:00").split(":").map(Number);e.setHours(h,mi+(+l.mins||60));const en=`${iso(e).replace(/-/g,"")}T${pad(e.getHours())}${pad(e.getMinutes())}00`;
-    window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Golf lesson — "+sName(l.studentId))}&dates=${st}/${en}&ctz=Asia/Kuala_Lumpur&location=${encodeURIComponent(l.venue||"")}`,"_blank")};
+  if($("lCal"))$("lCal").onclick=()=>{if(l.time&&gcReady()&&gcHas(l))gcDay(l.date);else gcAdd(l)};
   if($("lRem"))$("lRem").onclick=()=>first(x=>{if(x.status==="booked")sendRemind(x)});
   renderGx();syncLesson();  open("lSheet");
 }
@@ -1545,7 +1548,7 @@ $("lForm").addEventListener("submit",e=>{e.preventDefault();
   const bad=GX.length&&gxWrong(reps0,gu,isNew?c.name.toLowerCase():"");if(bad){toast(bad);return}
   const add=GX.map(x=>{const g=gxItem(x),it2=S.cat.find(i=>i.id===g.id),nw=x.sid==="__new"?{id:nid(),name:x.name.trim(),phone:(x.phone||"").trim(),since:$("lDate").value,notes:""}:null,sid=nw?nw.id:x.sid;
     return {nw,l:{studentId:sid,units:x.pack?gu:1,packId:x.pack,itemId:x.pack?"":g.id,itemName:x.pack?"":it2?it2.name:"Lesson",fee:x.pack?0:r2(gxFee(x)),trial:!x.pack&&(!!nw||($("lTrial").checked&&!lessonsOf(sid).some(counts)&&!livePacks(sid).length))}}});
-  const mates=was?slotOf(was).filter(x=>x.id!==was.id):[];
+  const was0=was?{...was}:null,mates=was?slotOf(was).filter(x=>x.id!==was.id):[];
   const kept=was&&!packId&&!was.packId&&(was.itemId||"")===(it?it.id:"");   /* same lesson type: keep the name it was sold under */
   /* start from the saved record: void mark, invoice number and reminder stay when a lesson is edited */
   const l={...(was||{}),id:ed.l||nid(),studentId:c.id,date:$("lDate").value,time:$("lTime").value,mins:+$("lMins").value||60,units:packId?Math.max(+$("lUnits").value||1,0.5):1,status,packId,
@@ -1570,14 +1573,14 @@ $("lForm").addEventListener("submit",e=>{e.preventDefault();
     const fresh=!ed.l;close("lSheet");const p=packOf(out);save();
     if(all&&KG&&KG.k===gKey(was)&&stack.includes("kSheet")){KG.k=gKey(out);renderGrp()}
     if(add.length&&!after&&fresh&&coached(out)){openGrp(out);toast(`Saved for ${add.length+1} students`);return}
-    toast(extra||(add.length?`${plural(slotOf(out).length,"student")} ${status==="booked"?"booked":"saved"} together${reps>1?`, ${reps} weeks`:""}`:reps>1?`${reps} lessons saved, one a week`:p?`${status==="booked"?"Booked":"Saved"}. ${packLine(p)}`:status==="booked"?"Lesson booked":"Lesson saved"));if(after)after(out)};
+    toast(extra||(add.length?`${plural(slotOf(out).length,"student")} ${status==="booked"?"booked":"saved"} together${reps>1?`, ${reps} weeks`:""}`:reps>1?`${reps} lessons saved, one a week`:p?`${status==="booked"?"Booked":"Saved"}. ${packLine(p)}`:status==="booked"?"Lesson booked":"Lesson saved"));if(after)after(out);else gcAfter(was0,made)};
   /* money that was received never disappears without a question */
   const got=was&&!was.packId&&was.paidOn&&+was.fee?+was.fee:0,no=()=>{l.paidOn="";l.method="";delete l.acct;delete l.keepPay};
   if(status==="cancelled"&&paidOn&&fee&&!(was&&was.keepPay)){ask("What about the money?",`${rm(fee)} was received for this lesson${l.rcp?` (${l.rcp})`:""}.`,[["Keep it as credit for another lesson",()=>{l.keepPay=true;done("Cancelled. "+rm(fee)+" kept as credit")}],["I gave it back, or it was never paid",()=>{no();done("Cancelled. The payment is taken out")}]]);return}
   if(packId&&got){const p=S.packs.find(x=>x.id===packId),pay={id:nid(),date:was.paidOn,amt:got,method:was.method||"",no:was.rcp||"",...(was.acct?{acct:was.acct}:{})};
     ask("What about the money?",`${rm(got)} was received for this lesson, and now it comes off a package.`,[...(p&&dueOf(p)>=got?[["Count it as a payment for the package",()=>{l.rcp="";(p.pays=p.pays||[]).push(pay);done("Moved to the package")}]]:[]),["I gave it back, or it was never paid",()=>{done("The payment is taken out")}]]);return}
   done()});
-$("lDel").onclick=()=>{const l=S.lessons.find(x=>x.id===ed.l);const paid=l&&!l.packId&&l.paidOn&&+l.fee?+l.fee:0;if(!confirm(paid?`Delete this lesson? ${rm(paid)} was received for it${l.rcp?` (${l.rcp})`:""}, and that is taken out of your money received too.`:"Delete this lesson?"))return;S.lessons=S.lessons.filter(x=>x.id!==ed.l);close("lSheet");save();toast("Lesson deleted",["Undo",()=>{upsert(S.lessons,l);save()}])};
+$("lDel").onclick=()=>{const l=S.lessons.find(x=>x.id===ed.l);const paid=l&&!l.packId&&l.paidOn&&+l.fee?+l.fee:0;if(!confirm(paid?`Delete this lesson? ${rm(paid)} was received for it${l.rcp?` (${l.rcp})`:""}, and that is taken out of your money received too.`:"Delete this lesson?"))return;S.lessons=S.lessons.filter(x=>x.id!==ed.l);close("lSheet");save();toast("Lesson deleted",["Undo",()=>{upsert(S.lessons,l);save()}]);gcAfter(l,null)};
 
 /* student sheet */
 function openStudent(c){
@@ -1875,7 +1878,7 @@ function syncLesson(){
   $("lReport").classList.toggle("hide",st==="booked"||st==="cancelled");
   $("lSt").querySelectorAll("button").forEach(b=>{const on=b.dataset.lst===st;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});syncPay();$("lSave").textContent=ed.l?"Save":GX.length?`${st==="booked"?"Book":"Save"} ${GX.length+1} students`:st==="booked"?"Book lesson":"Save as done";moreText();
   const hit=[];if(st!=="cancelled"&&d)for(let i=0;i<n;i++)clashes(addDays(d,7*i),$("lTime").value,$("lMins").value,ed.l).forEach(l=>hit.push(`${esc(sName(l.studentId))}, ${dot(l.date)} ${fmtTime(l.time)} to ${fmtTime(pad(Math.floor((toMin(l.time)+(+l.mins||60))/60)%24)+":"+pad((toMin(l.time)+(+l.mins||60))%60))}`));
-  const gc=[];if(st!=="cancelled"&&d)for(let i=0;i<n;i++)gcClashes(addDays(d,7*i),$("lTime").value,$("lMins").value).filter(x=>x.t!==ed.gcT).forEach(x=>gc.push(`${esc(x.t)}, ${dot(addDays(d,7*i))} ${gcWhen(x)}`));
+  const gc=[];if(st!=="cancelled"&&d)for(let i=0;i<n;i++)gcClashes(addDays(d,7*i),$("lTime").value,$("lMins").value).filter(x=>x.t!==ed.gcT).forEach(x=>gc.push(`${esc(x.t)}${x.c?` (${x.c})`:""}, ${dot(addDays(d,7*i))} ${gcWhen(x)}`));
   $("lClash").classList.toggle("hide",!hit.length&&!gc.length);$("lClash").innerHTML=(hit.length?`Same time as ${hit.slice(0,3).join("; ")}${hit.length>3?` and ${hit.length-3} more`:""}. Fine for a group lesson.`:"")+(gc.length?`${hit.length?"<br>":""}Your Google Calendar has ${gc.slice(0,3).join("; ")}${gc.length>3?` and ${gc.length-3} more`:""}.`:"");
 }
 ["lStatus","lDate","lTime","lMins","lRep2"].forEach(id=>$(id).addEventListener("change",syncLesson));
@@ -1883,7 +1886,7 @@ $("wTags").innerHTML=$("kTags").innerHTML=$("lTags").innerHTML=FOCUS.map(f=>`<bu
 for(const [box,to] of [["lTags","lNotes"],["wTags","wNotes"],["kTags","kNotes"]])$(box).addEventListener("click",e=>{const b=e.target.closest("[data-tag]");if(!b)return;const t=$(to),v=t.value.trim();if(new RegExp("(^|[,\\n] ?)"+b.dataset.tag+"($|[,\\n])","i").test(v))return;t.value=v?v+", "+(/[\n.]$/.test(v)?b.dataset.tag:b.dataset.tag.toLowerCase()):b.dataset.tag;t.dispatchEvent(new Event("input",{bubbles:true}))});
 
 /* ---- a question with more than two answers ---- */
-function ask(title,text,opts){$("aTitle").textContent=title;$("aText").textContent=text;$("aBtns").replaceChildren(...[...opts,["Go back",null]].map(([l,f],i)=>{const b=document.createElement("button");b.type="button";b.className="btn"+(i?" alt":"");b.textContent=l;b.onclick=()=>{close("aSheet");if(f)f()};return b}));open("aSheet")}
+function ask(title,text,opts,last="Go back"){$("aTitle").textContent=title;$("aText").textContent=text;$("aBtns").replaceChildren(...[...opts,[last,null]].map(([l,f],i)=>{const b=document.createElement("button");b.type="button";b.className="btn"+(i?" alt":"");b.textContent=l;b.onclick=()=>{close("aSheet");if(f)f()};return b}));open("aSheet")}
 /* which of the business accounts the money went into or came out of; cash is not an account */
 const ACCTS=()=>String(S.biz.accts??"").split(",").map(a=>a.trim()).filter(Boolean);
 const acctOpts=(v,first,more=[])=>{const all=[...ACCTS(),...more];if(v&&!all.includes(v))all.push(v);return `<option value="">${first}</option>`+all.map(a=>`<option${a===v?" selected":""}>${esc(a)}</option>`).join("")};
@@ -2314,6 +2317,7 @@ document.addEventListener("click",e=>{const at=n=>{const x=e.target.closest(`[da
   if(d=at("set")){goSet(d.set);return}
   if(d=at("runrem")){startRun(toRemind(d.runrem).map(({id})=>()=>{const l=S.lessons.find(x=>x.id===id);if(!l||l.rem||l.status!=="booked")return false;sendRemind(l)}));return}
   if(at("runowe")){startRun(S.students.filter(c=>owedOf(c.id)>0&&!snoozed("ow/"+c.id)).sort((a,b)=>owedSince(a.id).localeCompare(owedSince(b.id))).map(({id})=>()=>{const c=stu(id);if(!c||!owedOf(id))return false;sendTodo("pay",c,null,"ow/"+id)}));return}
+  if(d=at("gadd")){if(d.gadd==="*")gcRun(gcTodo().map(l=>l.id));else{const l=S.lessons.find(x=>x.id===d.gadd);if(l)gcAdd(l)}return}
   if(d=at("gcl")){const [day,i]=d.gcl.split("|"),x=gcOn(day)[i];if(x)fromGc(day,x);return}
   if(d=at("slot")){const [date,time]=d.slot.split("|");openLesson(null,"",null,{date,time});return}
   if(d=at("wd")){calSel=d.wd;const q=parse(calSel);ym=[q.getFullYear(),q.getMonth()];lSeg="Calendar";render();return}
@@ -2530,38 +2534,83 @@ const GC_KEY="miyPortalGcal",GC_RE=/^https:\/\/calendar\.google\.com\/calendar\/
 let GC={url:"",at:0,ev:[],err:""},gcBusy=false,gcTried=0,gcDays=null;
 try{GC={...GC,...JSON.parse(localStorage.getItem(GC_KEY)||"{}")}}catch(e){}
 const gcUrl=()=>(S.gcal&&S.gcal.url)||"";
+/* the academies' own lesson calendars, read next to the Google one; GC.x says when each was last read */
+const GX_RE=/^https:\/\/www\.(nusagolf|riisegolfacademy)\.com\/api\/calendar\/feed\/[A-Za-z0-9_-]{16,128}\.ics$/,gxName=u=>u.includes("riise")?"Riise":"NUSA";
+const gcMore=()=>((S.gcal&&S.gcal.more)||[]).filter(u=>GX_RE.test(u)),gcKey=()=>gcUrl()&&[gcUrl(),...gcMore()].join("\n");
 /* the events cut into days: {date:[{t,time,end,all}]} */
-function gcByDay(){if(!gcUrl()||GC.url!==gcUrl())return {};if(gcDays)return gcDays;const out={},add=(d,x)=>(out[d]=out[d]||[]).push(x),hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
-  for(const v of GC.ev||[]){if(v.all){for(let d=v.s,n=0;d<v.e&&n<62;d=addDays(d,1),n++)add(d,{t:v.t,time:"",all:1});continue}
+function gcByDay(){if(!gcUrl()||GC.url!==gcKey())return {};if(gcDays)return gcDays;const out={},add=(d,x)=>(out[d]=out[d]||[]).push(x),hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
+  for(const v of GC.ev||[]){if(v.all){for(let d=v.s,n=0;d<v.e&&n<62;d=addDays(d,1),n++)add(d,{t:v.t,time:"",all:1,...(v.c?{c:v.c}:{})});continue}
     const a=new Date(v.s),b=new Date(v.e),first=iso(a),last=iso(new Date(b-1));
-    for(let d=first,n=0;d<=last&&n<62;d=addDays(d,1),n++)add(d,{t:v.t,time:d===first?hm(a):"00:00",end:d===iso(b)?hm(b):"24:00"})}
+    for(let d=first,n=0;d<=last&&n<62;d=addDays(d,1),n++)add(d,{t:v.t,time:d===first?hm(a):"00:00",end:d===iso(b)?hm(b):"24:00",...(v.c?{c:v.c}:{})})}
   for(const k in out)out[k].sort((a,b)=>a.time.localeCompare(b.time));return gcDays=out}
 /* an event that is already a lesson here (added to Google from the portal, or a booking with the student's name) is not shown twice */
-const gcIsLesson=(d,x)=>!x.all&&S.lessons.some(l=>l.date===d&&l.time===x.time&&l.status!=="cancelled"&&!l.void&&(l.gc===x.t||/^golf lesson/i.test(x.t)||x.t.toLowerCase().includes(shortName(sName(l.studentId)).toLowerCase())));
+const gcIsLesson=(d,x)=>!x.all&&S.lessons.some(l=>l.date===d&&l.time===x.time&&l.status!=="cancelled"&&!l.void&&(l.gc===x.t||(!x.c&&/^golf lesson/i.test(x.t))||x.t.toLowerCase().includes(shortName(sName(l.studentId)).toLowerCase())));
 const gcOn=d=>(gcByDay()[d]||[]).filter(x=>!gcIsLesson(d,x));
 const gcWhen=x=>x.all?"All day":x.time==="00:00"&&x.end==="24:00"?"All day":`${fmtTime(x.time)} to ${x.end==="24:00"?"midnight":fmtTime(x.end)}`;
-const gcBox=d=>{const xs=gcOn(d);return xs.length?`<section class="box gc"><h2>Google Calendar<span>${xs.length}</span></h2>${xs.map((x,i)=>`<div class="gm" style="padding:10px 14px"><span>${esc(x.t)}</span><span class="meta">${gcWhen(x)}</span>${x.all?"":`<button type="button" class="b" data-gcl="${d}|${i}" aria-label="Make a lesson of ${esc(x.t)}">+ Lesson</button>`}</div>`).join("")}</section>`:""};
-const gcClashes=(d,time,mins)=>{if(!d||!time)return [];const a=toMin(time),b=a+(+mins||60);return gcOn(d).filter(x=>!x.all&&toMin(x.time)<b&&toMin(x.end)>a&&!(x.time===time&&/^golf lesson/i.test(x.t)))};
+const gcBox=d=>{const xs=gcOn(d);return xs.length?`<section class="box gc"><h2>${xs.some(x=>x.c)?"Your other calendars":"Google Calendar"}<span>${xs.length}</span></h2>${xs.map((x,i)=>`<div class="gm" style="padding:10px 14px"><span>${esc(x.t)}</span><span class="meta">${x.c?x.c+" · ":""}${gcWhen(x)}</span>${x.all?"":`<button type="button" class="b" data-gcl="${d}|${i}" aria-label="Make a lesson of ${esc(x.t)}">+ Lesson</button>`}</div>`).join("")}</section>`:""};
+const gcClashes=(d,time,mins)=>{if(!d||!time)return [];const a=toMin(time),b=a+(+mins||60);return gcOn(d).filter(x=>!x.all&&toMin(x.time)<b&&toMin(x.end)>a&&!(x.time===time&&!x.c&&/^golf lesson/i.test(x.t)))};
+/* Is the hour taken in the Google calendar itself? The booking page on the website looks only there. */
+const gcReady=()=>!!gcUrl()&&!!SY.ses&&GC.url===gcKey()&&GC.at>0&&Date.now()-GC.at<864e5;
+function gcHas(l){let a=toMin(l.time);const b=Math.min(a+(+l.mins||60),1440);
+  for(const x of (gcByDay()[l.date]||[]).filter(x=>!x.c)){if(x.all)return true;if(toMin(x.time)<=a)a=Math.max(a,toMin(x.end));if(a>=b)return true}return false}
+const gcMiss=l=>l.status==="booked"&&!l.void&&!!l.time&&gcReady()&&l.date<=addDays(today(),110)&&(l.date>today()||(l.date===today()&&inMin(l)>0))&&!gcHas(l);
+/* opened in Google a moment ago: give it an hour to show up before asking again */
+const GO_KEY="miyPortalGcalAdd",goK=l=>l.date+"|"+l.time;let GO={};try{GO=JSON.parse(localStorage.getItem(GO_KEY)||"{}")}catch(e){}
+const gcWait=l=>Date.now()-(GO[goK(l)]||0)<36e5,gcWaiting=()=>Object.values(GO).some(t=>Date.now()-t<36e5);
+const gcMark=l=>!gcMiss(l)?"":gcWait(l)?`<div class="meta gp">Waiting to see it in Google</div>`:`<div class="gpl"><span class="meta gp">Not in Google yet</span><button type="button" class="b" data-gadd="${esc(l.id)}" aria-label="Add ${esc(names(slotOf(l),4))} to Google Calendar">Add</button></div>`;
+const gcSay=l=>`${DAYS[parse(l.date).getDay()]} ${dot(l.date)}, ${fmtTime(l.time)}`;
+/* Google's own "new event" page, filled in; n = every week, that many times */
+function gcAdd(l,n=1){const g=slotOf(l).filter(x=>x.status!=="cancelled"),two=x=>x.replace(/[-:]/g,""),e=new Date(parse(l.date)),[h,m]=(l.time||"09:00").split(":").map(Number);e.setHours(h,m+(+l.mins||60));
+  for(const k in GO)if(Date.now()-GO[k]>36e5)delete GO[k];for(let i=0;i<n;i++)GO[addDays(l.date,7*i)+"|"+l.time]=Date.now();try{localStorage.setItem(GO_KEY,JSON.stringify(GO))}catch(x){}
+  window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Golf lesson — "+(g.length>1?names(g):sName(l.studentId)))}&dates=${two(l.date)}T${two(l.time||"09:00")}00/${two(iso(e))}T${pad(e.getHours())}${pad(e.getMinutes())}00&ctz=Asia/Kuala_Lumpur&location=${encodeURIComponent(l.venue||"")}${n>1?`&recur=${encodeURIComponent(`RRULE:FREQ=WEEKLY;COUNT=${n}`)}`:""}`,"_blank");if(!stack.length)render()}
+const gcDay=d=>{const p=parse(d);window.open(`https://calendar.google.com/calendar/r/day/${p.getFullYear()}/${p.getMonth()+1}/${p.getDate()}`,"_blank")};
+const WHY="Your booking page looks in Google, so this keeps the hour from being booked twice.";
+/* one after another; the next question is there when the coach comes back from Google */
+function gcRun(ids,i=0){const l=S.lessons.find(x=>x.id===ids[i]);if(i>=ids.length){gcRead(true);return}if(!l||!gcMiss(l)||gcWait(l)){gcRun(ids,i+1);return}
+  ask("Add it to Google Calendar?",`${ids.length>1?`${i+1} of ${ids.length}: `:""}${names(slotOf(l),4)}, ${gcSay(l)}. ${WHY}`,[["Add to Google",()=>{gcAdd(l);gcRun(ids,i+1)}],...(ids.length>1?[["Skip this one",()=>gcRun(ids,i+1)]]:[])],ids.length>1?"Stop":"Not now")}
+const gcTodo=()=>slots(S.lessons.filter(l=>gcMiss(l)&&!gcWait(l)).sort(byDate)).map(g=>g[0]);
+/* the event in Google that belongs to a lesson that was moved, cancelled or deleted here */
+function gcOld(w){if(!w||w.status!=="booked"||!w.time||w.date<today()||!gcReady()||S.lessons.some(l=>l.date===w.date&&l.time===w.time&&live(l)))return null;
+  const nm=shortName(sName(w.studentId)).toLowerCase();return (gcByDay()[w.date]||[]).find(x=>!x.c&&!x.all&&x.time===w.time&&(w.gc===x.t||/^golf lesson/i.test(x.t)||x.t.toLowerCase().includes(nm)))||null}
+/* after a lesson is saved: was = how it stood before, made = the saved lesson and its weekly repeats */
+function gcAfter(was,made){const l=made&&made[0],old=gcOld(was);
+  if(old){const mv=l&&l.status==="booked";ask(mv?"Move it in Google too":"Take it out of Google too",`“${old.t}” is still in your Google Calendar on ${gcSay(was)}. ${mv?`Move it to ${gcSay(l)}`:"Delete it there"}, so the old hour is free again.${/^golf lesson/i.test(old.t)?"":" If the student booked it on your booking page, change it there."}`,[["Open that day in Google",()=>{if(mv){GO[goK(l)]=Date.now()}gcDay(was.date)}]],"Not now");return}
+  if(!l||!gcUrl()||!SY.ses||(was&&was.status==="booked"&&was.date===l.date&&was.time===l.time))return;
+  const miss=made.filter(x=>gcReady()?gcMiss(x):x.status==="booked"&&x.time&&x.date>=today());if(!miss.length)return;
+  if(miss.length===made.length){const n=made.length;ask("Add it to Google Calendar?",`${names(slotOf(l),4)}, ${gcSay(l)}${n>1?`, every week for ${n} weeks`:""}. ${WHY}`,[["Add to Google",()=>gcAdd(l,n)]],"Not now")}else gcRun(miss.map(x=>x.id))}
 const gcKeep=()=>{gcDays=null;try{localStorage.setItem(GC_KEY,JSON.stringify(GC))}catch(e){}};
-function gcShow(){const url=gcUrl(),has=!!url;$("gcState").textContent=has?!SY.ses?"sign in":(GC.err&&GC.url===url?"problem":"on"):"off";$("gcOut").classList.toggle("hide",has);$("gcIn").classList.toggle("hide",!has);
+function gcShow(){const url=gcKey(),has=!!url;
+  const more=gcMore();$("gcMore").innerHTML=more.map((u,i)=>`<div class="gm" style="padding:10px 0;border-top:1px solid var(--line);margin-top:10px"><span>${gxName(u)} lessons<br><span class="meta">${GC.url===url&&GC.w&&GC.w[gxName(u)]?esc(GC.w[gxName(u)]):GC.url===url&&GC.x&&GC.x[gxName(u)]?`Read ${dot(iso(new Date(GC.x[gxName(u)])))} at ${hm12(GC.x[gxName(u)])}`:"Not read yet"}</span></span><button type="button" class="b" data-gxoff="${i}" aria-label="Remove ${gxName(u)} lessons">Remove</button></div>`).join("");$("gxForm").classList.toggle("hide",more.length>1);$("gcState").textContent=has?!SY.ses?"sign in":(GC.err&&GC.url===url?"problem":"on"):"off";$("gcOut").classList.toggle("hide",has);$("gcIn").classList.toggle("hide",!has);
   const n=has&&GC.url===url?(GC.ev||[]).filter(v=>(v.all?v.e:iso(new Date(v.e)))>=today()).length:0;
   $("gcMsg").textContent=!has?(SY.ses?"":"Sign in first (Sign in & sync above)."):gcBusy?"Reading your calendar…":!SY.ses?"Sign in (Sign in & sync above) to read your calendar.":GC.url===url&&GC.err?GC.err:GC.url===url&&GC.at?`Read ${dot(iso(new Date(GC.at)))} at ${hm12(GC.at)}. ${plural(n,"event")} coming up.`:"Not read yet."}
 const hm12=t=>{const d=new Date(t);return fmtTime(pad(d.getHours())+":"+pad(d.getMinutes()))};
-/* read the calendar now; without force, at most every 10 minutes */
-async function gcRead(force){const url=gcUrl();if(!url||!SY.ses||gcBusy||!navigator.onLine){gcShow();return}
-  if(!force&&GC.url===url&&Date.now()-Math.max(GC.at,gcTried)<6e5){gcShow();return}
-  gcBusy=true;gcTried=Date.now();gcShow();let ev=null,err="";
-  try{const tok=await sbToken();const r=await fetch(SB_URL+"/functions/v1/portal-calendar",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({url,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})});
-    const j=await r.json().catch(()=>({}));if(r.ok&&Array.isArray(j.events))ev=j.events;else err=j.error||"Could not read the calendar. Try again."}
-  catch(e){err="Could not reach the calendar reader. Check your internet and try again."}
-  gcBusy=false;if(!SY.ses){gcShow();return}if(url!==gcUrl()){gcRead(true);return}
-  GC=ev?{url,at:Date.now(),ev,err:""}:{url,at:GC.url===url?GC.at:0,ev:GC.url===url?GC.ev:[],err};gcKeep();gcShow();if(!stack.length&&!$("wrap").contains(document.activeElement))render();else if(stack.includes("lSheet"))syncLesson()}
+/* read the calendars now; without force at most every 10 minutes, or every minute while a lesson was just added in Google */
+async function gcAsk(url){try{const tok=await sbToken(),r=await fetch(SB_URL+"/functions/v1/portal-calendar",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({url,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})});
+    const j=await r.json().catch(()=>({}));return r.ok&&Array.isArray(j.events)?{ev:j.events}:{err:j.error||"Could not read the calendar. Try again."}}
+  catch(e){return {err:"Could not reach the calendar reader. Check your internet and try again."}}}
+async function gcRead(force){const key=gcKey();if(!key||!SY.ses||gcBusy||!navigator.onLine){gcShow();return}
+  if(!force&&GC.url===key&&Date.now()-Math.max(GC.at,gcTried)<(gcWaiting()?55e3:6e5)){gcShow();return}
+  gcBusy=true;gcTried=Date.now();gcShow();const more=gcMore(),[main,...rest]=await Promise.all([gcUrl(),...more].map(gcAsk));
+  gcBusy=false;if(!SY.ses){gcShow();return}if(key!==gcKey()){gcRead(true);return}
+  /* one that could not be read keeps what it had */
+  const same=GC.url===key,had=c=>same?(GC.ev||[]).filter(v=>(v.c||"")===c):[],x={},w={},ev=main.ev?main.ev:had("");let all=ev;
+  more.forEach((u,i)=>{const c=gxName(u),r=rest[i];if(r.ev)x[c]=Date.now();else{w[c]=r.err;if(same&&GC.x&&GC.x[c])x[c]=GC.x[c]}all=all.concat(r.ev?r.ev.map(v=>({...v,c})):had(c))});
+  GC={url:key,at:main.ev?Date.now():same?GC.at:0,ev:all,err:main.err||"",x,w};gcKeep();gcShow();if(main.ev)pgSync();
+  if(!stack.length&&!$("wrap").contains(document.activeElement))render();else if(stack.includes("lSheet"))syncLesson()}
+/* a new Google address, or none for now, keeps the academy links for when it is connected again */
+const gcLink=url=>{const more=gcMore();return more.length?{url,more}:{url}};
+function gcSet(more){S.gcal={...S.gcal,more};const ok=more.map(gxName);GC={...GC,url:gcKey(),ev:(GC.ev||[]).filter(v=>!v.c||ok.includes(v.c))};gcKeep();save();gcShow();gcRead(true)}
+$("gxForm").noValidate=true;
+$("gxForm").addEventListener("submit",e=>{e.preventDefault();const u=$("gxUrl").value.trim().replace(/^webcal:\/\//i,"https://").replace(/^https:\/\/(?=nusagolf|riise)/i,"https://www.");
+  if(!GX_RE.test(u)){toast("That is not a Riise or NUSA calendar link. It ends with .ics");$("gxUrl").focus();return}
+  $("gxUrl").value="";$("gxUrl").blur();gcSet([...gcMore().filter(x=>gxName(x)!==gxName(u)),u]);toast(gxName(u)+" lessons added")});
+$("gcMore").addEventListener("click",e=>{const b=e.target.closest("[data-gxoff]");if(b&&armed(b,"Remove"))gcSet(gcMore().filter((_,i)=>i!==+b.dataset.gxoff))});
 $("gcForm").addEventListener("submit",e=>{e.preventDefault();const url=$("gcUrl").value.trim().replace(/^webcal:\/\//i,"https://");
   if(!SY.ses){$("gcMsg").textContent="Sign in first (Sign in & sync above).";return}
   if(!GC_RE.test(url)){$("gcMsg").textContent="That is not the secret address. It starts with https://calendar.google.com/calendar/ical/ and ends with basic.ics.";return}
-  S.gcal={url};$("gcUrl").value="";save();gcRead(true)});
+  S.gcal=gcLink(url);$("gcUrl").value="";save();gcRead(true)});
 $("gcNow").onclick=()=>gcRead(true);
-$("gcOff").onclick=()=>{if(!armed($("gcOff"),"Disconnect"))return;S.gcal={url:""};GC={url:"",at:0,ev:[],err:""};gcKeep();save();gcShow()};
+$("gcOff").onclick=()=>{if(!armed($("gcOff"),"Disconnect"))return;S.gcal=gcLink("");GC={url:"",at:0,ev:[],err:""};gcKeep();save();gcShow()};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)gcRead()});window.addEventListener("online",()=>gcRead());setInterval(()=>{if(!document.hidden)gcRead()},60000);
 
 /* ---- working hours, free times and the week ---- */
@@ -2640,7 +2689,7 @@ function pageBody(c){return withIx(()=>{const P=S.page,b=S.biz,T=today(),ls=less
 /* kept apart from the pages, so that one booking does not change every student's page */
 const freeBody=()=>({v:1,day:today(),free:Array.from({length:14},(_,i)=>addDays(today(),i)).map(d=>[d,starts(d)]).filter(x=>x[1].length)});
 /* a calendar that was not read lately could show a busy hour as free: then the last list stays */
-const freeSure=()=>!gcUrl()||(GC.url===gcUrl()&&Date.now()-GC.at<864e5);
+const freeSure=()=>!gcUrl()||(GC.url===gcKey()&&[GC.at,...gcMore().map(u=>(GC.x||{})[gxName(u)]||0)].every(a=>Date.now()-a<864e5));
 async function pgSync(force){
   if(PG.busy||!SY.ses||!booted||SY.state!=="ok"||["wSheet","kSheet","lSheet"].some(x=>stack.includes(x)))return;
   const want=new Map(),keep=new Set();for(const c of S.students)if(c.page&&c.page.id)want.set(c.page.id,pageBody(c));
@@ -2723,7 +2772,7 @@ if("serviceWorker" in navigator){const sw=navigator.serviceWorker,had=!!sw.contr
   /* never reload by itself: a lesson may be half typed */
   sw.addEventListener("controllerchange",()=>{if(had)$("upBar").classList.remove("hide")});
   $("upBar").onclick=()=>location.reload()}
-window.__portal={get S(){return S},waNum,waOk,waUser,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,gcRead,gcClashes,addMonths,makePdf,statementHtml,invoiceHtml,syNow,accounts,accountsCsv,insights,gaps,starts,freeText,pageBody,pgSync,get PG(){return PG},scSync,scGet,get SC(){return SC}};
+window.__portal={get S(){return S},waNum,waOk,waUser,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,gcRead,gcClashes,addMonths,makePdf,statementHtml,invoiceHtml,syNow,accounts,accountsCsv,insights,gaps,starts,gcMiss,freeText,pageBody,pgSync,get PG(){return PG},scSync,scGet,get SC(){return SC}};
 }
 </script>
 </body>
