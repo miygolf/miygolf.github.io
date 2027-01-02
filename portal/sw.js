@@ -1,10 +1,10 @@
 /* MIY Golf Coach Portal service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-portal-";
-const VERSION = PREFIX + "v22";
+const VERSION = PREFIX + "v23";
 /* the receipt reader (9 MB) is fetched at the first scan and stays through updates; change the number when a file in vendor/scan changes */
 const SCAN = PREFIX + "scan-1";
 const HOME = "./";
-const CORE = [HOME, "./scan.js", "./fonts/geist.woff2", "./manifest.webmanifest", "./vendor/html2canvas.min.js", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png", "./icons/duitnow-qr.png"];
+const CORE = [HOME, "./scan.js", "./fonts/geist.woff2", "./manifest.webmanifest", "./vendor/html2canvas.min.js", "./icons/icon-192.png", "./icons/badge.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png", "./icons/duitnow-qr.png"];
 /* must match the stylesheet link in index.html */
 const FONTS = "https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap";
 const SLOW = 4000; /* weak signal at the range: stop waiting and open the saved copy */
@@ -68,6 +68,25 @@ async function fontFile(req) {
   if (res.ok || res.type === "opaque") await c.put(req, res.clone());
   return res;
 }
+
+/* a student asked for a lesson (supabase/push.sql). iPhones insist that every message is shown, also while the portal is open */
+self.addEventListener("push", e => {
+  let n = {};
+  try { n = e.data.json(); } catch (x) {}
+  e.waitUntil((async () => {
+    await self.registration.showNotification(n.title || "MIY Portal", { body: n.body || "", tag: n.k || "miy", icon: "icons/icon-192.png", badge: "icons/badge.png", data: { go: "asks" } });
+    for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) if (new URL(c.url).pathname.startsWith("/portal/")) c.postMessage({ asks: 1 });
+    try { const w = (await self.registration.getNotifications()).filter(x => x.tag.startsWith("a|")).length; if (w && self.navigator.setAppBadge) await self.navigator.setAppBadge(w); } catch (x) {}
+  })());
+});
+/* a tap opens the portal on Today, where the requests are */
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) if (new URL(c.url).pathname.startsWith("/portal/")) { c.postMessage({ go: "asks" }); return c.focus(); }
+    return self.clients.openWindow("/portal/?go=asks");
+  })());
+});
 
 /* sign-in and sync (Supabase) are never touched here */
 self.addEventListener("fetch", e => {

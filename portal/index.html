@@ -439,6 +439,7 @@ button.b,.btn.alt{background:var(--card)}.btn.del{border-color:color-mix(in srgb
       <div id="msList"></div>
       <div class="acts"><button class="btn alt" type="button" id="msReset">Standard wording</button><button class="btn" type="submit">Save messages</button></div>
     </form></details>
+    <details class="box" id="ntBox"><summary>Notifications<span id="ntInfo"></span></summary><div class="in"><p class="meta" style="margin:0" id="ntText" role="status"></p><div class="bs" id="ntBtns"></div></div></details>
     <details class="box" id="syBox"><summary>Sign in &amp; sync<span id="syState"></span></summary><div class="in">
       <div id="syOut"><div id="syCred"><p class="meta" style="margin:0">Sign in with the same email and password on every phone, tablet or computer you use. Everything here is uploaded and kept the same on all of them. Your NGShot / Outsource login works.</p>
         <div class="g" style="margin-top:8px"><div class="full"><label for="syEmail">Email</label><input id="syEmail" type="email" inputmode="email" autocomplete="username"></div><div class="full"><label for="syPass">Password</label><input id="syPass" type="password" autocomplete="current-password"></div></div></div>
@@ -1019,6 +1020,7 @@ function todos(){
     if(a&&!next&&lastL&&daysTo(lastL.date)<=-21)add(7,"qt/"+c.id,{sid:c.id,txt:`Not seen since ${dot(lastL.date)}, ${plural(left(a),"session")} left`,act:M("quiet",a)});
   });
   if(!SY.ses&&S.lessons.length>5&&(!S.backupAt||Date.now()-S.backupAt>30*864e5))add(8,"bk",{who:"Backup",txt:S.backupAt?`Last backup file was ${dot(iso(new Date(S.backupAt)))}`:"No backup file saved yet",act:[["Open",`data-set="bkBox"`]]});
+  if(ntAsk())add(2,"nt",{who:"Lesson requests",txt:"Get a message on this phone when a student asks",act:[["Turn on",`data-nt="on"`,1]]});
   /* many debts become one line, so they do not push everything else off the screen */
   const ow=out.filter(x=>x.o);if(ow.length>3){for(const x of ow)out.splice(out.indexOf(x),1);out.push({pri:3,k:"",who:`${ow.length} people owe you`,txt:`${mv(rm(r2(ow.reduce((a,x)=>a+x.o,0))))} in total`,act:[["See list",`data-go="Money" data-gm="Owed"`]],nox:1})}
   return out.sort((x,y)=>x.pri-y.pri);
@@ -2376,6 +2378,7 @@ document.addEventListener("click",e=>{const at=n=>{const x=e.target.closest(`[da
   if(at("runowe")){startRun(S.students.filter(c=>owedOf(c.id)>0&&!snoozed("ow/"+c.id)).sort((a,b)=>owedSince(a.id).localeCompare(owedSince(b.id))).map(({id})=>()=>{const c=stu(id);if(!c||!owedOf(id))return false;sendTodo("pay",c,null,"ow/"+id)}));return}
   if(d=at("gadd")){if(d.gadd==="*")gcRun(gcTodo().map(l=>l.id));else{const l=S.lessons.find(x=>x.id===d.gadd);if(l)gcAdd(l)}return}
   if(d=at("gcl")){const [day,i]=d.gcl.split("|"),x=gcOn(day)[i];if(x)fromGc(day,x);return}
+  if(d=at("nt")){({on:ntStart,off:()=>ntStop(),test:ntTest})[d.nt]();return}
   if(d=at("akyes")){akYes(d.akyes);return}
   if(d=at("akno")){akNo(d.akno);return}
   if(d=at("slot")){const [date,time]=d.slot.split("|");openLesson(null,"",null,{date,time});return}
@@ -2557,7 +2560,7 @@ async function syNow(){if(!SY.ses||!booted)return;if(SY.busy){SY.again=true;retu
 function schedSync(){if(!SY.ses||SY.applying)return;clearTimeout(SY.timer);SY.timer=setTimeout(syNow,1500)}
 const syTime=()=>{const d=new Date(SY.at);return pad(d.getHours())+":"+pad(d.getMinutes())};
 function syLabelText(){if(!SY.ses)return wasOut()?"Sign in again ›":"Sign in to sync ›";return {busy:"Syncing…",ok:"Synced "+syTime(),off:"Offline",setup:"Sync not set up",err:"Sync problem ›"}[SY.state]||"Signed in"}
-function syShow(){try{$("saved").textContent=syLabelText()}catch(e){}const s=SY.ses;
+function syShow(){if(booted)ntShow();try{$("saved").textContent=syLabelText()}catch(e){}const s=SY.ses;
   $("syOut").classList.toggle("hide",!!s);$("syIn").classList.toggle("hide",!s);$("syState").textContent=s?"on":wasOut()?"sign in again":"off";if(!s){if(wasOut()&&!syTwo){if(!$("syEmail").value)$("syEmail").value=wasOut().trim();$("syMsg").textContent=$("syMsg").textContent||"Your sign-in ended. Type your password to sync again. Everything is still safe on this device."}return}
   const st={busy:"Syncing…",ok:"Synced at "+(SY.at?syTime():""),off:"Offline — it will sync when you're back online",err:"Couldn't sync: "+(SY.errMsg||"try again"),setup:"The cloud table isn't set up yet"}[SY.state]||"Not synced yet";
   $("syInfo").textContent=`Signed in as ${s.email||"your account"}. ${st}.${SC.wait?` ${plural(SC.wait,"scan")} still to upload.`:""}`}
@@ -2582,7 +2585,7 @@ async function syLogin(signup){if(syTwo){const j=await syCode();if(j)syDone(j);r
 $("syLogin").onclick=()=>syLogin(false);$("sySignup").onclick=()=>syTwo?(syStep(null),syShow()):syLogin(true);
 for(const i of ["syPass","sy2Num"])$(i).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();syLogin(false)}});
 $("syNow").onclick=()=>syNow();
-$("syLogout").onclick=()=>{if(!armed($("syLogout"),"Sign out"))return;SY.ses=null;localStorage.removeItem(SES_KEY);localStorage.removeItem(OUT_KEY);SY.state="";syShow();toast("Signed out — your data stays on this device")};
+$("syLogout").onclick=()=>{if(!armed($("syLogout"),"Sign out"))return;ntStop(true);SY.ses=null;localStorage.removeItem(SES_KEY);localStorage.removeItem(OUT_KEY);SY.state="";syShow();toast("Signed out — your data stays on this device")};
 $("saved").onclick=()=>goSet("syBox");
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedSync()});window.addEventListener("online",()=>schedSync());
 setInterval(()=>{if(!document.hidden&&SY.ses)syNow()},45000);
@@ -2812,7 +2815,7 @@ async function akSync(){const ses=SY.ses;if(akBusy||!ses||SY.state!=="ok"||!boot
       if(SY.ses&&SY.ses.uid===uid&&AK.out[id]===st)delete AK.out[id]}
     const xs=(await sbRest("portal_asks?select=id,page,d,t,at&st=eq.new&order=at.asc&limit=200")||[]).filter(a=>/^\d{4}-\d\d-\d\d$/.test(a.d)&&/^\d\d:\d\d$/.test(a.t)&&/^[0-9a-f-]{36}$/i.test(a.id));
     if(!SY.ses||SY.ses.uid!==uid){akBusy=false;return}
-    const had=new Set(AK.xs.map(a=>a.id)),was=canon(akList().map(a=>a.id));AK.xs=xs;akKeep();
+    const had=new Set(AK.xs.map(a=>a.id)),was=canon(akList().map(a=>a.id));AK.xs=xs;akKeep();ntTidy();ntDaily();
     const now=akList(),neu=now.filter(a=>!had.has(a.id));
     if(was!==canon(now.map(a=>a.id))){akBadge();if(tab==="Today"&&!$("wrap").contains(document.activeElement))render();else if(tab==="Today")$("tdDay").querySelector(".asks")?.remove(),$("tdDay").insertAdjacentHTML("afterbegin",akBox())}
     if(neu.length&&(tab!=="Today"||stack.length)&&!RUN)toast(neu.length>1?`${neu.length} new lesson requests`:`${sName(akStu(neu[0]).id)} asks for ${akWhen(neu[0])}`,["See",()=>{while(stack.length)close(stack[stack.length-1]);goTab("Today")}]);}catch(e){}   /* not switched on in the cloud yet, or offline: nothing to show */
@@ -2835,12 +2838,49 @@ $("jBody").onclick=e=>{const b=e.target.closest("[data-jt]");if(!b)return;const 
 function akTimes(){const lg=msgLang(),m=new Map();for(const k of [...jPick].sort()){const [d,t]=k.split("|");m.set(d,[...(m.get(d)||[]),fmtTime(t)])}return [...m].map(([d,ts])=>{const p=parse(d);return `${DAYS_FULL[lg][p.getDay()]} ${p.getDate()} ${MON3[lg][p.getMonth()]}: ${ts.join(", ")}`}).join("\n")}
 function akEnd(send){const a=JA,c=a&&akStu(a);JA=null;if(!c){close("jSheet");return}const o={lesson:{date:a.d,time:a.t,venue:""},v:{times:akTimes()}};akSet(a.id,"no");close("jSheet");render();toast(send?"Request closed":"Request closed. Their page says to pick another time");schedSync();if(send)waTo(c,"Another time",msgText("other",c,o))}
 $("jGo").onclick=()=>akEnd(true);$("jNo").onclick=()=>akEnd(false);
+/* ---- phone notifications for lesson requests, also with the portal closed (supabase/push.sql, sw.js). On an iPhone only from the Home Screen.
+   Each phone is switched on by itself; NT: the address of this phone as the server knows it */
+const NT_KEY="miyPortalPush";let NT={},ntBusy=false,ntErr="";try{NT=JSON.parse(localStorage.getItem(NT_KEY))||{}}catch(e){}
+const ntKeep=v=>{NT=v||{};try{v?localStorage.setItem(NT_KEY,JSON.stringify(v)):localStorage.removeItem(NT_KEY)}catch(e){}};
+const ntCan=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const ntOn=()=>!!(NT.ep&&SY.ses&&NT.uid===SY.ses.uid&&ntCan()&&Notification.permission==="granted");
+const ntRpc=(n,b)=>sbRest("rpc/portal_push_"+n,{method:"POST",body:JSON.stringify(b)});
+const ntReg=()=>Promise.race([navigator.serviceWorker.ready,new Promise((r,x)=>setTimeout(()=>x(new Error("The app is not ready yet. Close it, open it again and try once more")),8000))]);
+/* signs this phone up. Done again once a day, because a phone can get a new address by itself */
+async function ntJoin(){const uid=SY.ses.uid,r=await fetch(SB_URL+"/functions/v1/portal-push",{headers:{apikey:SB_KEY}}),key=r.ok?(await r.json()).key:"";if(!key)throw new Error("Notifications are not set up in the cloud yet");
+  const reg=await ntReg(),b64=k=>btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");let s=await reg.pushManager.getSubscription();
+  if(s&&s.options&&s.options.applicationServerKey&&b64(s.options.applicationServerKey)!==key){await s.unsubscribe();s=null}
+  if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))});
+  const j=s.toJSON();await ntRpc("on",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});if(!SY.ses||SY.ses.uid!==uid)return;ntKeep({ep:j.endpoint,uid,day:today()})}
+async function ntStart(){if(ntBusy)return;if(!SY.ses){goSet("syBox");return}if(!ntCan()){goSet("ntBox");return}
+  /* the question of the phone must come straight from the tap */
+  ntErr="";let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();if(p!=="granted"){ntShow();if(tab!=="Settings")goSet("ntBox");return}
+  ntBusy=true;ntShow();try{await ntJoin();toast("Notifications are on for this phone",["Send a test",ntTest])}catch(e){ntErr=navigator.onLine?e.message||"Could not turn on":"No internet. Try again when you are online";toast("Could not turn on notifications")}ntBusy=false;ntShow();render()}
+/* signing out counts too: nothing about the students may arrive here any more */
+async function ntStop(quiet){const ep=NT.ep;ntKeep(null);ntShow();if(!ep)return;/* an old sign-in is not renewed for this: the address itself stops working below */
+  const jobs=[SY.ses&&SY.ses.exp-60>Date.now()/1e3?ntRpc("off",{p_endpoint:ep}):0,ntCan()?navigator.serviceWorker.getRegistration().then(async r=>{const s=r&&await r.pushManager.getSubscription();if(s)await s.unsubscribe()}):0];await Promise.race([Promise.allSettled(jobs),new Promise(r=>setTimeout(r,3000))]);if(!quiet)toast("Notifications are off for this phone")}
+async function ntTest(){if(ntBusy)return;ntBusy=true;ntErr="";ntShow();try{let ok=await ntRpc("test",{p_endpoint:NT.ep});if(ok===false){await ntJoin();ok=await ntRpc("test",{p_endpoint:NT.ep})}toast(ok?"Test sent. It shows in a few seconds":"Could not send the test")}catch(e){ntErr=navigator.onLine?e.message:"No internet. Try again when you are online"}ntBusy=false;ntShow()}
+const ntDaily=()=>{if(ntOn()&&NT.day!==today()&&!ntBusy){ntBusy=true;ntJoin().catch(()=>{}).finally(()=>{ntBusy=false})}};
+function ntShow(){const can=ntCan(),on=ntOn(),no=can&&Notification.permission==="denied",B=(k,l,c="")=>`<button type="button" class="b ${c}" data-nt="${k}"${ntBusy?" disabled":""}>${l}</button>`;
+  $("ntInfo").textContent=on?"on":no?"blocked":"off";
+  $("ntText").textContent=ntErr||(on?"This phone gets a message as soon as a student asks for a lesson, also when the portal is closed."
+    :!can?isIOS?"On an iPhone this works from the Home Screen app: put MIY Portal on your Home Screen, open it from there, then turn it on here.":"This browser cannot show notifications. Try Chrome on Android, or the Home Screen app on an iPhone."
+    :no?isIOS?"Notifications are blocked. On your iPhone open Settings, Notifications, MIY Portal and allow them. Then come back here.":"Notifications are blocked. Hold the app icon, tap App info, Notifications and allow them. Then come back here."
+    :"Get a message on this phone as soon as a student asks for a lesson, also when the portal is closed.");
+  $("ntBtns").innerHTML=on?B("test","Send a test","p")+B("off","Turn off"):can&&!no?B("on",SY.ses?"Turn on":"Sign in first","p"):""}
+/* asked once on Today, when students can send requests */
+const ntAsk=()=>!!SY.ses&&!ntOn()&&ntCan()&&Notification.permission!=="denied"&&S.page.free&&S.students.some(pageUrl);
+/* a message that was answered, here or on another phone, leaves the lock screen */
+async function ntTidy(){if(!ntOn())return;try{const ids=new Set(akList().map(a=>"a|"+a.id)),r=await navigator.serviceWorker.getRegistration();for(const n of r?await r.getNotifications():[])if(n.tag.startsWith("a|")&&!ids.has(n.tag))n.close();const c=ids.size;if(navigator.setAppBadge)await(c?navigator.setAppBadge(c):navigator.clearAppBadge())}catch(e){}}
+/* back from the settings of the phone, where it may have been allowed */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!ntBusy)ntShow()});
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const m=e.data||{};if(m.asks)syNow();if(m.go==="asks"){if(!stack.length)goTab("Today");syNow()}});
 /* a smaller + Lesson button while scrolling down, so it does not cover the buttons of the list */
 {let y0=0;addEventListener("scroll",()=>{const y=scrollY;if(fabSmall())return;if(y<60)$("fab").classList.remove("mini");else if(Math.abs(y-y0)>8)$("fab").classList.toggle("mini",y>y0);y0=y},{passive:true})}
 
 /* records held in the spare place because storage was full come back first; only then may syncing start */
 let booted=false;load();syLoad();keepCopy();if(MIGRATED)persist();render();syShow();
-Promise.race([cpDo("readonly",s=>s.get("unsaved")).catch(()=>null),new Promise(r=>setTimeout(r,2500))]).then(x=>{if(x&&x.at>(S.savedAt||0)){S=blank();adopt(JSON.parse(x.json));persist();render()}else if(x)cpDo("readwrite",s=>s.delete("unsaved")).catch(()=>{});booted=true;gcRead();if(SY.ses)syNow()});
+Promise.race([cpDo("readonly",s=>s.get("unsaved")).catch(()=>null),new Promise(r=>setTimeout(r,2500))]).then(x=>{if(x&&x.at>(S.savedAt||0)){S=blank();adopt(JSON.parse(x.json));persist();render()}else if(x)cpDo("readwrite",s=>s.delete("unsaved")).catch(()=>{});booted=true;ntShow();gcRead();if(SY.ses)syNow()});
 /* keep "in 25 min", the day and the to-do list right while the app stays open */
 let drawnDay=today();function tick(){if(document.hidden)return;if(drawnDay!==today()){drawnDay=today();keepCopy();ym=[new Date().getFullYear(),new Date().getMonth()];calSel=today();render()}else if(tab==="Today"&&!stack.length&&!$("wrap").contains(document.activeElement))render()}
 setInterval(tick,60000);document.addEventListener("visibilitychange",tick);
