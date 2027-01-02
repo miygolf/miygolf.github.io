@@ -127,6 +127,7 @@
 
   /* Rate tables */
   .rates { margin-top: 34px; display: grid; gap: 26px; }
+  .rate { min-width: 0; }
   .rate h3 { font-size: 1.3rem; }
   .rate > p { margin: 4px 0 10px; color: var(--muted); font-size: .92rem; }
   .rate-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
@@ -175,22 +176,11 @@
     max-width: 720px; margin: 0 0 22px; padding: 12px 16px; border-left: 3px solid rgba(255,255,255,.5);
     background: rgba(255,255,255,.07); border-radius: 0 10px 10px 0; color: rgba(255,255,255,.9);
   }
-  .lesson-tabs { display: flex; flex-wrap: wrap; gap: 10px; max-width: 720px; margin-bottom: 14px; }
-  .lesson-tabs button {
-    flex: 1 1 220px; min-height: 52px; padding: 11px 16px; border-radius: 12px; cursor: pointer; text-align: left;
-    font: inherit; font-weight: 600; color: #fff; background: transparent; border: 1.5px solid rgba(255,255,255,.35);
-  }
-  .lesson-tabs button small { display: block; font-weight: 400; font-size: .85rem; opacity: .8; }
-  .lesson-tabs button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--green-900); }
   .slots-empty { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .92rem; }
   .where p { flex: 0; }
   .hint { display: block; margin-top: 6px; color: var(--green-700); font-size: .86rem; }
-  .tidy-note { max-width: 720px; margin: 0 0 14px; color: rgba(255,255,255,.85); font-size: .95rem; }
-  .tidy-frame { background: transparent; border-radius: 20px; overflow: hidden; max-width: 720px; min-height: 500px; margin-bottom: 30px; }
-  .tidy-frame a { display: block; padding: 24px; color: #fff; }
   .wa-alt { max-width: 720px; margin-bottom: 22px; }
-  .wa-alt h3 { font-size: 1.3rem; margin: 0; }
-  .wa-alt p { margin: 8px 0 16px; color: rgba(255,255,255,.75); }
+  .wa-alt p { margin: 20px 0 0; color: rgba(255,255,255,.75); }
   .error { color: var(--danger); font-size: .9rem; margin: 0; min-height: 1.2em; }
   .note { color: var(--muted); font-size: .86rem; margin: 0; text-align: center; }
 
@@ -236,7 +226,7 @@
         <h1 id="heroTitle"></h1>
         <p id="heroText"></p>
         <div class="hero-cta">
-          <a class="btn js-book" href="#book">Book a lesson</a>
+          <a class="btn" id="heroWa" href="#book" target="_blank" rel="noopener">Book on WhatsApp</a>
           <a class="btn ghost" href="#services">See lessons</a>
         </div>
       </div>
@@ -274,20 +264,14 @@
       <div class="section-head">
         <div class="eyebrow">Appointment</div>
         <h2>Book a session</h2>
-        <p id="bookIntro">Fill this in and your request is sent straight to WhatsApp. You'll get a reply to confirm the slot.</p>
+        <p id="bookIntro">Message me on WhatsApp, or fill in the form and it writes the message for you. Your lesson is booked once I reply to confirm.</p>
       </div>
 
-      <p class="policy"><strong>Need to cancel or reschedule?</strong> Please give at least 24 hours notice before your lesson. Late cancellations (less than 24 hours) will be charged. <span id="policyHow">Just message us on WhatsApp.</span></p>
+      <p class="policy"><strong>Need to cancel or reschedule?</strong> Please give at least 24 hours notice before your lesson. Late cancellations (less than 24 hours) will be charged. <span id="policyHow">Just message me on WhatsApp.</span></p>
 
-      <div id="tidy" hidden>
-        <div class="lesson-tabs" id="lessonTabs" role="group" aria-label="Choose your lesson"></div>
-        <p class="tidy-note" id="tidyNote"></p>
-        <div class="tidy-frame" id="tidyFrame"></div>
-        <div class="wa-alt">
-          <h3>Prefer to chat first?</h3>
-          <p>Send a request on WhatsApp instead: for a playing lesson, 2–3 people, other locations, questions, or a time you can't see above.</p>
-          <button class="btn ghost" type="button" id="showWaForm" aria-expanded="false" aria-controls="bookingForm">Send a request on WhatsApp</button>
-        </div>
+      <div class="wa-alt">
+        <a class="btn" id="bookWa" href="#contact" target="_blank" rel="noopener">Chat on WhatsApp</a>
+        <p>Or choose your lesson, date and place here:</p>
       </div>
 
       <form class="form" id="bookingForm" novalidate>
@@ -335,8 +319,8 @@
         </div>
 
         <p class="error" id="formError" role="alert"></p>
-        <button class="btn green" type="submit">Send booking request via WhatsApp</button>
-        <p class="note">This is a request, not a confirmed slot — you'll get a WhatsApp reply to confirm.</p>
+        <button class="btn green" type="submit">Send request on WhatsApp</button>
+        <p class="note">This is a request. Your lesson is booked once I reply.</p>
       </form>
     </div>
   </section>
@@ -462,11 +446,6 @@ const CONFIG = {
     "All locations."
   ],
 
-  // Kalendar TidyCal dalam bahagian Book (path dari kod embed, data-path="..."). Kosongkan [] = guna borang WhatsApp sahaja.
-  // service: nama lesson di atas. Kalau ada lebih dari satu, keluar butang pilihan.
-  tidycal: [
-    { label: "Private Lesson with Coach Iqbal", service: "Trial or Single Lesson", path: "miygolf/private-lesson-with-coach-iqbal" }
-  ],
   outsideArea: "Other location",       // pilihan lokasi lain (harga tanya WhatsApp). Kosong = takde pilihan ni
   slotMinutes: 60
 };
@@ -500,32 +479,8 @@ $("aboutTitle").textContent = CONFIG.aboutTitle;
 CONFIG.about.forEach(p => $("aboutText").append(el("p", { textContent: p })));
 CONFIG.facts.forEach(f => $("facts").append(el("li", {}, el("b", { textContent: f.title }), el("span", { textContent: f.text }))));
 
-// --- TidyCal booking calendar (CONFIG.tidycal) ---
-const tidyTabs = CONFIG.tidycal || [];
-const tidyMode = tidyTabs.length > 0;
-let tidyScriptAdded = false;
-function showTidy(tab) {
-  document.querySelectorAll("#lessonTabs button").forEach((b, i) => b.setAttribute("aria-pressed", String(tidyTabs[i] === tab)));
-  $("tidyNote").textContent = tabNote(tab);
-  const embed = el("div", { className: "tidycal-embed" },
-    el("a", { href: `https://tidycal.com/${tab.path}`, target: "_blank", rel: "noopener", textContent: "Loading the booking calendar… If it doesn't appear, tap here to book." }));
-  embed.dataset.path = tab.path;
-  $("tidyFrame").replaceChildren(embed);
-  if (window.TidyCal) {
-    window.TidyCal.init(embed);
-  } else if (!tidyScriptAdded) {
-    tidyScriptAdded = true;   // skrip TidyCal akan cari div.tidycal-embed sendiri bila dah load
-    document.head.append(el("script", { src: "https://asset-tidycal.b-cdn.net/js/embed.js", async: true }));
-  }
-}
-// Nota atas kalendar TidyCal: waktu + harga (1 orang), atau nota padang untuk Playing Lesson
-function tabNote(tab) {
-  const s = CONFIG.services.find(x => x.name === tab.service) || {};
-  if (s.course) return `${CONFIG.hours[0]} ${s.courseNote || ""}`;
-  const rows = CONFIG.rateRows.map(r => `${r.label.replace(/\*$/, "")} · ${r.hours} (${lessonPrice(s.name, r.location, 1)})`);
-  return `${rows.join(" · ")}. Prices for 1 person; +${rm(s.extraPax || 0)} per extra person.`;
-}
-// Scroll terus ke borang WhatsApp (bawah bar atas). Ulang sekali kalau kalendar TidyCal di atas berubah tinggi.
+// --- Borang WhatsApp ---
+// Scroll terus ke borang WhatsApp (bawah bar atas).
 function scrollToForm() {
   const form = $("bookingForm");
   form.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -533,11 +488,6 @@ function scrollToForm() {
     if (Math.abs(form.getBoundingClientRect().top - 76) > 40) form.scrollIntoView({ block: "start" });
   }, 900);
 }
-function openWaForm() {
-  $("bookingForm").hidden = false;
-  $("showWaForm").setAttribute("aria-expanded", "true");
-}
-
 const amt = p => Number(String(p).replace(/[^\d.]/g, ""));
 const rm = n => `RM ${n.toLocaleString("en-MY")}`;
 const round10 = n => Math.round(n / 10) * 10;   // harga pakej dibundarkan ke RM10 terdekat
@@ -567,7 +517,7 @@ CONFIG.services.filter(s => s.packages).forEach(s => {
 const serviceSelect = $("service");
 serviceSelect.append(el("option", { value: "", textContent: "Choose a lesson…" }));
 CONFIG.services.forEach(s => {
-  const label = [s.name, s.duration, s.price].filter(Boolean).join(" · ");
+  const label = [s.name, s.price].filter(Boolean).join(" · ");
   if (!s.dm) serviceSelect.append(el("option", { value: s.name, textContent: label }));
 
   const pick = el("button", { type: "button", textContent: s.dm ? "More info on WhatsApp" : "Book this" });
@@ -576,15 +526,8 @@ CONFIG.services.forEach(s => {
       window.open(waLink(`Hi ${displayName}, I'd like more info on the ${s.name}.`), "_blank", "noopener");
       return;
     }
-    const tab = tidyTabs.find(x => x.service === s.name);
-    if (tab) {
-      showTidy(tab);
-      $("book").scrollIntoView();
-      return;
-    }
     serviceSelect.value = s.name;
     renderSlots();
-    if (tidyMode) openWaForm();
     scrollToForm();
     $("date").focus({ preventScroll: true });
   });
@@ -741,28 +684,6 @@ $("slots").addEventListener("change", applyLocations);
 $("pax").addEventListener("change", applyLocations);
 renderSlots();
 
-if (tidyMode) {
-  $("tidy").hidden = false;
-  $("bookingForm").hidden = true;
-  $("bookIntro").textContent = "Choose your lesson, then pick an open date and time below. You'll get a confirmation email straight away.";
-  $("policyHow").textContent = "Use the link in your confirmation email, or WhatsApp us.";
-  tidyTabs.forEach(tab => {
-    const s = CONFIG.services.find(x => x.name === tab.service) || {};
-    const b = CONFIG.schedule.find(x => x.id === tab.time);
-    const when = b ? `${fmtDays(b.days)}, ${fmtHour(b.start)}–${fmtHour(b.end)}` : "";
-    const btn = el("button", { type: "button" }, tab.label, el("small", { textContent: [when, s.price].filter(Boolean).join(" · ") }));
-    btn.addEventListener("click", () => showTidy(tab));
-    $("lessonTabs").append(btn);
-  });
-  $("lessonTabs").hidden = tidyTabs.length < 2;
-  showTidy(tidyTabs[0]);
-  $("showWaForm").addEventListener("click", () => {
-    const opening = $("bookingForm").hidden;
-    if (opening) { openWaForm(); $("service").focus(); }
-    else { $("bookingForm").hidden = true; $("showWaForm").setAttribute("aria-expanded", "false"); }
-  });
-}
-
 function lessonPrice(name, location, pax = 1, block = null) {
   const s = CONFIG.services.find(x => x.name === name);
   const base = s && (s.prices ? s.prices[location] : s.price);
@@ -773,6 +694,8 @@ function lessonPrice(name, location, pax = 1, block = null) {
 
 // --- Booking submit -> WhatsApp ---
 const waLink = text => `https://wa.me/${CONFIG.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+
+["heroWa", "bookWa"].forEach(id => $(id).href = waLink(`Hi ${displayName}, I'd like to book a lesson.`));
 
 $("bookingForm").addEventListener("submit", e => {
   e.preventDefault();

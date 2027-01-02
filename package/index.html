@@ -59,16 +59,14 @@
     max-width: 720px; margin: 0 0 22px; padding: 12px 16px; border-left: 3px solid rgba(255,255,255,.5);
     background: rgba(255,255,255,.07); border-radius: 0 10px 10px 0; color: rgba(255,255,255,.9);
   }
-  .lesson-tabs { display: flex; flex-wrap: wrap; gap: 10px; max-width: 720px; margin-bottom: 14px; }
-  .lesson-tabs button {
-    flex: 1 1 220px; min-height: 52px; padding: 11px 16px; border-radius: 12px; cursor: pointer; text-align: left;
-    font: inherit; font-weight: 600; color: #fff; background: transparent; border: 1.5px solid rgba(255,255,255,.35);
-  }
-  .lesson-tabs button small { display: block; font-weight: 400; font-size: .85rem; opacity: .8; }
-  .lesson-tabs button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--green-900); }
-  .tidy-note { max-width: 720px; margin: 0 0 14px; color: rgba(255,255,255,.85); font-size: .95rem; }
-  .tidy-frame { border-radius: 20px; overflow: hidden; max-width: 720px; min-height: 500px; margin-bottom: 30px; }
-  .tidy-frame a { display: block; padding: 24px; color: #fff; }
+  .form { max-width: 720px; margin-bottom: 34px; padding: 22px; border-radius: 20px; background: #fffefa; color: var(--ink); display: grid; gap: 16px; }
+  .form label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .form input, .form select { width: 100%; min-width: 0; min-height: 48px; padding: 11px 14px; border-radius: 12px; border: 1.5px solid #cfc8b6; background: #fff; color: var(--ink); font: inherit; }
+  .form input:focus-visible, .form select:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+  .form .two { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+  .form .btn { background: var(--green-700); color: #fff; }
+  .form .error { margin: 0; min-height: 1.2em; color: #a3271b; font-size: .92rem; }
+  .form .note { margin: 0; text-align: center; font-size: .88rem; color: #5b655f; }
   .help { max-width: 720px; margin-bottom: 10px; }
   .help h2 { font-size: 1.3rem; }
   .help p { margin: 8px 0 16px; color: rgba(255,255,255,.75); }
@@ -90,19 +88,30 @@
     <div class="head">
       <div class="eyebrow">Package clients</div>
       <h1>Book your package lesson</h1>
-      <p>Welcome back! Pick an open date and time below. You'll get a confirmation email straight away.</p>
-      <p class="tip"><strong>When you book,</strong> please add your package (5 or 10 lessons) and which lesson this is, for example "3 of 10".</p>
+      <p>Welcome back! Tell me when you'd like your next lesson and send it on WhatsApp. It is booked once I reply to confirm.</p>
     </div>
 
-    <p class="policy"><strong>Need to cancel or reschedule?</strong> Please give at least 24 hours notice before your lesson. Late cancellations (less than 24 hours) will be charged. Use the link in your confirmation email, or WhatsApp us.</p>
+    <p class="policy"><strong>Need to cancel or reschedule?</strong> Please give at least 24 hours notice before your lesson. Late cancellations (less than 24 hours) will be charged. Just message me on WhatsApp.</p>
 
-    <div class="lesson-tabs" id="lessonTabs" role="group" aria-label="Choose Day or Night"></div>
-    <p class="tidy-note" id="tidyNote"></p>
-    <div class="tidy-frame" id="tidyFrame"></div>
+    <form class="form" id="form" novalidate>
+      <div><label for="name">Your name</label><input id="name" autocomplete="name"></div>
+      <div class="two">
+        <div><label for="pack">Package</label><select id="pack"><option>5 lessons</option><option>10 lessons</option></select></div>
+        <div><label for="num">Which lesson is this?</label><select id="num"></select></div>
+      </div>
+      <div class="two">
+        <div><label for="date">Preferred date</label><input type="date" id="date"></div>
+        <div><label for="time">Preferred time</label><select id="time"></select></div>
+      </div>
+      <div><label for="place">Location</label><select id="place"></select></div>
+      <p class="error" id="error" role="alert"></p>
+      <button class="btn" type="submit">Send request on WhatsApp</button>
+      <p class="note">This is a request. Your lesson is booked once I reply.</p>
+    </form>
 
     <div class="help">
       <h2>Need help?</h2>
-      <p>Can't find a time that works, or not sure how many lessons you have left? Message Coach Iqbal on WhatsApp.</p>
+      <p>Not sure how many lessons you have left, or need another time? Message me on WhatsApp.</p>
       <div class="row">
         <a class="btn" id="waHelp" target="_blank" rel="noopener">Message on WhatsApp</a>
         <a class="btn ghost" href="../">Back to main site</a>
@@ -115,18 +124,15 @@
 
 <script>
 /* ============================================================
-   EDIT HERE — booking TidyCal untuk client pakej.
-   path: dari kod embed TidyCal (data-path="...").
+   EDIT HERE — permintaan lesson client pakej, dihantar ke WhatsApp.
    ============================================================ */
 const CONFIG = {
   brand: "MIY Golf",
   coachName: "Coach Iqbal",
   whatsapp: "60198728829",
-  // Kalau ada lebih dari satu tab, keluar butang pilihan. Buat masa ni guna kalendar Private Lesson yang sama.
-  tabs: [
-    { label: "Package Lesson", when: "Tue–Sun", path: "miygolf/private-lesson-with-coach-iqbal",
-      note: "By appointment only. All locations." }
-  ]
+  places: ["XPark Taman Medan", "XPark Kota Damansara", "KWASA Driving Range", "Puncak Alam Driving Range", "Golf course (playing lesson)"],
+  // Waktu mula lesson ikut hari: 0 = Ahad ... 6 = Sabtu. [jam mula, jam tutup]. Hari yang tiada = tutup.
+  hours: { 0: [8, 12], 2: [7, 21], 3: [7, 21], 4: [7, 21], 5: [9, 12], 6: [8, 15] }
 };
 /* ============================================================ */
 
@@ -141,29 +147,35 @@ const waLink = text => `https://wa.me/${CONFIG.whatsapp.replace(/\D/g, "")}?text
 $("waTop").href = waLink(`Hi ${CONFIG.coachName}, I'm a package client.`);
 $("waHelp").href = waLink(`Hi ${CONFIG.coachName}, I'm a package client and I need help booking my next lesson.`);
 
-let tidyScriptAdded = false;
-function showTab(tab) {
-  document.querySelectorAll("#lessonTabs button").forEach((b, i) => b.setAttribute("aria-pressed", String(CONFIG.tabs[i] === tab)));
-  $("tidyNote").textContent = tab.note;
-  const embed = el("div", { className: "tidycal-embed" },
-    el("a", { href: `https://tidycal.com/${tab.path}`, target: "_blank", rel: "noopener", textContent: "Loading the booking calendar… If it doesn't appear, tap here to book." }));
-  embed.dataset.path = tab.path;
-  $("tidyFrame").replaceChildren(embed);
-  if (window.TidyCal) {
-    window.TidyCal.init(embed);
-  } else if (!tidyScriptAdded) {
-    tidyScriptAdded = true;   // skrip TidyCal akan cari div.tidycal-embed sendiri bila dah load
-    document.head.append(el("script", { src: "https://asset-tidycal.b-cdn.net/js/embed.js", async: true }));
-  }
+const pad = n => String(n).padStart(2, "0");
+const now = new Date(), today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+const clock = h => `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
+const fill = (id, list) => { const old = $(id).value; $(id).replaceChildren(...list.map(t => el("option", { textContent: t, selected: t === old }))); };
+const dayOf = () => new Date(`${$("date").value}T00:00`);
+function times() {
+  const h = $("date").value && CONFIG.hours[dayOf().getDay()];
+  fill("time", h ? Array.from({ length: h[1] - h[0] }, (_, i) => clock(h[0] + i)) : [$("date").value ? "Closed on this day" : "Pick a date first"]);
+  $("time").disabled = !h;
+  $("error").textContent = $("date").value && !h ? "No lessons on Mondays. Please pick another date." : "";
 }
+const lessons = () => fill("num", Array.from({ length: parseInt($("pack").value) }, (_, i) => `${i + 1} of ${parseInt($("pack").value)}`).concat("Not sure"));
+$("date").min = today;
+fill("place", CONFIG.places); lessons(); times();
+$("pack").addEventListener("change", lessons);
+$("date").addEventListener("change", times);
 
-CONFIG.tabs.forEach(tab => {
-  const b = el("button", { type: "button" }, tab.label, el("small", { textContent: tab.when }));
-  b.addEventListener("click", () => showTab(tab));
-  $("lessonTabs").append(b);
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const bad = !$("name").value.trim() ? ["name", "Please enter your name."]
+    : !$("date").value ? ["date", "Please pick a date."]
+    : $("date").value < today ? ["date", "That date has already passed. Please pick another."]
+    : $("time").disabled ? ["date", "No lessons on Mondays. Please pick another date."] : null;
+  $("error").textContent = bad ? bad[1] : "";
+  if (bad) { $(bad[0]).focus(); return; }
+  const date = dayOf().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  window.open(waLink([`Hi ${CONFIG.coachName}, I'd like to book my next package lesson:`, "", `Name: ${$("name").value.trim()}`, `Package: ${$("pack").value}`, `Lesson: ${$("num").value}`,
+    `Date: ${date}`, `Time: ${$("time").value}`, `Location: ${$("place").value}`].join("\n")), "_blank", "noopener");
 });
-$("lessonTabs").hidden = CONFIG.tabs.length < 2;
-showTab(CONFIG.tabs[0]);
 
 $("footerText").textContent = `© ${new Date().getFullYear()} ${CONFIG.brand}. All rights reserved.`;
 </script>
