@@ -412,9 +412,9 @@ const CONFIG = {
   // course: lokasi tetap untuk lesson ni (ganti pilihan lokasi biasa), courseNote: nota bawah lokasi.
   // price: letak "RM 150" dsb. Kosongkan ("") kalau taknak tunjuk harga.
   services: [
-    { name: "Trial Lesson", duration: "60 min", minutes: 60, price: "RM 280", extraPax: 90, maxPax: 3,
+    { name: "Trial or Single Lesson", duration: "60 min", minutes: 60, price: "RM 280", extraPax: 90, maxPax: 3,
       prices: { "XPark Taman Medan": "RM 280", "XPark Kota Damansara": "RM 280", "KWASA Driving Range": "RM 280", "Puncak Alam Driving Range": "RM 280" },
-      desc: "Your first time with Coach Iqbal. One 60-minute lesson, tailored to your swing and your goals. Practice balls are provided for short game only." },
+      desc: "Your first time with Coach Iqbal, or any one lesson after that, at the same price. 60 minutes, tailored to your swing and your goals. Practice balls are provided for short game only." },
     { name: "Lesson Packages", dm: true, duration: "5 or 10 lessons", packages: true },   // harga + teks diisi sendiri dari packages & promo di bawah
     { name: "Junior Single Lesson", duration: "60 min", minutes: 60, price: "RM 150",
       prices: { "XPark Taman Medan": "RM 150", "XPark Kota Damansara": "RM 150", "KWASA Driving Range": "RM 150", "Puncak Alam Driving Range": "RM 150" },
@@ -437,8 +437,7 @@ const CONFIG = {
   // Junior: harga single + pakej (harga pakej = single x bilangan, tolak diskaun, dibundarkan ke RM10)
   junior: { service: "Junior Single Lesson", packages: [ { lessons: 5, off: 0 }, { lessons: 10, off: 5 } ] },   // price: harga tetap (ganti kiraan)
   goodToKnow: [
-    ["After your trial", "Want one more lesson without a package? Please ask on WhatsApp for the price."],
-    ["Groups", "Trial lessons are for up to 3 people, as listed. Bigger groups, packages for more than 1 person, or other locations: please ask on WhatsApp."],
+    ["Groups", "Trial and single lessons are for up to 3 people, as listed. Bigger groups, packages for more than 1 person, or other locations: please ask on WhatsApp."],
     ["Hours", "By appointment only."]
   ],
 
@@ -466,7 +465,7 @@ const CONFIG = {
   // Kalendar TidyCal dalam bahagian Book (path dari kod embed, data-path="..."). Kosongkan [] = guna borang WhatsApp sahaja.
   // service: nama lesson di atas. Kalau ada lebih dari satu, keluar butang pilihan.
   tidycal: [
-    { label: "Private Lesson with Coach Iqbal", service: "Trial Lesson", path: "miygolf/private-lesson-with-coach-iqbal" }
+    { label: "Private Lesson with Coach Iqbal", service: "Trial or Single Lesson", path: "miygolf/private-lesson-with-coach-iqbal" }
   ],
   outsideArea: "Other location",       // pilihan lokasi lain (harga tanya WhatsApp). Kosong = takde pilihan ni
   slotMinutes: 60
@@ -554,7 +553,7 @@ function priceList(s) {
 
 // --- Harga pakej: promo sehingga CONFIG.promo.until (waktu Malaysia), lepas tu harga biasa ---
 const promo = CONFIG.promo && new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10) <= CONFIG.promo.until ? CONFIG.promo : null;
-const pkgPrice = p => promo ? round10(p.price * (100 - promo.off) / 100) : p.price;
+const pkgPrice = p => promo ? Math.round(p.price * (100 - promo.off) / 100) : p.price;
 const promoDate = promo ? new Date(`${promo.until}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
 CONFIG.services.filter(s => s.packages).forEach(s => {
   s.price = `From ${rm(Math.min(...CONFIG.packages.map(pkgPrice)))}`;
@@ -613,12 +612,15 @@ if (single && CONFIG.rateRows) {
     CONFIG.rateRows.map(r => ({ ...r, mult: 1 })), true));
   $("rates").append(el("div", { className: "rate" },
     el("h3", { textContent: "Lesson packages" }),
-    el("p", { textContent: (promo ? `${promo.off}% off until ${promoDate}. ` : "") + "Total for all lessons, 1 person, same price at all locations. Includes swing video analysis and NGShot stats. Green fee not included." + (promo && promo.seniorOff ? ` Seniors (50 and above) get an extra ${promo.seniorOff}% off the promo price.` : "") }),
+    el("p", { textContent: (promo ? `${promo.off}% off until ${promoDate}. ` : "") + "Total for all lessons, 1 person, same price at all locations. Includes swing video analysis and NGShot stats. Green fee not included." + (promo && promo.seniorOff ? ` Seniors (50 and above) get an extra ${promo.seniorOff}% off: ${promo.off + promo.seniorOff}% in total.` : "") }),
     el("div", { className: "rate-scroll" }, el("table", {},
       el("thead", {}, el("tr", {}, el("th", { textContent: "Package" }), el("th", { textContent: "Price" }))),
-      el("tbody", {}, ...CONFIG.packages.map(p => el("tr", {},
-        el("td", {}, `${p.lessons} lessons`, el("small", { textContent: `Free playing lesson, ${p.free}` })),
-        el("td", {}, promo ? el("s", { textContent: rm(p.price) }) : "", rm(pkgPrice(p))))))))));
+      el("tbody", {}, ...CONFIG.packages.flatMap(p => [
+        [`${p.lessons} lessons`, pkgPrice(p)],
+        ...(promo && promo.seniorOff ? [[`${p.lessons} lessons, seniors 50+`, Math.round(p.price * (100 - promo.off - promo.seniorOff) / 100)]] : [])
+      ].map(([label, price]) => el("tr", {},
+        el("td", {}, label, el("small", { textContent: `Free playing lesson, ${p.free}` })),
+        el("td", {}, promo ? el("s", { textContent: rm(p.price) }) : "", rm(price))))))))));
   const playing = CONFIG.services.filter(x => x.course);
   if (playing.length) $("rates").append(el("div", { className: "rate" },
     el("h3", { textContent: "Playing lesson" }), el("p", { textContent: "On the course with Coach Iqbal. Green fee not included." }),
