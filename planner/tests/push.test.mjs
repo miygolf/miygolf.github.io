@@ -22,4 +22,7 @@ const [,t,k]=/^vapid t=(\S+), k=(\S+)$/.exec(at("apple").headers.authorization),
 assert(verify("sha256",Buffer.from(h+"."+p),{key:createPublicKey({key:{kty:"EC",crv:"P-256",x:u(raw.subarray(1,33)),y:u(raw.subarray(33))},format:"jwk"}),dsaEncoding:"ieee-p1363"},d(s)),"signed with our key");
 assert.deepEqual(done.p_gone,["gone.test"]);assert.deepEqual(done.p_again.map(x=>x.d).sort(),["busy.test","dead.test"]);assert(!JSON.stringify(done).includes("endpoint"));
 hits=[];assert.deepEqual((await ask()).j,{due:0,sent:0});assert.equal(hits.length,0);assert.equal((await ask("PUT")).s,405);
+/* the same file as portal-push: its own functions in the database, a request may arrive late */
+{let names=[];const pk=await ask("GET"),call=async(url,o)=>{url=String(url);if(!url.startsWith("http://db/")){hits.push({url,o});return new Response("",{status:201})}const n=url.split("/rpc/").pop();names.push(n);return Response.json(n.endsWith("key")?key:n.endsWith("take")?[{...it("web.push.apple.com","a|1"),go:"asks"}]:null)};hits=[];
+const r=await(await handle(new Request("http://x/portal-push",{method:"POST"}),env,call)).json();assert.deepEqual(r,{due:1,sent:1});assert.deepEqual([...new Set(names)],["portal_push_key","portal_push_take"]);assert.equal(hits[0].o.headers.ttl,"28800");assert.equal(open(Buffer.from(hits[0].o.body)).go,"asks");assert.equal(JSON.parse(d(hits[0].o.headers.authorization.split(" t=")[1].split(".")[1])).sub,"https://miygolf.github.io/");assert(pk.j.key)}
 console.log("all passed");

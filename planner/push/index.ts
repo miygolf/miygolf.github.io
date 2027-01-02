@@ -1,4 +1,5 @@
 /* Sends the planner's reminders to phones (supabase_push.sql). Deployed as "planner-push" with verify_jwt off:
+   The same file runs as "portal-push" for the coach portal (portal/supabase/push.sql), with its own phones, queue and key.
    GET gives the public notification key, which a phone needs to sign up. POST sends what is due now and nothing else, so it does not matter who calls it.
    Web Push (RFC 8291 encryption, RFC 8292 signature) with the built-in crypto only. */
 type Env = (n: string) => string | undefined;
@@ -20,9 +21,9 @@ export async function encrypt(text: string, p256dh: string, auth: string, salt: 
   const body = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]), cat(enc.encode(text), new Uint8Array([2])));
   return cat(salt, new Uint8Array([0, 0, 16, 0, pub.length]), pub, new Uint8Array(body));
 }
-export async function sign(endpoint: string, key: { public: string; private: JsonWebKey }): Promise<string> {
+export async function sign(endpoint: string, key: { public: string; private: JsonWebKey }, sub = "https://planner.nusagolf.com/"): Promise<string> {
   const part = (o: unknown) => b64(enc.encode(JSON.stringify(o)));
-  const t = part({ typ: "JWT", alg: "ES256" }) + "." + part({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://planner.nusagolf.com/" });
+  const t = part({ typ: "JWT", alg: "ES256" }) + "." + part({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub });
   const k = await crypto.subtle.importKey("jwk", { ...key.private, key_ops: ["sign"] }, DSA, false, ["sign"]);
   return `vapid t=${t}.${b64(new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, enc.encode(t))))}, k=${key.public}`;
 }
@@ -31,9 +32,10 @@ export async function handle(req: Request, env: Env, call: typeof fetch = fetch)
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type" };
   const say = (o: unknown, status = 200) => Response.json(o, { status, headers: { ...cors, "cache-control": "no-store" } });
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  const portal = /\/portal-push\/?$/.test(new URL(req.url).pathname);
   const secret = env("SUPABASE_SERVICE_ROLE_KEY") || "";
   const rpc = async (n: string, b: unknown = {}) => {
-    const r = await call(env("SUPABASE_URL") + "/rest/v1/rpc/planner_push_" + n, { method: "POST", headers: { apikey: secret, authorization: "Bearer " + secret, "content-type": "application/json" }, body: JSON.stringify(b) });
+    const r = await call(env("SUPABASE_URL") + "/rest/v1/rpc/" + (portal ? "portal" : "planner") + "_push_" + n, { method: "POST", headers: { apikey: secret, authorization: "Bearer " + secret, "content-type": "application/json" }, body: JSON.stringify(b) });
     if (!r.ok) throw new Error(n + " " + r.status);
     return r.status === 204 ? null : r.json();
   };
@@ -53,8 +55,8 @@ export async function handle(req: Request, env: Env, call: typeof fetch = fetch)
       try {
         const r = await call(x.endpoint, {
           method: "POST", signal: AbortSignal.timeout(10000), redirect: "manual",
-          /* what is due today may arrive hours late; a prayer or a meeting may not */
-          headers: { authorization: await sign(x.endpoint, key), ttl: x.k.startsWith("d|") ? "28800" : "1800", urgency: "high", "content-encoding": "aes128gcm", "content-type": "application/octet-stream" },
+          /* what is due today and a lesson request may arrive hours late; a prayer or a meeting may not */
+          headers: { authorization: await sign(x.endpoint, key, portal ? "https://miygolf.github.io/" : undefined), ttl: portal || x.k.startsWith("d|") ? "28800" : "1800", urgency: "high", "content-encoding": "aes128gcm", "content-type": "application/octet-stream" },
           body: await encrypt(JSON.stringify({ k: x.k, title: x.title, body: x.body, go: x.go }), x.p256dh, x.auth),
         });
         s = r.status; await r.body?.cancel();
