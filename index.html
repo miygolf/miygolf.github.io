@@ -8,27 +8,27 @@
 <link rel="canonical" href="https://miy.nusagolf.com/">
 <link rel="icon" type="image/png" href="icon.png?v=2">
 <link rel="apple-touch-icon" href="icon.png?v=2">
-<meta name="theme-color" content="#2e2118">
+<meta name="theme-color" content="#0a0a0b">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MIY Golf">
 <meta property="og:title" content="MIY Golf · Golf lessons with Coach Iqbal">
 <meta property="og:description" content="See free times and book on WhatsApp. Petaling Jaya, Kota Damansara and Puncak Alam.">
-<meta property="og:image" content="https://miy.nusagolf.com/share.jpg">
+<meta property="og:image" content="https://miy.nusagolf.com/share.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://miy.nusagolf.com/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Service","name":"MIY Golf lessons","serviceType":"Golf lessons","url":"https://miy.nusagolf.com/","image":"https://miy.nusagolf.com/share.jpg","areaServed":["Petaling Jaya","Kota Damansara","Puncak Alam"],"provider":{"@type":"Person","name":"Iqbal Yusoff","jobTitle":"Golf coach","telephone":"+60198728829","hasCredential":{"@type":"EducationalOccupationalCredential","name":"Certified Level 2 Teaching Professional","recognizedBy":{"@type":"Organization","name":"Professional Golf Association of Malaysia"}}}}
+{"@context":"https://schema.org","@type":"Service","name":"MIY Golf lessons","serviceType":"Golf lessons","url":"https://miy.nusagolf.com/","image":"https://miy.nusagolf.com/share.jpg?v=2","areaServed":["Petaling Jaya","Kota Damansara","Puncak Alam"],"provider":{"@type":"Person","name":"Iqbal Yusoff","jobTitle":"Golf coach","telephone":"+60198728829","hasCredential":{"@type":"EducationalOccupationalCredential","name":"Certified Level 2 Teaching Professional","recognizedBy":{"@type":"Organization","name":"Professional Golf Association of Malaysia"}}}}
 </script>
 <style>
-  /* Warna tanah MIY Golf, sama macam rate card 2027: pasir, espresso, tanah liat, emas, lumut. */
+  /* Latar macam NGShot: kelabu cerah, kad putih, bar hitam. Emas dan tanah liat MIY Golf jadi aksen. */
   @font-face { font-family: Onest; src: url(fonts/onest.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
-  :root { --sand: #efe5d4; --paper: #fbf6ec; --ink: #2e2118; --mute: #66513f; --clay: #a04626; --gold: #dcae5c; --moss: #52642c; --line: #d3c3a8; --edge: #8f7a60; --cream: #fbf4e6; --tan: #dccbb2; --bar: 0px; }
+  :root { --page: #f6f7f8; --card: #fff; --ink: #0a0a0b; --mute: #5b6068; --clay: #a04626; --gold: #dcae5c; --good: #1d7a52; --line: #e4e6ea; --edge: #878c95; --on: #f1f1f3; --soft: #a9acb3; --raise: #1c1c21; --rim: #3a3c43; --shadow: 0 1px 2px rgb(10 10 11 / .04), 0 4px 16px rgb(10 10 11 / .04); --bar: 0px; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  body { margin: 0; background: var(--sand); color: var(--ink); font: 400 17px/1.55 Onest, system-ui, sans-serif; -webkit-font-smoothing: antialiased; padding-bottom: var(--bar); }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 400 17px/1.55 Onest, system-ui, sans-serif; -webkit-font-smoothing: antialiased; padding-bottom: var(--bar); }
   h1, h2, h3, p, ul, fieldset, legend { margin: 0; padding: 0; }
   fieldset { border: 0; min-width: 0; }
   ul { list-style: none; }
@@ -42,26 +42,28 @@
   section { padding: 72px 0; }
   :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
   .dark :focus-visible { outline-color: var(--gold); }
-  .skip { position: absolute; left: -999px; top: 8px; z-index: 50; background: var(--ink); color: var(--cream); padding: 12px 18px; border-radius: 12px; }
+  .skip { position: absolute; left: -999px; top: 8px; z-index: 50; background: var(--ink); color: var(--on); padding: 12px 18px; border-radius: 12px; }
   .skip:focus { left: 12px; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 24px; border-radius: 16px; border: 2px solid transparent; font-weight: 700; text-decoration: none; text-align: center; line-height: 1.2; background: var(--moss); color: #fff; }
-  .btn:hover { background: #435323; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 24px; border-radius: 16px; border: 2px solid transparent; font-weight: 700; text-decoration: none; text-align: center; line-height: 1.2; background: var(--ink); color: #fff; }
+  .btn:hover { background: #2a2b31; }
   .btn.line { background: none; border-color: var(--edge); color: var(--ink); }
-  .btn.line:hover { background: var(--paper); }
+  .btn.line:hover { background: var(--card); }
   .btn.gold { background: var(--gold); color: var(--ink); }
   .btn.gold:hover { background: #e9c27b; }
+  .dark .btn.line { color: var(--on); border-color: #6f727a; }
+  .dark .btn.line:hover { background: var(--raise); }
   .btn svg { width: 22px; height: 22px; flex: none; }
 
   /* Atas */
-  .nav { position: sticky; top: 0; z-index: 20; background: var(--ink); color: var(--cream); padding-top: env(safe-area-inset-top); }
+  .nav { position: sticky; top: 0; z-index: 20; background: var(--ink); color: var(--on); padding-top: env(safe-area-inset-top); }
   .nav .wrap { display: flex; align-items: center; gap: 8px; height: 66px; }
   .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; font-weight: 700; letter-spacing: -.01em; margin-right: auto; white-space: nowrap; }
   .brand img { width: 48px; height: 48px; border-radius: 50%; background: #fff; }
   .nav nav { display: none; gap: 4px; }
   .nav nav a { padding: 10px 12px; text-decoration: none; font-size: .97rem; }
   .nav nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
-  .lang { min-height: 44px; min-width: 48px; padding: 0 10px; border-radius: 12px; border: 1.5px solid #7d6752; background: none; font-weight: 600; font-size: .95rem; }
+  .lang { min-height: 44px; min-width: 48px; padding: 0 10px; border-radius: 12px; border: 1.5px solid #6f727a; background: none; font-weight: 600; font-size: .95rem; }
   .nav .btn { min-height: 44px; padding: 8px 18px; border-radius: 12px; font-size: .97rem; }
   @media (min-width: 860px) { .nav nav { display: flex; } }
   .strip { background: var(--gold); color: var(--ink); text-align: center; font-weight: 600; font-size: .97rem; line-height: 1.35; }
@@ -69,23 +71,24 @@
   .strip u { text-underline-offset: 4px; white-space: nowrap; }
 
   /* Hero */
-  .hero { position: relative; padding: 40px 0 0; overflow: hidden; }
-  .hero .wrap { position: relative; display: grid; gap: 30px; }
+  .hero { padding-top: 16px; }
+  .hero .wrap { padding: 0 16px; }
+  .face { position: relative; overflow: hidden; display: grid; gap: 26px; padding: 24px 20px 26px; border-radius: 28px; color: var(--on); background: linear-gradient(160deg, #1f2024 0%, #0f0f11 48%, #0a0a0b 100%); }
+  .face > * { position: relative; min-width: 0; }
+  .face > .rings { position: absolute; right: -130px; top: -150px; width: 420px; height: 420px; pointer-events: none; }
   .who { display: flex; align-items: center; gap: 16px; }
   .who img { width: 104px; height: 104px; border-radius: 50%; background: #fff; flex: none; }
   .who b { display: block; font-size: 1.28rem; letter-spacing: -.01em; line-height: 1.2; }
-  .who span { display: block; color: var(--mute); line-height: 1.35; margin-top: 4px; font-size: .98rem; }
-  h1 { font-size: clamp(3.1rem, 15.5vw, 7.4rem); font-weight: 800; letter-spacing: -.05em; line-height: 1.03; color: var(--clay); }
+  .who span { display: block; color: var(--soft); line-height: 1.35; margin-top: 4px; font-size: .98rem; }
+  h1 { font-size: clamp(2.6rem, 14vw, 7.2rem); font-weight: 800; letter-spacing: -.05em; line-height: 1.03; color: #fff; }
   .arc { display: block; width: calc(100% + 20px); height: auto; margin: -26px 0 -6px -8px; overflow: visible; pointer-events: none; }
   .hero .sub { font-size: 1.16rem; line-height: 1.5; max-width: 30em; }
   .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
   @media (max-width: 520px) { .cta .btn { flex: 1 1 auto; padding-inline: 16px; } }
-  .hill { display: block; width: 100%; height: 86px; margin-top: 30px; }
   @media (min-width: 860px) {
-    .hero { padding-top: 56px; }
+    .hero { padding-top: 24px; } .hero .wrap { padding: 0 20px; } .face { padding: 44px 48px 48px; border-radius: 36px; } .face > .rings { width: 760px; height: 760px; right: -210px; top: -290px; }
     .who img { width: 148px; height: 148px; } .who b { font-size: 1.6rem; } .who span { font-size: 1.08rem; }
     .arc { width: 100%; margin: -120px 0 -8px; }
-    .hill { height: 130px; margin-top: 10px; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .arc .a { stroke-dasharray: 1; animation: swing .9s .15s cubic-bezier(.3, .1, .2, 1) backwards; }
@@ -96,44 +99,44 @@
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
   /* Masa kosong terdekat */
-  .next { background: var(--ink); color: var(--cream); padding: 6px 0 44px; }
+  .next { padding: 40px 0 0; }
   .next h2 { font-size: 1.5rem; letter-spacing: -.02em; }
-  .next p { color: var(--tan); margin-top: 4px; }
+  .next p { color: var(--mute); margin-top: 4px; }
   .next .go { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
-  .next .go button { text-align: left; padding: 14px 16px; border-radius: 16px; border: 1.5px solid #6b5544; background: #3b2b20; line-height: 1.25; }
-  .next .go i { display: block; height: 82px; border-radius: 16px; background: #3b2b20; }
-  .next .go button:hover { border-color: var(--gold); }
-  .next .go b { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; color: var(--gold); }
-  .next .go span { display: block; font-weight: 500; }
+  .next .go button { text-align: left; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--card); box-shadow: var(--shadow); line-height: 1.25; }
+  .next .go i { display: block; height: 82px; border-radius: 16px; background: #e9ebee; }
+  .next .go button:hover { border-color: var(--ink); }
+  .next .go b { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; }
+  .next .go span { display: block; font-weight: 500; color: var(--mute); }
 
   /* Harga */
   .prices { display: grid; gap: 18px; margin-top: 32px; }
   @media (min-width: 860px) { .prices { grid-template-columns: 1fr 1fr; align-items: start; gap: 22px; } }
   .col { display: grid; gap: 18px; min-width: 0; }
-  .box { background: var(--paper); border-radius: 24px; padding: 20px 20px 8px; }
+  .box { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 24px; padding: 20px 20px 8px; }
   .box > p { color: var(--mute); font-size: .97rem; margin-top: 4px; }
-  .box.pk { background: var(--ink); color: var(--cream); padding-top: 0; overflow: hidden; }
+  .box.pk { background: var(--ink); border-color: var(--ink); color: var(--on); padding-top: 0; overflow: hidden; }
   .box.pk h3 { background: var(--gold); color: var(--ink); margin: 0 -20px; padding: 16px 20px; }
-  .box.pk > p { color: var(--tan); margin: 14px 0 0; }
+  .box.pk > p { color: var(--soft); margin: 14px 0 0; }
   .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 16px 0; border-top: 1.5px solid var(--line); }
   .box .row:first-of-type { margin-top: 12px; }
-  .pk .row { border-color: #574233; } .pk .row:first-of-type { border-top: 0; margin-top: 0; }
+  .pk .row { border-color: #2a2b31; } .pk .row:first-of-type { border-top: 0; margin-top: 0; }
   .row b { font-size: 1.12rem; font-weight: 700; line-height: 1.25; display: block; }
   .row small { display: block; color: var(--mute); font-size: .92rem; line-height: 1.4; margin-top: 2px; }
-  .pk .row small { color: var(--tan); }
+  .pk .row small { color: var(--soft); }
   .amt { text-align: right; font-size: 1.75rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; white-space: nowrap; }
   .amt i { font-style: normal; font-size: .95rem; font-weight: 700; letter-spacing: 0; margin-right: 4px; }
   .pk .amt { color: var(--gold); }
   .amt s { display: block; font-size: .98rem; font-weight: 600; letter-spacing: 0; color: var(--mute); text-decoration-color: var(--clay); text-decoration-thickness: 2px; }
-  .pk .amt s { color: #cdb99c; text-decoration-color: var(--gold); }
+  .pk .amt s { color: #a9acb3; text-decoration-color: var(--gold); }
   .row .rt { display: grid; justify-items: end; gap: 9px; }
   .row button { min-height: 46px; padding: 8px 16px; border-radius: 13px; border: 1.5px solid var(--edge); background: none; font-weight: 600; }
-  .row button:hover { background: var(--sand); }
+  .row button:hover { background: var(--page); }
   .pk .row button { background: var(--gold); border-color: var(--gold); color: var(--ink); }
   .pk .row button:hover { background: #e9c27b; }
 
   /* Tempah */
-  .book { background: var(--paper); }
+  .book { background: var(--card); border-block: 1px solid var(--line); }
   .flow { display: grid; gap: 30px; margin-top: 30px; }
   legend, .lb { font-weight: 700; font-size: 1.12rem; letter-spacing: -.01em; display: block; margin-bottom: 10px; }
   legend small, .lb small { font-weight: 400; color: var(--mute); font-size: .95rem; letter-spacing: 0; }
@@ -143,10 +146,10 @@
   .opts input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
   .opts span { display: grid; align-content: center; min-height: 50px; padding: 8px 16px; border-radius: 14px; border: 1.5px solid var(--edge); font-weight: 600; line-height: 1.25; }
   .opts span small { font-weight: 500; color: var(--mute); }
-  .opts input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--cream); }
-  .opts input:checked + span small { color: var(--tan); }
+  .opts input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--on); }
+  .opts input:checked + span small { color: var(--soft); }
   .opts input:focus-visible + span { outline: 3px solid var(--clay); outline-offset: 2px; }
-  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 17px; background: var(--sand); max-width: 560px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 17px; background: #eceef1; max-width: 560px; }
   .seg + .opts { margin-top: 12px; }
   .seg span { border-color: transparent; text-align: center; width: 100%; padding: 8px 6px; font-size: .97rem; }
   .seg label { width: 100%; }
@@ -161,35 +164,37 @@
   .times span { padding: 8px 2px; }
   .say { color: var(--mute); font-size: .98rem; margin-top: 10px; }
   .live { display: inline-flex; align-items: baseline; gap: 8px; }
-  .live::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--moss); flex: none; }
+  .live::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--good); flex: none; }
   .in { width: 100%; min-width: 0; min-height: 54px; padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--edge); background: #fff; color: var(--ink); font: inherit; max-width: 560px; display: block; }
   textarea.in { min-height: 96px; resize: vertical; }
   .tick { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 8px; cursor: pointer; }
-  .tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--moss); flex: none; }
-  .sum { background: var(--ink); color: var(--cream); border-radius: 24px; padding: 22px 20px 20px; }
+  .tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--ink); flex: none; }
+  .sum { background: var(--ink); color: var(--on); border-radius: 24px; padding: 22px 20px 20px; }
   .sum h3 { color: var(--gold); }
   .sum dl { margin: 10px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 18px; }
-  .sum dt { color: var(--tan); } .sum dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-  .sum dd.no { font-weight: 400; color: var(--tan); }
+  .sum dt { color: var(--soft); } .sum dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .sum dd.no { font-weight: 400; color: var(--soft); }
   .sum dd.big { font-size: 1.7rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; color: var(--gold); }
   .sum dt.big { align-self: center; }
   .sum .btn { width: 100%; margin-top: 18px; }
-  .sum .fine { font-size: .95rem; color: var(--tan); margin-top: 12px; }
+  .sum .fine { font-size: .95rem; color: var(--soft); margin-top: 12px; }
   .err { background: #ffd9c7; color: #5e1c05; border-radius: 12px; padding: 12px 14px; margin-top: 16px; font-weight: 600; line-height: 1.4; }
-  .sent { border-top: 1.5px solid #574233; margin-top: 18px; padding-top: 16px; }
-  .sent button { min-height: 46px; padding: 8px 16px; border-radius: 13px; border: 1.5px solid #8a7460; background: none; font-weight: 600; margin-top: 12px; }
+  .sent { border-top: 1.5px solid var(--rim); margin-top: 18px; padding-top: 16px; }
+  .sent button { min-height: 46px; padding: 8px 16px; border-radius: 13px; border: 1.5px solid #6f727a; background: none; font-weight: 600; margin-top: 12px; }
   @media (min-width: 860px) { .flow { grid-template-columns: minmax(0, 1fr) 360px; gap: 30px 48px; align-items: start; } .flow .left { display: grid; gap: 34px; } .sum { position: sticky; top: 90px; } .days { margin: 0; padding: 4px 0 6px; flex-wrap: wrap; } .days .opts { flex-wrap: wrap; } }
   @media (max-width: 859px) { .flow .left { display: grid; gap: 30px; } }
 
   /* Coach, tempat, soalan */
   .coach { display: grid; gap: 28px; }
   .coach p { margin-top: 14px; max-width: 36em; }
-  .cert { background: var(--moss); color: #fff; border-radius: 24px; padding: 24px 22px; }
+  .cert { position: relative; overflow: hidden; background: linear-gradient(160deg, #1f2024, #0a0a0b 60%); color: #fff; border-radius: 24px; padding: 28px 22px; }
+  .cert .rings { position: absolute; right: -90px; top: -110px; width: 280px; height: 280px; }
+  .cert b, .cert span { position: relative; }
   .cert b { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.12; }
-  .cert span { display: block; margin-top: 10px; }
+  .cert span { display: block; margin-top: 10px; color: var(--gold); font-weight: 600; }
   .places { display: grid; gap: 10px; margin-top: 26px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
-  .places a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 72px; padding: 14px 18px; border-radius: 18px; background: var(--paper); text-decoration: none; font-weight: 700; line-height: 1.3; }
-  .places a:hover { background: #fff; }
+  .places a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 72px; padding: 14px 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); text-decoration: none; font-weight: 700; line-height: 1.3; }
+  .places a:hover { border-color: var(--ink); }
   .places a span { font-weight: 500; color: var(--clay); font-size: .95rem; white-space: nowrap; }
   .faq { border-top: 1.5px solid var(--line); margin-top: 24px; max-width: 760px; }
   .faq details { border-bottom: 1.5px solid var(--line); }
@@ -200,26 +205,18 @@
   .faq p { padding: 0 12px 20px 0; color: var(--mute); max-width: 40em; }
   @media (min-width: 860px) { .coach { grid-template-columns: 1.4fr 1fr; gap: 56px; align-items: center; } }
 
-  .app { display: grid; gap: 20px; align-items: center; background: var(--paper); border-radius: 24px; padding: 24px 22px; }
-  .app img { width: 84px; height: 84px; border-radius: 22px; background: #fff; }
-  .app p { color: var(--mute); margin-top: 8px; max-width: 38em; }
-  .app .btn { margin-top: 16px; }
-  @media (min-width: 720px) { .app { grid-template-columns: auto 1fr; padding: 32px; gap: 28px; } }
-
-  footer { background: var(--ink); color: var(--cream); padding: 10px 0 48px; }
+  footer { background: var(--ink); color: var(--on); padding: 48px 0; }
   footer .wrap { display: grid; gap: 26px; }
   footer img { width: 120px; height: 120px; border-radius: 50%; background: #fff; }
   footer .big { font-size: clamp(1.7rem, 7.4vw, 2.6rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; text-decoration: none; display: flex; align-items: center; min-height: 50px; }
   footer .wa { color: var(--gold); }
-  footer p { color: var(--tan); }
+  footer p { color: var(--soft); }
   @media (min-width: 860px) { footer .wrap { grid-template-columns: auto 1fr auto; align-items: end; gap: 40px; } }
 
   /* Bar bawah (telefon) */
   .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--ink); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; transform: translateY(110%); visibility: hidden; transition: transform .2s, visibility .2s; }
   .bar.on { transform: none; visibility: visible; }
   .bar .btn { min-height: 50px; padding: 8px 10px; }
-  .bar .btn.line { color: var(--cream); border-color: #8a7460; }
-  .bar .btn.line:hover { background: #3b2b20; }
   @media (min-width: 860px) { .bar { display: none; } }
   @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
 </style>
@@ -245,27 +242,27 @@
 
 <main id="top">
   <div class="hero">
-    <div class="wrap">
+    <div class="wrap"><div class="face dark">
+      <svg class="rings" viewBox="0 0 200 200" fill="none" stroke="#fff" aria-hidden="true"><circle cx="100" cy="100" r="98" stroke-opacity=".34" stroke-width=".6"/><circle cx="100" cy="100" r="72" stroke-opacity=".16" stroke-width=".6"/></svg>
       <div class="who">
         <img src="logo.jpg?v=2" alt="MIY Golf" width="148" height="148">
         <div><b>Coach Iqbal Yusoff</b><span data-t="cred">PGA of Malaysia certified Level 2 teaching professional</span></div>
       </div>
       <div>
         <h1 data-t="h1">Play better golf.</h1>
-        <svg class="arc" viewBox="0 0 1080 380" fill="none" aria-hidden="true"><path class="a" pathLength="1" d="M40 332C330 382 800 310 1000 88" stroke="#dcae5c" stroke-width="13" stroke-linecap="round"/><path class="a" pathLength="1" d="M150 364C430 384 790 312 958 138" stroke="#2e2118" stroke-width="5" stroke-linecap="round"/><g class="b"><circle cx="1014" cy="68" r="32" fill="#fff"/><g fill="#cfc2ae"><circle cx="1004" cy="60" r="3.4"/><circle cx="1017" cy="55" r="3.4"/><circle cx="1012" cy="71" r="3.4"/><circle cx="1027" cy="67" r="3.4"/><circle cx="1000" cy="76" r="3.4"/><circle cx="1020" cy="84" r="3.4"/></g></g></svg>
+        <svg class="arc" viewBox="0 0 1080 380" fill="none" aria-hidden="true"><path class="a" pathLength="1" d="M40 332C330 382 800 310 1000 88" stroke="#dcae5c" stroke-width="13" stroke-linecap="round"/><path class="a" pathLength="1" d="M150 364C430 384 790 312 958 138" stroke="#fff" stroke-opacity=".38" stroke-width="4" stroke-linecap="round"/><g class="b"><circle cx="1014" cy="68" r="32" fill="#fff"/><g fill="#c7c9ce"><circle cx="1004" cy="60" r="3.4"/><circle cx="1017" cy="55" r="3.4"/><circle cx="1012" cy="71" r="3.4"/><circle cx="1027" cy="67" r="3.4"/><circle cx="1000" cy="76" r="3.4"/><circle cx="1020" cy="84" r="3.4"/></g></g></svg>
       </div>
       <div>
         <p class="sub" data-t="sub">Personal lessons for adults and juniors in Petaling Jaya, Kota Damansara and Puncak Alam, on the range or on the course.</p>
         <div class="cta">
-          <a class="btn" href="#book" data-t="ctaTime">Choose a time</a>
+          <a class="btn gold" href="#book" data-t="ctaTime">Choose a time</a>
           <a class="btn line js-wa" href="https://wa.me/60198728829" target="_blank" rel="noopener" data-t="ctaWa">Chat on WhatsApp</a>
         </div>
       </div>
-    </div>
-    <svg class="hill" viewBox="0 0 1080 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62C210 6 420 2 640 40S960 62 1080 18V131H0Z" fill="#56682f"/><path d="M0 92C260 44 500 58 720 80S980 84 1080 60V131H0Z" fill="#2e2118"/></svg>
+    </div></div>
   </div>
 
-  <div class="next dark" id="next">
+  <div class="next" id="next">
     <div class="wrap">
       <h2 id="nextH"></h2>
       <p id="nextP"></p>
@@ -349,7 +346,7 @@
         <p data-t="about1">Every golfer is different, so every lesson starts with where your game is right now: your swing, your goals and how much time you have to practise.</p>
         <p data-t="about2">We work on full swing, short game, putting and course management. You go home with clear drills, so you keep improving between lessons.</p>
       </div>
-      <div class="cert"><b data-t="certH">Certified Level 2 Teaching Professional</b><span data-t="certP">The Professional Golf Association of Malaysia</span></div>
+      <div class="cert"><svg class="rings" viewBox="0 0 200 200" fill="none" stroke="#fff" aria-hidden="true"><circle cx="100" cy="100" r="98" stroke-opacity=".34" stroke-width=".6"/><circle cx="100" cy="100" r="72" stroke-opacity=".16" stroke-width=".6"/></svg><b data-t="certH">Certified Level 2 Teaching Professional</b><span data-t="certP">The Professional Golf Association of Malaysia</span></div>
     </div>
   </section>
 
@@ -368,20 +365,6 @@
     </div>
   </section>
 
-  <section id="app" style="padding-top:0">
-    <div class="wrap">
-      <div class="app">
-        <img src="practice/icons/icon-192.png" alt="" width="84" height="84" loading="lazy">
-        <div>
-          <h3 data-t="appH">MIY Golf Practice app, for my students</h3>
-          <p data-t="appP">Practice scores, rounds and strokes gained on your phone. You can log home practice too, and I see it. To see your own scores, open the personal link I send you on WhatsApp.</p>
-          <a class="btn line" href="https://miygolf.github.io/practice/" data-t="appB">Open the practice app</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <svg class="hill" viewBox="0 0 1080 130" preserveAspectRatio="none" aria-hidden="true" style="margin-top:0"><path d="M0 62C210 6 420 2 640 40S960 62 1080 18V131H0Z" fill="#56682f"/><path d="M0 92C260 44 500 58 720 80S980 84 1080 60V131H0Z" fill="#2e2118"/></svg>
 </main>
 
 <footer class="dark" id="contact">
@@ -464,7 +447,6 @@ const MS = {
   about2: "Kita berlatih full swing, short game, putting dan strategi di padang. Anda balik dengan latihan yang jelas supaya terus maju antara kelas.",
   certP: "The Professional Golf Association of Malaysia", certH: "Certified Level 2 Teaching Professional",
   placeH: "Tempat kita berlatih", placeP: "Di tempat lain? Tanya saya di WhatsApp.", faqH: "Perlu tahu",
-  appH: "Aplikasi MIY Golf Practice, untuk pelajar saya", appP: "Markah latihan, pusingan dan strokes gained di telefon anda. Anda juga boleh simpan latihan di rumah, dan saya boleh lihat. Untuk lihat markah anda sendiri, buka pautan peribadi yang saya hantar di WhatsApp.", appB: "Buka aplikasi latihan"
 };
 const TX = {
   en: {
