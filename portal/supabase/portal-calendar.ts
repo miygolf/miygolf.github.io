@@ -14,6 +14,8 @@ const CORS = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 
 const URL_RE = /^https:\/\/calendar\.google\.com\/calendar\/ical\/[^/?#\s]+\/(private-[A-Za-z0-9]+|public)\/basic\.ics$/
+// the lesson calendars of the two academies (nusa-academy /api/calendar/feed), nothing else on those sites
+const FEED_RE = /^https:\/\/www\.(nusagolf|riisegolfacademy)\.com\/api\/calendar\/feed\/[A-Za-z0-9_-]{16,128}\.ics$/
 const DAY = 86_400_000
 const BACK_DAYS = 31
 const AHEAD_DAYS = 120
@@ -112,18 +114,19 @@ export function parseEvents(text: string, opts: { tz: string; now: Date; owner?:
 
 class Friendly extends Error {}
 
-async function fetchIcs(url: string): Promise<string> {
+async function fetchIcs(url: string, who = 'Google'): Promise<string> {
   let r: Response
   try {
     r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(12_000), headers: { Accept: 'text/calendar' } })
   } catch {
-    throw new Friendly('Google did not answer in time. It will try again.')
+    throw new Friendly(`${who} did not answer in time. It will try again.`)
   }
+  if (who !== 'Google' && (r.status >= 300 && r.status < 500)) throw new Friendly('This link does not work any more. Make a new one in your academy account and paste it here.')
   if (r.status >= 300 && r.status < 400) throw new Friendly('Google moved the link. Copy the secret address in iCal format again.')
   if ([401, 403, 404, 410].includes(r.status)) throw new Friendly('Google says this link does not work any more. Copy the secret address again (it changes if you reset it).')
-  if (!r.ok) throw new Friendly(`Google answered with an error (${r.status}).`)
+  if (!r.ok) throw new Friendly(`${who} answered with an error (${r.status}).`)
   const reader = r.body?.getReader()
-  if (!reader) throw new Friendly('Google sent an empty answer.')
+  if (!reader) throw new Friendly(`${who} sent an empty answer.`)
   const dec = new TextDecoder()
   let text = ''
   let size = 0
@@ -135,7 +138,7 @@ async function fetchIcs(url: string): Promise<string> {
     text += dec.decode(value, { stream: true })
   }
   text += dec.decode()
-  if (!/^\s*BEGIN:VCALENDAR/.test(text)) throw new Friendly('Google did not send a calendar. Copy the secret address in iCal format again.')
+  if (!/^\s*BEGIN:VCALENDAR/.test(text)) throw new Friendly(who === 'Google' ? 'Google did not send a calendar. Copy the secret address in iCal format again.' : 'That link did not send a calendar.')
   return text
 }
 
@@ -147,15 +150,16 @@ export async function handle(req: Request, getUserId: (token: string) => Promise
   let body: any
   try { body = await req.json() } catch { return json({ error: 'Bad request.' }, 400) }
   const url = typeof body?.url === 'string' ? body.url : ''
-  if (!URL_RE.test(url)) return json({ error: 'That is not a Google Calendar secret address.' }, 400)
+  const feed = FEED_RE.test(url)
+  if (!feed && !URL_RE.test(url)) return json({ error: 'That is not a Google Calendar secret address.' }, 400)
   let tz = typeof body?.tz === 'string' ? body.tz : ''
   try { new Intl.DateTimeFormat('en', { timeZone: tz || 'x' }) } catch { tz = 'Asia/Kuala_Lumpur' }
   try {
-    const text = await fetchIcs(url)
+    const text = await fetchIcs(url, feed ? 'The academy' : 'Google')
     let owner = ''
-    try { owner = decodeURIComponent(url.split('/ical/')[1].split('/')[0]).toLowerCase() } catch { /* keep empty */ }
+    if (!feed) try { owner = decodeURIComponent(url.split('/ical/')[1].split('/')[0]).toLowerCase() } catch { /* keep empty */ }
     let events: Ev[]
-    try { events = parseEvents(text, { tz, now: new Date(), owner, full: body?.full === true }) } catch { throw new Friendly('Could not understand the calendar Google sent.') }
+    try { events = parseEvents(text, { tz, now: new Date(), owner, full: body?.full === true }) } catch { throw new Friendly('Could not understand the calendar.') }
     return json({ events })
   } catch (e) {
     // never echo raw errors: they could carry the secret link

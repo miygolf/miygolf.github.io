@@ -29,7 +29,12 @@ for(const full of [false,true])assert.deepEqual(parseEvents(two,{...o,full}).map
 const real=globalThis.fetch,url="https://calendar.google.com/calendar/ical/me%40example.com/private-abc/basic.ics";let hits=0,code=200;globalThis.fetch=async()=>{hits++;return new Response(code===200?text:"",{status:code})};
 const ask=async(body,tok="t")=>{const r=await handle(new Request("http://x",{method:"POST",headers:{authorization:"Bearer "+tok},body:JSON.stringify(body)}),async k=>k==="t"?"u1":null);return [r.status,await r.json()]};
 assert.equal((await ask({url},"bad"))[0],401);assert.equal((await ask({url:"https://evil.test/basic.ics"}))[0],400);assert.equal((await ask({url:url.replace("google.com","google.com.evil.test")}))[0],400);assert.equal(hits,0);
-assert.equal((await ask({url,tz:TZ,full:true}))[0],200);code=404;const bad=await ask({url,full:true});assert.equal(bad[0],502);assert.match(bad[1].error,/does not work any more/);assert(!JSON.stringify(bad).includes("private-abc"));globalThis.fetch=real;
+assert.equal((await ask({url,tz:TZ,full:true}))[0],200);code=404;const bad=await ask({url,full:true});assert.equal(bad[0],502);assert.match(bad[1].error,/does not work any more/);assert(!JSON.stringify(bad).includes("private-abc"));
+/* the academies' own lesson feeds: only that path on those two sites */
+{const f="https://www.riisegolfacademy.com/api/calendar/feed/"+"a1".repeat(32)+".ics";code=200;const h=hits;{const r0=await ask({url:f,tz:TZ});assert.equal(r0[0],200,JSON.stringify(r0))};assert.equal(hits,h+1);
+for(const u of [f.replace("www.","evil."),f.replace(".com",".com.evil.test"),f.replace("/feed/","/feed/../"),f+"?x=1",f.replace("https","http"),"https://www.nusagolf.com/api/cron"])assert.equal((await ask({url:u}))[0],400,u);assert.equal(hits,h+1,"nothing else is fetched");
+code=404;const r=await ask({url:f});assert.equal(r[0],502);assert.match(r[1].error,/academy account/);assert(!JSON.stringify(r).includes("a1a1"))}
+globalThis.fetch=real;
 /* a big calendar: ten daily events for a year, and 5,000 old ones */
 const many=ics(...Array.from({length:10},(_,i)=>`UID:r${i}\nDTSTART:20240101T0${i}0000Z\nDTEND:20240101T0${i}3000Z\nSUMMARY:Daily ${i}\nRRULE:FREQ=DAILY`),...Array.from({length:5000},(_,i)=>`UID:o${i}\nDTSTART:20200101T010000Z\nDTEND:20200101T020000Z\nSUMMARY:Old ${i}`)),a=performance.now(),n=parseEvents(many,{...o,full:true}).length;
 assert.equal(n,3000);console.log(`a big calendar takes ${Math.round(performance.now()-a)} ms`);
