@@ -2740,7 +2740,9 @@ $("hrForm").addEventListener("submit",e=>{e.preventDefault();const d={};for(cons
    Private notes, phone numbers and money that is not owed never go in. */
 const PG_KEY="miyPortalPg",PG={busy:false,sig:"",at:0,state:"",err:""};
 const newPageId=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g,"-").replace(/\//g,"_").slice(0,22);
-const pageUrl=c=>c&&c.page&&c.page.id?new URL("../student/",location.href.split(/[?#]/)[0]).href+"#"+c.page.id:"";
+/* students get the address of MIY Golf's own website (miy-site/); links sent earlier keep working at the old one */
+const PG_AT=location.hostname==="miygolf.github.io"?"https://miy.nusagolf.com/student/":new URL("../student/",location.href.split(/[?#]/)[0]).href;
+const pageUrl=c=>c&&c.page&&c.page.id?PG_AT+"#"+c.page.id:"";
 function pageBody(c){return withIx(()=>{const P=S.page,b=S.biz,T=today(),ls=lessonsOf(c.id).filter(l=>!l.void).sort(byDate),done=ls.filter(coached),ps=livePacks(c.id).filter(p=>toTeach(p)>0&&!expired(p)&&!p.end),w=waNum(b.phone),pr=progOf(c.id);
   const o={v:1,day:T,lang:msgLang(),n:shortName(c.name),biz:b.name||"MIY GOLF",coach:b.person||"Iqbal",wa:waOk(w)?w:"",n0:done.length,packs:ps.map(p=>({n:p.name,left:toTeach(p),size:sizeOf(p),bk:booked(p),exp:p.expires||""})),
     next:ls.filter(l=>l.status==="booked"&&l.date>=T).slice(0,12).map(l=>({d:l.date,t:l.time||"",m:+l.mins||60,v:l.venue||""}))};
@@ -2915,7 +2917,7 @@ if("serviceWorker" in navigator){const sw=navigator.serviceWorker,had=!!sw.contr
   /* never reload by itself: a lesson may be half typed */
   sw.addEventListener("controllerchange",()=>{if(had)$("upBar").classList.remove("hide")});
   $("upBar").onclick=()=>location.reload()}
-window.__portal={get S(){return S},waNum,waOk,waUser,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,gcRead,gcClashes,addMonths,makePdf,statementHtml,invoiceHtml,syNow,accounts,accountsCsv,insights,gaps,starts,gcMiss,freeText,pageBody,pgSync,akSync,get AK(){return AK},get PG(){return PG},scSync,scGet,get SC(){return SC}};
+window.__portal={get S(){return S},pageUrl,waNum,waOk,waUser,monthData,todos:()=>withIx(todos),msgFor,icsFile,findIssues,gcRead,gcClashes,addMonths,makePdf,statementHtml,invoiceHtml,syNow,accounts,accountsCsv,insights,gaps,starts,gcMiss,freeText,pageBody,pgSync,akSync,get AK(){return AK},get PG(){return PG},scSync,scGet,get SC(){return SC}};
 }
 </script>
 </body>
