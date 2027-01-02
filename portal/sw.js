@@ -1,6 +1,6 @@
 /* MIY Golf Coach Portal service worker. Bump VERSION when files change so phones pick up the update. */
 const PREFIX = "miy-portal-";
-const VERSION = PREFIX + "v24";
+const VERSION = PREFIX + "v25";
 /* the receipt reader (9 MB) is fetched at the first scan and stays through updates; change the number when a file in vendor/scan changes */
 const SCAN = PREFIX + "scan-1";
 const HOME = "./";
