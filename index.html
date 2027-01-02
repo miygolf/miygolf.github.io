@@ -23,409 +23,165 @@
 {"@context":"https://schema.org","@type":"Service","name":"MIY Golf lessons","serviceType":"Golf lessons","url":"https://miy.nusagolf.com/","image":"https://miy.nusagolf.com/share.jpg?v=2","areaServed":["Petaling Jaya","Kota Damansara","Puncak Alam"],"provider":{"@type":"Person","name":"Iqbal Yusoff","jobTitle":"Golf coach","telephone":"+60198728829","hasCredential":{"@type":"EducationalOccupationalCredential","name":"Certified Level 2 Teaching Professional","recognizedBy":{"@type":"Organization","name":"Professional Golf Association of Malaysia"}}}}
 </script>
 <style>
-  /* Latar macam NGShot: kelabu cerah, kad putih, bar hitam. Emas dan tanah liat MIY Golf jadi aksen. */
+  /* Ringkas. Latar macam NGShot: kelabu cerah, kad putih, kad hitam, emas MIY Golf sebagai aksen. */
   @font-face { font-family: Onest; src: url(fonts/onest.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
-  :root { --page: #f6f7f8; --card: #fff; --ink: #0a0a0b; --mute: #5b6068; --clay: #a04626; --gold: #dcae5c; --good: #1d7a52; --line: #e4e6ea; --edge: #878c95; --on: #f1f1f3; --soft: #a9acb3; --raise: #1c1c21; --rim: #3a3c43; --shadow: 0 1px 2px rgb(10 10 11 / .04), 0 4px 16px rgb(10 10 11 / .04); --bar: 0px; }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  body { margin: 0; background: var(--page); color: var(--ink); font: 400 17px/1.55 Onest, system-ui, sans-serif; -webkit-font-smoothing: antialiased; padding-bottom: var(--bar); }
-  h1, h2, h3, p, ul, fieldset, legend { margin: 0; padding: 0; }
-  fieldset { border: 0; min-width: 0; }
-  ul { list-style: none; }
-  h2 { font-size: clamp(1.9rem, 6vw, 2.7rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.08; text-wrap: balance; }
-  h3 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+  :root { --page: #f6f7f8; --ink: #0a0a0b; --mute: #5b6068; --gold: #dcae5c; --good: #1d7a52; --line: #e4e6ea; --edge: #878c95; --soft: #a9acb3; }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 20px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { background: var(--page); color: var(--ink); font: 400 17px/1.5 Onest, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
   a { color: inherit; }
   button { font: inherit; color: inherit; cursor: pointer; }
-  [hidden] { display: none !important; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-  .lead { color: var(--mute); max-width: 36em; margin-top: 12px; }
-  section { padding: 72px 0; }
-  :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+  fieldset { border: 0; padding: 0; min-width: 0; }
+  fieldset + fieldset, div + fieldset, p + fieldset { margin-top: 30px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .dark :focus-visible { outline-color: var(--gold); }
-  .skip { position: absolute; left: -999px; top: 8px; z-index: 50; background: var(--ink); color: var(--on); padding: 12px 18px; border-radius: 12px; }
-  .skip:focus { left: 12px; }
+  .wrap { max-width: 600px; margin: 0 auto; padding: 16px 16px 56px; }
+  h2 { font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; margin: 56px 0 18px; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 12px 24px; border-radius: 16px; border: 0; background: var(--gold); color: var(--ink); font-weight: 700; text-align: center; text-decoration: none; line-height: 1.2; }
+  .btn:hover { background: #e9c27b; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 24px; border-radius: 16px; border: 2px solid transparent; font-weight: 700; text-decoration: none; text-align: center; line-height: 1.2; background: var(--ink); color: #fff; }
-  .btn:hover { background: #2a2b31; }
-  .btn.line { background: none; border-color: var(--edge); color: var(--ink); }
-  .btn.line:hover { background: var(--card); }
-  .btn.gold { background: var(--gold); color: var(--ink); }
-  .btn.gold:hover { background: #e9c27b; }
-  .dark .btn.line { color: var(--on); border-color: #6f727a; }
-  .dark .btn.line:hover { background: var(--raise); }
-  .btn svg { width: 22px; height: 22px; flex: none; }
+  .dark { color: #fff; background: linear-gradient(160deg, #1f2024, #0a0a0b 60%); border-radius: 28px; }
+  .hero { position: relative; overflow: hidden; padding: 20px 20px 22px; }
+  .hero > * { position: relative; }
+  .hero .rings { position: absolute; right: -130px; top: -140px; width: 400px; height: 400px; pointer-events: none; }
+  .who { display: flex; align-items: center; gap: 14px; }
+  .who img { width: 92px; height: 92px; border-radius: 50%; background: #fff; flex: none; }
+  .who b { display: block; font-size: 1.15rem; line-height: 1.25; }
+  .who span { display: block; color: var(--soft); font-size: .95rem; line-height: 1.35; margin-top: 2px; }
+  .lang { margin: 0 0 auto auto; min-width: 46px; min-height: 44px; border-radius: 12px; border: 1.5px solid #6f727a; background: #0f0f11; font-weight: 600; font-size: .95rem; }
+  h1 { font-size: clamp(2.6rem, 14vw, 4.9rem); font-weight: 800; letter-spacing: -.05em; line-height: 1.02; margin: 30px 0 24px; text-wrap: balance; }
 
-  /* Atas */
-  .nav { position: sticky; top: 0; z-index: 20; background: var(--ink); color: var(--on); padding-top: env(safe-area-inset-top); }
-  .nav .wrap { display: flex; align-items: center; gap: 8px; height: 66px; }
-  .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; font-weight: 700; letter-spacing: -.01em; margin-right: auto; white-space: nowrap; }
-  .brand img { width: 48px; height: 48px; border-radius: 50%; background: #fff; }
-  .nav nav { display: none; gap: 4px; }
-  .nav nav a { padding: 10px 12px; text-decoration: none; font-size: .97rem; }
-  .nav nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
-  .lang { min-height: 44px; min-width: 48px; padding: 0 10px; border-radius: 12px; border: 1.5px solid #6f727a; background: none; font-weight: 600; font-size: .95rem; }
-  .nav .btn { min-height: 44px; padding: 8px 18px; border-radius: 12px; font-size: .97rem; }
-  @media (min-width: 860px) { .nav nav { display: flex; } }
-  .strip { background: var(--gold); color: var(--ink); text-align: center; font-weight: 600; font-size: .97rem; line-height: 1.35; }
-  .strip a { display: block; padding: 12px 20px; text-decoration: none; }
-  .strip u { text-underline-offset: 4px; white-space: nowrap; }
+  .list { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 6px; }
+  .list > * { position: relative; display: block; text-decoration: none; cursor: pointer; }
+  .list > * + *::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; border-top: 1px solid var(--line); }
+  .list input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .list .r { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 16px; border-radius: 18px; }
+  .list .n { font-weight: 700; line-height: 1.25; }
+  .list small { display: block; font-weight: 400; color: var(--mute); font-size: .93rem; line-height: 1.35; }
+  .list .p { font-weight: 800; font-size: 1.35rem; letter-spacing: -.03em; white-space: nowrap; }
+  .list .p.w { font-size: 1rem; letter-spacing: 0; font-weight: 700; }
+  .list input:checked + .r { background: var(--ink); color: #fff; }
+  .list input:checked + .r small { color: var(--soft); }
+  .list input:checked + .r .p { color: var(--gold); }
+  .list input:focus-visible + .r { outline: 3px solid var(--gold); outline-offset: -3px; }
+  .say { color: var(--mute); font-size: .95rem; margin-top: 10px; }
 
-  /* Hero */
-  .hero { padding-top: 16px; }
-  .hero .wrap { padding: 0 16px; }
-  .face { position: relative; overflow: hidden; display: grid; gap: 26px; padding: 24px 20px 26px; border-radius: 28px; color: var(--on); background: linear-gradient(160deg, #1f2024 0%, #0f0f11 48%, #0a0a0b 100%); }
-  .face > * { position: relative; min-width: 0; }
-  .face > .rings { position: absolute; right: -130px; top: -150px; width: 420px; height: 420px; pointer-events: none; }
-  .who { display: flex; align-items: center; gap: 16px; }
-  .who img { width: 104px; height: 104px; border-radius: 50%; background: #fff; flex: none; }
-  .who b { display: block; font-size: 1.28rem; letter-spacing: -.01em; line-height: 1.2; }
-  .who span { display: block; color: var(--soft); line-height: 1.35; margin-top: 4px; font-size: .98rem; }
-  h1 { font-size: clamp(2.6rem, 14vw, 7.2rem); font-weight: 800; letter-spacing: -.05em; line-height: 1.03; color: #fff; }
-  .arc { display: block; width: calc(100% + 20px); height: auto; margin: -26px 0 -6px -8px; overflow: visible; pointer-events: none; }
-  .hero .sub { font-size: 1.16rem; line-height: 1.5; max-width: 30em; }
-  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
-  @media (max-width: 520px) { .cta .btn { flex: 1 1 auto; padding-inline: 16px; } }
-  @media (min-width: 860px) {
-    .hero { padding-top: 24px; } .hero .wrap { padding: 0 20px; } .face { padding: 44px 48px 48px; border-radius: 36px; } .face > .rings { width: 760px; height: 760px; right: -210px; top: -290px; }
-    .who img { width: 148px; height: 148px; } .who b { font-size: 1.6rem; } .who span { font-size: 1.08rem; }
-    .arc { width: 100%; margin: -120px 0 -8px; }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .arc .a { stroke-dasharray: 1; animation: swing .9s .15s cubic-bezier(.3, .1, .2, 1) backwards; }
-    .arc .b { animation: pop .25s .85s ease-out backwards; transform-box: fill-box; transform-origin: center; }
-    @keyframes swing { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-    @keyframes pop { from { opacity: 0; transform: scale(.3); } }
-  }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-
-  /* Masa kosong terdekat */
-  .next { padding: 40px 0 0; }
-  .next h2 { font-size: 1.5rem; letter-spacing: -.02em; }
-  .next p { color: var(--mute); margin-top: 4px; }
-  .next .go { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
-  .next .go button { text-align: left; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--card); box-shadow: var(--shadow); line-height: 1.25; }
-  .next .go i { display: block; height: 82px; border-radius: 16px; background: #e9ebee; }
-  .next .go button:hover { border-color: var(--ink); }
-  .next .go b { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; }
-  .next .go span { display: block; font-weight: 500; color: var(--mute); }
-
-  /* Harga */
-  .prices { display: grid; gap: 18px; margin-top: 32px; }
-  @media (min-width: 860px) { .prices { grid-template-columns: 1fr 1fr; align-items: start; gap: 22px; } }
-  .col { display: grid; gap: 18px; min-width: 0; }
-  .box { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 24px; padding: 20px 20px 8px; }
-  .box > p { color: var(--mute); font-size: .97rem; margin-top: 4px; }
-  .box.pk { background: var(--ink); border-color: var(--ink); color: var(--on); padding-top: 0; overflow: hidden; }
-  .box.pk h3 { background: var(--gold); color: var(--ink); margin: 0 -20px; padding: 16px 20px; }
-  .box.pk > p { color: var(--soft); margin: 14px 0 0; }
-  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 16px 0; border-top: 1.5px solid var(--line); }
-  .box .row:first-of-type { margin-top: 12px; }
-  .pk .row { border-color: #2a2b31; } .pk .row:first-of-type { border-top: 0; margin-top: 0; }
-  .row b { font-size: 1.12rem; font-weight: 700; line-height: 1.25; display: block; }
-  .row small { display: block; color: var(--mute); font-size: .92rem; line-height: 1.4; margin-top: 2px; }
-  .pk .row small { color: var(--soft); }
-  .amt { text-align: right; font-size: 1.75rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; white-space: nowrap; }
-  .amt i { font-style: normal; font-size: .95rem; font-weight: 700; letter-spacing: 0; margin-right: 4px; }
-  .pk .amt { color: var(--gold); }
-  .amt s { display: block; font-size: .98rem; font-weight: 600; letter-spacing: 0; color: var(--mute); text-decoration-color: var(--clay); text-decoration-thickness: 2px; }
-  .pk .amt s { color: #a9acb3; text-decoration-color: var(--gold); }
-  .row .rt { display: grid; justify-items: end; gap: 9px; }
-  .row button { min-height: 46px; padding: 8px 16px; border-radius: 13px; border: 1.5px solid var(--edge); background: none; font-weight: 600; }
-  .row button:hover { background: var(--page); }
-  .pk .row button { background: var(--gold); border-color: var(--gold); color: var(--ink); }
-  .pk .row button:hover { background: #e9c27b; }
-
-  /* Tempah */
-  .book { background: var(--card); border-block: 1px solid var(--line); }
-  .flow { display: grid; gap: 30px; margin-top: 30px; }
-  legend, .lb { font-weight: 700; font-size: 1.12rem; letter-spacing: -.01em; display: block; margin-bottom: 10px; }
-  legend small, .lb small { font-weight: 400; color: var(--mute); font-size: .95rem; letter-spacing: 0; }
+  .lb { display: block; padding: 0; font-weight: 700; margin: 30px 0 10px; }
+  legend.lb { margin-top: 0; }
+  .lb small { font-weight: 400; color: var(--mute); font-size: .93rem; }
   .opts { display: flex; flex-wrap: wrap; gap: 8px; }
-  .opts + .opts { margin-top: 10px; }
   .opts label { position: relative; display: flex; }
-  .opts input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-  .opts span { display: grid; align-content: center; min-height: 50px; padding: 8px 16px; border-radius: 14px; border: 1.5px solid var(--edge); font-weight: 600; line-height: 1.25; }
-  .opts span small { font-weight: 500; color: var(--mute); }
-  .opts input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--on); }
-  .opts input:checked + span small { color: var(--soft); }
-  .opts input:focus-visible + span { outline: 3px solid var(--clay); outline-offset: 2px; }
-  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 17px; background: #eceef1; max-width: 560px; }
-  .seg + .opts { margin-top: 12px; }
-  .seg span { border-color: transparent; text-align: center; width: 100%; padding: 8px 6px; font-size: .97rem; }
-  .seg label { width: 100%; }
-  .days { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 4px 20px 6px; }
+  .opts input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+  .opts span { display: grid; align-content: center; text-align: center; min-height: 50px; min-width: 50px; padding: 6px 15px; border-radius: 14px; border: 1px solid var(--edge); background: #fff; font-weight: 600; line-height: 1.2; }
+  .opts input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .opts input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .spots { display: grid; grid-template-columns: 1fr 1fr; }
+  .spots span { width: 100%; }
+  .days { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 3px 16px; min-height: 82px; }
   .days::-webkit-scrollbar { display: none; }
-  .days .opts { flex-wrap: nowrap; }
-  .days span { width: 72px; padding: 9px 0; text-align: center; font-size: .92rem; font-weight: 500; line-height: 1.2; }
-  .days span b { display: block; font-size: 1.55rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
-  .days label.oth span { width: 104px; font-weight: 600; }
-  .times { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
-  .times label, .times span { width: 100%; text-align: center; }
-  .times span { padding: 8px 2px; }
-  .say { color: var(--mute); font-size: .98rem; margin-top: 10px; }
-  .live { display: inline-flex; align-items: baseline; gap: 8px; }
-  .live::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--good); flex: none; }
-  .in { width: 100%; min-width: 0; min-height: 54px; padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--edge); background: #fff; color: var(--ink); font: inherit; max-width: 560px; display: block; }
-  textarea.in { min-height: 96px; resize: vertical; }
-  .tick { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 8px; cursor: pointer; }
-  .tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--ink); flex: none; }
-  .sum { background: var(--ink); color: var(--on); border-radius: 24px; padding: 22px 20px 20px; }
-  .sum h3 { color: var(--gold); }
-  .sum dl { margin: 10px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 18px; }
-  .sum dt { color: var(--soft); } .sum dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-  .sum dd.no { font-weight: 400; color: var(--soft); }
-  .sum dd.big { font-size: 1.7rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; color: var(--gold); }
-  .sum dt.big { align-self: center; }
-  .sum .btn { width: 100%; margin-top: 18px; }
-  .sum .fine { font-size: .95rem; color: var(--soft); margin-top: 12px; }
-  .err { background: #ffd9c7; color: #5e1c05; border-radius: 12px; padding: 12px 14px; margin-top: 16px; font-weight: 600; line-height: 1.4; }
-  .sent { border-top: 1.5px solid var(--rim); margin-top: 18px; padding-top: 16px; }
+  .days label { flex: none; }
+  .days span { width: 66px; padding: 8px 0; font-size: .9rem; font-weight: 500; }
+  .days span b { display: block; font-size: 1.45rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+  .days .oth span { width: 92px; font-weight: 600; }
+  .times { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+  .times span { width: 100%; padding: 6px 2px; }
+  .live::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--good); margin-right: 8px; }
+  .in { display: block; width: 100%; min-width: 0; min-height: 54px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--edge); background: #fff; color: var(--ink); font: inherit; }
+  .sum { margin-top: 30px; padding: 20px; }
+  .sum .l { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; line-height: 1.4; }
+  .sum .l b { display: block; }
+  .sum .l span { color: #c7c9ce; }
+  .sum .l i { font-style: normal; font-size: 1.7rem; font-weight: 800; letter-spacing: -.035em; color: var(--gold); white-space: nowrap; }
+  .sum .l i.ask { font-size: 1rem; letter-spacing: 0; white-space: normal; text-align: right; }
+  .sum .btn { width: 100%; }
+  .sum p { color: var(--soft); font-size: .95rem; margin-top: 12px; }
+  .sum .err { background: #ffd9c7; color: #5e1c05; border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; font-weight: 600; }
   .sent button { min-height: 46px; padding: 8px 16px; border-radius: 13px; border: 1.5px solid #6f727a; background: none; font-weight: 600; margin-top: 12px; }
-  @media (min-width: 860px) { .flow { grid-template-columns: minmax(0, 1fr) 360px; gap: 30px 48px; align-items: start; } .flow .left { display: grid; gap: 34px; } .sum { position: sticky; top: 90px; } .days { margin: 0; padding: 4px 0 6px; flex-wrap: wrap; } .days .opts { flex-wrap: wrap; } }
-  @media (max-width: 859px) { .flow .left { display: grid; gap: 30px; } }
 
-  /* Coach, tempat, soalan */
-  .coach { display: grid; gap: 28px; }
-  .coach p { margin-top: 14px; max-width: 36em; }
-  .cert { position: relative; overflow: hidden; background: linear-gradient(160deg, #1f2024, #0a0a0b 60%); color: #fff; border-radius: 24px; padding: 28px 22px; }
-  .cert .rings { position: absolute; right: -90px; top: -110px; width: 280px; height: 280px; }
-  .cert b, .cert span { position: relative; }
-  .cert b { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.12; }
-  .cert span { display: block; margin-top: 10px; color: var(--gold); font-weight: 600; }
-  .places { display: grid; gap: 10px; margin-top: 26px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
-  .places a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 72px; padding: 14px 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); text-decoration: none; font-weight: 700; line-height: 1.3; }
-  .places a:hover { border-color: var(--ink); }
-  .places a span { font-weight: 500; color: var(--clay); font-size: .95rem; white-space: nowrap; }
-  .faq { border-top: 1.5px solid var(--line); margin-top: 24px; max-width: 760px; }
-  .faq details { border-bottom: 1.5px solid var(--line); }
-  .faq summary { list-style: none; cursor: pointer; padding: 18px 44px 18px 0; font-weight: 700; position: relative; line-height: 1.35; }
+  .faq { margin-top: 56px; border-top: 1px solid #d3d6db; }
+  .faq details { border-bottom: 1px solid #d3d6db; }
+  .faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; padding: 17px 4px; font-weight: 700; line-height: 1.35; }
   .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: "+"; position: absolute; right: 8px; top: 12px; font-size: 1.6rem; font-weight: 500; line-height: 1.2; color: var(--clay); }
+  .faq summary::after { content: "+"; font-weight: 500; font-size: 1.4rem; line-height: 1; }
   .faq details[open] summary::after { content: "–"; }
-  .faq p { padding: 0 12px 20px 0; color: var(--mute); max-width: 40em; }
-  @media (min-width: 860px) { .coach { grid-template-columns: 1.4fr 1fr; gap: 56px; align-items: center; } }
+  .faq p { padding: 0 4px 18px; color: var(--mute); }
+  .faq p a { display: flex; align-items: center; min-height: 46px; color: var(--ink); text-underline-offset: 4px; }
 
-  /* Iklan app */
-  .ads { display: grid; gap: 16px; margin-top: 28px; }
-  .ad { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: 28px; padding: 24px 22px 0; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); text-decoration: none; }
-  .ad.dark { background: linear-gradient(160deg, #1f2024, #0a0a0b 55%); border-color: #0a0a0b; color: #fff; }
-  .ad .rings { position: absolute; right: -120px; top: -130px; width: 380px; height: 380px; }
-  .ad > :not(.rings) { position: relative; }
-  .ad .top { display: flex; align-items: center; gap: 12px; font-size: 1.05rem; font-weight: 700; }
-  .ad .top img { width: 48px; height: 48px; border-radius: 13px; }
-  .ad.dark .top img { box-shadow: 0 0 0 1px var(--rim); }
-  .ad h3 { font-size: clamp(1.6rem, 6.6vw, 2.1rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin-top: 18px; text-wrap: balance; }
-  .ad p { color: var(--mute); margin-top: 10px; }
-  .ad.dark p { color: #c7c9ce; }
-  .ad .pro { font-size: .95rem; }
-  .ad .btn { align-self: flex-start; margin-top: 18px; }
-  .ad .shot { display: block; width: min(100%, 300px); height: 300px; object-fit: cover; object-position: top; margin: 26px auto 0; border-radius: 26px 26px 0 0; border: 7px solid #2a2b31; border-bottom: 0; background: #f6f7f8; }
-  .ads + .say { text-align: center; margin-top: 14px; }
-  @media (min-width: 860px) { .ads { grid-template-columns: 1fr 1fr; gap: 22px; } .ad { padding: 34px 34px 0; } .ad .shot { height: 360px; width: 320px; margin-top: auto; } .ad .btn { margin-bottom: 30px; } }
+  .apps { display: grid; gap: 10px; margin-top: 40px; }
+  .apps a { display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 20px; background: #fff; border: 1px solid var(--line); text-decoration: none; line-height: 1.3; }
+  .apps a:hover, .list a:hover .r { border-color: var(--ink); }
+  .apps img { width: 52px; height: 52px; border-radius: 13px; flex: none; }
+  .apps b, .apps small { display: block; }
+  .apps small { color: var(--mute); font-size: .93rem; }
+  .apps i { margin-left: auto; font-style: normal; font-weight: 700; }
 
-  footer { background: var(--ink); color: var(--on); padding: 48px 0; }
-  footer .wrap { display: grid; gap: 26px; }
-  footer img { width: 120px; height: 120px; border-radius: 50%; background: #fff; }
-  footer .big { font-size: clamp(1.7rem, 7.4vw, 2.6rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; text-decoration: none; display: flex; align-items: center; min-height: 50px; }
-  footer .wa { color: var(--gold); }
-  footer p { color: var(--soft); }
-  @media (min-width: 860px) { footer .wrap { grid-template-columns: auto 1fr auto; align-items: end; gap: 40px; } }
-
-  /* Bar bawah (telefon) */
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--ink); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; transform: translateY(110%); visibility: hidden; transition: transform .2s, visibility .2s; }
-  .bar.on { transform: none; visibility: visible; }
-  .bar .btn { min-height: 50px; padding: 8px 10px; }
-  @media (min-width: 860px) { .bar { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+  footer { margin-top: 48px; text-align: center; }
+  footer img { width: 92px; height: 92px; border-radius: 50%; background: #fff; }
+  footer a { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 10px; font-weight: 700; font-size: 1.1rem; text-underline-offset: 5px; }
+  footer p { color: var(--mute); font-size: .93rem; }
+  @media (max-width: 350px) { .who { gap: 10px; } .who img { width: 72px; height: 72px; } .who b { font-size: 1rem; } }
+  @media (min-width: 640px) { .wrap { padding-top: 32px; } .hero { padding: 32px 34px 34px; } .who img { width: 112px; height: 112px; } .days { flex-wrap: wrap; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<a class="skip" href="#book" data-t="skip">Go to booking</a>
-
-<header class="nav dark">
-  <div class="wrap">
-    <a class="brand" href="#top"><img src="logo.jpg?v=2" alt="" width="48" height="48"><span>MIY Golf</span></a>
-    <nav aria-label="MIY Golf">
-      <a href="#services" data-t="navPrices">Prices</a>
-      <a href="#about" data-t="navCoach">Coach</a>
-      <a href="#places" data-t="navPlaces">Locations</a>
-      <a href="#faq" data-t="navFaq">Questions</a>
-    </nav>
-    <button type="button" class="lang" id="lang"></button>
-    <a class="btn gold" href="#book" data-t="navBook">Book</a>
-  </div>
-</header>
-
-<div class="strip" id="strip" hidden><a href="#packages"></a></div>
-
-<main id="top">
-  <div class="hero">
-    <div class="wrap"><div class="face dark">
-      <svg class="rings" viewBox="0 0 200 200" fill="none" stroke="#fff" aria-hidden="true"><circle cx="100" cy="100" r="98" stroke-opacity=".34" stroke-width=".6"/><circle cx="100" cy="100" r="72" stroke-opacity=".16" stroke-width=".6"/></svg>
-      <div class="who">
-        <img src="logo.jpg?v=2" alt="MIY Golf" width="148" height="148">
-        <div><b>Coach Iqbal Yusoff</b><span data-t="cred">PGA of Malaysia certified Level 2 teaching professional</span></div>
-      </div>
-      <div>
-        <h1 data-t="h1">Play better golf.</h1>
-        <svg class="arc" viewBox="0 0 1080 380" fill="none" aria-hidden="true"><path class="a" pathLength="1" d="M40 332C330 382 800 310 1000 88" stroke="#dcae5c" stroke-width="13" stroke-linecap="round"/><path class="a" pathLength="1" d="M150 364C430 384 790 312 958 138" stroke="#fff" stroke-opacity=".38" stroke-width="4" stroke-linecap="round"/><g class="b"><circle cx="1014" cy="68" r="32" fill="#fff"/><g fill="#c7c9ce"><circle cx="1004" cy="60" r="3.4"/><circle cx="1017" cy="55" r="3.4"/><circle cx="1012" cy="71" r="3.4"/><circle cx="1027" cy="67" r="3.4"/><circle cx="1000" cy="76" r="3.4"/><circle cx="1020" cy="84" r="3.4"/></g></g></svg>
-      </div>
-      <div>
-        <p class="sub" data-t="sub">Personal lessons for adults and juniors in Petaling Jaya, Kota Damansara and Puncak Alam, on the range or on the course.</p>
-        <div class="cta">
-          <a class="btn gold" href="#book" data-t="ctaTime">Choose a time</a>
-          <a class="btn line js-wa" href="https://wa.me/60198728829" target="_blank" rel="noopener" data-t="ctaWa">Chat on WhatsApp</a>
-        </div>
-      </div>
-    </div></div>
+<main class="wrap">
+  <div class="hero dark">
+    <svg class="rings" viewBox="0 0 200 200" fill="none" stroke="#fff" aria-hidden="true"><circle cx="100" cy="100" r="98" stroke-opacity=".34" stroke-width=".6"/><circle cx="100" cy="100" r="72" stroke-opacity=".16" stroke-width=".6"/></svg>
+    <div class="who">
+      <img src="logo.jpg?v=2" alt="MIY Golf" width="112" height="112">
+      <div><b>Coach Iqbal Yusoff</b><span data-t="cred">PGA of Malaysia certified, Level 2</span></div>
+      <button type="button" class="lang" id="lang"></button>
+    </div>
+    <h1 data-t="h1">Play better golf.</h1>
+    <a class="btn" href="#book" data-t="cta">Book a lesson</a>
   </div>
 
-  <div class="next" id="next">
-    <div class="wrap">
-      <h2 id="nextH"></h2>
-      <p id="nextP"></p>
-      <div class="go" id="nextGo"></div>
-    </div>
+  <section id="book">
+    <h2 id="bookH"></h2>
+    <form id="form" novalidate>
+      <fieldset id="kindBox"><legend class="lb" style="position:absolute;left:-9999px" data-t="fLesson">Lesson</legend><div class="list" id="fKind"></div></fieldset>
+      <p class="say" id="kindSay" hidden></p>
+      <div id="numBox" hidden><label class="lb" for="num" data-t="fNum">Which lesson is this?</label><select class="in" id="num"></select></div>
+      <fieldset id="paxBox"><legend class="lb"><span data-t="fPax">People</span> <small id="paxSay"></small></legend><div class="opts" id="fPax"></div></fieldset>
+      <fieldset id="placeBox"><legend class="lb" data-t="fPlace">Where</legend><div class="opts spots" id="fPlace"></div></fieldset>
+      <fieldset>
+        <legend class="lb" data-t="fWhen">When</legend>
+        <div class="opts days" id="fDay"></div>
+        <div id="dateBox" hidden><label class="lb" for="date" style="margin-top:14px" data-t="fDate">Choose a date</label><input class="in" type="date" id="date"></div>
+        <div class="opts times" id="fTime"></div>
+        <p class="say" id="whenSay" role="status"></p>
+      </fieldset>
+      <label class="lb" for="name" data-t="fName">Your name</label>
+      <input class="in" id="name" autocomplete="name" maxlength="80">
+      <div class="sum dark">
+        <div class="l" id="sum"></div>
+        <p class="err" id="err" role="alert" hidden></p>
+        <button class="btn" type="submit" data-t="send">Send on WhatsApp</button>
+        <p data-t="sumP">Your lesson is booked once I reply.</p>
+        <div class="sent" id="sent" hidden role="status">
+          <p data-t="sentP">Now press send in WhatsApp. If it did not open, copy the message and send it to 019-872 8829.</p>
+          <button type="button" id="copy" data-t="copy">Copy message</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <div class="faq" id="faq"></div>
+
+  <div class="apps" id="apps">
+    <a href="https://shot.nusagolf.com/" target="_blank" rel="noopener"><img src="img/ngshot-icon.png" alt="" width="52" height="52" loading="lazy"><span><b>NGShot</b><small data-t="ng">Golf GPS and scorecard. Free to start.</small></span><i aria-hidden="true">›</i></a>
+    <a href="https://planner.nusagolf.com/" target="_blank" rel="noopener"><img src="img/planner-icon.png" alt="" width="52" height="52" loading="lazy"><span><b>Nusa Planner</b><small data-t="pl">Calendar, family and money. Free to start.</small></span><i aria-hidden="true">›</i></a>
   </div>
 
-  <section id="services">
-    <div class="wrap">
-      <h2 data-t="priceH">Lessons and prices</h2>
-      <p class="lead" data-t="priceP">Lessons are 60 minutes, at the same price at every location.</p>
-      <div class="prices" id="prices"></div>
-    </div>
-  </section>
-
-  <section class="book" id="book">
-    <div class="wrap">
-      <h2 id="bookH"></h2>
-      <p class="lead" data-t="bookP">Choose what suits you and send it to me on WhatsApp. Your lesson is booked once I reply.</p>
-      <form class="flow" id="form" novalidate>
-        <div class="left">
-          <fieldset>
-            <legend data-t="fLesson">Lesson</legend>
-            <div class="opts seg" id="fWho"></div>
-            <div class="opts" id="fKind"></div>
-            <p class="say" id="kindSay" hidden></p>
-            <label class="tick" id="senBox" hidden><input type="checkbox" id="sen"><span id="senT"></span></label>
-          </fieldset>
-          <fieldset id="numBox" hidden>
-            <label class="lb" for="num" data-t="fNum">Which lesson is this?</label>
-            <select class="in" id="num"></select>
-          </fieldset>
-          <fieldset id="paxBox">
-            <legend data-t="fPax">How many people?</legend>
-            <div class="opts" id="fPax"></div>
-          </fieldset>
-          <fieldset id="placeBox">
-            <legend data-t="fPlace">Where?</legend>
-            <div class="opts" id="fPlace"></div>
-          </fieldset>
-          <fieldset>
-            <legend id="whenL"></legend>
-            <div class="days"><div class="opts" id="fDay"></div></div>
-            <div id="dateBox" hidden><label class="lb" for="date" style="margin-top:14px" data-t="fDate">Choose a date</label><input class="in" type="date" id="date"></div>
-            <div class="opts times" id="fTime"></div>
-            <p class="say" id="whenSay" role="status"></p>
-          </fieldset>
-          <fieldset>
-            <legend><span data-t="fFocus">What would you like to work on?</span> <small data-t="opt">(optional)</small></legend>
-            <div class="opts" id="fFocus"></div>
-          </fieldset>
-          <div>
-            <label class="lb" for="name" data-t="fName">Your name</label>
-            <input class="in" id="name" autocomplete="name" maxlength="80">
-          </div>
-          <div>
-            <label class="lb" for="note"><span data-t="fNote">Anything I should know?</span> <small data-t="opt">(optional)</small></label>
-            <textarea class="in" id="note" maxlength="500"></textarea>
-          </div>
-        </div>
-        <div class="sum dark">
-          <h3 data-t="sumH">Your request</h3>
-          <dl id="sum"></dl>
-          <p class="err" id="err" role="alert" hidden></p>
-          <button class="btn gold" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5Z"/></svg><span data-t="send">Send on WhatsApp</span></button>
-          <p class="fine" data-t="sumP">WhatsApp opens with the message ready. Nothing is booked or paid yet.</p>
-          <div class="sent" id="sent" hidden role="status">
-            <b data-t="sentH">Now press send in WhatsApp</b>
-            <p class="fine" data-t="sentP">I can only see your request after you send the message. If WhatsApp did not open, copy the message and send it to 019-872 8829.</p>
-            <button type="button" id="copy" data-t="copy">Copy message</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </section>
-
-  <section id="about">
-    <div class="wrap coach">
-      <div>
-        <h2>Coach Iqbal Yusoff</h2>
-        <p data-t="about1">Every golfer is different, so every lesson starts with where your game is right now: your swing, your goals and how much time you have to practise.</p>
-        <p data-t="about2">We work on full swing, short game, putting and course management. You go home with clear drills, so you keep improving between lessons.</p>
-      </div>
-      <div class="cert"><svg class="rings" viewBox="0 0 200 200" fill="none" stroke="#fff" aria-hidden="true"><circle cx="100" cy="100" r="98" stroke-opacity=".34" stroke-width=".6"/><circle cx="100" cy="100" r="72" stroke-opacity=".16" stroke-width=".6"/></svg><b data-t="certH">Certified Level 2 Teaching Professional</b><span data-t="certP">The Professional Golf Association of Malaysia</span></div>
-    </div>
-  </section>
-
-  <section id="places" style="padding-top:0">
-    <div class="wrap">
-      <h2 data-t="placeH">Where we train</h2>
-      <p class="lead" data-t="placeP">Somewhere else? Ask me on WhatsApp.</p>
-      <div class="places" id="placeList"></div>
-    </div>
-  </section>
-
-  <section id="faq" style="padding-top:0">
-    <div class="wrap">
-      <h2 data-t="faqH">Good to know</h2>
-      <div class="faq" id="faqList"></div>
-    </div>
-  </section>
-
-  <section id="apps" style="padding-top:0">
-    <div class="wrap">
-      <h2 data-t="adsH">My apps</h2>
-      <p class="lead" data-t="adsP">Both are free to start. Pro is free for my students.</p>
-      <div class="ads">
-        <a class="ad dark" href="https://shot.nusagolf.com/" target="_blank" rel="noopener"><svg class="rings" viewBox="0 0 200 200" fill="none" stroke="#fff" aria-hidden="true"><circle cx="100" cy="100" r="98" stroke-opacity=".34" stroke-width=".6"/><circle cx="100" cy="100" r="72" stroke-opacity=".16" stroke-width=".6"/></svg>
-          <span class="top"><img src="img/ngshot-icon.png" alt="" width="48" height="48" loading="lazy">NGShot</span>
-          <h3 data-t="ngH">Know your distance. Know your game.</h3>
-          <p data-t="ngP">GPS to the green, a scorecard for the whole flight, every shot recorded, and your handicap.</p>
-          <p class="pro" data-t="ngPro">Pro adds strokes gained, trends and shot replay: RM 49 for one year.</p>
-          <span class="btn gold" data-t="ngB">Open NGShot</span>
-          <img class="shot" src="img/ngshot.webp" alt="" width="640" height="1000" loading="lazy">
-        </a>
-        <a class="ad" href="https://planner.nusagolf.com/" target="_blank" rel="noopener">
-          <span class="top"><img src="img/planner-icon.png" alt="" width="48" height="48" loading="lazy">Nusa Planner</span>
-          <h3 data-t="plH">Plan the year like a good golf shot.</h3>
-          <p data-t="plP">Your goal, calendar, prayer times, family and money in one planner. Made for Malaysia.</p>
-          <p class="pro" data-t="plPro">Pro adds tax, zakat, reports and sharing with your husband or wife: RM 79 for one year.</p>
-          <span class="btn" data-t="plB">See Nusa Planner</span>
-          <img class="shot" src="img/planner.webp" alt="" width="640" height="1000" loading="lazy">
-        </a>
-      </div>
-      <p class="say" data-t="adsS">Pictures show sample data.</p>
-    </div>
-  </section>
-</main>
-
-<footer class="dark" id="contact">
-  <div class="wrap">
-    <img src="logo.jpg?v=2" alt="MIY Golf" width="120" height="120" loading="lazy">
-    <div>
-      <a class="big wa js-wa" href="https://wa.me/60198728829" target="_blank" rel="noopener">WhatsApp 019-872 8829</a>
-      <a class="big" href="https://miy.nusagolf.com/">miy.nusagolf.com</a>
-    </div>
+  <footer id="contact">
+    <img src="logo.jpg?v=2" alt="MIY Golf" width="92" height="92" loading="lazy">
+    <a class="js-wa" href="https://wa.me/60198728829" target="_blank" rel="noopener">WhatsApp 019-872 8829</a>
     <p>© <span id="yr">2027</span> MIY Golf</p>
-  </div>
-</footer>
-
-<div class="bar dark" id="bar">
-  <a class="btn line js-wa" href="https://wa.me/60198728829" target="_blank" rel="noopener">WhatsApp</a>
-  <a class="btn gold" href="#book" data-t="ctaTime">Choose a time</a>
-</div>
-<noscript><style>#next,#prices,#form{display:none}</style></noscript>
+  </footer>
+</main>
+<noscript><style>#book,#faq{display:none}</style></noscript>
 
 <script>
 /* ============================================================
@@ -435,17 +191,17 @@ const CONFIG = {
   whatsapp: "60198728829",              // format antarabangsa tanpa "+"
   coach: "Coach Iqbal",
 
-  // Harga dalam RM. lessons: bilangan kelas dalam pakej. hours: berapa jam di padang.
+  // Harga dalam RM. hours: berapa jam di padang. Harga pakej tiada di sini: pakej terus ke WhatsApp.
   prices: {
-    single: 280,
-    extraPerson: 90,                    // setiap orang tambahan untuk single lesson
+    trial: 250,                         // kali pertama
+    single: 280,                        // lepas trial
+    extraPerson: 90,                    // setiap orang tambahan untuk trial atau single
     maxPeople: 3,                       // lebih dari ni = tanya WhatsApp
-    packs: [ { lessons: 5, price: 1300, free: "9" }, { lessons: 10, price: 2200, free: "9/18" } ],
     play: [ { holes: 9, price: 350, hours: 2 }, { holes: 18, price: 600, hours: 4 } ],
     junior: 200,
-    juniorPacks: [ { lessons: 5, price: 1000 }, { lessons: 10, price: 1900 } ]
+    packMax: 10                         // pelajar pakej pilih "kelas ke berapa", 1 sampai nombor ni
   },
-  // Promo pakej dewasa: % diskaun sehingga tarikh "until" (waktu Malaysia). Lepas tu harga biasa keluar semula dengan sendiri.
+  // Promo pakej dewasa: % diskaun sehingga tarikh "until" (waktu Malaysia). Lepas tu hilang dengan sendiri.
   // seniorOff: tambahan % untuk umur 50 ke atas, masa promo sahaja. Takde promo = promo: null
   promo: { off: 10, until: "2027-01-10", seniorOff: 5 },
 
@@ -477,82 +233,51 @@ const rm = n => `RM\u00a0${n.toLocaleString("en-MY")}`;
 
 /* Teks. Bahasa Inggeris untuk bahagian tetap ada dalam HTML di atas (data-t). */
 const MS = {
-  skip: "Terus ke tempahan", navPrices: "Harga", navCoach: "Coach", navPlaces: "Lokasi", navFaq: "Soalan", navBook: "Tempah",
-  cred: "Jurulatih golf bertauliah Level 2, PGA of Malaysia", h1: "Main golf lebih baik.",
-  sub: "Kelas golf peribadi untuk dewasa dan junior di Petaling Jaya, Kota Damansara dan Puncak Alam, di driving range atau di padang.",
-  ctaTime: "Pilih masa", ctaWa: "WhatsApp saya", priceH: "Kelas dan harga", priceP: "Setiap kelas 60 minit, harga sama di semua lokasi.",
-  bookP: "Pilih yang sesuai dan hantar kepada saya di WhatsApp. Kelas anda ditempah selepas saya balas.",
-  fLesson: "Kelas", fNum: "Ini kelas yang ke berapa?", fPax: "Berapa orang?", fPlace: "Di mana?", fDate: "Pilih tarikh", fFocus: "Apa yang anda mahu perbaiki?", opt: "(pilihan)",
-  fName: "Nama anda", fNote: "Ada apa-apa yang saya perlu tahu?", sumH: "Permintaan anda", send: "Hantar di WhatsApp",
-  sumP: "WhatsApp dibuka dengan mesej yang sudah siap. Belum ada tempahan atau bayaran lagi.",
-  sentH: "Sekarang tekan hantar di WhatsApp", sentP: "Saya hanya nampak permintaan anda selepas mesej itu dihantar. Jika WhatsApp tidak dibuka, salin mesej dan hantar ke 019-872 8829.", copy: "Salin mesej",
-  about1: "Setiap pemain golf berbeza, jadi setiap kelas bermula dengan permainan anda sekarang: swing anda, matlamat anda dan masa yang anda ada untuk berlatih.",
-  about2: "Kita berlatih full swing, short game, putting dan strategi di padang. Anda balik dengan latihan yang jelas supaya terus maju antara kelas.",
-  adsH: "Aplikasi saya", adsP: "Dua-dua percuma untuk mula. Pro percuma untuk pelajar saya.", adsS: "Gambar menggunakan data contoh.",
-  ngH: "Tahu jarak. Tahu permainan anda.", ngP: "GPS ke green, kad skor untuk seluruh flight, rekod setiap pukulan dan handicap anda.", ngPro: "Pro tambah strokes gained, trend dan ulang tayang pukulan: RM 49 untuk setahun.", ngB: "Buka NGShot",
-  plH: "Rancang setahun macam pukulan golf yang baik.", plP: "Matlamat, kalendar, waktu solat, keluarga dan duit dalam satu planner. Dibuat untuk Malaysia.", plPro: "Pro tambah cukai, zakat, laporan dan kongsi dengan suami atau isteri: RM 79 untuk setahun.", plB: "Lihat Nusa Planner",
-  certP: "The Professional Golf Association of Malaysia", certH: "Certified Level 2 Teaching Professional",
-  placeH: "Tempat kita berlatih", placeP: "Di tempat lain? Tanya saya di WhatsApp.", faqH: "Perlu tahu",
+  cred: "Bertauliah PGA of Malaysia, Level 2", h1: "Main golf lebih baik.", cta: "Tempah kelas",
+  fLesson: "Kelas", fNum: "Ini kelas yang ke berapa?", fPax: "Bilangan orang", fPlace: "Di mana", fWhen: "Bila", fDate: "Pilih tarikh", fName: "Nama anda",
+  send: "Hantar di WhatsApp", sumP: "Kelas anda ditempah selepas saya balas.",
+  sentP: "Sekarang tekan hantar di WhatsApp. Jika ia tidak dibuka, salin mesej dan hantar ke 019-872 8829.", copy: "Salin mesej",
+  ng: "GPS golf dan kad skor. Percuma untuk mula.", pl: "Kalendar, keluarga dan duit. Percuma untuk mula."
 };
 const TX = {
   en: {
     D: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], d: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     M: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], m: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-    other: "BM", otherL: "Tukar ke Bahasa Melayu", today: "Today", tom: "Tomorrow",
-    strip: (o, d) => `${o}% off lesson packages until ${d}. <u>See packages</u>`,
-    nextH: "My next free times", nextP: "Tap one to start your booking.", waitH: "Checking my free times…", backH: "Tell me when you are free", backP: "Choose a day and time that suit you, and I will reply on WhatsApp.",
-    single: "Single lesson", singleP: "Your first time with me, or any one lesson after that.", extra: (n, m) => `Each extra person +${n}, up to ${m} people.`,
-    packH: "Lesson packages with free holes", packPromo: (o, d) => `${o}% off packages until ${d}`, packIn: "Both include swing video analysis and NGShot stats. For 1 person. Green fee not included.",
-    pack: n => `${n} lessons`, free: f => `Free playing lesson, ${f === "9/18" ? "9 or 18" : f} holes`, senior: (o, t) => `Aged 50 and above? You get an extra ${o}% off: ${t}.`,
-    playH: "Playing lesson", playP: "On the course with me: strategy, shot choice and scoring. Tuesday to Friday, daytime. Green fee not included.", holes: n => `${n} holes`, hrs: n => `About ${n} hours`,
-    jrH: "Juniors, under 17", jrP: "Fundamentals, fun drills and good habits early.", jrPack: n => `${n} junior lessons`, each: p => `${p} per lesson`, jr: "Junior single lesson", mins: "60 minutes",
-    book: "Book", adult: "Adult", junior: "Junior", mine: "I have a package", bookH: "Book a lesson", bookMine: "Book your package lesson", first: "When is your first lesson?", when: "When?",
-    mine5: n => `${n}-lesson package`, nth: (i, n) => `${i} of ${n}`, unsure: "Not sure", sen: (o, p) => `I am 50 or above (extra ${o}% off: ${p})`, courseSay: "We choose the golf course together on WhatsApp.", green: "Green fee not included.",
-    ppl: n => n > 1 ? `${n} people` : "1 person", more: n => `${n} or more? Ask me on WhatsApp.`, elsewhere: "Another place", otherDay: "Another date", wait: "Checking free times…",
-    live: "These times are free in my calendar.", hoursSay: "These are my working hours. I will tell you if the time is free.", pickDay: "Pick a day to see the times.", none: "No free times for this in the next two weeks. Choose another date and I will see what I can do.", closed: "I have no times for this lesson on that day. Please choose another date.",
-    focus: ["I am new to golf", "Full swing", "Driver", "Short game", "Putting", "Course play"],
-    s: { lesson: "Lesson", num: "Lesson number", when: "When", first: "First lesson", place: "Where", pax: "People", price: "Price", name: "Name", focus: "To work on", note: "Note" }, notYet: "not chosen yet", noName: "not filled in yet", course: "Golf course, to be arranged", ask: "Ask on WhatsApp",
+    other: "BM", otherL: "Tukar ke Bahasa Melayu", today: "Today",
+    bookH: "Book a lesson", bookMine: "Book your package lesson",
+    trial: "Trial lesson", trialP: "First time with me", single: "Single session", singleP: "60 minutes", play: "Playing lesson", holes: n => `${n} holes`, jr: "Junior lesson", jrP: "Under 17, 60 minutes", mine: "Package lesson",
+    pack: "Packages", packP: "More lessons, better price", packPromo: (o, d) => `${o}% off for adults until ${d}`,
+    playSay: "Tuesday to Friday, daytime. Green fee not included.", extra: p => `(extra person +${p})`, unsure: "Not sure", elsewhere: "Another place", otherDay: "Another date",
+    wait: "Checking free times…", live: "Free in my calendar", hoursSay: "These are my working hours. I will tell you if the time is free.", pickDay: "Pick a day to see the times.", none: "No free times in the next two weeks. Choose another date.", closed: "No times on that day. Please choose another date.",
+    s: { lesson: "Lesson", num: "Lesson number", when: "When", place: "Where", pax: "People", price: "Price", name: "Name" }, course: "Golf course, to be arranged", ask: "Ask on WhatsApp",
     e: { place: "Please choose a place.", day: "Please choose a day.", time: "Please choose a time.", name: "Please enter your name.", past: "That date has passed. Please choose another." },
-    hi: c => `Hi ${c}, I'd like to book a lesson.`, hiReq: c => `Hi ${c}, I'd like to book a lesson:`, hiMine: c => `Hi ${c}, I'd like to book my next package lesson:`, senMsg: "aged 50 or above", copied: "Copied", map: "Map",
-    wk: (d, t) => `${d}, ${t}`,
-    faq: p => [
-      ["How does booking work?", "Choose a lesson, place and time above, then send me the message on WhatsApp. Your lesson is booked once I reply."],
-      ["Can I change or cancel?", "Yes. Please tell me on WhatsApp at least 24 hours before your lesson. Cancellations with less than 24 hours notice are charged."],
+    hi: c => `Hi ${c}, I'd like to book a lesson.`, hiReq: c => `Hi ${c}, I'd like to book a lesson:`, hiMine: c => `Hi ${c}, I'd like to book my next package lesson:`, hiPack: c => `Hi ${c}, I'd like to know about your lesson packages.`, copied: "Copied",
+    faq: (p, maps) => [
+      ["Where do you teach?", maps],
+      ["Can I change or cancel?", "Yes, at least 24 hours before your lesson. Later cancellations are charged."],
       ["How do I pay?", "Cash, MyDebit, or Visa and Mastercard with Tap2Pay."],
-      ["Can I come with a friend?", `Yes. A single lesson is for up to ${P.maxPeople} people, and each extra person is ${rm(P.extraPerson)}. For a bigger group or a package for more than 1 person, ask me on WhatsApp.`],
-      ["Are practice balls included?", "Practice balls are provided for short game only."],
-      ["How does a playing lesson work?", "We play 9 or 18 holes together, Tuesday to Friday in the daytime. We choose the golf course on WhatsApp. The green fee is not included."],
-      ...(p && p.seniorOff ? [["Is there a senior discount?", `Yes, until ${p.date}. If you are 50 or above, you get an extra ${p.seniorOff}% off adult packages, ${p.off + p.seniorOff}% in total.`]] : [])
+      ["Are practice balls included?", "For short game only."],
+      ...(p && p.seniorOff ? [["Is there a senior discount?", `Yes, until ${p.date}. Aged 50 or above, you get ${p.off + p.seniorOff}% off adult packages in total.`]] : [])
     ]
   },
   ms: {
     D: ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"], d: ["Ahd", "Isn", "Sel", "Rab", "Kha", "Jum", "Sab"],
     M: ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"], m: ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis"],
-    other: "EN", otherL: "Switch to English", today: "Hari ini", tom: "Esok",
-    strip: (o, d) => `Diskaun ${o}% untuk pakej kelas sehingga ${d}. <u>Lihat pakej</u>`,
-    nextH: "Masa kosong terdekat saya", nextP: "Tekan satu untuk mula menempah.", waitH: "Menyemak masa kosong…", backH: "Beritahu saya bila anda lapang", backP: "Pilih hari dan masa yang sesuai, dan saya akan balas di WhatsApp.",
-    single: "Satu kelas", singleP: "Kali pertama dengan saya, atau mana-mana satu kelas selepas itu.", extra: (n, m) => `Setiap orang tambahan +${n}, sehingga ${m} orang.`,
-    packH: "Pakej kelas dengan main percuma di padang", packPromo: (o, d) => `Diskaun pakej ${o}% sehingga ${d}`, packIn: "Kedua-duanya termasuk analisis video swing dan statistik NGShot. Untuk 1 orang. Tidak termasuk green fee.",
-    pack: n => `${n} kelas`, free: f => `Percuma playing lesson, ${f === "9/18" ? "9 atau 18" : f} lubang`, senior: (o, t) => `Umur 50 ke atas? Anda dapat tambahan diskaun ${o}%: ${t}.`,
-    playH: "Playing lesson", playP: "Di padang bersama saya: strategi, pilihan pukulan dan skor. Selasa hingga Jumaat, waktu siang. Tidak termasuk green fee.", holes: n => `${n} lubang`, hrs: n => `Lebih kurang ${n} jam`,
-    jrH: "Junior, bawah 17 tahun", jrP: "Asas golf, latihan yang seronok dan tabiat baik dari awal.", jrPack: n => `${n} kelas junior`, each: p => `${p} setiap kelas`, jr: "Satu kelas junior", mins: "60 minit",
-    book: "Tempah", adult: "Dewasa", junior: "Junior", mine: "Saya ada pakej", bookH: "Tempah kelas", bookMine: "Tempah kelas pakej anda", first: "Bila kelas pertama anda?", when: "Bila?",
-    mine5: n => `Pakej ${n} kelas`, nth: (i, n) => `${i} daripada ${n}`, unsure: "Tidak pasti", sen: (o, p) => `Umur saya 50 ke atas (tambahan diskaun ${o}%: ${p})`, courseSay: "Kita pilih padang golf bersama di WhatsApp.", green: "Tidak termasuk green fee.",
-    ppl: n => `${n} orang`, more: n => `${n} orang atau lebih? Tanya saya di WhatsApp.`, elsewhere: "Tempat lain", otherDay: "Tarikh lain", wait: "Menyemak masa kosong…",
-    live: "Masa ini kosong dalam kalendar saya.", hoursSay: "Ini waktu kerja saya. Saya akan beritahu jika masa itu kosong.", pickDay: "Pilih hari untuk lihat masa.", none: "Tiada masa kosong untuk kelas ini dalam dua minggu. Pilih tarikh lain dan saya akan cuba aturkan.", closed: "Saya tiada masa untuk kelas ini pada hari itu. Sila pilih tarikh lain.",
-    focus: ["Saya baru belajar golf", "Full swing", "Driver", "Short game", "Putting", "Main di padang"],
-    s: { lesson: "Kelas", num: "Kelas ke", when: "Bila", first: "Kelas pertama", place: "Di mana", pax: "Bilangan", price: "Harga", name: "Nama", focus: "Mahu perbaiki", note: "Nota" }, notYet: "belum dipilih", noName: "belum diisi", course: "Padang golf, akan diaturkan", ask: "Tanya di WhatsApp",
+    other: "EN", otherL: "Switch to English", today: "Hari ini",
+    bookH: "Tempah kelas", bookMine: "Tempah kelas pakej anda",
+    trial: "Kelas percubaan", trialP: "Kali pertama dengan saya", single: "Satu sesi", singleP: "60 minit", play: "Playing lesson", holes: n => `${n} lubang`, jr: "Kelas junior", jrP: "Bawah 17 tahun, 60 minit", mine: "Kelas pakej",
+    pack: "Pakej", packP: "Lebih banyak kelas, lebih jimat", packPromo: (o, d) => `Diskaun ${o}% untuk dewasa sehingga ${d}`,
+    playSay: "Selasa hingga Jumaat, waktu siang. Tidak termasuk green fee.", extra: p => `(setiap orang tambahan +${p})`, unsure: "Tidak pasti", elsewhere: "Tempat lain", otherDay: "Tarikh lain",
+    wait: "Menyemak masa kosong…", live: "Kosong dalam kalendar saya", hoursSay: "Ini waktu kerja saya. Saya akan beritahu jika masa itu kosong.", pickDay: "Pilih hari untuk lihat masa.", none: "Tiada masa kosong dalam dua minggu ini. Pilih tarikh lain.", closed: "Tiada masa pada hari itu. Sila pilih tarikh lain.",
+    s: { lesson: "Kelas", num: "Kelas ke", when: "Bila", place: "Di mana", pax: "Bilangan", price: "Harga", name: "Nama" }, course: "Padang golf, akan diaturkan", ask: "Tanya di WhatsApp",
     e: { place: "Sila pilih tempat.", day: "Sila pilih hari.", time: "Sila pilih masa.", name: "Sila isi nama anda.", past: "Tarikh itu sudah lepas. Sila pilih tarikh lain." },
-    hi: c => `Hai ${c}, saya mahu tempah kelas golf.`, hiReq: c => `Hai ${c}, saya mahu tempah kelas golf:`, hiMine: c => `Hai ${c}, saya mahu tempah kelas pakej saya yang seterusnya:`, senMsg: "umur 50 ke atas", copied: "Sudah disalin", map: "Peta",
-    wk: (d, t) => `${d}, ${t}`,
-    faq: p => [
-      ["Bagaimana cara menempah?", "Pilih kelas, tempat dan masa di atas, kemudian hantar mesej kepada saya di WhatsApp. Kelas anda ditempah selepas saya balas."],
-      ["Boleh tukar atau batal?", "Boleh. Sila beritahu saya di WhatsApp sekurang-kurangnya 24 jam sebelum kelas. Pembatalan kurang daripada 24 jam akan dikenakan bayaran."],
+    hi: c => `Hai ${c}, saya mahu tempah kelas golf.`, hiReq: c => `Hai ${c}, saya mahu tempah kelas golf:`, hiMine: c => `Hai ${c}, saya mahu tempah kelas pakej saya yang seterusnya:`, hiPack: c => `Hai ${c}, saya mahu tahu tentang pakej kelas golf.`, copied: "Sudah disalin",
+    faq: (p, maps) => [
+      ["Di mana anda mengajar?", maps],
+      ["Boleh tukar atau batal?", "Boleh, sekurang-kurangnya 24 jam sebelum kelas. Pembatalan selepas itu dikenakan bayaran."],
       ["Bagaimana saya membayar?", "Tunai, MyDebit, atau Visa dan Mastercard dengan Tap2Pay."],
-      ["Boleh datang dengan kawan?", `Boleh. Satu kelas untuk sehingga ${P.maxPeople} orang, dan setiap orang tambahan ${rm(P.extraPerson)}. Untuk kumpulan lebih besar atau pakej untuk lebih daripada 1 orang, tanya saya di WhatsApp.`],
-      ["Adakah bola latihan disediakan?", "Bola latihan disediakan untuk short game sahaja."],
-      ["Bagaimana playing lesson berjalan?", "Kita main 9 atau 18 lubang bersama, Selasa hingga Jumaat pada waktu siang. Kita pilih padang golf di WhatsApp. Tidak termasuk green fee."],
-      ...(p && p.seniorOff ? [["Ada diskaun warga emas?", `Ada, sehingga ${p.date}. Jika umur anda 50 ke atas, anda dapat tambahan diskaun ${p.seniorOff}% untuk pakej dewasa, jumlah ${p.off + p.seniorOff}%.`]] : [])
+      ["Adakah bola latihan disediakan?", "Untuk short game sahaja."],
+      ...(p && p.seniorOff ? [["Ada diskaun warga emas?", `Ada, sehingga ${p.date}. Umur 50 ke atas dapat diskaun ${p.off + p.seniorOff}% untuk pakej dewasa.`]] : [])
     ]
   }
 };
@@ -561,33 +286,29 @@ const TX = {
 const klNow = () => new Date(Date.now() + 8 * 3600e3).toISOString(), today = () => klNow().slice(0, 10), clock = () => klNow().slice(11, 16);
 const at = s => new Date(s + "T00:00:00Z"), dow = s => at(s).getUTCDay(), plus = (s, n) => new Date(+at(s) + n * 864e5).toISOString().slice(0, 10);
 const promoOn = () => CONFIG.promo && today() <= CONFIG.promo.until ? CONFIG.promo : null;
-const less = (n, off) => Math.round(n * (100 - off) / 100);
 
 const EN = {};
 document.querySelectorAll("[data-t]").forEach(e => EN[e.dataset.t] = e.textContent);
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(location.search), MINE = q.get("my") === "package";   // pautan pelajar pakej: /package/
 let lang = q.get("lang") || get("miyLang") || (/^ms/i.test(navigator.language || "") ? "ms" : "en");
 if (!TX[lang]) lang = "en";
-/* Pilihan pelawat. who: adult, junior, mine (sudah ada pakej). kind: single, p5, h9 dan sebagainya */
-const S = { who: q.get("my") === "package" ? "mine" : "adult", kind: "", pax: 1, place: "", day: "", other: false, date: "", time: "", focus: new Set(), num: "" };
+/* Pilihan pelawat. kind: trial, single, h9, h18, junior, mine */
+const S = { kind: MINE ? "mine" : "trial", pax: 1, place: "", day: "", other: false, date: "", time: "", num: "1" };
 let LIVE = CONFIG.liveTimes ? undefined : null;   // undefined: masih menyemak, null: tiada senarai, Map: hari -> masa kosong
 let sentMsg = "";
 
 const T = () => TX[lang], dLong = s => `${at(s).getUTCDate()} ${T().M[at(s).getUTCMonth()]}`, dFull = s => `${T().D[dow(s)]}, ${dLong(s)} ${s.slice(0, 4)}`;
-const dName = s => s === today() ? T().today : s === plus(today(), 1) ? T().tom : `${T().d[dow(s)]} ${at(s).getUTCDate()} ${T().m[at(s).getUTCMonth()]}`;
 const tName = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + pad(m) : ""}\u00a0${h < 12 ? "AM" : "PM"}`; };
 const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 
-function kinds(who) {
-  const t = T(), p = promoOn();
-  if (who === "mine") return P.packs.map(x => ({ id: "m" + x.lessons, name: t.mine5(x.lessons), n: x.lessons, mine: true }));
-  if (who === "junior") return [{ id: "single", name: t.single, long: t.jr, price: P.junior }, ...P.juniorPacks.map(x => ({ id: "p" + x.lessons, name: t.pack(x.lessons), long: t.jrPack(x.lessons), price: x.price, pack: true }))];
-  return [{ id: "single", name: t.single, long: t.single, price: P.single, pax: true },
-    ...P.packs.map(x => ({ id: "p" + x.lessons, name: t.pack(x.lessons), long: t.pack(x.lessons), price: p ? less(x.price, p.off) : x.price, full: x.price, sen: p && p.seniorOff ? less(x.price, p.off + p.seniorOff) : 0, pack: true })),
-    ...P.play.map(x => ({ id: "h" + x.holes, name: t.holes(x.holes), long: `${t.playH}, ${t.holes(x.holes)}`, price: x.price, play: true, hours: x.hours }))];
+function kinds() {
+  const t = T();
+  if (MINE) return [{ id: "mine", name: t.mine, mine: true }];
+  return [{ id: "trial", name: t.trial, small: t.trialP, price: P.trial, pax: true }, { id: "single", name: t.single, small: t.singleP, price: P.single, pax: true },
+    ...P.play.map(x => ({ id: "h" + x.holes, name: t.play, small: t.holes(x.holes), long: `${t.play}, ${t.holes(x.holes)}`, price: x.price, play: true, hours: x.hours })),
+    { id: "junior", name: t.jr, small: t.jrP, price: P.junior }];
 }
-const kind = () => { const ks = kinds(S.who); return ks.find(k => k.id === S.kind) || ks[0]; };
-const price = k => k.mine ? 0 : k.sen && $("sen").checked ? k.sen : k.price + (k.pax ? P.extraPerson * (S.pax - 1) : 0);
+const kind = () => kinds().find(k => k.id === S.kind), price = k => k.price + (k.pax ? P.extraPerson * (S.pax - 1) : 0);
 
 /* Masa mula untuk satu hari. Kelas di padang perlu beberapa jam berturut-turut. */
 function times(day, k, live) {
@@ -607,118 +328,92 @@ const theDay = () => S.other ? S.date : S.day;
 const dayLive = d => isLive() && d < plus(today(), CONFIG.daysAhead);
 
 const waLink = t => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t)}`;
-const radio = (name, v, html, on, cls = "", type = "radio") => `<label class="${cls}"><input type="${type}" name="${name}" value="${esc(v)}" ${on ? "checked" : ""}><span>${html}</span></label>`;
+const radio = (name, v, html, on, cls = "") => `<label class="${cls}"><input type="radio" name="${name}" value="${esc(v)}" ${on ? "checked" : ""}><span>${html}</span></label>`;
 
-/* ---------- bahagian tetap ---------- */
 function page() {
   const t = T(), p = promoOn();
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = (lang === "ms" && MS[e.dataset.t]) || EN[e.dataset.t]);
   $("lang").textContent = t.other; $("lang").setAttribute("aria-label", t.otherL); $("lang").lang = lang === "en" ? "ms" : "en";
   document.querySelectorAll(".js-wa").forEach(a => a.href = waLink(t.hi(CONFIG.coach)));
-  $("strip").hidden = !p;
-  if (p) $("strip").firstElementChild.innerHTML = t.strip(p.off, dLong(p.until));
-
-  const amt = (n, old) => `<div class="amt">${old && old !== n ? `<s>${rm(old)}</s>` : ""}<i>RM</i>${n.toLocaleString("en-MY")}</div>`;
-  const row = (b, small, a, who, id) => `<div class="row"><div><b>${b}</b>${small ? `<small>${small}</small>` : ""}</div><div class="rt">${a}<button type="button" data-who="${who}" data-kind="${id}" aria-label="${esc(t.book)}: ${esc(b)}">${t.book}</button></div></div>`;
-  const packs = P.packs.map(x => { const n = p ? less(x.price, p.off) : x.price, s = p && p.seniorOff ? less(x.price, p.off + p.seniorOff) : 0; return row(t.pack(x.lessons), t.free(x.free) + (s ? `<br>${t.senior(p.seniorOff, rm(s))}` : ""), amt(n, x.price), "adult", "p" + x.lessons); }).join("");
-  $("prices").innerHTML = `<div class="col">
-    <div class="box"><h3>${t.single}</h3>${row(t.mins, `${t.singleP} ${t.extra(rm(P.extraPerson), P.maxPeople)}`, amt(P.single), "adult", "single")}</div>
-    <div class="box pk dark" id="packages"><h3>${p ? t.packPromo(p.off, dLong(p.until)) : t.packH}</h3>${packs}<p style="padding-bottom:14px">${t.packIn}</p></div></div>
-    <div class="col"><div class="box"><h3>${t.playH}</h3><p>${t.playP}</p>${P.play.map(x => row(t.holes(x.holes), t.hrs(x.hours), amt(x.price), "adult", "h" + x.holes)).join("")}</div>
-    <div class="box"><h3>${t.jrH}</h3><p>${t.jrP}</p>${row(t.single, t.mins, amt(P.junior), "junior", "single")}${P.juniorPacks.map(x => row(t.pack(x.lessons), t.each(rm(x.price / x.lessons)), amt(x.price, P.junior * x.lessons), "junior", "p" + x.lessons)).join("")}</div></div>`;
-  $("placeList").innerHTML = CONFIG.places.map(x => `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.map)}" target="_blank" rel="noopener">${esc(x.name)}<span>${t.map}</span></a>`).join("");
-  const openQ = [...document.querySelectorAll("#faqList details")].map(d => d.open);
-  $("faqList").innerHTML = t.faq(p && { ...p, date: dLong(p.until) }).map(([a, b], i) => `<details ${openQ[i] ? "open" : ""}><summary>${a}</summary><p>${b}</p></details>`).join("");
+  $("bookH").textContent = MINE ? t.bookMine : t.bookH;
+  const maps = CONFIG.places.map(x => `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.map)}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join("");
+  const openQ = [...document.querySelectorAll("#faq details")].map(d => d.open);
+  $("faq").innerHTML = t.faq(p && { ...p, date: dLong(p.until) }, maps).map(([a, b], i) => `<details ${openQ[i] ? "open" : ""}><summary>${a}</summary><p>${b}</p></details>`).join("");
   $("yr").textContent = today().slice(0, 4);
 }
 
-/* ---------- masa kosong terdekat ---------- */
-function nextTimes() {
-  const t = T(), k = kinds("adult")[0], out = [];
-  if (isLive()) for (const d of dayList(k)) { out.push([d, times(d, k, true)[0]]); if (out.length === 4) break; }
-  $("nextH").textContent = LIVE === undefined ? t.waitH : out.length ? t.nextH : t.backH;
-  $("nextP").textContent = LIVE === undefined ? t.nextP : out.length ? t.nextP : t.backP;
-  $("nextGo").innerHTML = out.map(([d, h]) => `<button type="button" data-day="${d}" data-time="${h}"><span>${dName(d)}</span><b>${tName(h)}</b></button>`).join("");
-  if (LIVE === undefined) $("nextGo").innerHTML = "<i></i>".repeat(4);   // tempat disimpan supaya halaman tak melompat
-  $("nextGo").hidden = LIVE !== undefined && !out.length;
-}
-
-/* ---------- borang ---------- */
 function form() {
-  const t = T(), k = kind(), keep = document.activeElement && document.activeElement.name ? [document.activeElement.name, document.activeElement.value] : null;
-  S.kind = k.id;
-  $("bookH").textContent = S.who === "mine" ? t.bookMine : t.bookH;
-  $("fWho").innerHTML = ["adult", "junior", "mine"].map(w => radio("who", w, t[w], S.who === w)).join("");
-  $("fKind").innerHTML = kinds(S.who).map(x => radio("kind", x.id, x.name + (x.mine ? "" : `<small>${rm(x.price)}</small>`), x.id === k.id)).join("");
-  $("kindSay").hidden = !k.play; $("kindSay").textContent = `${t.courseSay} ${t.green}`;
-  $("senBox").hidden = !k.sen; if (k.sen) $("senT").textContent = t.sen(CONFIG.promo.seniorOff, rm(k.sen)); else $("sen").checked = false;
+  const t = T(), k = kind(), p = promoOn(), a = document.activeElement, keep = a && a.name ? [a.name, a.value] : null;
+  const row = (n, small, pr, w) => `<span class="r"><span class="n">${n}<small>${small}</small></span><span class="p ${w || ""}">${pr}</span></span>`;
+  $("kindBox").hidden = MINE;
+  if (!MINE) $("fKind").innerHTML = kinds().map(x => `<label><input type="radio" name="kind" value="${x.id}" ${x.id === k.id ? "checked" : ""}>${row(x.name, x.small, rm(x.price))}</label>`).join("")
+    + `<a id="packages" href="${esc(waLink(t.hiPack(CONFIG.coach)))}" target="_blank" rel="noopener">${row(t.pack, p ? t.packPromo(p.off, dLong(p.until)) : t.packP, "WhatsApp ›", "w")}</a>`;
+  $("kindSay").hidden = !k.play; $("kindSay").textContent = t.playSay;
   $("numBox").hidden = !k.mine;
-  if (k.mine) { $("num").innerHTML = [...Array.from({ length: k.n }, (_, i) => [String(i + 1), t.nth(i + 1, k.n)]), ["?", t.unsure]].map(([v, l]) => `<option value="${v}">${l}</option>`).join(""); $("num").value = S.num && (S.num === "?" || +S.num <= k.n) ? S.num : (S.num = "1"); }
+  if (k.mine) { $("num").innerHTML = [...Array.from({ length: P.packMax }, (_, i) => [i + 1, i + 1]), ["?", t.unsure]].map(([v, l]) => `<option value="${v}">${l}</option>`).join(""); $("num").value = S.num; }
   $("paxBox").hidden = !k.pax; if (!k.pax) S.pax = 1;
-  $("fPax").innerHTML = Array.from({ length: P.maxPeople }, (_, i) => radio("pax", i + 1, t.ppl(i + 1), S.pax === i + 1)).join("") + `<p class="say" style="flex-basis:100%;margin-top:2px">${t.more(P.maxPeople + 1)}</p>`;
+  $("paxSay").textContent = t.extra(rm(P.extraPerson));
+  $("fPax").innerHTML = Array.from({ length: P.maxPeople }, (_, i) => radio("pax", i + 1, i + 1, S.pax === i + 1)).join("");
   $("placeBox").hidden = !!k.play;
   $("fPlace").innerHTML = [...CONFIG.places.map(x => [x.name, esc(x.name)]), ["other", t.elsewhere]].map(([v, l]) => radio("place", v, l, S.place === v)).join("");
-  $("whenL").textContent = k.pack ? t.first : t.when;
 
   const wait = LIVE === undefined, days = wait ? [] : dayList(k);
   if (!wait) { if (S.day && !days.includes(S.day)) S.day = ""; if (!days.length) S.other = true; }
+  const left = $("fDay").scrollLeft;
   $("fDay").innerHTML = wait ? "" : days.map(d => radio("day", d, `${d === today() ? t.today : t.d[dow(d)]}<b>${at(d).getUTCDate()}</b>${t.m[at(d).getUTCMonth()]}`, !S.other && S.day === d)).join("") + radio("day", "other", t.otherDay, S.other, "oth");
+  $("fDay").scrollLeft = left;
   $("dateBox").hidden = !S.other; $("date").min = today(); if ($("date").value !== S.date) $("date").value = S.date;
   const day = theDay(), lv = day && dayLive(day), ts = wait || !day || day < today() ? [] : times(day, k, lv);
   if (!ts.includes(S.time)) S.time = "";
   $("fTime").innerHTML = ts.map(x => radio("time", x, tName(x), S.time === x)).join("");
   $("whenSay").className = ts.length && lv ? "say live" : "say";
   $("whenSay").textContent = wait ? t.wait : day && day < today() ? t.e.past : day && !ts.length ? t.closed : day ? (lv ? t.live : t.hoursSay) : S.other && !days.length ? t.none : S.other ? "" : t.pickDay;
-  $("fFocus").innerHTML = t.focus.map((f, i) => radio("focus", i, f, S.focus.has(i), "", "checkbox")).join("");
   if (keep) { const e = [...document.querySelectorAll(`#form input[name="${keep[0]}"]`)].find(x => x.value === keep[1]); if (e) e.focus({ preventScroll: true }); }
-  sum();
+
+  const where = k.play ? "" : S.place === "other" ? t.elsewhere : S.place, when = day && day >= today() ? `${t.d[dow(day)]} ${at(day).getUTCDate()} ${t.m[at(day).getUTCMonth()]}${S.time ? ", " + tName(S.time) : ""}` : "";
+  const asks = S.place === "other" && !k.play;
+  $("sum").innerHTML = `<div><b>${k.long || k.name}</b><span>${[when, esc(where)].filter(Boolean).join("<br>")}</span></div>${k.mine ? "" : `<i class="${asks ? "ask" : ""}">${asks ? t.ask : rm(price(k))}</i>`}`;
 }
 
-/* baris permintaan: dipakai untuk ringkasan dan mesej WhatsApp */
-function lines() {
-  const t = T(), s = t.s, k = kind(), day = theDay(), n = $("name").value.trim(), note = $("note").value.trim();
-  return [
-    [s.lesson, (k.long || k.name) + (k.sen && $("sen").checked ? ` (${t.senMsg})` : "")],
-    k.mine && [s.num, S.num === "?" ? t.unsure : t.nth(S.num, k.n)],
-    [k.pack ? s.first : s.when, day && S.time ? `${dFull(day)}, ${tName(S.time)}` : day && day >= today() ? dFull(day) : ""],
+/* mesej WhatsApp */
+function message() {
+  const t = T(), s = t.s, k = kind();
+  return [k.mine ? t.hiMine(CONFIG.coach) : t.hiReq(CONFIG.coach), "", ...[
+    [s.lesson, k.long || k.name],
+    k.mine && [s.num, S.num === "?" ? t.unsure : S.num],
+    [s.when, `${dFull(theDay())}, ${tName(S.time)}`],
     [s.place, k.play ? t.course : S.place === "other" ? t.elsewhere : S.place],
-    k.pax && [s.pax, String(S.pax)],
-    !k.mine && [s.price, S.place === "other" && !k.play ? t.ask : rm(price(k)), 1],
-    [s.name, n],
-    S.focus.size && [s.focus, [...S.focus].sort().map(i => t.focus[i]).join(", ")],
-    note && [s.note, note]
-  ].filter(Boolean);
-}
-function sum() {
-  $("sum").innerHTML = lines().filter(([l]) => l !== T().s.note && l !== T().s.focus).map(([l, v, big]) => `<dt class="${big ? "big" : ""}">${l}</dt><dd class="${v ? big ? "big" : "" : "no"}">${v ? esc(v) : l === T().s.name ? T().noName : T().notYet}</dd>`).join("");
+    k.pax && [s.pax, S.pax],
+    !k.mine && [s.price, S.place === "other" && !k.play ? t.ask : rm(price(k))],
+    [s.name, $("name").value.trim()]
+  ].filter(Boolean).map(([l, v]) => `${l}: ${v}`)].join("\n").replace(/\u00a0/g, " ");
 }
 function fail(msg, el) {
   $("err").textContent = msg; $("err").hidden = false;
   if (el) { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); }
 }
+const fresh = () => { $("err").hidden = true; $("sent").hidden = true; };
 
 $("form").addEventListener("change", e => {
-  const { name, value, checked } = e.target;
-  if (e.target.id === "name" || e.target.id === "note") return;   // lukis semula di sini akan telan tap seterusnya
-  if (name === "who") { S.who = value; S.kind = ""; } else if (name === "kind") S.kind = value; else if (name === "pax") S.pax = +value; else if (name === "place") S.place = value; else if (name === "time") S.time = value;
-  else if (name === "day") { S.other = value === "other"; if (!S.other) S.day = value; }
-  else if (name === "focus") checked ? S.focus.add(+value) : S.focus.delete(+value);
-  else if (e.target.id === "date") S.date = value; else if (e.target.id === "num") S.num = value;
-  $("err").hidden = true; $("sent").hidden = true;
-  form();
+  const { name, value, id } = e.target;
+  if (id === "name") return;   // lukis semula di sini akan telan tap seterusnya
+  if (name === "day") { S.other = value === "other"; if (!S.other) S.day = value; }
+  else if (name) S[name] = name === "pax" ? +value : value;
+  else S[id] = value;   // date, num
+  fresh(); form();
 });
-["name", "note"].forEach(i => $(i).addEventListener("input", () => { $("err").hidden = true; $("sent").hidden = true; sum(); }));
+$("name").addEventListener("input", fresh);
 $("form").addEventListener("submit", e => {
   e.preventDefault();
-  const t = T(), k = kind(), day = theDay(), f = s => document.querySelector(s);
   form();   // masa yang sudah lepas semasa halaman terbuka dibuang dulu
+  const t = T(), k = kind(), day = theDay(), f = s => document.querySelector(s);
   if (!k.play && !S.place) return fail(t.e.place, f("#fPlace input"));
   if (!day) return fail(t.e.day, S.other ? $("date") : f("#fDay input"));
   if (day < today()) return fail(t.e.past, $("date"));
   if (!S.time) return fail(t.e.time, f("#fTime input") || f("#fDay input"));
   if (!$("name").value.trim()) return fail(t.e.name, $("name"));
-  sentMsg = [k.mine ? t.hiMine(CONFIG.coach) : t.hiReq(CONFIG.coach), "", ...lines().map(([l, v]) => `${l}: ${v}`)].join("\n").replace(/\u00a0/g, " ");
+  sentMsg = message();
   $("err").hidden = true; $("sent").hidden = false; $("copy").textContent = lang === "ms" ? MS.copy : EN.copy;
   window.open(waLink(sentMsg), "_blank", "noopener");
 });
@@ -727,22 +422,7 @@ $("copy").addEventListener("click", async () => {
   catch (e) { const a = document.createElement("textarea"); a.value = sentMsg; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); }
   $("copy").textContent = T().copied;
 });
-
-const toBook = () => $("book").scrollIntoView();
-document.addEventListener("click", e => {
-  const b = e.target.closest("button[data-kind], button[data-day]"); if (!b) return;
-  if (b.dataset.kind) { S.who = b.dataset.who; S.kind = b.dataset.kind; }
-  else { if (S.who === "mine" ? false : kind().play) S.kind = "single"; S.other = false; S.day = b.dataset.day; S.time = b.dataset.time; }
-  $("err").hidden = true; $("sent").hidden = true; form(); toBook();
-  const on = document.querySelector(b.dataset.kind ? "#fKind input:checked" : "#fPlace input"); if (on) on.focus({ preventScroll: true });
-});
-$("lang").addEventListener("click", () => { lang = lang === "en" ? "ms" : "en"; set("miyLang", lang); page(); nextTimes(); form(); });
-
-/* Bar bawah: keluar selepas hero, sembunyi masa borang atau footer di skrin */
-if ("IntersectionObserver" in window) {
-  const see = new Set(), ob = new IntersectionObserver(es => { es.forEach(x => x.isIntersecting ? see.add(x.target) : see.delete(x.target)); $("bar").classList.toggle("on", !see.size); });
-  [document.querySelector(".hero .cta"), $("book"), $("contact")].forEach(x => ob.observe(x));
-}
+$("lang").addEventListener("click", () => { lang = lang === "en" ? "ms" : "en"; set("miyLang", lang); page(); form(); });
 
 /* ---------- masa kosong dari portal: hari dan masa sahaja, tiada nama ---------- */
 const FREE = "https://apbtqdqjlilaixybodiv.supabase.co/rest/v1/rpc/portal_free", KEY = "sb_publishable_DVmdMyqcQgC6aL-xbwV9yw_xL20yrUg";
@@ -759,19 +439,13 @@ async function load() {
       m = new Map(b.free.filter(x => Array.isArray(x) && /^\d{4}-\d\d-\d\d$/.test(x[0]) && Array.isArray(x[1])).map(([d, ts]) => [d, ts.filter(x => /^\d\d:\d\d$/.test(x))]));
   } catch (e) {}
   if (m || !isLive()) LIVE = m;
-  nextTimes(); form();
+  form();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - asked > 3e5) { page(); load(); } });
 
-page(); nextTimes(); form();
-const got = load();
-if (S.who === "mine" && !location.hash) {
-  /* halaman boleh bergerak bila font dan masa kosong sampai: pergi ke borang sekali lagi, kecuali pelawat sudah skrol sendiri */
-  let moved = false;
-  ["touchstart", "wheel", "keydown", "pointerdown"].forEach(x => addEventListener(x, () => { moved = true; }, { once: true, passive: true }));
-  const go = () => { if (!moved) $("book").scrollIntoView({ behavior: "instant" }); };
-  go(); Promise.all([got, document.fonts && document.fonts.ready]).then(() => requestAnimationFrame(go));
-}
+page(); form();
+load();
+if (MINE && !location.hash) $("book").scrollIntoView({ behavior: "instant" });
 }
 </script>
 </body>
