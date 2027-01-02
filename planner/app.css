@@ -37,9 +37,12 @@ a{color:var(--moss)}svg.i{width:20px;height:20px;fill:none;stroke:currentColor;s
 .chip i{font-style:normal;font-size:13px;opacity:.75;margin-left:4px}.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.chips.wrap{flex-wrap:wrap}
 main{max-width:1280px;margin:auto;padding:14px max(14px,env(safe-area-inset-right)) 30px max(14px,env(safe-area-inset-left));display:block}
 main>*+*,.stk>*+*{margin-top:14px}
-#tabs{position:fixed;inset:auto 0 0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#tabs{z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
 #tabs button{display:grid;justify-items:center;gap:1px;padding:7px 0 5px;font-size:13px;color:var(--soft);border-radius:12px}#tabs button[aria-current]{color:var(--moss);font-weight:700}#tabs button[aria-current] svg{stroke-width:2.3}
 #fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));z-index:19;width:58px;height:58px;border-radius:19px;background:var(--moss);color:var(--moss-ink);display:grid;place-items:center;box-shadow:0 8px 22px #24262a66}#fab svg{width:26px;height:26px;stroke-width:2.4}
+/* phones: the page itself never scrolls, only #scr does. iOS can leave fixed and sticky things half a screen too high after the keyboard closes, so header, menu and + are ordinary parts of the page here */
+@media screen and (max-width:999.98px){body{position:relative;height:100dvh;min-height:0;overflow:hidden;padding-bottom:0;display:flex;flex-direction:column}#top,#tabs{position:relative;flex:none}#scr{flex:1;min-height:0;overflow:hidden auto;scroll-padding-top:12px;padding-bottom:64px}#fab,body>#toast{position:absolute}}
+@media screen and (max-width:999.98px) and (display-mode:standalone){body{height:100vh}}
 /* pieces */
 .head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.head>div:first-child{flex:1 1 220px}h1{font-size:25px;line-height:1.15;letter-spacing:-.01em}h2{font-size:18px;line-height:1.25}h3{font-size:16px}.head p{color:var(--soft);font-size:15px;margin-top:2px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px}.card>.ch{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.card>.ch h2{flex:1}

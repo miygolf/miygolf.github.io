@@ -25,7 +25,7 @@ export function sheet(title,body,foot="",o={}){$("#toast").classList.remove("on"
   $("#layer").append(w);document.body.style.overflow="hidden";const me={w,ask:o.ask,from,onclose:o.onclose};stack.push(me);history.pushState({s:stack.length},"");
   w.addEventListener("click",e=>{if(e.target===w||e.target.closest("[data-close]"))close(me)});
   const f=w.querySelector("[autofocus]")||w.querySelector(".x")||w.querySelector("button");if(f&&!(f.matches("input")&&matchMedia("(pointer:coarse)").matches))f.focus({preventScroll:true});return {el:w,close:()=>close(me,true)}}
-function off(me){const i=stack.indexOf(me);if(i<0)return;for(const s of stack.splice(i)){s.w.remove();if(s.onclose)s.onclose()}if(!stack.length)document.body.style.overflow="";if(me.from&&me.from.isConnected)me.from.focus({preventScroll:true})}
+function off(me){const i=stack.indexOf(me);if(i<0)return;const ae=document.activeElement;if(ae&&me.w.contains(ae)&&ae.matches("input,textarea"))ae.blur();for(const s of stack.splice(i)){s.w.remove();if(s.onclose)s.onclose()}if(!stack.length)document.body.style.overflow="";if(me.from&&me.from.isConnected)me.from.focus({preventScroll:true})}
 function close(me,force){if(!force&&me.ask&&me.ask()&&!confirm("Close without saving?"))return;const n=stack.length-stack.indexOf(me);if(stack.indexOf(me)<0)return;off(me);pops++;history.go(-n)}
 addEventListener("popstate",()=>{if(pops){pops--;if(!pops&&!stack.length)for(const f of waiting.splice(0))f();return}const me=stack[stack.length-1];if(!me)return;if(me.ask&&me.ask()&&!confirm("Close without saving?")){history.pushState({s:stack.length},"");return}off(me)});
 addEventListener("keydown",e=>{const me=stack[stack.length-1];if(!me)return;if(e.key==="Escape"){e.preventDefault();close(me)}

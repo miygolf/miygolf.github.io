@@ -101,13 +101,13 @@ const A={...Co.T,coPay:()=>F.tx("",{kind:"exp",lock:1,_fam:true}),
   strava:()=>F.pickFile(".csv,.gpx,text/csv,application/gpx+xml",async f=>{try{const t=await f.text(),xs=/^\s*</.test(t)?[gpx(t)]:strava(t),neu=xs.filter(x=>!get("workouts",x.id));for(const x of neu)put("workouts",x);save();if(neu.length)Life.V.fm=neu.map(x=>x.date).sort().pop().slice(0,7);again();toast(neu.length?`${neu.length} activities added${xs.length>neu.length?`, ${xs.length-neu.length} were already here`:""}`:"These activities are already here",...(neu.length?[["Undo",()=>{for(const x of neu)db.S.workouts=db.S.workouts.filter(w=>w.id!==x.id);save()}]]:[]))}catch(e){toast(e.message)}}),
   rtab:x=>{Fam.V.rtab=x;again()},readBook:x=>F.read("",x),ttab:x=>{Fam.V.ttab=x;again()},titem:x=>F.titem((get("titems",x)||{}).trip,"",x),titemNew:(x,y)=>F.titem(x,y),tcheck:x=>{const t=get("titems",x);put("titems",{...t,done:!t.done});save()},
   payIn:x=>{const p=ownPay("").find(y=>y.id===x);if(p)F.payIn(p)},payFix:x=>{const t=get("tx",x);if(!t)return;put("tx",{...t,tax:"own"});save();toast("Counted once now",["Undo",()=>{put("tx",t);save()}])},
-  histMore:()=>{Mon.V.n+=200;again()},mtab:x=>{Mon.V.tab=x;Mon.V.n=200;history.replaceState(null,"","#/money/finance/"+x);R.id=x;render();scrollTo(0,0)},mk:x=>{Mon.V.k=ymAdd(Mon.V.k,+x);again()},cat:x=>{Mon.V.cat=x;again()},cats:()=>F.cats(),catNew:()=>F.catNew(),rcp:x=>F.showReceipt(x),rcAdd:x=>F.attach(x),scan:x=>F.scan(x),invSel:x=>{Mon.V.inv=Mon.V.inv===x?"":x;again()},invtx:(x,y)=>F.invtx(x,y),
+  histMore:()=>{Mon.V.n+=200;again()},mtab:x=>{Mon.V.tab=x;Mon.V.n=200;history.replaceState(null,"","#/money/finance/"+x);R.id=x;render();toY(0)},mk:x=>{Mon.V.k=ymAdd(Mon.V.k,+x);again()},cat:x=>{Mon.V.cat=x;again()},cats:()=>F.cats(),catNew:()=>F.catNew(),rcp:x=>F.showReceipt(x),rcAdd:x=>F.attach(x),scan:x=>F.scan(x),invSel:x=>{Mon.V.inv=Mon.V.inv===x?"":x;again()},invtx:(x,y)=>F.invtx(x,y),
   rPdf:x=>Pro.need(()=>Mon.out(x,"pdf")),rXls:x=>Pro.need(()=>Mon.out(x,"xls")),rView:x=>Pro.need(()=>Mon.preview(x)),
   taxY:x=>{Tax.V.y=+x;again()},taxMe:()=>Tax.details(),taxAmt:()=>Tax.amounts(Tax.taxY()),claimMore:()=>{Tax.V.all=true;again()},claimYes:x=>Tax.confirmClaim(x,true),claimNo:x=>Tax.confirmClaim(x,false),taxAdd:x=>Tax.addClaim(x),taxEdit:x=>Tax.addClaim("",x),taxDrop:x=>Tax.dropClaim(x),taxTyped:x=>Tax.editTyped(x),taxTypedNo:x=>Tax.dropTyped(x),notCost:x=>Tax.notCost(x),taxFold:x=>{Tax.fold(x);again()},
   gcalOn:()=>Vg.connect(),gcalNow:()=>Vg.now(),gcalOff:()=>Vg.disconnect(),
   mfaOn:()=>Mfa.turnOn(),mfaOff:()=>Mfa.turnOff(),
   signIn:()=>Set_.signInForm(),forgot:()=>Set_.forgot(),signOut:()=>{if(confirm("Sign out? Your planner stays on this device."))Push.leave().then(()=>Sync.signOut())},lang:x=>{if(x!==LANG)setLang(x)},syncNow:()=>{Sync.askCouple();return Sync.syncNow().then(()=>{Co.said()||toast(Sync.label())})},backup:()=>Set_.backup(),backupAll:()=>Set_.backup(true),restore:()=>Set_.restore(),coachMode:x=>Set_.coachMode(x),coachCost:x=>{Set_.coachCost(x);again()},theme:x=>{Set_.setTheme(x);again()},showSec:x=>Set_.toggle(x),me:()=>Set_.me(),wipe:()=>Set_.wipe(),wipeMoney:()=>Set_.wipeMoney(),
-  demoHere:()=>{setDemo(true,sample());reset();again();scrollTo(0,0);toast("Sample data. Your own planner is untouched.")},demoOn:()=>{setDemo(true,sample());reset();go("#/home");again();toast("Sample data. Your own planner is untouched.")},demoOff:()=>{setDemo(false);reset();go("#/home");again()}
+  demoHere:()=>{setDemo(true,sample());reset();again();toY(0);toast("Sample data. Your own planner is untouched.")},demoOn:()=>{setDemo(true,sample());reset();go("#/home");again();toast("Sample data. Your own planner is untouched.")},demoOff:()=>{setDemo(false);reset();go("#/home");again()}
 };
 /* the next round of a repeating task; its id is fixed so that two phones make the same one */
 function nextTask(t){const root=t.root||t.id,dd=t.dd||+t.due.slice(8);let d=t.due;const step=x=>t.rep==="daily"?addDays(x,1):t.rep==="weekly"?addDays(x,7):t.rep==="monthly"?dayIn(ymAdd(x.slice(0,7),1),dd):dayIn((+x.slice(0,4)+1)+x.slice(4,7),dd);do d=step(d);while(d<today());const id=root+"_"+d;t.next=id;if(get("tasks",id))return null;const n={...t,id,root,dd,due:d,done:false};delete n.doneOn;delete n.next;return n}
@@ -125,9 +125,14 @@ document.addEventListener("input",e=>{if(e.target.dataset.hq!=null){Mon.V.q=e.ta
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.shop!=null&&!e.isComposing)A.shopAdd();if(e.key==="Enter"&&(e.target.dataset.bud!=null||e.target.dataset.fbud!=null))e.target.blur();if(e.key==="/"&&!sheetOpen()&&!e.target.matches("input,textarea,select")){e.preventDefault();search()}});
 /* ---- moving around: new screens start at the top, "back" returns to where you were ---- */
 const pos={};let at=location.hash;history.scrollRestoration="manual";
-addEventListener("scroll",()=>{pos[at]=scrollY},{passive:true});
+/* on phones #scr scrolls, on wide screens the page does */
+const scr=$("#scr"),toY=y=>{scr.scrollTop=y;scrollTo(0,y)};
+for(const t of [window,scr])t.addEventListener("scroll",()=>{pos[at]=scr.scrollTop||scrollY},{passive:true});
+/* iOS pushes the whole page up for the keyboard and can forget to bring it back */
+const typing=()=>{const e=document.activeElement;return !!e&&e.matches("input,textarea,select")},settle=()=>{if(!typing()&&scrollY&&getComputedStyle(scr).overflowY==="auto")scrollTo(0,0)};
+addEventListener("focusout",()=>{setTimeout(settle,60);setTimeout(settle,450)});if(window.visualViewport)visualViewport.addEventListener("resize",settle);
 const email=()=>{const m=Sync.fromEmail();if(m)setTimeout(()=>m.bad?Set_.signInForm(true):Set_.resetForm(m),60);return m};
-addEventListener("hashchange",()=>{email();const y=step.fwd?0:pos[location.hash]||0;step.fwd=false;at=location.hash;render();scrollTo(0,y);if(!sheetOpen())$("#main").focus({preventScroll:true})});
+addEventListener("hashchange",()=>{email();const y=step.fwd?0:pos[location.hash]||0;step.fwd=false;at=location.hash;render();toY(y);if(!sheetOpen())$("#main").focus({preventScroll:true})});
 addEventListener("resize",(()=>{let w=innerWidth;return()=>{if(innerWidth!==w){w=innerWidth;again()}}})());
 /* ---- keeping up to date ---- */
 db.subs.push(()=>{again();badge();Sync.soon()});
