@@ -2244,4 +2244,8 @@ Change it in the coach portal~Ubah di portal jurulatih
 Lessons from the coach portal~Kelas dari portal jurulatih
 Expenses in the coach portal~Perbelanjaan dalam portal jurulatih
 Tap a line to change it. The bin takes it off your tax; a payment stays in Money.~Ketik satu baris untuk mengubahnya. Tong sampah membuangnya daripada cukai anda; bayaran kekal dalam Wang.
+Pets~Haiwan peliharaan
+You already have this category~Anda sudah ada kategori ini
+Spending here can then suggest this relief~Belanja di sini boleh mencadangkan pelepasan ini
+Category added~Kategori ditambah
 `;
