@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 rm -rf dist
 mkdir -p dist/portal/icons
 cp ../index.html ../icon.png ../logo.jpg ../share.jpg 404.html robots.txt sitemap.xml _headers dist/
-cp -R ../package ../student ../fonts dist/
+cp -R ../package ../student ../fonts ../img dist/
 # the picture that the student page borrows from the portal
 cp ../portal/icons/icon-192.png dist/portal/icons/
 # someone who types the address of an app here is taken to where it lives

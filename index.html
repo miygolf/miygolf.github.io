@@ -205,6 +205,24 @@
   .faq p { padding: 0 12px 20px 0; color: var(--mute); max-width: 40em; }
   @media (min-width: 860px) { .coach { grid-template-columns: 1.4fr 1fr; gap: 56px; align-items: center; } }
 
+  /* Iklan app */
+  .ads { display: grid; gap: 16px; margin-top: 28px; }
+  .ad { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: 28px; padding: 24px 22px 0; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); text-decoration: none; }
+  .ad.dark { background: linear-gradient(160deg, #1f2024, #0a0a0b 55%); border-color: #0a0a0b; color: #fff; }
+  .ad .rings { position: absolute; right: -120px; top: -130px; width: 380px; height: 380px; }
+  .ad > :not(.rings) { position: relative; }
+  .ad .top { display: flex; align-items: center; gap: 12px; font-size: 1.05rem; font-weight: 700; }
+  .ad .top img { width: 48px; height: 48px; border-radius: 13px; }
+  .ad.dark .top img { box-shadow: 0 0 0 1px var(--rim); }
+  .ad h3 { font-size: clamp(1.6rem, 6.6vw, 2.1rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin-top: 18px; text-wrap: balance; }
+  .ad p { color: var(--mute); margin-top: 10px; }
+  .ad.dark p { color: #c7c9ce; }
+  .ad .pro { font-size: .95rem; }
+  .ad .btn { align-self: flex-start; margin-top: 18px; }
+  .ad .shot { display: block; width: min(100%, 300px); height: 300px; object-fit: cover; object-position: top; margin: 26px auto 0; border-radius: 26px 26px 0 0; border: 7px solid #2a2b31; border-bottom: 0; background: #f6f7f8; }
+  .ads + .say { text-align: center; margin-top: 14px; }
+  @media (min-width: 860px) { .ads { grid-template-columns: 1fr 1fr; gap: 22px; } .ad { padding: 34px 34px 0; } .ad .shot { height: 360px; width: 320px; margin-top: auto; } .ad .btn { margin-bottom: 30px; } }
+
   footer { background: var(--ink); color: var(--on); padding: 48px 0; }
   footer .wrap { display: grid; gap: 26px; }
   footer img { width: 120px; height: 120px; border-radius: 50%; background: #fff; }
@@ -365,6 +383,31 @@
     </div>
   </section>
 
+  <section id="apps" style="padding-top:0">
+    <div class="wrap">
+      <h2 data-t="adsH">My apps</h2>
+      <p class="lead" data-t="adsP">Both are free to start. Pro is free for my students.</p>
+      <div class="ads">
+        <a class="ad dark" href="https://shot.nusagolf.com/" target="_blank" rel="noopener"><svg class="rings" viewBox="0 0 200 200" fill="none" stroke="#fff" aria-hidden="true"><circle cx="100" cy="100" r="98" stroke-opacity=".34" stroke-width=".6"/><circle cx="100" cy="100" r="72" stroke-opacity=".16" stroke-width=".6"/></svg>
+          <span class="top"><img src="img/ngshot-icon.png" alt="" width="48" height="48" loading="lazy">NGShot</span>
+          <h3 data-t="ngH">Know your distance. Know your game.</h3>
+          <p data-t="ngP">GPS to the green, a scorecard for the whole flight, every shot recorded, and your handicap.</p>
+          <p class="pro" data-t="ngPro">Pro adds strokes gained, trends and shot replay: RM 49 for one year.</p>
+          <span class="btn gold" data-t="ngB">Open NGShot</span>
+          <img class="shot" src="img/ngshot.webp" alt="" width="640" height="1000" loading="lazy">
+        </a>
+        <a class="ad" href="https://planner.nusagolf.com/" target="_blank" rel="noopener">
+          <span class="top"><img src="img/planner-icon.png" alt="" width="48" height="48" loading="lazy">Nusa Planner</span>
+          <h3 data-t="plH">Plan the year like a good golf shot.</h3>
+          <p data-t="plP">Your goal, calendar, prayer times, family and money in one planner. Made for Malaysia.</p>
+          <p class="pro" data-t="plPro">Pro adds tax, zakat, reports and sharing with your husband or wife: RM 79 for one year.</p>
+          <span class="btn" data-t="plB">See Nusa Planner</span>
+          <img class="shot" src="img/planner.webp" alt="" width="640" height="1000" loading="lazy">
+        </a>
+      </div>
+      <p class="say" data-t="adsS">Pictures show sample data.</p>
+    </div>
+  </section>
 </main>
 
 <footer class="dark" id="contact">
@@ -445,6 +488,9 @@ const MS = {
   sentH: "Sekarang tekan hantar di WhatsApp", sentP: "Saya hanya nampak permintaan anda selepas mesej itu dihantar. Jika WhatsApp tidak dibuka, salin mesej dan hantar ke 019-872 8829.", copy: "Salin mesej",
   about1: "Setiap pemain golf berbeza, jadi setiap kelas bermula dengan permainan anda sekarang: swing anda, matlamat anda dan masa yang anda ada untuk berlatih.",
   about2: "Kita berlatih full swing, short game, putting dan strategi di padang. Anda balik dengan latihan yang jelas supaya terus maju antara kelas.",
+  adsH: "Aplikasi saya", adsP: "Dua-dua percuma untuk mula. Pro percuma untuk pelajar saya.", adsS: "Gambar menggunakan data contoh.",
+  ngH: "Tahu jarak. Tahu permainan anda.", ngP: "GPS ke green, kad skor untuk seluruh flight, rekod setiap pukulan dan handicap anda.", ngPro: "Pro tambah strokes gained, trend dan ulang tayang pukulan: RM 49 untuk setahun.", ngB: "Buka NGShot",
+  plH: "Rancang setahun macam pukulan golf yang baik.", plP: "Matlamat, kalendar, waktu solat, keluarga dan duit dalam satu planner. Dibuat untuk Malaysia.", plPro: "Pro tambah cukai, zakat, laporan dan kongsi dengan suami atau isteri: RM 79 untuk setahun.", plB: "Lihat Nusa Planner",
   certP: "The Professional Golf Association of Malaysia", certH: "Certified Level 2 Teaching Professional",
   placeH: "Tempat kita berlatih", placeP: "Di tempat lain? Tanya saya di WhatsApp.", faqH: "Perlu tahu",
 };
