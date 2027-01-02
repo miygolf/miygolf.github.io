@@ -4,10 +4,11 @@
 set -eu
 cd "$(dirname "$0")"
 rm -rf dist
-mkdir -p dist/portal/icons
+mkdir -p dist/portal/icons dist/portal/fonts
 cp ../index.html ../icon.png ../logo.jpg ../share.jpg 404.html robots.txt sitemap.xml _headers dist/
 cp -R ../package ../student ../fonts ../img dist/
-# the picture that the student page borrows from the portal
-cp ../portal/icons/icon-192.png dist/portal/icons/
+# what the student page borrows from the portal: icons, the DuitNow QR and the font
+cp ../portal/icons/icon-192.png ../portal/icons/apple-touch-icon.png ../portal/icons/duitnow-qr.png dist/portal/icons/
+cp ../portal/fonts/geist.woff2 dist/portal/fonts/
 # someone who types the address of an app here is taken to where it lives
 for a in portal practice claim academy; do printf '/%s https://miygolf.github.io/%s/ 302\n/%s/ https://miygolf.github.io/%s/ 302\n' $a $a $a $a; done > dist/_redirects
